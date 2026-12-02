@@ -8,15 +8,15 @@ const { applyTheme } = require(process.env.APPLY_THEME || "./apply_theme.js");
 const OUT = process.argv[2] || "deck.pptx";
 
 const HEX = {
-  bg: "0A1A24", card: "12303F", card2: "183C4D", white: "FFFFFF", muted: "A9BDC9",
-  cyan: "22D3EE", amber: "F5A524", green: "34D399", red: "F87171", blue: "60A5FA", violet: "A78BFA",
+  bg: "FFFFFF", card: "F1F5F9", card2: "CBD5E1", white: "0F172A", muted: "475569", tint: "E6F6FA", line: "E2E8F0",
+  cyan: "0891B2", amber: "D97706", green: "059669", red: "DC2626", blue: "2563EB", violet: "7C3AED",
 };
 const THEME = {
   name: "NJ Wealth X-Ray",
   headFontFace: "Arial",
   bodyFontFace: "Calibri",
   colors: {
-    dk1: HEX.bg, lt1: HEX.white, dk2: HEX.card, lt2: HEX.muted,
+    dk1: HEX.white, lt1: HEX.bg, dk2: HEX.muted, lt2: HEX.card,
     accent1: HEX.cyan, accent2: HEX.amber, accent3: HEX.green, accent4: HEX.red,
     accent5: HEX.blue, accent6: HEX.violet, hlink: HEX.cyan, folHlink: HEX.violet,
   },
@@ -30,7 +30,7 @@ pres.author = "jenil";
 pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
 const C = pres.SchemeColor;
 const W = 13.333, M = 0.6;
-const BG = C.text1, CARD = C.text2, WHITE = C.background1, MUTED = C.background2;
+const BG = C.background1, CARD = C.background2, WHITE = C.text1, MUTED = C.text2;
 const CYAN = C.accent1, AMBER = C.accent2, GREEN = C.accent3, RED = C.accent4, BLUE = C.accent5, VIOLET = C.accent6;
 
 pres.defineSlideMaster({
@@ -59,12 +59,12 @@ async function icon(name, color) {
   return (iconCache[key] = "image/png;base64," + buf.toString("base64"));
 }
 function card(s, x, y, w, h, fill, name) {
-  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.12, fill: { color: fill || CARD }, line: { type: "none" }, objectName: name || "card" });
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.12, fill: { color: fill || CARD }, line: { color: HEX.line, width: 0.75 }, objectName: name || "card" });
 }
 async function iconBubble(s, name, color, x, y, d) {
   s.addShape(pres.shapes.OVAL, { x, y, w: d, h: d, fill: { color, transparency: 80 }, line: { color, width: 1.25 }, objectName: "icon circle" });
   const p = d * 0.27;
-  s.addImage({ data: await icon(name, THEME.colors[{ [CYAN]: "accent1", [AMBER]: "accent2", [GREEN]: "accent3", [RED]: "accent4", [BLUE]: "accent5", [VIOLET]: "accent6", [WHITE]: "lt1" }[color]]), x: x + p, y: y + p, w: d - 2 * p, h: d - 2 * p, altText: name });
+  s.addImage({ data: await icon(name, THEME.colors[{ [CYAN]: "accent1", [AMBER]: "accent2", [GREEN]: "accent3", [RED]: "accent4", [BLUE]: "accent5", [VIOLET]: "accent6", [WHITE]: "dk1" }[color]]), x: x + p, y: y + p, w: d - 2 * p, h: d - 2 * p, altText: name });
 }
 function T(s, text, o) { s.addText(text, Object.assign({ isTextBox: true, margin: 0, color: WHITE, fontSize: 15, valign: "top" }, o)); }
 function arrow(s, x, y, w, color) {
@@ -124,7 +124,7 @@ function scoreRing(s, x, y, d, score) {
     T(s, aci[i][3], { x: x + 0.4, y: 3.95, w: aw3 - 0.8, h: 1.3, fontSize: 15, color: MUTED });
     if (i < 2) arrow(s, x + aw3 + 0.12, 3.5, 0.36, MUTED);
   }
-  card(s, M, 5.75, W - 2 * M, 0.85, C.text2);
+  card(s, M, 5.75, W - 2 * M, 0.85, HEX.tint);
   T(s, [
     { text: "What NJ gets: ", options: { bold: true, color: AMBER } },
     { text: "new clients, AUM moved from other platforms, and partners who never make a cold call." },
@@ -147,7 +147,7 @@ function scoreRing(s, x, y, d, score) {
     T(s, probs[i][2], { x: x + 0.4, y: 3.35, w: pw - 0.8, h: 0.5, fontSize: 22, bold: true, fontFace: "Arial" });
     T(s, probs[i][3], { x: x + 0.4, y: 3.9, w: pw - 0.8, h: 1.2, fontSize: 16, color: MUTED });
   }
-  card(s, M, 5.65, W - 2 * M, 0.95, C.text2);
+  card(s, M, 5.65, W - 2 * M, 0.95, HEX.tint);
   T(s, [
     { text: "The X-Ray fixes both sides: ", options: { bold: true, color: CYAN } },
     { text: "the investor gets value first, and the partner gets a warm, informed lead." },
@@ -253,7 +253,7 @@ function scoreRing(s, x, y, d, score) {
   s.addNotes("The output is a single Wealth Health Score from 0 to 100 and the top three actions, ending with one call to action: fix this with an NJ partner.");
 
   // ===== 7. NJ vs non-NJ =====
-  s = content("Product", "Personalised replies", "Built to convert: replies depend on where money sits");
+  s = content("Product", "Personalised replies", "Built to convert: the reply follows the money");
   const cw = (W - 2 * M - 0.4) / 2;
   const cols = [
     { x: M, color: GREEN, icon: "FaCheckCircle", head: "Funds held with NJ", tone: "Positive reply: reinforce and grow", items: [
@@ -283,7 +283,7 @@ function scoreRing(s, x, y, d, score) {
   const labels = ["Large-cap fund A", "Flexi-cap fund B", "Large-cap fund C", "Mid-cap fund D", "Nifty 50"];
   const vals = [2.0, 4.6, 7.4, 8.1, 7.0];
   s.addChart(pres.charts.BAR, [{ name: "3-year annualised return (%)", labels, values: vals }], {
-    x: M + 0.2, y: 1.95, w: 7.2, h: 4.6, barDir: "bar", chartColors: [HEX.red, HEX.amber, HEX.cyan, HEX.cyan, HEX.muted],
+    x: M + 0.2, y: 1.95, w: 7.2, h: 4.6, barDir: "bar", chartColors: [HEX.red, HEX.amber, HEX.cyan, HEX.cyan, "94A3B8"],
     showTitle: true, title: "3-year annualised return (%), illustrative", titleColor: HEX.white, titleFontSize: 14, titleFontFace: "+mn-lt",
     showValue: true, dataLabelPosition: "outEnd", dataLabelColor: HEX.white, dataLabelFontSize: 13, dataLabelFontFace: "+mn-lt", dataLabelFormatCode: "0.0\"%\"",
     catAxisLabelColor: HEX.muted, catAxisLabelFontSize: 13, catAxisLabelFontFace: "+mn-lt", catAxisOrientation: "maxMin",
@@ -358,7 +358,7 @@ function scoreRing(s, x, y, d, score) {
   const plw = (W - 2 * M - 2 * 0.3) / 3;
   for (let i = 0; i < 3; i++) {
     const x = M + i * (plw + 0.3);
-    card(s, x, 5.15, plw, 1.45, C.text2);
+    card(s, x, 5.15, plw, 1.45, HEX.tint);
     await iconBubble(s, pills[i][0], CYAN, x + 0.25, 5.4, 0.55);
     T(s, pills[i][1], { x: x + 0.95, y: 5.35, w: plw - 1.15, h: 0.45, fontSize: 16, bold: true, valign: "middle" });
     T(s, pills[i][2], { x: x + 0.95, y: 5.8, w: plw - 1.15, h: 0.7, fontSize: 13, color: MUTED });
@@ -379,7 +379,7 @@ function scoreRing(s, x, y, d, score) {
     T(s, comp[i][2], { x: x + 0.4, y: 3.3, w: pw - 0.8, h: 0.55, fontSize: 22, bold: true, fontFace: "Arial" });
     T(s, comp[i][3], { x: x + 0.4, y: 3.9, w: pw - 0.8, h: 1.8, fontSize: 16, color: MUTED });
   }
-  card(s, M, 6.05, W - 2 * M, 0.7, C.text2);
+  card(s, M, 6.05, W - 2 * M, 0.7, HEX.tint);
   T(s, [
     { text: "Fair by design: ", options: { bold: true, color: GREEN } },
     { text: "the same rules score every fund, NJ or not. NJ's edge is the call to action, never altered numbers." },
@@ -414,7 +414,7 @@ function scoreRing(s, x, y, d, score) {
   s.addNotes("To be transparent: these are planning assumptions, not measured results. If 15% of X-Ray users book a call and 20% of those calls convert, 10,000 X-Rays give about 300 new NJ clients. At an average of Rs 8 lakh moved per client, that is about Rs 24 crore of AUM. The pilot exists to replace these assumptions with real numbers.");
 
   // ===== 12. Build plan =====
-  s = content("Impact and plan", "Hackathon build plan", "Four layers, one working demo");
+  s = content("Impact and plan", "Prototype build plan", "Four layers, one working demo");
   const plan = [
     ["FaDatabase", "Data", "Manual form and a mocked Account Aggregator response for 3 sample investors"],
     ["FaCogs", "Rules engine", "Returns, cost, overlap, allocation and goal gap in Python"],
