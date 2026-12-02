@@ -1,0 +1,146 @@
+{
+  "voice": "af_heart",
+  "speed": 1.0,
+  "scenes": [
+    {
+      "id": "s01_open",
+      "title": "Cold open",
+      "vo": [
+        "Every investor has a portfolio.",
+        "Very few have ever seen inside it."
+      ]
+    },
+    {
+      "id": "s02_riya",
+      "title": "Meet Riya",
+      "vo": [
+        "Meet Riya.",
+        "She's thirty-two, and she isn't an N J client.",
+        "Her money sits in five mutual funds, spread across three different apps.",
+        "Ask her what she's really earning,",
+        "what she's paying in costs,",
+        "or whether she'll reach her goals,",
+        "and she honestly doesn't know.",
+        "Most investors don't."
+      ]
+    },
+    {
+      "id": "s03_partner",
+      "title": "The partner's problem",
+      "vo": [
+        "On the other side, N J partners need a reason to start a conversation.",
+        "Not a cold call.",
+        "A personal, data-backed reason."
+      ]
+    },
+    {
+      "id": "s04_idea",
+      "title": "Introducing X-Ray",
+      "vo": [
+        "That's N J Wealth X-Ray.",
+        "A free, A I powered health check for any investor's portfolio, N J client or not.",
+        "Value first.",
+        "Conversation second."
+      ]
+    },
+    {
+      "id": "s05_connect",
+      "title": "Connect",
+      "vo": [
+        "Riya connects her funds through a licensed Account Aggregator, with her consent.",
+        "Or she simply types them in.",
+        "It takes less than a minute."
+      ]
+    },
+    {
+      "id": "s06_scan",
+      "title": "Scan",
+      "vo": [
+        "The X-Ray goes to work.",
+        "A rules engine checks five things:",
+        "cost,",
+        "overlap,",
+        "performance,",
+        "allocation,",
+        "and goal gap.",
+        "Then N J's self-hosted A I explains the numbers in plain language."
+      ]
+    },
+    {
+      "id": "s07_score",
+      "title": "Score reveal",
+      "vo": [
+        "Riya's Wealth Health Score:",
+        "fifty-four out of a hundred.",
+        "Not a disaster.",
+        "But money is leaking."
+      ]
+    },
+    {
+      "id": "s08_leaks",
+      "title": "Three money leaks",
+      "vo": [
+        "Leak one.",
+        "Her funds cost about eighteen thousand rupees a year more than cheaper options.",
+        "Leak two.",
+        "Three of her five large-cap funds hold mostly the same stocks, so she pays for diversification she doesn't have.",
+        "Leak three.",
+        "One fund returned just two percent a year, while the Nifty fifty averaged around seven.",
+        "And at her current S I Ps, she reaches only sixty-two percent of her child's education goal."
+      ]
+    },
+    {
+      "id": "s09_actions",
+      "title": "Actions and better schemes",
+      "vo": [
+        "Every finding becomes an action.",
+        "The X-Ray suggests schemes that have done better in the same category,",
+        "each with an Invest button that opens the N J E-Wealth app.",
+        "And when a portfolio already holds N J funds that are doing well,",
+        "the X-Ray says so, and celebrates it."
+      ]
+    },
+    {
+      "id": "s10_lead",
+      "title": "Fix with an NJ partner",
+      "vo": [
+        "For Riya, the top action is simple.",
+        "Fix this with an N J partner.",
+        "One tap books a call.",
+        "And in the partner app, a warm lead arrives,",
+        "with her score, her three leaks, and a ready-made talking point."
+      ]
+    },
+    {
+      "id": "s11_trust",
+      "title": "Compliance and trust",
+      "vo": [
+        "Trust is built in.",
+        "Data comes only with consent.",
+        "Analysis runs on N J's own Qwen model, so portfolio data never leaves N J.",
+        "And every report is insight, not advice, with SEBI and AMFI disclaimers.",
+        "Specific recommendations come only from a registered N J partner."
+      ]
+    },
+    {
+      "id": "s12_impact",
+      "title": "Business impact",
+      "vo": [
+        "For N J, every X-Ray is a qualified lead.",
+        "X-Rays completed.",
+        "Partner calls booked.",
+        "New clients.",
+        "A U M moved to N J.",
+        "Growth, without cold calls."
+      ]
+    },
+    {
+      "id": "s13_close",
+      "title": "Close",
+      "vo": [
+        "N J Wealth X-Ray.",
+        "See what your portfolio is hiding."
+      ]
+    }
+  ]
+}
