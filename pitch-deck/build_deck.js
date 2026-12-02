@@ -44,7 +44,7 @@ pres.defineSlideMaster({
   objects: [
     { placeholder: { options: { name: "kicker", type: "body", x: M, y: 0.35, w: 9, h: 0.35, fontSize: 13, bold: true, color: CYAN, charSpacing: 2, margin: 0, valign: "middle" }, text: "" } },
     { placeholder: { options: { name: "title", type: "title", x: M, y: 0.7, w: W - 2 * M, h: 0.85, fontSize: 36, bold: true, color: WHITE, fontFace: "Arial", margin: 0, valign: "middle", align: "left" }, text: "" } },
-    { text: { text: "NJ Wealth X-Ray  ·  Hackathon 2026", options: { x: M, y: 7.0, w: 6, h: 0.3, fontSize: 10, color: MUTED, margin: 0, isTextBox: true } } },
+    { text: { text: "NJ Wealth X-Ray  ·  Pitch to NJ leadership", options: { x: M, y: 7.0, w: 6, h: 0.3, fontSize: 10, color: MUTED, margin: 0, isTextBox: true } } },
   ],
   slideNumber: { x: W - M - 0.6, y: 7.0, w: 0.6, h: 0.3, fontSize: 10, color: HEX.muted, align: "right" },
 });
@@ -92,9 +92,9 @@ function scoreRing(s, x, y, d, score) {
   // ===== 1. Cover =====
   pres.addSection({ title: "Opening" });
   let s = pres.addSlide({ masterName: "COVER", sectionTitle: "Opening" });
-  T(s, "HACKATHON CONCEPT  ·  30 NOV 2026", { x: M + 0.1, y: 1.3, w: 7, h: 0.35, fontSize: 13, bold: true, color: CYAN, charSpacing: 2 });
+  T(s, "PITCH TO NJ LEADERSHIP  ·  DEC 2026", { x: M + 0.1, y: 1.3, w: 7, h: 0.35, fontSize: 13, bold: true, color: CYAN, charSpacing: 2 });
   T(s, "NJ Wealth X-Ray", { x: M + 0.1, y: 1.8, w: 7.4, h: 1.2, fontSize: 60, bold: true, fontFace: "Arial", valign: "middle" });
-  T(s, "AI-powered portfolio health check for every investor", { x: M + 0.1, y: 3.1, w: 7, h: 0.9, fontSize: 24, color: MUTED });
+  T(s, "A free AI portfolio check-up that turns non-NJ investors into NJ clients", { x: M + 0.1, y: 3.1, w: 7.2, h: 0.9, fontSize: 24, color: MUTED });
   T(s, "See what your portfolio is hiding.", { x: M + 0.1, y: 4.25, w: 7, h: 0.5, fontSize: 22, italic: true, color: AMBER });
   T(s, "Free scan  ·  Account Aggregator or manual entry  ·  Self-hosted Qwen", { x: M + 0.1, y: 5.9, w: 7.5, h: 0.4, fontSize: 14, color: MUTED });
   card(s, 8.4, 0.95, 4.3, 5.6, CARD, "score preview card");
@@ -106,11 +106,34 @@ function scoreRing(s, x, y, d, score) {
     s.addShape(pres.shapes.OVAL, { x: 8.8, y: y + 0.14, w: 0.18, h: 0.18, fill: { color: leaks[i][1] }, line: { type: "none" }, objectName: "status dot" });
     T(s, leaks[i][0], { x: 9.15, y, w: 3.4, h: 0.45, fontSize: 15, valign: "middle" });
   }
-  s.addNotes("NJ Wealth X-Ray is a free, AI-powered health check for any mutual fund portfolio, whether or not the investor is an NJ client. The card on the right is what Riya, our demo investor, sees: a score of 54 and her three biggest money leaks.");
+  s.addNotes("NJ Wealth X-Ray is a client acquisition engine for NJ. Any investor gets a free AI health check of the mutual funds they hold elsewhere, and every finding leads to an NJ partner or an NJ E-Wealth investment. The card on the right is what Riya, our demo investor, sees: a score of 54 and her three biggest money leaks.");
+
+  // ===== Plain answer =====
+  s = content("Opening", "In one line", "X-Ray is a client acquisition engine for NJ");
+  const aci = [
+    ["FaMagnet", CYAN, "1  Attract", "A free X-Ray draws in investors whose money sits outside NJ: direct plans, other apps, other distributors."],
+    ["FaStethoscope", AMBER, "2  Diagnose", "Their own numbers show what NJ can fix: high cost, overlapping funds, laggards and goal gaps."],
+    ["FaHandshake", GREEN, "3  Convert", "Every finding routes to an NJ partner call or an Invest button that opens the NJ E-Wealth app."],
+  ];
+  const aw3 = (W - 2 * M - 2 * 0.6) / 3;
+  for (let i = 0; i < 3; i++) {
+    const x = M + i * (aw3 + 0.6);
+    card(s, x, 1.9, aw3, 3.5);
+    await iconBubble(s, aci[i][0], aci[i][1], x + 0.4, 2.25, 0.9);
+    T(s, aci[i][2], { x: x + 0.4, y: 3.35, w: aw3 - 0.8, h: 0.55, fontSize: 24, bold: true, fontFace: "Arial", color: aci[i][1] });
+    T(s, aci[i][3], { x: x + 0.4, y: 3.95, w: aw3 - 0.8, h: 1.3, fontSize: 15, color: MUTED });
+    if (i < 2) arrow(s, x + aw3 + 0.12, 3.5, 0.36, MUTED);
+  }
+  card(s, M, 5.75, W - 2 * M, 0.85, C.text2);
+  T(s, [
+    { text: "What NJ gets: ", options: { bold: true, color: AMBER } },
+    { text: "new clients, AUM moved from other platforms, and partners who never make a cold call." },
+  ], { x: M + 0.4, y: 5.75, w: W - 2 * M - 0.8, h: 0.85, fontSize: 18, valign: "middle" });
+  s.addNotes("Let us be direct about the purpose. The investor sees a free health check. For NJ, it is a funnel: attract investors who are not NJ clients, diagnose their portfolio with their own numbers, and convert each finding into an NJ partner conversation or an investment through NJ E-Wealth.");
 
   // ===== 2. Problem =====
   pres.addSection({ title: "Problem and idea" });
-  s = content("Problem and idea", "The problem", "Investors can't see what their portfolio costs them");
+  s = content("Problem and idea", "The problem", "Investors can't see their leaks; NJ can't reach them");
   const probs = [
     ["FaLayerGroup", BLUE, "Scattered", "Funds sit across several apps and direct plans, so nobody sees the whole picture."],
     ["FaEyeSlash", AMBER, "Invisible", "Real returns, total costs and goal progress are unknown to most investors."],
@@ -129,17 +152,17 @@ function scoreRing(s, x, y, d, score) {
     { text: "The X-Ray fixes both sides: ", options: { bold: true, color: CYAN } },
     { text: "the investor gets value first, and the partner gets a warm, informed lead." },
   ], { x: M + 0.4, y: 5.65, w: W - 2 * M - 0.8, h: 0.95, fontSize: 18, valign: "middle" });
-  s.addNotes("Investors spread across apps and direct plans rarely know their real returns, costs or goal progress. At the same time, NJ partners need a personal reason to start a conversation. The X-Ray solves both.");
+  s.addNotes("Most investors hold funds outside NJ and we have no way to start a conversation with them. Investors spread across apps and direct plans rarely know their real returns, costs or goal progress. At the same time, NJ partners need a personal reason to start a conversation. The X-Ray solves both.");
 
   // ===== 3. Idea =====
-  s = content("Problem and idea", "The idea", "A free check-up, not a sales pitch");
+  s = content("Problem and idea", "The idea", "Free for the investor, a new client for NJ");
   card(s, M, 1.9, 5.2, 4.7);
   await iconBubble(s, "FaXRay", CYAN, M + 0.4, 2.25, 0.9);
-  T(s, "Any investor, NJ client or not, gets a free AI scan of the mutual funds they already hold.", { x: M + 0.4, y: 3.4, w: 4.4, h: 1.4, fontSize: 19, bold: true });
-  T(s, "The X-Ray finds what is costing them money or putting their goals at risk, and turns each finding into a reason to talk to an NJ partner.", { x: M + 0.4, y: 4.85, w: 4.4, h: 1.5, fontSize: 15, color: MUTED });
+  T(s, "The investor gets a free scan. NJ gets a qualified lead.", { x: M + 0.4, y: 3.4, w: 4.4, h: 1.4, fontSize: 19, bold: true });
+  T(s, "We do not hide the goal from ourselves: every finding is designed to end in an NJ partner conversation or an NJ E-Wealth investment.", { x: M + 0.4, y: 4.85, w: 4.4, h: 1.5, fontSize: 15, color: MUTED });
   const why = [
     ["FaSearch", CYAN, "Instant metaphor", "Everyone knows an X-ray reveals what is hidden: costs, overlap and risk."],
-    ["FaHeartbeat", GREEN, "Check-up, not pitch", "People take a free health check but ignore “Switch to NJ”."],
+    ["FaHeartbeat", GREEN, "Why it converts", "People ignore “Switch to NJ” but act on their own losses."],
     ["FaUserMd", AMBER, "Diagnosis leads to a doctor", "The report naturally ends with an NJ partner."],
     ["FaTag", VIOLET, "Short and brandable", "Sits beside NJ E-Wealth and grows into Insurance or Loan X-Ray."],
   ];
@@ -151,11 +174,11 @@ function scoreRing(s, x, y, d, score) {
     T(s, why[i][2], { x: x + 1.05, y: y + 0.3, w: gw - 1.3, h: 0.6, fontSize: 17, bold: true, valign: "middle" });
     T(s, why[i][3], { x: x + 0.3, y: y + 1.05, w: gw - 0.6, h: 1.0, fontSize: 15, color: MUTED });
   }
-  s.addNotes("The title sells the investor's benefit, seeing clearly, not NJ's goal of conversion. That is why people will actually try it.");
+  s.addNotes("The product is about conversion, but the investor-facing title sells their benefit, seeing clearly. People ignore a sales pitch but act when they see their own money leaking. That is why this converts better than an ad.");
 
   // ===== 4. How it works =====
   pres.addSection({ title: "Product" });
-  s = content("Product", "How it works", "Value first, conversion second");
+  s = content("Product", "How it works", "From free scan to NJ client in eight steps");
   const rows = [
     { label: "SELF-SERVICE  ·  FULLY AUTOMATED", color: CYAN, steps: [
       ["FaLink", "Connect", "Account Aggregator with consent, or manual entry"],
@@ -230,7 +253,7 @@ function scoreRing(s, x, y, d, score) {
   s.addNotes("The output is a single Wealth Health Score from 0 to 100 and the top three actions, ending with one call to action: fix this with an NJ partner.");
 
   // ===== 7. NJ vs non-NJ =====
-  s = content("Product", "Personalised replies", "The reply adapts to where the money sits");
+  s = content("Product", "Personalised replies", "Built to convert: replies depend on where money sits");
   const cw = (W - 2 * M - 0.4) / 2;
   const cols = [
     { x: M, color: GREEN, icon: "FaCheckCircle", head: "Funds held with NJ", tone: "Positive reply: reinforce and grow", items: [
@@ -252,7 +275,7 @@ function scoreRing(s, x, y, d, score) {
     T(s, c.tone, { x: c.x + 1.25, y: 2.55, w: cw - 1.5, h: 0.4, fontSize: 15, color: c.color, bold: true });
     T(s, c.items.map((t, i) => ({ text: t, options: { bullet: { indent: 18 }, breakLine: i < c.items.length - 1 } })), { x: c.x + 0.35, y: 3.3, w: cw - 0.7, h: 3.2, fontSize: 18, color: WHITE, paraSpaceAfter: 16 });
   }
-  s.addNotes("The same scan speaks differently depending on where each fund is held. NJ holdings get a positive, reinforcing reply. Non-NJ holdings are compared honestly against Nifty 50, and the investor gets a partner to call and better schemes with an Invest button that deep-links to the NJ E-Wealth app.");
+  s.addNotes("This is the conversion engine. The same scan speaks differently depending on where each fund is held. NJ holdings get a positive, reinforcing reply. Non-NJ holdings are compared honestly against Nifty 50, and the investor gets a partner to call and better schemes with an Invest button that deep-links to the NJ E-Wealth app.");
 
   // ===== 8. Benchmark chart =====
   s = content("Product", "Example finding", "One fund trails Nifty 50 by 5 points a year");
@@ -277,6 +300,36 @@ function scoreRing(s, x, y, d, score) {
   T(s, "Talk to an NJ partner", { x: rx + 0.35, y: 5.35, w: rw - 0.7, h: 0.6, fontSize: 16, bold: true, color: AMBER, align: "center", valign: "middle" });
   T(s, "Opens NJ E-Wealth in the app store", { x: rx + 0.35, y: 6.1, w: rw - 0.7, h: 0.35, fontSize: 12, color: MUTED, align: "center" });
   s.addNotes("Illustrative demo data. The rules engine compares each fund's 3-year annualised return with its benchmark. Fund A trails Nifty 50 by about 5 percentage points a year, so the reply shows the gap in rupees and offers two buttons.");
+
+  // ===== Who we attract =====
+  pres.addSection({ title: "Conversion" });
+  s = content("Conversion", "Who we attract", "Built to pull in high-value investors");
+  const seg = [
+    ["FaUserGraduate", CYAN, "Direct-plan DIY investors", "Large portfolios with no advisor, often with goal gaps they don't see."],
+    ["FaLayerGroup", BLUE, "Multi-app investors", "Funds across 3+ apps, heavy overlap and hidden cost."],
+    ["FaArrowDown", RED, "Holders of laggards", "Funds that trailed their benchmark for 3 years."],
+    ["FaHome", GREEN, "Goal-driven families", "Child education or retirement goals that are off track."],
+  ];
+  const sgw = (7.3 - 0.3) / 2, sgh = 2.2;
+  for (let i = 0; i < 4; i++) {
+    const x = M + (i % 2) * (sgw + 0.3), y = 1.9 + Math.floor(i / 2) * (sgh + 0.3);
+    card(s, x, y, sgw, sgh);
+    await iconBubble(s, seg[i][0], seg[i][1], x + 0.3, y + 0.3, 0.65);
+    T(s, seg[i][2], { x: x + 0.3, y: y + 1.05, w: sgw - 0.6, h: 0.45, fontSize: 17, bold: true });
+    T(s, seg[i][3], { x: x + 0.3, y: y + 1.5, w: sgw - 0.6, h: 0.65, fontSize: 14, color: MUTED });
+  }
+  const lx = M + 7.6, lw = W - M - lx;
+  card(s, lx, 1.9, lw, 4.7);
+  T(s, "LEAD PRIORITY (PROPOSED)", { x: lx + 0.35, y: 2.15, w: lw - 0.7, h: 0.3, fontSize: 12, bold: true, color: CYAN, charSpacing: 2 });
+  T(s, "Partners call the most valuable leads first", { x: lx + 0.35, y: 2.5, w: lw - 0.7, h: 0.8, fontSize: 18, bold: true });
+  const pri = [["Hot", RED, "Big portfolio, big fixable leak, near goal"], ["Warm", AMBER, "Mid portfolio or one clear leak"], ["Nurture", BLUE, "Small or healthy: send tips, re-scan later"]];
+  for (let i = 0; i < 3; i++) {
+    const y = 3.5 + i * 0.95;
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: lx + 0.35, y, w: 1.3, h: 0.5, rectRadius: 0.25, fill: { color: pri[i][1] }, line: { type: "none" }, objectName: "priority tag" });
+    T(s, pri[i][0], { x: lx + 0.35, y, w: 1.3, h: 0.5, fontSize: 15, bold: true, color: BG, align: "center", valign: "middle" });
+    T(s, pri[i][2], { x: lx + 1.85, y: y - 0.1, w: lw - 2.2, h: 0.7, fontSize: 14, color: MUTED, valign: "middle" });
+  }
+  s.addNotes("We are deliberately attracting the investors NJ wants most: large direct-plan portfolios, scattered multi-app investors, holders of underperforming funds and goal-driven families. The lead card ranks every lead by portfolio size, how much we can fix and goal urgency, so partners spend their time on the most valuable conversations first. The priority rule is a proposal for the pilot.");
 
   // ===== 9. AI layer =====
   pres.addSection({ title: "Technology and trust" });
@@ -313,7 +366,7 @@ function scoreRing(s, x, y, d, score) {
   s.addNotes("The split matters: deterministic rules compute every number, and Qwen, running on NJ's own servers, turns those findings into plain language. An X-Ray agent instruction file tells Qwen how to speak to NJ and non-NJ holdings and which disclaimers to include.");
 
   // ===== 10. Compliance =====
-  s = content("Technology and trust", "Compliance and trust", "Built for trust from day one");
+  s = content("Technology and trust", "Compliance and trust", "Converting without crossing lines");
   const comp = [
     ["FaUserCheck", GREEN, "Consent first", "Data comes through a licensed Account Aggregator only with the investor's consent. Manual entry is always the alternative."],
     ["FaLock", CYAN, "On-prem AI", "Analysis runs on NJ's self-hosted Qwen, so portfolio data never leaves NJ's infrastructure."],
@@ -321,37 +374,44 @@ function scoreRing(s, x, y, d, score) {
   ];
   for (let i = 0; i < 3; i++) {
     const x = M + i * (pw + 0.4);
-    card(s, x, 1.9, pw, 4.7);
-    await iconBubble(s, comp[i][0], comp[i][1], x + 0.4, 2.3, 1.0);
-    T(s, comp[i][2], { x: x + 0.4, y: 3.6, w: pw - 0.8, h: 0.55, fontSize: 22, bold: true, fontFace: "Arial" });
-    T(s, comp[i][3], { x: x + 0.4, y: 4.25, w: pw - 0.8, h: 2.1, fontSize: 16, color: MUTED });
+    card(s, x, 1.9, pw, 3.95);
+    await iconBubble(s, comp[i][0], comp[i][1], x + 0.4, 2.2, 0.9);
+    T(s, comp[i][2], { x: x + 0.4, y: 3.3, w: pw - 0.8, h: 0.55, fontSize: 22, bold: true, fontFace: "Arial" });
+    T(s, comp[i][3], { x: x + 0.4, y: 3.9, w: pw - 0.8, h: 1.8, fontSize: 16, color: MUTED });
   }
-  s.addNotes("Three trust principles: consent first through a licensed Account Aggregator, on-prem AI so data never leaves NJ, and insights rather than advice, with recommendations only from registered partners.");
+  card(s, M, 6.05, W - 2 * M, 0.7, C.text2);
+  T(s, [
+    { text: "Fair by design: ", options: { bold: true, color: GREEN } },
+    { text: "the same rules score every fund, NJ or not. NJ's edge is the call to action, never altered numbers." },
+  ], { x: M + 0.4, y: 6.05, w: W - 2 * M - 0.8, h: 0.7, fontSize: 16, valign: "middle" });
+  s.addNotes("The tool converts, but it never bends the numbers. Three trust principles: consent first through a licensed Account Aggregator, on-prem AI so data never leaves NJ, and insights rather than advice, with recommendations only from registered partners.");
 
-  // ===== 11. Business impact =====
+  // ===== Business impact (conversion math) =====
   pres.addSection({ title: "Impact and plan" });
-  s = content("Impact and plan", "Business impact", "Every report is a qualified lead");
-  const fun = [["X-Rays completed", 6.4, CYAN], ["Partner calls booked", 5.3, BLUE], ["New NJ clients", 4.2, VIOLET], ["AUM moved to NJ", 3.1, AMBER]];
+  s = content("Impact and plan", "Business impact", "The conversion math, assumptions shown");
+  const fun = [["10,000", "X-Rays completed", 6.4, CYAN], ["1,500", "partner calls booked", 5.5, BLUE], ["300", "new NJ clients", 4.6, VIOLET], ["Rs 24 crore", "AUM moved to NJ", 3.7, AMBER]];
   const fcx = M + 3.3;
   for (let i = 0; i < 4; i++) {
-    const y = 1.9 + i * 1.18, w = fun[i][1];
-    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: fcx - w / 2, y, w, h: 1.0, rectRadius: 0.12, fill: { color: fun[i][2] }, line: { type: "none" }, objectName: "funnel stage" });
-    T(s, fun[i][0], { x: fcx - w / 2, y, w, h: 1.0, fontSize: 18, bold: true, color: BG, align: "center", valign: "middle" });
+    const y = 1.9 + i * 1.18, w = fun[i][2];
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: fcx - w / 2, y, w, h: 1.0, rectRadius: 0.12, fill: { color: fun[i][3] }, line: { type: "none" }, objectName: "funnel stage" });
+    T(s, [{ text: fun[i][0], options: { fontSize: 24, bold: true, breakLine: true, fontFace: "Arial" } }, { text: fun[i][1], options: { fontSize: 14, bold: true } }], { x: fcx - w / 2, y, w, h: 1.0, color: BG, align: "center", valign: "middle" });
   }
-  const ben = [
-    ["FaUserPlus", GREEN, "New clients without cold calls", "Each lead arrives with a report and a ready-made talking point."],
-    ["FaCompressArrowsAlt", CYAN, "Holdings consolidated with NJ", "Scattered funds move into one NJ relationship."],
-    ["FaUserTie", AMBER, "Better-prepared partners", "Partners open with the investor's own numbers, not a pitch."],
-  ];
   const bx = M + 7.1, bw = W - M - bx;
-  for (let i = 0; i < 3; i++) {
-    const y = 1.9 + i * 1.6;
-    card(s, bx, y, bw, 1.4);
-    await iconBubble(s, ben[i][0], ben[i][1], bx + 0.3, y + 0.35, 0.7);
-    T(s, ben[i][2], { x: bx + 1.25, y: y + 0.2, w: bw - 1.5, h: 0.45, fontSize: 17, bold: true, valign: "middle" });
-    T(s, ben[i][3], { x: bx + 1.25, y: y + 0.65, w: bw - 1.5, h: 0.65, fontSize: 14, color: MUTED });
+  card(s, bx, 1.9, bw, 4.55);
+  T(s, "OUR ASSUMPTIONS PER 10,000 X-RAYS", { x: bx + 0.35, y: 2.15, w: bw - 0.7, h: 0.3, fontSize: 12, bold: true, color: CYAN, charSpacing: 2 });
+  const asm = [
+    ["15%", "of X-Ray users book a partner call"],
+    ["20%", "of those calls become NJ clients"],
+    ["Rs 8 lakh", "average portfolio moved per client"],
+    ["0", "cold calls: every lead comes with a report"],
+  ];
+  for (let i = 0; i < 4; i++) {
+    const y = 2.65 + i * 0.78;
+    T(s, asm[i][0], { x: bx + 0.35, y, w: 1.75, h: 0.6, fontSize: 22, bold: true, color: AMBER, valign: "middle", fontFace: "Arial" });
+    T(s, asm[i][1], { x: bx + 2.15, y, w: bw - 2.5, h: 0.6, fontSize: 15, valign: "middle" });
   }
-  s.addNotes("Every report is a qualified lead with a ready-made talking point. We measure the funnel from X-Rays completed to partner calls booked, new NJ clients, and AUM moved to NJ.");
+  T(s, "Planning numbers for discussion, not results. A pilot replaces them with real conversion rates.", { x: bx + 0.35, y: 5.75, w: bw - 0.7, h: 0.6, fontSize: 13, color: MUTED, italic: true });
+  s.addNotes("To be transparent: these are planning assumptions, not measured results. If 15% of X-Ray users book a call and 20% of those calls convert, 10,000 X-Rays give about 300 new NJ clients. At an average of Rs 8 lakh moved per client, that is about Rs 24 crore of AUM. The pilot exists to replace these assumptions with real numbers.");
 
   // ===== 12. Build plan =====
   s = content("Impact and plan", "Hackathon build plan", "Four layers, one working demo");
@@ -398,22 +458,23 @@ function scoreRing(s, x, y, d, score) {
   ], { x: M, y: 6.15, w: W - 2 * M, h: 0.5, fontSize: 17, valign: "middle" });
   s.addNotes("Demo script: Riya, 32, not an NJ client, connects her funds, sees a score of 54 out of 100 and her three biggest money leaks, taps Fix with an NJ partner, and the lead arrives in the partner app.");
 
-  // ===== 14. Close =====
+  // ===== Close =====
   pres.addSection({ title: "Close" });
   s = pres.addSlide({ masterName: "COVER", sectionTitle: "Close" });
   T(s, "NJ WEALTH X-RAY", { x: M + 0.1, y: 1.4, w: 8, h: 0.35, fontSize: 13, bold: true, color: CYAN, charSpacing: 2 });
   T(s, "See what your portfolio is hiding.", { x: M + 0.1, y: 1.9, w: 7.6, h: 1.9, fontSize: 46, bold: true, fontFace: "Arial", valign: "top" });
-  T(s, "A free check-up for the investor. A warm lead for the NJ partner.", { x: M + 0.1, y: 4.0, w: 7.4, h: 0.9, fontSize: 20, color: MUTED });
+  T(s, "A free check-up for the investor. New clients and AUM for NJ.", { x: M + 0.1, y: 4.0, w: 7.4, h: 0.9, fontSize: 20, color: MUTED });
   T(s, "Thank you", { x: M + 0.1, y: 5.7, w: 5, h: 0.6, fontSize: 26, bold: true, color: AMBER });
   card(s, 8.6, 1.4, 4.1, 4.9);
-  T(s, "WHAT COMES NEXT", { x: 8.95, y: 1.7, w: 3.5, h: 0.3, fontSize: 12, bold: true, color: MUTED, charSpacing: 2 });
-  const next = [["FaXRay", CYAN, "Wealth X-Ray", "Mutual funds (this build)"], ["FaShieldAlt", GREEN, "Insurance X-Ray", "Cover gaps and costs"], ["FaHome", AMBER, "Loan X-Ray", "Rates and prepayment"]];
+  T(s, "OUR ASK", { x: 8.95, y: 1.7, w: 3.5, h: 0.3, fontSize: 12, bold: true, color: AMBER, charSpacing: 2 });
+  T(s, "Approve a 90-day pilot", { x: 8.95, y: 2.05, w: 3.5, h: 0.5, fontSize: 22, bold: true, fontFace: "Arial" });
+  const ask = [["FaUsers", CYAN, "20 NJ partners", "in one city, with lead cards"], ["FaChartLine", GREEN, "Track the funnel", "X-Rays, calls, clients, AUM"], ["FaXRay", AMBER, "Then scale", "and add Insurance and Loan X-Ray"]];
   for (let i = 0; i < 3; i++) {
-    const y = 2.25 + i * 1.3;
-    await iconBubble(s, next[i][0], next[i][1], 8.95, y, 0.75);
-    T(s, [{ text: next[i][2], options: { fontSize: 18, bold: true, breakLine: true } }, { text: next[i][3], options: { fontSize: 14, color: MUTED } }], { x: 9.9, y, w: 2.6, h: 0.75, valign: "middle" });
+    const y = 2.85 + i * 1.1;
+    await iconBubble(s, ask[i][0], ask[i][1], 8.95, y, 0.7);
+    T(s, [{ text: ask[i][2], options: { fontSize: 17, bold: true, breakLine: true } }, { text: ask[i][3], options: { fontSize: 13, color: MUTED } }], { x: 9.85, y: y - 0.05, w: 2.7, h: 0.8, valign: "middle" });
   }
-  s.addNotes("The X-Ray gives the investor value first and the partner a warm lead. The same pattern extends to Insurance X-Ray and Loan X-Ray. Thank you.");
+  s.addNotes("Our ask: approve a 90-day pilot with about 20 NJ partners in one city. We track X-Rays, partner calls, new clients and AUM moved, then scale and extend the same pattern to Insurance and Loan X-Ray. Thank you.");
 
   await pres.writeFile({ fileName: OUT });
   await applyTheme(OUT, THEME);
