@@ -1,13 +1,20 @@
 # NJ Wealth X-Ray pitch deck
 
-16-slide pitch deck for presenting NJ Wealth X-Ray to NJ leadership, with speaker notes on every slide. It states openly that X-Ray is a client acquisition engine for NJ.
+A short 9-slide pitch for NJ leadership, with a white theme and speaker notes on every slide. It says openly that X-Ray is built to win new clients for NJ.
 
-- `NJ_Wealth_XRay_Pitch.pptx` – editable PowerPoint (16:9)
-- `NJ_Wealth_XRay_Pitch.pdf` – PDF export for sharing
-- `build_deck.js` – pptxgenjs script that generates the deck
+- `NJ_Wealth_XRay_Pitch.pptx`: the editable PowerPoint (16:9)
+- `NJ_Wealth_XRay_Pitch.pdf`: a PDF copy for sharing
+- `build_deck.js`: the pptxgenjs script that builds the deck
 
-Slides: cover, "client acquisition engine" summary, problem, idea, how it works, five checks, Wealth Health Score,
-NJ vs non-NJ replies, Nifty 50 benchmark example, who we attract + lead priority, AI layer (rules engine +
-self-hosted Qwen), compliance, conversion math, build plan, 3-minute Riya demo, the ask (90-day pilot).
+Slides:
+1. Cover
+2. The problem
+3. Four simple steps
+4. What the X-Ray finds
+5. One scan, two replies (NJ vs non-NJ)
+6. Built on trust
+7. What NJ gets (the conversion funnel)
+8. The Riya demo
+9. Our ask: a 90-day pilot
 
 All rupee figures, fund returns and funnel rates are illustrative planning numbers, not results.
