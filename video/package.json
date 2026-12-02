@@ -8,12 +8,14 @@
     "vo": "python3 scripts/make_vo.py"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/jetbrains-mono": "5.2.8",
+    "@fontsource/plus-jakarta-sans": "5.2.8",
+    "@fontsource/sora": "^5.3.0",
     "@remotion/cli": "4.0.484",
     "react": "19.2.7",
     "react-dom": "19.2.7",
-    "remotion": "4.0.484",
-    "@fontsource/plus-jakarta-sans": "5.2.8",
-    "@fontsource/jetbrains-mono": "5.2.8"
+    "remotion": "4.0.484"
   },
   "devDependencies": {
     "@types/react": "19.2.17",

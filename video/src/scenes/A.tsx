@@ -1,6 +1,6 @@
 import React from 'react';
 import { AbsoluteFill, interpolate, useCurrentFrame } from 'remotion';
-import { C, EASE, EASE_IO, EASE_LAND, MONO } from '../theme';
+import { C, EASE, EASE_IO, EASE_LAND, HEAD, MONO } from '../theme';
 import { Card, clamp, FadeUp, Kicker, Logo, mix, Pill, ScanBeam, Scene, useP, Words } from '../ui';
 import { SHOTS } from '../timeline';
 import { inr, RIYA_FUNDS, TOTAL_VALUE } from '../data';
@@ -8,6 +8,7 @@ import { inr, RIYA_FUNDS, TOTAL_VALUE } from '../data';
 /* ---------- shared: portfolio statement card with an X-ray layer ---------- */
 const FLAG_COLOR = { cost: C.bad, overlap: C.warn, lag: C.bad } as const;
 const FLAG_TEXT = { cost: 'High cost', overlap: 'Overlap', lag: 'Lagging' } as const;
+const FLAG_NOTE = { cost: 'COSTS MORE THAN SIMILAR FUNDS', overlap: '90% SAME STOCKS', lag: '2.1% VS NIFTY 50 12%' } as const;
 
 const Rows: React.FC<{ xray?: boolean }> = ({ xray }) => (
   <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 26 }}>
@@ -28,7 +29,7 @@ const Rows: React.FC<{ xray?: boolean }> = ({ xray }) => (
         <div>
           <div style={{ fontSize: 24, fontWeight: 600, color: xray ? C.xray : C.text }}>{f.name}</div>
           <div style={{ fontSize: 17, color: xray ? `${C.xray}aa` : C.muted, marginTop: 4, fontFamily: xray ? MONO : undefined }}>
-            {xray ? `TER ${f.ter.toFixed(1)}% · ${f.plan.toUpperCase()}` : `${f.plan} · ${f.app}`}
+            {xray ? (f.flag ? FLAG_NOTE[f.flag] : 'NO ISSUES') : f.app}
           </div>
         </div>
         {xray && f.flag ? (
@@ -50,7 +51,7 @@ export const Statement: React.FC<{ beamY: number | null; width?: number; height?
     <div style={{ position: 'relative', width, height }}>
       <Card style={{ position: 'absolute', inset: 0, padding: 36, clipPath: `inset(${Math.max(0, reveal)}px 0 0 0)` }}>
         <div style={{ fontSize: 20, color: C.muted, letterSpacing: 3, fontFamily: MONO }}>MY PORTFOLIO</div>
-        <div style={{ fontSize: 56, fontWeight: 800, marginTop: 8 }}>{inr(TOTAL_VALUE)}</div>
+        <div style={{ fontSize: 56, fontWeight: 800, fontFamily: HEAD, marginTop: 8 }}>{inr(TOTAL_VALUE)}</div>
         <Rows />
       </Card>
       <div
@@ -66,7 +67,7 @@ export const Statement: React.FC<{ beamY: number | null; width?: number; height?
         }}
       >
         <div style={{ fontSize: 20, color: C.xray, letterSpacing: 3, fontFamily: MONO }}>X-RAY VIEW</div>
-        <div style={{ fontSize: 56, fontWeight: 800, marginTop: 8, color: C.xray }}>4 issues found</div>
+        <div style={{ fontSize: 56, fontWeight: 800, fontFamily: HEAD, marginTop: 8, color: C.xray }}>3 leaks found</div>
         <Rows xray />
       </div>
       {beamY !== null && beamY > -40 && beamY < height + 40 ? <ScanBeam y={beamY} width={width + 120} left={-60} /> : null}
@@ -117,18 +118,18 @@ export const S02: React.FC = () => {
                 width: 130,
                 height: 130,
                 borderRadius: 65,
-                background: `linear-gradient(135deg, #FF9A6B, #E2557A)`,
+                background: `linear-gradient(135deg, ${C.gold}, #E8805A)`,
                 display: 'grid',
                 placeItems: 'center',
                 fontSize: 64,
-                fontWeight: 800,
+                fontWeight: 800, fontFamily: HEAD,
                 boxShadow: '0 0 0 6px rgba(255,255,255,0.06)',
               }}
             >
               R
             </div>
             <div>
-              <div style={{ fontSize: 56, fontWeight: 800 }}>Riya, 32</div>
+              <div style={{ fontSize: 56, fontWeight: 800, fontFamily: HEAD }}>Riya, 32</div>
               <FadeUp delay={s.cue(1) + 10} y={10}>
                 <Pill color={C.warn} style={{ marginTop: 12, fontSize: 22 }}>
                   Not an NJ client
@@ -147,7 +148,7 @@ export const S02: React.FC = () => {
             <div key={app} style={{ opacity: p, transform: `translateY(${(1 - p) * 60}px)` }}>
               <Card style={{ width: 310, padding: 24, minHeight: 360 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 22, fontWeight: 700, color: C.muted }}>
-                  <span style={{ width: 34, height: 34, borderRadius: 10, background: ['#6B5BFF', '#1FB6A6', '#E39B2D'][ai], display: 'inline-block' }} />
+                  <span style={{ width: 34, height: 34, borderRadius: 10, background: ['#7C6BFF', '#22B8F0', '#E39B2D'][ai], display: 'inline-block' }} />
                   {app}
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 20 }}>
@@ -184,14 +185,14 @@ export const S02: React.FC = () => {
                 opacity: mix(doubt, 1, 0.55),
               }}
             >
-              <span style={{ width: 44, height: 44, borderRadius: 22, background: `${C.warn}22`, color: C.warn, display: 'grid', placeItems: 'center', fontWeight: 800, transform: `scale(${1 + doubt * 0.08 * Math.sin((f - s.cue(6)) / 5 + i)})` }}>?</span>
+              <span style={{ width: 44, height: 44, borderRadius: 22, background: `${C.warn}22`, color: C.warn, display: 'grid', placeItems: 'center', fontWeight: 800, fontFamily: HEAD, transform: `scale(${1 + doubt * 0.08 * Math.sin((f - s.cue(6)) / 5 + i)})` }}>?</span>
               {q}
             </div>
           </FadeUp>
         ))}
       </div>
       <div style={{ position: 'absolute', left: 130, top: 790 }}>
-        <Words text="Most investors don't know." delay={s.cue(7)} style={{ fontSize: 76, fontWeight: 800 }} color={(w) => (w === "don't" || w === 'know.' ? C.warn : undefined)} />
+        <Words text="Most investors don't know." delay={s.cue(7)} style={{ fontSize: 76, fontWeight: 800, fontFamily: HEAD }} color={(w) => (w === "don't" || w === 'know.' ? C.warn : undefined)} />
       </div>
     </Scene>
   );
@@ -228,7 +229,7 @@ export const S03: React.FC = () => {
         <Card glow={C.good} style={{ width: 830, padding: 40 }}>
           <div style={{ fontSize: 22, color: C.good, fontFamily: MONO, letterSpacing: 3 }}>A DATA-BACKED REASON</div>
           <div style={{ fontSize: 40, fontWeight: 700, marginTop: 18, lineHeight: 1.3 }}>
-            “Riya, your funds cost about <span style={{ color: C.good }}>₹18,000 a year</span> more than they need to. Can I show you how to fix that?”
+            “Riya, your funds cost about <span style={{ color: C.good }}>₹13,845 a year</span> more than they need to. Can I show you how to fix that?”
           </div>
           <div style={{ marginTop: 22, display: 'flex', gap: 14 }}>
             <Pill color={C.good} style={{ fontSize: 20 }}>Personal</Pill>
@@ -248,8 +249,9 @@ export const S04: React.FC = () => {
   const wipe = interpolate(f, [s.cue(0) - 6, s.cue(0) + 30], [0, 100], { ...clamp, easing: EASE_IO });
   const beamX = interpolate(f, [s.cue(0) - 6, s.cue(0) + 30], [-200, 1100], { ...clamp, easing: EASE_IO });
   const up = interpolate(f, [s.cue(1) - 8, s.cue(1) + 14], [0, 1], { ...clamp, easing: EASE_IO });
-  const v1 = useP(s.cue(2), 18);
-  const v2 = useP(s.cue(3), 18);
+  const biz = useP(s.cue(2) + 4, 20);
+  const v1 = useP(s.cue(3), 18);
+  const v2 = useP(s.cue(4), 18);
   return (
     <Scene dur={s.dur}>
       <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center' }}>
@@ -272,12 +274,15 @@ export const S04: React.FC = () => {
           </FadeUp>
         ))}
       </div>
-      <div style={{ position: 'absolute', top: 760, left: 0, right: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 40 }}>
-        <div style={{ opacity: v1, transform: `translateY(${(1 - v1) * 20}px)`, fontSize: 52, fontWeight: 800 }}>Value first.</div>
+      <div style={{ position: 'absolute', top: 690, left: 0, right: 0, display: 'flex', justifyContent: 'center', opacity: biz, transform: `translateY(${(1 - biz) * 20}px)` }}>
+        <Pill color={C.gold} style={{ fontSize: 32, padding: '16px 34px' }}>Business goal: turn investors who are not with NJ into NJ clients</Pill>
+      </div>
+      <div style={{ position: 'absolute', top: 830, left: 0, right: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 40 }}>
+        <div style={{ opacity: v1, transform: `translateY(${(1 - v1) * 20}px)`, fontSize: 52, fontWeight: 800, fontFamily: HEAD }}>Value first.</div>
         <svg width="90" height="30" style={{ opacity: v2 }}>
           <path d="M0 15 H80 M66 3 L82 15 L66 27" stroke={C.xray} strokeWidth="4" fill="none" strokeLinecap="round" />
         </svg>
-        <div style={{ opacity: v2, transform: `translateY(${(1 - v2) * 20}px)`, fontSize: 52, fontWeight: 800, color: C.xray }}>Conversation second.</div>
+        <div style={{ opacity: v2, transform: `translateY(${(1 - v2) * 20}px)`, fontSize: 52, fontWeight: 800, fontFamily: HEAD, color: C.xray }}>Conversation second.</div>
       </div>
     </Scene>
   );

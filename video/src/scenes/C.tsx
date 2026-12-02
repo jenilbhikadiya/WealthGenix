@@ -1,192 +1,116 @@
 import React from 'react';
-import { AbsoluteFill, interpolate, useCurrentFrame } from 'remotion';
-import { C, EASE, EASE_IO, EASE_LAND, MONO } from '../theme';
-import { Card, clamp, FadeUp, Footnote, Kicker, Logo, mix, Phone, Pill, Scene, useP, Words } from '../ui';
+import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame } from 'remotion';
+import { C, EASE, EASE_IO, EASE_LAND, HEAD, MONO } from '../theme';
+import { Card, clamp, FadeUp, Kicker, Logo, mix, PageShot, Pill, Scene, Spot, useP, Words } from '../ui';
 import { SHOTS } from '../timeline';
-import { BETTER_SCHEMES } from '../data';
-import { Cursor, ScoreRing } from './B';
+import { BH, BW, Cursor, Disclaimer, SiteFrame, toScreen } from './B';
 
-/* ---------- S09 Actions & better schemes ---------- */
+/* ---------- S09 Actions: NJ switch cards → Invest → E-Wealth app; NJ client celebrates ---------- */
 export const S09: React.FC = () => {
   const s = SHOTS.s09_actions;
   const f = useCurrentFrame();
-  const press = interpolate(f, [s.cue(2) + 24, s.cue(2) + 42], [0, 1], clamp);
-  const phone = useP(s.cue(2) + 34, 26, EASE_IO);
-  const swap = useP(s.cue(3) - 6, 22, EASE_IO);
-  const curX = interpolate(f, [s.cue(2) - 10, s.cue(2) + 22], [1000, 805], { ...clamp, easing: EASE_IO });
-  const curY = interpolate(f, [s.cue(2) - 10, s.cue(2) + 22], [980, 420], { ...clamp, easing: EASE_IO });
-  const celebrate = useP(s.cue(4), 20, EASE_LAND);
+  const pressAt = s.cue(2) + 6;
+  const keys = [
+    { f: 0, cx: 960, cy: 5250, z: 1.45 },
+    { f: s.cue(1) + 50, cx: 960, cy: 5260, z: 1.5 },
+    { f: pressAt - 4, cx: 960, cy: 5250, z: 1.5 },
+    { f: pressAt + 40, cx: 1232, cy: 5835, z: 2.25 },
+    { f: s.dur, cx: 1232, cy: 5835, z: 2.35 },
+  ];
+  const btn = toScreen(keys, Math.min(f, pressAt), 491, 5263, 150);
+  const press = interpolate(f, [pressAt, pressAt + 18], [0, 1], clamp);
+  const curIn = interpolate(f, [s.cue(2) - 30, s.cue(2) - 20], [0, 1], clamp);
+  const cx = interpolate(f, [s.cue(2) - 30, pressAt - 2], [1500, btn.x], { ...clamp, easing: EASE_IO });
+  const cy = interpolate(f, [s.cue(2) - 30, pressAt - 2], [1010, btn.y], { ...clamp, easing: EASE_IO });
+  const storeSpot = interpolate(f, [pressAt + 40, pressAt + 56], [0, 1], clamp);
+  const nj = interpolate(f, [s.cue(3) - 8, s.cue(3) + 14], [0, 1], { ...clamp, easing: EASE });
+  const keysA = [
+    { f: 0, cx: 960, cy: 380, z: 1.4 },
+    { f: s.cue(4) - 4, cx: 960, cy: 390, z: 1.5 },
+    { f: s.dur, cx: 960, cy: 400, z: 1.55 },
+  ];
+  const cele = interpolate(f, [s.cue(4), s.cue(4) + 16], [0, 1], clamp);
   return (
     <Scene dur={s.dur}>
-      <div style={{ position: 'absolute', left: 150, top: 96 }}>
-        <Kicker>Step 3 · From finding to action</Kicker>
-        <Words text="Every finding becomes an action." delay={s.cue(0)} style={{ fontSize: 60, fontWeight: 800, marginTop: 18 }} />
+      <div style={{ position: 'absolute', left: 140, top: 70 }}>
+        <Kicker delay={2}>Step 3 · From finding to action</Kicker>
       </div>
-
-      {/* non-NJ: better schemes */}
-      <div style={{ position: 'absolute', left: 150, top: 300, width: 880, opacity: 1 - swap, transform: `translateX(${-swap * 80}px)` }}>
-        <FadeUp delay={s.cue(1)}>
-          <div style={{ fontFamily: MONO, color: C.muted, fontSize: 22, letterSpacing: 3, marginBottom: 18 }}>BETTER SCHEMES IN THE SAME CATEGORY</div>
-        </FadeUp>
-        {BETTER_SCHEMES.map((b, i) => (
-          <FadeUp key={b.name} delay={s.cue(1) + 12 + i * 8} y={30}>
-            <Card style={{ padding: '24px 30px', marginBottom: 18, display: 'flex', alignItems: 'center', gap: 26 }}>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 20, color: C.muted, fontFamily: MONO }}>{b.cat.toUpperCase()}</div>
-                <div style={{ fontSize: 32, fontWeight: 700, marginTop: 4 }}>{b.name}</div>
-              </div>
-              <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: 34, fontWeight: 800, color: C.good, fontFamily: MONO }}>{b.r3.toFixed(1)}%</div>
-                <div style={{ fontSize: 17, color: C.muted }}>3Y p.a. · TER {b.ter}%</div>
-              </div>
-              <div
-                style={{
-                  padding: '16px 30px',
-                  borderRadius: 14,
-                  background: i === 0 && press > 0 ? C.good : C.brand,
-                  color: i === 0 && press > 0 ? '#04210F' : '#fff',
-                  fontSize: 24,
-                  fontWeight: 700,
-                  transform: `scale(${i === 0 && press > 0 && press < 0.4 ? 0.94 : 1})`,
-                }}
-              >
-                Invest
-              </div>
-            </Card>
+      <SiteFrame>
+        <div style={{ position: 'relative', width: BW, height: BH }}>
+          <PageShot src="screens/report-full.png" w={BW} h={BH} keys={keys}>
+            <Spot x={1120} y={5875} w={318} h={48} p={storeSpot} r={12} />
+          </PageShot>
+          <div style={{ position: 'absolute', inset: 0, opacity: nj }}>
+            <PageShot src="screens/report-arjun.png" w={BW} h={BH} keys={keysA}>
+              <Spot x={370} y={545} w={1180} h={92} p={cele} color={C.good} />
+            </PageShot>
+          </div>
+        </div>
+      </SiteFrame>
+      {nj < 0.5 ? <Cursor x={cx} y={cy} press={press} opacity={curIn * (1 - interpolate(f, [pressAt + 12, pressAt + 20], [0, 1], clamp))} /> : null}
+      <div style={{ position: 'absolute', right: 140, top: 62, display: 'flex', gap: 14 }}>
+        <div style={{ opacity: 1 - nj }}>
+          <FadeUp delay={s.cue(1)}>
+            <Pill color={C.xray} style={{ fontSize: 24 }}>NJ Flexi Cap · 17.6% a year (3Y)</Pill>
           </FadeUp>
-        ))}
+        </div>
+        <div style={{ position: 'absolute', right: 0, opacity: nj, whiteSpace: 'nowrap' }}>
+          <Pill color={C.good} style={{ fontSize: 24 }}>Already with NJ · 95 / 100</Pill>
+        </div>
       </div>
-      {swap < 1 ? <Cursor x={curX} y={curY} press={press} /> : null}
-
-      {/* NJ holdings: positive */}
-      <div style={{ position: 'absolute', left: 150, top: 300, width: 880, opacity: swap, transform: `translateX(${(1 - swap) * 80}px)` }}>
-        <Card glow={C.good} style={{ padding: 40 }}>
-          <div style={{ fontFamily: MONO, color: C.good, fontSize: 22, letterSpacing: 3 }}>ALREADY WITH NJ</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 34, marginTop: 20 }}>
-            <div style={{ position: 'relative', transform: `scale(${mix(celebrate, 0.9, 1)})` }}>
-              <ScoreRing value={82 * Math.min(1, swap * 1.2)} size={220} color={C.good} />
-              <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 72, fontWeight: 800, color: C.good }}>82</div>
-            </div>
-            <div>
-              <div style={{ fontSize: 44, fontWeight: 800, lineHeight: 1.15 }}>Your NJ funds are on track.</div>
-              <div style={{ fontSize: 26, color: C.muted, marginTop: 12 }}>Beating their benchmark by +2.1% a year. Keep going.</div>
-              <Pill color={C.good} style={{ marginTop: 20, fontSize: 22, opacity: celebrate }}>
-                ✓ Healthy portfolio
-              </Pill>
-            </div>
-          </div>
-        </Card>
-      </div>
-
-      {/* phone: NJ E-Wealth deep link */}
-      <div style={{ position: 'absolute', right: 190, top: 150, opacity: phone, transform: `translateY(${(1 - phone) * 120}px) rotate(${(1 - phone) * 4}deg)` }}>
-        <Phone w={420} h={820}>
-          <div style={{ padding: '90px 34px 0', textAlign: 'center' }}>
-            <div style={{ width: 150, height: 150, borderRadius: 36, margin: '0 auto', background: `linear-gradient(145deg, ${C.brand}, #0F2F8F)`, display: 'grid', placeItems: 'center', fontSize: 58, fontWeight: 800, boxShadow: `0 20px 60px ${C.brand}66` }}>NJ</div>
-            <div style={{ fontSize: 36, fontWeight: 800, marginTop: 28 }}>NJ E-Wealth</div>
-            <div style={{ fontSize: 20, color: C.muted, marginTop: 6 }}>Invest in mutual funds</div>
-            <div style={{ marginTop: 34, height: 64, borderRadius: 32, background: C.brand, display: 'grid', placeItems: 'center', fontSize: 24, fontWeight: 700 }}>Install · Open app</div>
-            <div style={{ marginTop: 30, textAlign: 'left', padding: 20, borderRadius: 18, background: 'rgba(255,255,255,0.05)', fontSize: 19, color: C.muted, lineHeight: 1.5 }}>
-              Opening <b style={{ color: C.text }}>Large Cap Index · Scheme A</b> in the app after install
-            </div>
-          </div>
-        </Phone>
-      </div>
-      <Footnote>Scheme names and returns are illustrative demo data. Mutual fund investments are subject to market risks.</Footnote>
+      <Disclaimer opacity={1 - nj} />
     </Scene>
   );
 };
 
-/* ---------- S10 Fix with an NJ partner → lead ---------- */
+/* ---------- S10 Fix with an NJ partner → call booked → lead in partner app ---------- */
 export const S10: React.FC = () => {
   const s = SHOTS.s10_lead;
   const f = useCurrentFrame();
-  const btn = useP(s.cue(1) - 10, 24, EASE_LAND);
-  const press = interpolate(f, [s.cue(2) - 4, s.cue(2) + 14], [0, 1], clamp);
-  const booked = useP(s.cue(2) + 10, 20);
-  const slide = useP(s.cue(3) - 8, 26, EASE_IO);
-  const notif = useP(s.cue(3) + 16, 18, EASE_LAND);
-  const expand = useP(s.cue(4), 26, EASE_IO);
-  const curX = interpolate(f, [s.cue(1) + 10, s.cue(2) - 6], [1300, 900], { ...clamp, easing: EASE_IO });
-  const curY = interpolate(f, [s.cue(1) + 10, s.cue(2) - 6], [900, 590], { ...clamp, easing: EASE_IO });
+  const press1 = s.cue(1) + 30;
+  const keys = [
+    { f: 0, cx: 634, cy: 5835, z: 2.45 },
+    { f: s.cue(1), cx: 634, cy: 5850, z: 2.6 },
+    { f: s.cue(2) + 10, cx: 640, cy: 5760, z: 2.8 },
+    { f: s.dur, cx: 640, cy: 5760, z: 2.9 },
+  ];
+  const btn = toScreen(keys, Math.min(f, press1), 530, 5942, 150);
+  const p1 = interpolate(f, [press1, press1 + 18], [0, 1], clamp);
+  const c1In = interpolate(f, [s.cue(1) - 10, s.cue(1)], [0, 1], clamp);
+  const c1x = interpolate(f, [s.cue(1) - 10, press1 - 2], [1400, btn.x], { ...clamp, easing: EASE_IO });
+  const c1y = interpolate(f, [s.cue(1) - 10, press1 - 2], [1000, btn.y], { ...clamp, easing: EASE_IO });
+  const nameSpot = interpolate(f, [s.cue(2) + 6, s.cue(2) + 20], [0, 1], clamp);
+  // booked state (1440-wide shot from the site): "Call booked" first, then the partner-app lead card
+  const done = interpolate(f, [s.cue(3) - 6, s.cue(3) + 10], [0, 1], clamp);
+  const keysD = [
+    { f: 0, cx: 720, cy: 300, z: 1.75 },
+    { f: s.cue(4) - 6, cx: 720, cy: 320, z: 1.8 },
+    { f: s.cue(4) + 30, cx: 720, cy: 530, z: 2.05 },
+    { f: s.dur, cx: 720, cy: 540, z: 2.12 },
+  ];
   return (
     <Scene dur={s.dur}>
-      <div style={{ position: 'absolute', left: mix(slide, 0, -420), right: mix(slide, 0, 420), top: 0, bottom: 0, opacity: 1 - slide, filter: `blur(${slide * 10}px)` }}>
-        <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
-          <Words text="The top action is simple." delay={s.cue(0)} style={{ fontSize: 56, fontWeight: 700, color: C.muted, justifyContent: 'center' }} />
-          <div
-            style={{
-              marginTop: 50,
-              opacity: btn,
-              transform: `scale(${mix(btn, 0.8, 1) * (press > 0 && press < 0.4 ? 0.96 : 1)})`,
-              padding: '34px 60px',
-              borderRadius: 24,
-              background: booked > 0.5 ? C.good : `linear-gradient(135deg, ${C.brand}, #5B8CFF)`,
-              color: booked > 0.5 ? '#04210F' : '#fff',
-              fontSize: 48,
-              fontWeight: 800,
-              boxShadow: `0 20px 80px ${booked > 0.5 ? C.good : C.brand}66`,
-            }}
-          >
-            {booked > 0.5 ? '✓ Call booked · Thu, 11:00 AM' : 'Fix this with an NJ partner  →'}
-          </div>
-          <FadeUp delay={s.cue(2) + 16}>
-            <div style={{ marginTop: 30, fontSize: 28, color: C.muted }}>One tap. A registered NJ partner calls you back.</div>
-          </FadeUp>
-        </AbsoluteFill>
+      <div style={{ position: 'absolute', left: 140, top: 70 }}>
+        <Kicker delay={2}>Step 4 · Fix with an NJ partner</Kicker>
       </div>
-      {slide < 0.3 ? <Cursor x={curX} y={curY} press={press} /> : null}
-
-      {/* Partner app */}
-      <div style={{ position: 'absolute', right: 170, top: 110, opacity: slide, transform: `translateX(${(1 - slide) * 300}px)` }}>
-        <Phone w={500} h={880}>
-          <div style={{ padding: '70px 28px 0' }}>
-            <div style={{ fontFamily: MONO, color: C.muted, fontSize: 18, letterSpacing: 2 }}>NJ PARTNER APP</div>
-            <div style={{ fontSize: 34, fontWeight: 800, marginTop: 6 }}>Leads</div>
-            <div
-              style={{
-                marginTop: 22,
-                padding: 22,
-                borderRadius: 20,
-                background: `${C.xray}12`,
-                border: `1.5px solid ${C.xray}88`,
-                opacity: notif,
-                transform: `translateY(${(1 - notif) * -50}px)`,
-                boxShadow: `0 0 40px ${C.xray}33`,
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <div style={{ width: 58, height: 58, borderRadius: 29, background: 'linear-gradient(135deg,#FF9A6B,#E2557A)', display: 'grid', placeItems: 'center', fontSize: 28, fontWeight: 800 }}>R</div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 26, fontWeight: 800 }}>Riya, 32</div>
-                  <div style={{ fontSize: 17, color: C.xray, fontWeight: 700 }}>● NEW WARM LEAD · call booked</div>
-                </div>
-                <div style={{ fontSize: 40, fontWeight: 800, color: C.warn }}>54</div>
-              </div>
-              <div style={{ overflow: 'hidden', maxHeight: 520 * expand, opacity: expand }}>
-                <div style={{ marginTop: 18, fontFamily: MONO, fontSize: 16, color: C.muted, letterSpacing: 2 }}>TOP LEAKS</div>
-                {['₹18k/yr extra cost', '3 overlapping large-cap funds', 'Mid cap fund: 2% vs Nifty ~7%'].map((t) => (
-                  <div key={t} style={{ fontSize: 21, marginTop: 10, display: 'flex', gap: 10 }}>
-                    <span style={{ color: C.bad }}>●</span>
-                    {t}
-                  </div>
-                ))}
-                <div style={{ marginTop: 18, fontFamily: MONO, fontSize: 16, color: C.muted, letterSpacing: 2 }}>TALKING POINT</div>
-                <div style={{ fontSize: 21, marginTop: 8, lineHeight: 1.4, padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.05)' }}>
-                  “Consolidate the 3 overlapping funds into one lower-cost scheme and lift her education SIP.”
-                </div>
-                <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
-                  <div style={{ flex: 1, height: 54, borderRadius: 14, background: C.good, color: '#04210F', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 21 }}>Call Thu 11:00</div>
-                  <div style={{ flex: 1, height: 54, borderRadius: 14, border: `1.5px solid ${C.line}`, display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 21 }}>View X-Ray</div>
-                </div>
-              </div>
-            </div>
+      <SiteFrame>
+        <div style={{ position: 'relative', width: BW, height: BH }}>
+          <PageShot src="screens/report-full.png" w={BW} h={BH} keys={keys}>
+            <Spot x={370} y={5620} w={529} h={250} p={nameSpot} r={20} />
+          </PageShot>
+          <div style={{ position: 'absolute', inset: 0, opacity: done }}>
+            <PageShot src="screens/lead-booked.png" w={BW} h={BH} keys={keysD} pageW={1440} />
           </div>
-        </Phone>
+        </div>
+      </SiteFrame>
+      {done < 0.5 ? <Cursor x={c1x} y={c1y} press={p1} opacity={c1In * (1 - nameSpot)} /> : null}
+      <div style={{ position: 'absolute', right: 140, top: 62, display: 'flex', gap: 14 }}>
+        <div style={{ opacity: nameSpot * (1 - done) }}>
+          <Pill color={C.xray} style={{ fontSize: 24 }}>Priya Shah · NJ partner · Surat</Pill>
+        </div>
       </div>
-      <div style={{ position: 'absolute', left: 150, top: 380, width: 700, opacity: slide }}>
-        <Kicker delay={s.cue(3)}>Lands in the partner app</Kicker>
-        <Words text="A warm lead, with a ready-made talking point." delay={s.cue(3) + 8} style={{ fontSize: 60, fontWeight: 800, marginTop: 20, lineHeight: 1.15 }} />
+      <div style={{ position: 'absolute', right: 140, top: 62, opacity: done }}>
+        <Pill color={C.good} style={{ fontSize: 24 }}>Warm lead in the NJ Partner app</Pill>
       </div>
     </Scene>
   );
@@ -233,7 +157,7 @@ export const S11: React.FC = () => {
     <Scene dur={s.dur}>
       <div style={{ position: 'absolute', left: 150, top: 110 }}>
         <Kicker>Compliance & trust</Kicker>
-        <Words text="Trust is built in." delay={s.cue(0)} style={{ fontSize: 72, fontWeight: 800, marginTop: 18 }} />
+        <Words text="Trust is built in." delay={s.cue(0)} style={{ fontSize: 72, fontWeight: 800, fontFamily: HEAD, marginTop: 18 }} />
       </div>
       <div style={{ position: 'absolute', left: 150, right: 150, top: 380, display: 'flex', gap: 36 }}>
         {pillars.map((p, i) => {
@@ -243,7 +167,7 @@ export const S11: React.FC = () => {
             <div key={p.t} style={{ flex: 1, opacity: a, transform: `translateY(${(1 - a) * 60}px)` }}>
               <Card glow={active ? p.c : undefined} style={{ padding: 40, height: 440, opacity: active ? 1 : 0.7 }}>
                 <Icon kind={p.kind} color={p.c} />
-                <div style={{ fontSize: 40, fontWeight: 800, marginTop: 26 }}>{p.t}</div>
+                <div style={{ fontSize: 40, fontWeight: 800, fontFamily: HEAD, marginTop: 26 }}>{p.t}</div>
                 <div style={{ fontSize: 26, color: C.muted, marginTop: 16, lineHeight: 1.45 }}>{p.d}</div>
                 {p.kind === 'server' ? (
                   <div style={{ marginTop: 22, display: 'inline-flex', gap: 10, alignItems: 'center', padding: '8px 16px', borderRadius: 10, border: `1.5px dashed ${C.xray}`, fontFamily: MONO, fontSize: 18, color: C.xray }}>🔒 NJ DATA CENTRE</div>
@@ -262,50 +186,73 @@ export const S11: React.FC = () => {
   );
 };
 
-/* ---------- S12 Impact funnel ---------- */
+/* ---------- S12 Impact: an acquisition engine (real "NJ business view" panel + illustrative funnel) ---------- */
 export const S12: React.FC = () => {
   const s = SHOTS.s12_impact;
   const f = useCurrentFrame();
-  const stages = ['X-Rays completed', 'Partner calls booked', 'New NJ clients', 'AUM moved to NJ'];
-  const head = useP(s.cue(5), 22);
+  const stages = [
+    { t: 'X-Rays completed', n: '10,000', d: '' },
+    { t: 'Partner calls booked', n: '1,500', d: '15% of X-Rays' },
+    { t: 'New NJ clients', n: '300', d: '20% of calls' },
+    { t: 'AUM moved to NJ', n: '₹24 Cr', d: '₹8 L per client' },
+  ];
+  const head = useP(s.cue(6), 22);
+  const lens = useP(s.cue(1), 24, EASE_IO);
+  const spot = interpolate(f, [s.cue(1) + 60, s.cue(1) + 76], [0, 1], clamp);
+  const LW = 1640;
+  const LH = (LW * 286) / 2360;
   return (
     <Scene dur={s.dur}>
-      <div style={{ position: 'absolute', left: 150, top: 110 }}>
-        <Kicker>Business impact</Kicker>
-        <Words text="Every X-Ray is a qualified lead." delay={s.cue(0)} style={{ fontSize: 64, fontWeight: 800, marginTop: 18 }} />
+      <div style={{ position: 'absolute', left: 140, top: 90 }}>
+        <Kicker>Business impact for NJ</Kicker>
+        <Words text="X-Ray is a client acquisition engine." delay={s.cue(0)} style={{ fontSize: 64, fontWeight: 800, marginTop: 18 }} />
       </div>
-      <div style={{ position: 'absolute', left: 150, right: 150, top: 400, display: 'flex', alignItems: 'center' }}>
-        {stages.map((t, i) => {
-          const a = interpolate(f, [s.cue(1 + i), s.cue(1 + i) + 18], [0, 1], { ...clamp, easing: EASE_LAND });
-          const h = 300 - i * 40;
+      <div style={{ position: 'absolute', left: 140, top: 290, opacity: lens, transform: `translateY(${(1 - lens) * 40}px)` }}>
+        <div style={{ position: 'relative', width: LW, height: LH, borderRadius: 18, overflow: 'hidden', boxShadow: `0 30px 90px rgba(0,0,0,.55), 0 0 50px ${C.gold}22` }}>
+          <Img src={staticFile('screens/bizlens.png')} style={{ width: LW, height: LH, display: 'block' }} />
+          {/* AUM OPPORTUNITY tile: ~x 260-480 of 1200 preview → scale to LW */}
+          <div style={{ position: 'absolute', left: (258 / 1200) * LW, top: (56 / 145) * LH, width: (222 / 1200) * LW, height: (67 / 145) * LH, borderRadius: 12, border: `3px solid ${C.gold}`, boxShadow: `0 0 30px ${C.gold}aa`, opacity: spot }} />
+        </div>
+        <div style={{ marginTop: 10, fontFamily: MONO, fontSize: 17, color: C.dim, letterSpacing: 2 }}>LIVE X-RAY REPORT · NJ BUSINESS VIEW (FOR NJ ONLY, HIDDEN FROM INVESTORS IN PRODUCTION)</div>
+      </div>
+      <div style={{ position: 'absolute', left: 140, right: 140, top: 560, display: 'flex', alignItems: 'center' }}>
+        {stages.map((st, i) => {
+          const a = interpolate(f, [s.cue(2 + i), s.cue(2 + i) + 18], [0, 1], { ...clamp, easing: EASE_LAND });
           return (
-            <div
-              key={t}
-              style={{
-                flex: 1,
-                height: h,
-                marginLeft: i ? -30 : 0,
-                clipPath: i === 0 ? 'polygon(0 0, 88% 0, 100% 50%, 88% 100%, 0 100%)' : 'polygon(0 0, 88% 0, 100% 50%, 88% 100%, 0 100%, 12% 50%)',
-                background: `linear-gradient(135deg, ${C.brand}${a > 0.5 ? 'ff' : '33'}, ${i === 3 ? C.good : C.xray}${a > 0.5 ? 'cc' : '22'})`,
-                opacity: mix(a, 0.25, 1),
-                transform: `scale(${mix(a, 0.94, 1)})`,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '0 70px',
-                textAlign: 'center',
-                fontSize: 34,
-                fontWeight: 800,
-                color: '#fff',
-              }}
-            >
-              {t}
+            <div key={st.t} style={{ flex: 1, marginLeft: i ? -30 : 0 }}>
+              <div
+                style={{
+                  height: 170 - i * 18,
+                  clipPath: i === 0 ? 'polygon(0 0, 88% 0, 100% 50%, 88% 100%, 0 100%)' : 'polygon(0 0, 88% 0, 100% 50%, 88% 100%, 0 100%, 12% 50%)',
+                  background: `linear-gradient(135deg, ${C.brand}${a > 0.5 ? 'ee' : '33'}, ${i === 3 ? C.gold : C.xray}${a > 0.5 ? 'ee' : '22'})`,
+                  opacity: mix(a, 0.25, 1),
+                  transform: `scale(${mix(a, 0.94, 1)})`,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '0 60px',
+                  textAlign: 'center',
+                  fontSize: 30,
+                  fontWeight: 800,
+                  fontFamily: HEAD,
+                  color: a > 0.5 ? C.onAccent : C.text,
+                }}
+              >
+                {st.t}
+              </div>
+              <div style={{ textAlign: 'center', marginTop: 18, opacity: a, paddingRight: 30 }}>
+                <div style={{ fontSize: 44, fontWeight: 800, fontFamily: HEAD, color: i === 3 ? C.gold : C.text }}>{st.n}</div>
+                <div style={{ fontSize: 20, color: C.muted, height: 26 }}>{st.d}</div>
+              </div>
             </div>
           );
         })}
       </div>
-      <div style={{ position: 'absolute', left: 0, right: 0, top: 800, textAlign: 'center', opacity: head, transform: `translateY(${(1 - head) * 30}px)` }}>
-        <div style={{ fontSize: 64, fontWeight: 800 }}>
+      <div style={{ position: 'absolute', left: 140, right: 140, top: 880, textAlign: 'center', fontSize: 19, color: C.muted, opacity: interpolate(f, [s.cue(2), s.cue(2) + 20], [0, 1], clamp) }}>
+        Illustrative planning assumptions, not results. Every stage is tracked in the product, so real numbers replace these after a pilot.
+      </div>
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 940, textAlign: 'center', opacity: head, transform: `translateY(${(1 - head) * 30}px)` }}>
+        <div style={{ fontSize: 60, fontWeight: 800, fontFamily: HEAD }}>
           Growth, <span style={{ color: C.xray }}>without cold calls.</span>
         </div>
       </div>

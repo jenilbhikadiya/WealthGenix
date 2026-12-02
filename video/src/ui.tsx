@@ -1,6 +1,6 @@
 import React from 'react';
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig, Img, staticFile } from 'remotion';
-import { C, DUR, EASE, FONT, MONO } from './theme';
+import { C, DUR, EASE, FONT, HEAD, MONO } from './theme';
 
 export const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
@@ -46,7 +46,7 @@ export const Words: React.FC<{ text: string; delay?: number; stagger?: number; s
 }) => {
   const f = useCurrentFrame();
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 0.28em', ...style }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 0.28em', fontFamily: HEAD, letterSpacing: '-0.01em', ...style }}>
       {text.split(' ').map((w, i) => {
         const p = interpolate(f, [delay + i * stagger, delay + i * stagger + 18], [0, 1], { ...clamp, easing: EASE });
         return (
@@ -142,7 +142,7 @@ export const Logo: React.FC<{ size?: number }> = ({ size = 1 }) => (
         width: 84 * size,
         height: 84 * size,
         borderRadius: 22 * size,
-        background: `linear-gradient(145deg, ${C.brand}, #1239A8)`,
+        background: `linear-gradient(145deg, ${C.xray}, ${C.brand})`,
         display: 'grid',
         placeItems: 'center',
         boxShadow: `0 0 40px ${C.xray}44`,
@@ -151,13 +151,13 @@ export const Logo: React.FC<{ size?: number }> = ({ size = 1 }) => (
       }}
     >
       <svg width={54 * size} height={54 * size} viewBox="0 0 54 54">
-        <circle cx="27" cy="27" r="19" fill="none" stroke={C.xray} strokeWidth="3" opacity="0.9" />
-        <path d="M10 30 L19 30 L23 20 L29 38 L33 27 L44 27" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="27" cy="27" r="19" fill="none" stroke={C.onAccent} strokeWidth="3" opacity="0.35" />
+        <path d="M10 30 L19 30 L23 20 L29 38 L33 27 L44 27" fill="none" stroke={C.onAccent} strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </div>
     <div style={{ lineHeight: 1 }}>
-      <div style={{ fontSize: 26 * size, fontWeight: 600, color: C.muted, letterSpacing: 4 * size }}>NJ WEALTH</div>
-      <div style={{ fontSize: 64 * size, fontWeight: 800, letterSpacing: -1 * size, marginTop: 6 * size }}>
+      <div style={{ fontSize: 26 * size, fontWeight: 600, fontFamily: HEAD, color: C.muted, letterSpacing: 4 * size }}>NJ WEALTH</div>
+      <div style={{ fontSize: 64 * size, fontWeight: 800, fontFamily: HEAD, letterSpacing: -1 * size, marginTop: 6 * size }}>
         X<span style={{ color: C.xray }}>-</span>Ray
       </div>
     </div>
@@ -168,16 +168,16 @@ export const Logo: React.FC<{ size?: number }> = ({ size = 1 }) => (
 export const Browser: React.FC<{ children?: React.ReactNode; src?: string; url?: string; style?: React.CSSProperties; scrollY?: number }> = ({
   children,
   src,
-  url = 'xray.njwealth.in',
+  url = 'localhost:8080 · NJ Wealth X-Ray',
   style,
   scrollY = 0,
 }) => (
   <div style={{ borderRadius: 22, overflow: 'hidden', border: `1px solid ${C.line}`, boxShadow: '0 40px 120px rgba(0,0,0,0.55)', background: '#0B1226', ...style }}>
-    <div style={{ height: 52, display: 'flex', alignItems: 'center', gap: 10, padding: '0 20px', background: '#0E1733', borderBottom: `1px solid ${C.line}` }}>
+    <div style={{ height: 52, display: 'flex', alignItems: 'center', gap: 10, padding: '0 20px', background: '#0B1428', borderBottom: `1px solid ${C.line}` }}>
       {['#FF5F57', '#FEBC2E', '#28C840'].map((c) => (
         <span key={c} style={{ width: 14, height: 14, borderRadius: 7, background: c, opacity: 0.85 }} />
       ))}
-      <div style={{ marginLeft: 24, flex: 1, maxWidth: 560, height: 32, borderRadius: 10, background: '#0A1124', color: C.muted, fontSize: 18, display: 'flex', alignItems: 'center', padding: '0 16px', fontFamily: MONO }}>
+      <div style={{ marginLeft: 24, flex: 1, maxWidth: 560, height: 32, borderRadius: 10, background: '#060C1A', color: C.muted, fontSize: 18, display: 'flex', alignItems: 'center', padding: '0 16px', fontFamily: MONO }}>
         🔒 {url}
       </div>
     </div>
@@ -199,4 +199,43 @@ export const Phone: React.FC<{ children: React.ReactNode; style?: React.CSSPrope
 /** Lower-third caption that mirrors key VO phrases (for sound-off viewing). */
 export const Footnote: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div style={{ position: 'absolute', left: 0, right: 0, bottom: 34, textAlign: 'center', fontSize: 18, color: C.dim, fontFamily: MONO, letterSpacing: 1 }}>{children}</div>
+);
+
+/* ---------- Real-page camera ----------
+ * Shows a website screenshot (captured at 2x, CSS width `pageW`) inside a viewport of size w×h,
+ * with a keyframed 2.5D-free camera: each key gives the page point (cx, cy) to centre and a zoom z
+ * (z = 1 means the page's full CSS width fits the viewport width).
+ */
+export type CamKey = { f: number; cx: number; cy: number; z: number };
+export const camAt = (keys: CamKey[], f: number) => {
+  if (f <= keys[0].f) return keys[0];
+  for (let i = 1; i < keys.length; i++) {
+    const a = keys[i - 1];
+    const b = keys[i];
+    if (f <= b.f) {
+      const t = EASE_IO_LOCAL((f - a.f) / Math.max(1, b.f - a.f));
+      return { f, cx: a.cx + (b.cx - a.cx) * t, cy: a.cy + (b.cy - a.cy) * t, z: a.z * Math.pow(b.z / a.z, t) };
+    }
+  }
+  return keys[keys.length - 1];
+};
+const EASE_IO_LOCAL = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+export const PageShot: React.FC<{ src: string; w: number; h: number; keys: CamKey[]; pageW?: number; children?: React.ReactNode }> = ({ src, w, h, keys, pageW = 1920, children }) => {
+  const f = useCurrentFrame();
+  const c = camAt(keys, f);
+  const k = (w / pageW) * c.z;
+  return (
+    <div style={{ width: w, height: h, overflow: 'hidden', position: 'relative', background: C.bg }}>
+      <div style={{ position: 'absolute', left: 0, top: 0, width: pageW, transformOrigin: '0 0', transform: `translate(${w / 2 - c.cx * k}px, ${h / 2 - c.cy * k}px) scale(${k})` }}>
+        <Img src={staticFile(src)} style={{ width: pageW, display: 'block' }} />
+        {children /* overlays in page CSS px */}
+      </div>
+    </div>
+  );
+};
+
+/** Soft highlight ring around a page-space box (use inside PageShot children). */
+export const Spot: React.FC<{ x: number; y: number; w: number; h: number; p: number; color?: string; r?: number }> = ({ x, y, w, h, p, color = C.xray, r = 18 }) => (
+  <div style={{ position: 'absolute', left: x - 8, top: y - 8, width: w + 16, height: h + 16, borderRadius: r, border: `3px solid ${color}`, boxShadow: `0 0 0 9999px rgba(3,7,16,${0.55 * p}), 0 0 40px ${color}88`, opacity: p, pointerEvents: 'none' }} />
 );

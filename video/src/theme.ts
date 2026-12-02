@@ -1,24 +1,29 @@
 import { Easing } from 'remotion';
 
-// Design tokens — kept in one place so they can be re-skinned to match the X-Ray website.
+// Design tokens taken from the X-Ray website (website/css/styles.css) so the video matches the product.
 export const C = {
-  bg: '#060B1A',
-  bg2: '#0A1430',
-  surface: 'rgba(17, 29, 61, 0.78)',
-  surfaceSolid: '#111D3D',
-  line: 'rgba(120, 160, 255, 0.16)',
-  text: '#EAF1FF',
-  muted: '#8FA3C8',
-  dim: '#5A6B8F',
-  xray: '#5BE3FF', // scan / brand glow
-  brand: '#2F6BFF', // NJ-blue primary
-  good: '#2EE59D',
-  warn: '#FFB547',
-  bad: '#FF6B5B',
+  bg: '#050A16',
+  bg2: '#0A1630',
+  surface: 'rgba(14, 24, 46, 0.80)',
+  surfaceSolid: '#0E182E',
+  line: 'rgba(140, 180, 230, 0.14)',
+  text: '#E8EEF8',
+  muted: '#8B9BB8',
+  dim: '#5A6A88',
+  xray: '#2DD4BF', // primary teal: scan / brand glow
+  brand: '#22B8F0', // secondary sky blue
+  gold: '#F5B942',
+  good: '#34D399',
+  warn: '#FBBF24',
+  bad: '#F87171',
+  onAccent: '#04121F', // text on teal/sky buttons
 };
+export const BTN = `linear-gradient(135deg, ${C.xray}, ${C.brand})`;
 
-export const FONT = "'Jakarta', 'Plus Jakarta Sans', system-ui, sans-serif";
-export const MONO = "'JBMono', 'JetBrains Mono', monospace";
+// System-installed Sora/Inter are used when present (fast, deterministic); *Web faces are bundled fallbacks.
+export const HEAD = "'Sora', 'SoraWeb', 'Inter', 'InterWeb', sans-serif";
+export const FONT = "'Inter', 'InterWeb', system-ui, sans-serif";
+export const MONO = "'JetBrains Mono', 'JBMonoWeb', monospace";
 
 export const FPS = 30;
 
