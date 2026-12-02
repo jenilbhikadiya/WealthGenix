@@ -115,9 +115,9 @@ window.XRAY_CONFIG = {
   // assumptions, not results. Change them to match NJ's own numbers.
   business: {
     xrays: 10000,          // X-Rays completed
-    callRate: 0.25,        // share that book a partner call
-    clientRate: 0.30,      // share of calls that become NJ clients
-    avgAumMoved: 500000,   // average AUM moved to NJ per new client (Rs)
+    callRate: 0.15,        // share that book a partner call
+    clientRate: 0.20,      // share of calls that become NJ clients
+    avgAumMoved: 800000,   // average AUM moved to NJ per new client (Rs)
   },
 
   // Which NJ scheme to suggest when a fund in a category is underperforming.
