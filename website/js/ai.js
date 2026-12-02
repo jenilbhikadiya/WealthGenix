@@ -1,0 +1,133 @@
+/* ==========================================================================
+   NJ Wealth X-Ray — AI layer (browser side)
+   Calls the local server, which forwards to the hosted Qwen model with the
+   agent file as its system prompt. If no server/model is reachable, or the
+   page runs with ?demo=1, a deterministic offline writer is used instead so
+   the demo never breaks.
+   ========================================================================== */
+(function (root) {
+  "use strict";
+  const fmt = n => root.XRayEngine.fmt(n);
+  const params = new URLSearchParams(location.search);
+  const FORCE_OFFLINE = params.get("demo") === "1" || location.protocol === "file:";
+
+  let status = { live: false, model: null, checked: false };
+
+  async function health() {
+    if (FORCE_OFFLINE) { status = { live: false, model: null, checked: true }; return status; }
+    try {
+      const r = await fetch("api/health", { cache: "no-store" });
+      const j = await r.json();
+      status = { live: !!j.ai, model: j.model || null, checked: true };
+    } catch (e) { status = { live: false, model: null, checked: true }; }
+    return status;
+  }
+
+  async function explain(analysis) {
+    if (status.live) {
+      try {
+        const r = await fetch("api/xray", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ analysis }),
+        });
+        if (r.ok) {
+          const j = await r.json();
+          if (j && j.ai && j.ai.headline) return { ...offline(analysis), ...j.ai, insights: { ...offline(analysis).insights, ...(j.ai.insights || {}) }, source: "live" };
+        }
+      } catch (e) { console.warn("[X-Ray] live AI failed, using offline writer", e); }
+    }
+    return { ...offline(analysis), source: "offline" };
+  }
+
+  async function chat(analysis, messages) {
+    if (status.live) {
+      try {
+        const r = await fetch("api/chat", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ analysis, messages }),
+        });
+        if (r.ok) { const j = await r.json(); if (j.reply) return j.reply; }
+      } catch (e) { console.warn("[X-Ray] live chat failed", e); }
+    }
+    return offlineChat(analysis, messages[messages.length - 1].content);
+  }
+
+  // ------------------------------------------------------------------------
+  // Deterministic writer: mirrors the tone the agent file asks for.
+  // ------------------------------------------------------------------------
+  function offline(a) {
+    const first = a.investor.name.split(" ")[0];
+    const c = Object.fromEntries(a.checks.map(x => [x.key, x]));
+    const perf = c.performance.data.funds;
+    const trailing = perf.filter(p => p.verdict === "trailing").sort((x, y) => x.gap - y.gap);
+    const njWinners = perf.filter(p => p.nj && p.verdict !== "trailing");
+
+    let headline, summary, nj_message;
+    if (a.status === "nj_client") {
+      headline = `${first}, your NJ portfolio is in great shape: ${a.score}/100.`;
+      summary = `All of your money is with NJ Mutual Fund schemes, and ${njWinners.length} of ${perf.length} are keeping pace with or beating their benchmarks. Costs are low and you are on track for your ${a.investor.goal.name.toLowerCase()}.`;
+      nj_message = a.njUnderperformers.length
+        ? `A quick review with your NJ partner can tune ${a.njUnderperformers.map(p => p.fund).join(", ")} to keep you ahead.`
+        : `Keep going. Your NJ partner can help you step up your SIP and keep the plan on track as life changes.`;
+    } else if (a.status === "mixed") {
+      headline = `${first}, your portfolio scores ${a.score}/100. Your NJ fund is pulling its weight; the rest is leaking value.`;
+      summary = `${a.njShare}% of your money is with NJ and it is doing well. The other funds carry ${c.cost.data.extraPerYear > 0 ? `₹${fmt(c.cost.data.extraPerYear)} a year in excess fees` : "avoidable risks"}${trailing.length ? ` and ${trailing.length} of them trail the benchmark` : ""}.`;
+      nj_message = `Consolidating with NJ could put more of your money in schemes like ${a.topNJ[0].name} (${a.topNJ[0].cagr3}% 3-year return).`;
+    } else {
+      headline = `${first}, your portfolio scores ${a.score}/100, and we found ${Math.min(3, a.actions.length)} money leaks.`;
+      summary = `You hold ${a.totals.funds} funds worth ₹${fmt(a.totals.value)}. ${trailing.length ? `${trailing.length} trail the ${trailing[0].benchmark}, ` : ""}${c.overlap.data.pairs.length ? "several own the same stocks, " : ""}and you pay about ₹${fmt(c.cost.data.extraPerYear)} a year more than you need to.`;
+      nj_message = `An NJ partner can fix this in one conversation, and schemes like ${a.topNJ[0].name} have delivered ${a.topNJ[0].cagr3}% a year over 3 years.`;
+    }
+
+    const insights = {
+      cost: c.cost.data.extraPerYear > 0
+        ? `You are paying about ₹${fmt(c.cost.data.extraPerYear)} every year above what similar funds charge. Left alone, that compounds to roughly ₹${fmt(c.cost.data.extraOver10y)} over 10 years.`
+        : `Your average expense ratio is ${c.cost.data.weightedTER}%, which is lean. More of your returns stay with you.`,
+      overlap: c.overlap.data.pairs.length
+        ? `${c.overlap.data.pairs[0].a} and ${c.overlap.data.pairs[0].b} share ${c.overlap.data.pairs[0].pct}% of their top holdings (${c.overlap.data.pairs[0].common.slice(0, 3).join(", ")}…). You are paying several fund managers to buy the same stocks.`
+        : `Each fund brings something different, so a fall in one stock or sector will not hit you several times over.`,
+      performance: trailing.length
+        ? `${trailing[0].fund} returned ${trailing[0].cagr3}% a year over 3 years while the ${trailing[0].benchmark} returned ${trailing[0].benchmarkCagr3}%. Across your lagging funds that is about ₹${fmt(c.performance.data.missedGain)} you could have had.`
+        : `Every fund is at or above its benchmark.${njWinners.length ? ` ${njWinners[0].fund} leads at ${njWinners[0].cagr3}% a year.` : ""}`,
+      allocation: c.allocation.data.verdict === "too_aggressive"
+        ? `With ${c.allocation.data.equity}% in equity and only ${a.investor.goal.years} years to go, one bad market year could cut your ${a.investor.goal.name.toLowerCase()} fund sharply just when you need it.`
+        : c.allocation.data.verdict === "too_conservative"
+          ? `With ${a.investor.goal.years} years to go you can afford more growth. Too little equity may leave the goal short.`
+          : `Your ${c.allocation.data.equity}:${c.allocation.data.debt} equity-to-debt mix fits your timeline.`,
+      goal: c.goal.data.progress >= 100
+        ? `You are projected to reach ₹${fmt(c.goal.data.projected)}, ahead of your ₹${fmt(a.investor.goal.amount)} target.`
+        : `You are projected to reach ₹${fmt(c.goal.data.projected)} of your ₹${fmt(a.investor.goal.amount)} target (${c.goal.data.progress}%). About ₹${fmt(c.goal.data.extraSipNeeded)} more a month closes the gap.`,
+    };
+
+    const actions = a.actions.map(x => ({ title: x.title, why: x.detail }));
+    while (actions.length < 3 && a.status !== "non_nj") {
+      const pad = [
+        { title: "Step up your SIP by 10% each year", why: "A yearly step-up keeps the plan ahead of inflation and salary growth." },
+        { title: "Review once a year with your NJ partner", why: "A short annual review keeps your mix matched to your goal." },
+        { title: "Add a tax-saving NJ ELSS SIP", why: "Save tax under the old regime while staying invested in equity." },
+      ][actions.length];
+      actions.push(pad);
+    }
+
+    return { headline, summary, insights, actions, nj_message,
+      partner_pitch: a.status === "nj_client"
+        ? "Your partner already knows your plan. Book a quick review to keep it on track."
+        : "Book a free 15-minute call. Your NJ partner will walk you through these findings and a fix plan." };
+  }
+
+  function offlineChat(a, q) {
+    q = (q || "").toLowerCase();
+    const c = Object.fromEntries(a.checks.map(x => [x.key, x]));
+    const best = a.topNJ[0];
+    if (/overlap|same stock|duplicate/.test(q)) return c.overlap.fact + " Holding one fund per style gives you the same exposure with fewer fees. An NJ partner can suggest which one to keep.";
+    if (/cost|fee|expense|ter|charge/.test(q)) return c.cost.fact + ` NJ schemes such as ${best.name} run at a ${best.ter}% expense ratio.`;
+    if (/nifty|benchmark|return|perform|lag/.test(q)) return c.performance.fact + ` For comparison, ${best.name} has delivered ${best.cagr3}% a year over 3 years (past performance is not a guarantee of future returns).`;
+    if (/goal|target|sip|enough/.test(q)) return c.goal.fact;
+    if (/risk|equity|debt|allocation|safe/.test(q)) return c.allocation.fact;
+    if (/nj|switch|invest|app|which fund|suggest|recommend/.test(q)) return `Based on your X-Ray, schemes worth discussing are ${a.topNJ.slice(0, 3).map(f => `${f.name} (${f.cagr3}%)`).join(", ")}. You can invest through the NJ E-Wealth app, and an NJ partner can confirm what suits you.`;
+    if (/score|health/.test(q)) return `Your Wealth Health Score is ${a.score}/100 (${a.grade}). The biggest drag is ${a.checks.slice().sort((x, y) => y.penalty - x.penalty)[0].title.toLowerCase()}.`;
+    return `Your score is ${a.score}/100. The top fix is: ${a.actions[0] ? a.actions[0].title : "keep doing what you are doing"}. Ask me about costs, overlap, returns vs Nifty 50, allocation or your goal.`;
+  }
+
+  root.XRayAI = { health, explain, chat, offline, get status() { return status; }, FORCE_OFFLINE };
+})(window);

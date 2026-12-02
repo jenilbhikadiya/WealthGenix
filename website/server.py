@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""NJ Wealth X-Ray: static file server + AI proxy for a self-hosted model.
+
+Standard library only, so it runs anywhere with Python 3.9+:
+
+    cp .env.example .env      # fill in your model's URL, key and name
+    python3 server.py         # then open http://localhost:8080
+
+The model must expose an OpenAI-compatible /chat/completions endpoint
+(vLLM, Ollama, LM Studio, TGI, DashScope compatible mode, ...).
+The agent file is sent as the system prompt on every call.
+"""
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+
+
+def load_env(path: Path) -> None:
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+load_env(ROOT / ".env")
+
+BASE_URL = os.environ.get("XRAY_LLM_BASE_URL", "").rstrip("/")
+API_KEY = os.environ.get("XRAY_LLM_API_KEY", "")
+MODEL = os.environ.get("XRAY_LLM_MODEL", "qwen")
+AGENT_FILE = ROOT / os.environ.get("XRAY_AGENT_FILE", "agent/agent.md")
+TIMEOUT = float(os.environ.get("XRAY_LLM_TIMEOUT", "60"))
+TEMPERATURE = float(os.environ.get("XRAY_LLM_TEMPERATURE", "0.4"))
+PORT = int(os.environ.get("PORT", "8080"))
+LEADS_FILE = ROOT / "leads.jsonl"
+
+# Appended after the user's agent file so the output always parses and the
+# compliance basics hold, whatever the agent file says.
+GUARDRAILS = """
+---
+## Output contract (added by the X-Ray server)
+- Use ONLY numbers present in the analysis JSON. Do not invent figures, funds or holdings.
+- Never guarantee returns. You provide insights, not investment advice.
+"""
+
+XRAY_FORMAT = """Return ONLY a JSON object, no markdown fences, with exactly these keys:
+{
+  "headline": "one sentence, max 18 words, addresses the investor by first name and states the score",
+  "summary": "2 sentences on the overall picture",
+  "insights": {"cost": "...", "overlap": "...", "performance": "...", "allocation": "...", "goal": "..."},
+  "actions": [{"title": "max 7 words", "why": "one sentence"}, {"title": "...", "why": "..."}, {"title": "...", "why": "..."}],
+  "nj_message": "1-2 sentences steering toward NJ appropriate to the investor's status",
+  "partner_pitch": "one sentence inviting a call with the NJ partner"
+}
+Each insight is 1-2 plain-language sentences explaining that check's numbers."""
+
+
+def agent_prompt() -> str:
+    try:
+        text = AGENT_FILE.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        text = "You are X-Ray, an AI portfolio analyst for NJ Wealth."
+    return text + GUARDRAILS
+
+
+def compact(analysis: dict) -> dict:
+    """Trim the analysis to what the model needs, to save tokens."""
+    a = dict(analysis or {})
+    a.pop("benchmarks", None)
+    return a
+
+
+def llm(messages, max_tokens=900, json_mode=False):
+    body = {"model": MODEL, "messages": messages, "temperature": TEMPERATURE, "max_tokens": max_tokens}
+    if json_mode:
+        body["response_format"] = {"type": "json_object"}
+    req = urllib.request.Request(
+        BASE_URL + "/chat/completions",
+        data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json", **({"Authorization": f"Bearer {API_KEY}"} if API_KEY else {})},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+            data = json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        # Some servers reject response_format; retry once without it.
+        if json_mode and e.code in (400, 422):
+            return llm(messages, max_tokens, json_mode=False)
+        raise
+    text = data["choices"][0]["message"]["content"] or ""
+    # Qwen3 "thinking" models may prepend <think>...</think>.
+    return re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
+
+
+def parse_json(text: str) -> dict:
+    text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
+    m = re.search(r"\{.*\}", text, flags=re.S)
+    return json.loads(m.group(0) if m else text)
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=str(ROOT), **kwargs)
+
+    def log_message(self, fmt, *args):
+        sys.stderr.write("[x-ray] " + (fmt % args) + "\n")
+
+    def send_json(self, code, payload):
+        raw = json.dumps(payload).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def read_json(self):
+        length = int(self.headers.get("Content-Length") or 0)
+        return json.loads(self.rfile.read(length) or b"{}")
+
+    def do_GET(self):
+        if self.path.split("?")[0] == "/api/health":
+            return self.send_json(200, {"ai": bool(BASE_URL), "model": MODEL if BASE_URL else None,
+                                        "agent": AGENT_FILE.name})
+        blocked = ("/.env", "/leads", "/agent", "/server.py", "/__pycache__")
+        if self.path.split("?")[0].startswith(blocked):
+            return self.send_error(404)
+        return super().do_GET()
+
+    def do_POST(self):
+        path = self.path.split("?")[0]
+        try:
+            body = self.read_json()
+        except Exception:
+            return self.send_json(400, {"error": "bad json"})
+
+        if path == "/api/lead":
+            body["received_at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+            with LEADS_FILE.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(body, ensure_ascii=False) + "\n")
+            return self.send_json(200, {"ok": True})
+
+        if not BASE_URL:
+            return self.send_json(503, {"error": "No model configured. Set XRAY_LLM_BASE_URL in .env."})
+
+        analysis = compact(body.get("analysis"))
+        try:
+            if path == "/api/xray":
+                text = llm([
+                    {"role": "system", "content": agent_prompt()},
+                    {"role": "user", "content": "Portfolio analysis from the X-Ray rules engine:\n"
+                        + json.dumps(analysis, ensure_ascii=False) + "\n\n" + XRAY_FORMAT},
+                ], json_mode=True)
+                return self.send_json(200, {"ai": parse_json(text), "model": MODEL})
+
+            if path == "/api/chat":
+                history = [m for m in body.get("messages", []) if m.get("role") in ("user", "assistant")][-10:]
+                text = llm([
+                    {"role": "system", "content": agent_prompt() + "\nThe investor's X-Ray analysis:\n"
+                        + json.dumps(analysis, ensure_ascii=False)
+                        + "\nAnswer in at most 80 words. Plain text, no markdown."},
+                    *history,
+                ], max_tokens=300)
+                return self.send_json(200, {"reply": text, "model": MODEL})
+        except Exception as e:  # network error, bad JSON from the model, ...
+            self.log_message("AI error: %r", e)
+            return self.send_json(502, {"error": str(e)})
+
+        return self.send_json(404, {"error": "not found"})
+
+
+if __name__ == "__main__":
+    print(f"NJ Wealth X-Ray on http://localhost:{PORT}")
+    print(f"  model : {MODEL + ' @ ' + BASE_URL if BASE_URL else 'not configured (offline AI writer)'}")
+    print(f"  agent : {AGENT_FILE}")
+    ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
