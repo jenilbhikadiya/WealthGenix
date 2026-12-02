@@ -9,6 +9,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
+  <script>
+    (function () {
+      var t = new URLSearchParams(location.search).get("theme");
+      try { t = t || localStorage.getItem("xray_theme"); } catch (e) {}
+      if (!t) t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23071226'/><path d='M5 17h6l3-8 4 15 3-7h6' fill='none' stroke='%232DD4BF' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
 </head>
 <body>
@@ -26,9 +34,14 @@
     <nav class="nav-links">
       <a href="#how">How it works</a>
       <a href="#checks">What we check</a>
+      <a href="#for-nj">For NJ</a>
       <a href="#trust">Trust</a>
     </nav>
     <div class="nav-right">
+      <button class="theme-btn" id="themeBtn" aria-label="Switch light or dark theme" title="Light / dark">
+        <svg class="moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
       <span class="ai-pill" id="aiPill"><i></i><span>Checking AI…</span></span>
       <a class="btn btn-primary btn-sm magnetic" href="#scan">Run free X-Ray</a>
     </div>
@@ -181,6 +194,7 @@
         </div>
         <div class="report-tools">
           <span class="ai-source" id="rSource"></span>
+          <button class="btn btn-ghost btn-sm lens-btn" id="lensBtn" aria-pressed="true"><i></i>Business lens</button>
           <button class="btn btn-ghost btn-sm" id="pdfBtn"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>PDF</button>
           <button class="btn btn-ghost btn-sm" id="againBtn">New X-Ray</button>
         </div>
@@ -210,6 +224,8 @@
       </div>
 
       <div class="nj-banner" id="njBanner"></div>
+
+      <div class="biz-lens" id="bizLens"></div>
 
       <h3 class="sub-h">Findings</h3>
       <div class="findings" id="findings"></div>
@@ -258,6 +274,76 @@
       </div>
 
       <p class="disclaimer">Insights, not advice. This X-Ray is an automated, educational analysis based on the information you provided and illustrative data. It is not investment advice or a recommendation to buy or sell any security. Mutual fund investments are subject to market risks; read all scheme-related documents carefully. Past performance is not indicative of future returns. Specific recommendations are provided only by an AMFI-registered NJ partner (mutual fund distributor).</p>
+    </section>
+
+    <!-- ============================== FOR NJ (business, transparent) ============================== -->
+    <section class="section" id="for-nj">
+      <div class="section-head reveal">
+        <span class="eyebrow">For NJ leadership</span>
+        <h2>Built to convert. <span class="grad">Openly.</span></h2>
+        <p class="lead-p">Every investor gets a genuine health check first. Then X-Ray does one job for NJ: it turns what it finds into a reason to invest with NJ. Here is exactly how each investor is handled.</p>
+      </div>
+
+      <div class="lanes">
+        <article class="lane glass reveal" style="--d:0s">
+          <span class="lane-tag t-acq">Acquire</span>
+          <h3>Not an NJ client</h3>
+          <ul>
+            <li>Leads with the money leaks: fees, overlap, funds trailing the Nifty 50</li>
+            <li>Puts a better-performing NJ scheme next to each lagging fund</li>
+            <li><b>Invest</b> button opens the NJ E-Wealth app</li>
+            <li>One-tap free call with a named NJ partner</li>
+          </ul>
+          <div class="lane-out"><small>Outcome for NJ</small><b>New client + new AUM</b></div>
+        </article>
+        <article class="lane glass reveal" style="--d:.1s">
+          <span class="lane-tag t-con">Consolidate</span>
+          <h3>Partly with NJ</h3>
+          <ul>
+            <li>Credits the NJ funds that are working</li>
+            <li>Shows what the rest of the portfolio is costing</li>
+            <li>Suggests moving those funds into NJ schemes</li>
+            <li>Partner gets the exact switch list before the call</li>
+          </ul>
+          <div class="lane-out"><small>Outcome for NJ</small><b>AUM moved to NJ</b></div>
+        </article>
+        <article class="lane glass reveal" style="--d:.2s">
+          <span class="lane-tag t-ret">Retain &amp; grow</span>
+          <h3>Existing NJ client</h3>
+          <ul>
+            <li>Positive report: "Your money is with NJ"</li>
+            <li>Flags any NJ fund that slips, before a competitor does</li>
+            <li>Nudges a SIP step-up and an annual partner review</li>
+            <li>Reinforces the decision to stay</li>
+          </ul>
+          <div class="lane-out"><small>Outcome for NJ</small><b>Retention + higher SIPs</b></div>
+        </article>
+      </div>
+
+      <div class="biz-grid">
+        <div class="glass funnel-card reveal">
+          <h3>The funnel we measure</h3>
+          <div class="funnel" id="funnel"></div>
+          <p class="muted small" id="funnelNote"></p>
+        </div>
+        <div class="glass guard-card reveal" style="--d:.1s">
+          <h3>Where we draw the line</h3>
+          <ul class="guards">
+            <li><b>Numbers come from rules, not AI.</b> The model only explains them, so it cannot inflate a finding.</li>
+            <li><b>No guaranteed returns.</b> Every comparison is labelled past performance.</li>
+            <li><b>Insights, not advice.</b> Specific recommendations come only from an AMFI-registered NJ partner.</li>
+            <li><b>Consent first.</b> Data arrives through an Account Aggregator or manual entry, and stays on NJ's own servers.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="live-strip glass reveal">
+        <span class="eyebrow"><span class="dot"></span> Live in this demo</span>
+        <div><b id="liveRuns">0</b><small>X-Rays run</small></div>
+        <div><b id="liveLeads">0</b><small>partner calls booked</small></div>
+        <div><b id="liveAum">₹0</b><small>AUM opportunity found</small></div>
+        <button class="btn btn-ghost btn-sm" id="liveReset">Reset</button>
+      </div>
     </section>
 
     <!-- ============================== TRUST ============================== -->

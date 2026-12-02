@@ -145,6 +145,7 @@
     const ai = await aiPromise;
     const partner = CFG.partners.find(p => p.city.toLowerCase() === String(input.city || "").toLowerCase()) || CFG.partners[0];
     current = { input, analysis, ai, partner };
+    bump("runs"); bump("aum", Math.round(analysis.totals.value * (1 - analysis.njShare / 100)));
     chatHistory = [];
     render();
   }
@@ -264,6 +265,7 @@
         <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/${partner.whatsapp}?text=${encodeURIComponent(`Hi ${partner.name.split(" ")[0]}, my NJ Wealth X-Ray score is ${a.score}/100. I'd like help fixing it.`)}">WhatsApp</a>
       </div>`;
     wireStoreLinks(rep);
+    renderLens(a, partner, ai);
 
     // chat
     $("#chatModel").textContent = ai.source === "live" ? `Powered by ${AI.status.model}` : "AI analyst · demo mode";
@@ -348,7 +350,59 @@
         <div class="row"><span>Call slot</span><b>${esc(lead.slot)}</b></div>
         <div class="talk"><b style="color:var(--ink)">Talking points</b><br/>${lead.top_actions.map(t => "• " + esc(t)).join("<br/>")}</div>`;
       $("#leadForm").hidden = true; $("#leadDone").hidden = false;
+      bump("leads");
     });
+  }
+
+  // ---------------------------------------------------------- NJ business view
+  const STATS_KEY = "xray_stats";
+  function getStats() { try { return JSON.parse(localStorage.getItem(STATS_KEY)) || { runs: 0, leads: 0, aum: 0 }; } catch (_) { return { runs: 0, leads: 0, aum: 0 }; } }
+  function bump(k, by = 1) { const st = getStats(); st[k] += by; try { localStorage.setItem(STATS_KEY, JSON.stringify(st)); } catch (_) {} showStats(); }
+  function showStats(animate) {
+    const st = getStats();
+    if (animate) {
+      M.countUp($("#liveRuns"), st.runs); M.countUp($("#liveLeads"), st.leads);
+      M.countUp($("#liveAum"), st.aum, { prefix: "₹", format: v => fmt(v) });
+    } else {
+      $("#liveRuns").textContent = st.runs; $("#liveLeads").textContent = st.leads; $("#liveAum").textContent = "₹" + fmt(st.aum);
+    }
+  }
+  function initBusiness() {
+    const b = CFG.business, calls = b.xrays * b.callRate, clients = calls * b.clientRate, aum = clients * b.avgAumMoved;
+    const rows = [
+      ["X-Rays completed", b.xrays.toLocaleString("en-IN"), "", 100, "var(--primary)"],
+      ["Partner calls booked", Math.round(calls).toLocaleString("en-IN"), `${Math.round(b.callRate * 100)}% of X-Rays`, 78, "var(--primary-2)"],
+      ["New NJ clients", Math.round(clients).toLocaleString("en-IN"), `${Math.round(b.clientRate * 100)}% of calls`, 58, "#a78bfa"],
+      ["AUM moved to NJ", "₹" + fmt(aum), `₹${fmt(b.avgAumMoved)} per client`, 42, "var(--accent)"],
+    ];
+    $("#funnel").innerHTML = rows.map((r, i) => `<div class="f-row"><div class="f-bar" data-w="${r[3]}" style="--d:${i * .15}s;background:${r[4]}">${r[0]}</div><b>${r[1]}<small>${r[2]}</small></b></div>`).join("");
+    $("#funnelNote").textContent = `Illustrative planning assumptions, not results: ${b.xrays.toLocaleString("en-IN")} X-Rays × ${Math.round(b.callRate * 100)}% book a call × ${Math.round(b.clientRate * 100)}% convert × ₹${fmt(b.avgAumMoved)} average moved. Every stage is tracked in the product, so real numbers replace these after a pilot.`;
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return; io.disconnect();
+      $$(".f-bar").forEach(f => f.style.width = f.dataset.w + "%");
+      showStats(true);
+    }), { threshold: .3 });
+    io.observe($("#funnel"));
+    showStats();
+    $("#liveReset").onclick = () => { try { localStorage.removeItem(STATS_KEY); } catch (_) {} showStats(); };
+    let lensOn = params.get("lens") !== "0";
+    const lb = $("#lensBtn");
+    const apply = () => { lb.setAttribute("aria-pressed", lensOn); $("#bizLens").classList.toggle("off", !lensOn); };
+    lb.onclick = () => { lensOn = !lensOn; apply(); };
+    apply();
+  }
+  function renderLens(a, partner, ai) {
+    const opp = Math.round(a.totals.value * (1 - a.njShare / 100));
+    const type = a.status === "nj_client" ? ["Retain & grow", "var(--ok)"] : a.status === "mixed" ? ["Consolidate", "var(--primary-2)"] : ["Acquire", "var(--accent)"];
+    $("#bizLens").innerHTML = `<div class="inner"><div class="biz-box">
+      <div class="biz-top"><b>NJ BUSINESS VIEW</b><small>What this X-Ray means for NJ. Hidden from investors in production.</small></div>
+      <div class="biz-cells">
+        <div><small>Lead type</small><b style="color:${type[1]}">${type[0]}</b></div>
+        <div><small>AUM opportunity</small><b>${a.status === "nj_client" ? "SIP step-up" : "₹" + fmt(opp)}</b></div>
+        <div><small>NJ switch ideas</small><b>${a.njSuggestions.length}</b></div>
+        <div><small>Routed to</small><b>${esc(partner.name)}</b></div>
+        <div><small>Opening line</small><b style="font-size:13px">${esc(ai.actions[0] ? ai.actions[0].title : "Annual review")}</b></div>
+      </div></div></div>`;
   }
 
   function toast(t) {
@@ -359,7 +413,7 @@
   // ---------------------------------------------------------- boot
   document.addEventListener("DOMContentLoaded", async () => {
     wireStoreLinks();
-    initTabs(); initSamples(); initManual(); initAA(); initChat(); initLead();
+    initTabs(); initSamples(); initManual(); initAA(); initChat(); initLead(); initBusiness();
     $("#pdfBtn").onclick = () => window.print();
     $("#againBtn").onclick = () => $("#scan").scrollIntoView({ behavior: "smooth" });
     await initAI();

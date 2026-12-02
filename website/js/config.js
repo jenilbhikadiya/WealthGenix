@@ -111,6 +111,15 @@ window.XRAY_CONFIG = {
       top: ["HDFC Bank","ICICI Bank","Reliance","Infosys","TCS","L&T","SBI","ITC","Axis Bank","NTPC"] },
   ],
 
+  // Business funnel shown in the "For NJ" section. Illustrative planning
+  // assumptions, not results. Change them to match NJ's own numbers.
+  business: {
+    xrays: 10000,          // X-Rays completed
+    callRate: 0.25,        // share that book a partner call
+    clientRate: 0.30,      // share of calls that become NJ clients
+    avgAumMoved: 500000,   // average AUM moved to NJ per new client (Rs)
+  },
+
   // Which NJ scheme to suggest when a fund in a category is underperforming.
   njAlternatives: {
     "Large Cap": "nj-flexi", "Flexi Cap": "nj-flexi", "Mid Cap": "nj-flexi",

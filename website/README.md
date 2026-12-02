@@ -52,6 +52,8 @@ stays compliant.
 | `/?sample=meera&autorun=1` | Mixed portfolio (82/100) |
 | `&demo=1` | Forces the deterministic offline AI writer |
 | `&fast=1` | Shortens the scanning animation |
+| `&theme=light` / `&theme=dark` | Forces a theme (otherwise follows the device, toggle in the nav) |
+| `&lens=0` | Hides the NJ business view panel on reports |
 
 Opening `index.html` directly from disk also works (demo mode).
 
@@ -69,6 +71,10 @@ website/
 ├── agent/agent.md      default agent file (system prompt)
 └── server.py           static server + /api/xray, /api/chat, /api/lead
 ```
+
+## For NJ leadership
+
+The **For NJ** section shows openly how each investor type is handled (acquire, consolidate, retain), the funnel NJ measures (X-Rays → calls → clients → AUM, illustrative assumptions in `config.js` → `business`), the guardrails, and live counters for the demo session. Each report also has a **Business lens** toggle showing lead type, AUM opportunity, switch ideas and the partner it is routed to.
 
 Leads booked from the report are appended to `website/leads.jsonl`.
 

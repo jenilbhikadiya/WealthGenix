@@ -8,6 +8,17 @@
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fine = matchMedia("(pointer: fine)").matches;
 
+  const isLight = () => document.documentElement.getAttribute("data-theme") === "light";
+  function themeToggle() {
+    const btn = document.getElementById("themeBtn");
+    if (!btn) return;
+    btn.addEventListener("click", () => {
+      const next = isLight() ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", next);
+      try { localStorage.setItem("xray_theme", next); } catch (_) {}
+    });
+  }
+
   // ---------------------------------------------------------- particle network
   function particles() {
     const c = document.getElementById("bgCanvas");
@@ -31,11 +42,11 @@
         if (p.y < 0 || p.y > h) p.vy *= -1;
         const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx, dy);
         if (d < 140 * dpr) { p.x += dx / d * .6; p.y += dy / d * .6; }
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fillStyle = "rgba(120,220,210,.55)"; ctx.fill();
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fillStyle = isLight() ? "rgba(13,148,136,.35)" : "rgba(120,220,210,.55)"; ctx.fill();
       }
       for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
         const a = pts[i], b = pts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (d < link * dpr) { ctx.strokeStyle = `rgba(45,212,191,${(1 - d / (link * dpr)) * .16})`; ctx.lineWidth = dpr * .8; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+        if (d < link * dpr) { ctx.strokeStyle = `rgba(${isLight() ? "13,148,136" : "45,212,191"},${(1 - d / (link * dpr)) * (isLight() ? .12 : .16)})`; ctx.lineWidth = dpr * .8; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
       }
       requestAnimationFrame(frame);
     })();
@@ -140,6 +151,6 @@
     });
   }
 
-  document.addEventListener("DOMContentLoaded", () => { particles(); splitText(); reveals(); tilt(); magnetic(); chrome(); });
+  document.addEventListener("DOMContentLoaded", () => { themeToggle(); particles(); splitText(); reveals(); tilt(); magnetic(); chrome(); });
   root.Motion = { observe, tilt, magnetic, countUp, typeText, reduced };
 })(window);
