@@ -109,7 +109,11 @@
       actions.push(pad);
     }
 
-    return { headline, summary, insights, actions, nj_message,
+    const d = a.data || {};
+    const data_note = d.mode === "live"
+      ? `Returns are from AMFI NAVs as of ${root.XRayData ? root.XRayData.fmtDate(d.asOf) : d.asOf}${d.illustrativeFunds && d.illustrativeFunds.length ? `; ${d.illustrativeFunds.length} fund${d.illustrativeFunds.length > 1 ? "s use" : " uses"} illustrative figures` : ""}.`
+      : "Figures are illustrative demo data, not live market data.";
+    return { headline, summary, insights, actions, nj_message, data_note,
       partner_pitch: a.status === "nj_client"
         ? "Your partner already knows your plan. Book a quick review to keep it on track."
         : "Book a free 15-minute call. Your NJ partner will walk you through these findings and a fix plan." };

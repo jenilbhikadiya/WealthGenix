@@ -53,6 +53,7 @@ stays compliant.
 | `&demo=1` | Forces the deterministic offline AI writer |
 | `&fast=1` | Shortens the scanning animation |
 | `&theme=light` / `&theme=dark` | Forces a theme (otherwise follows the device, toggle in the nav) |
+| `&device=android` / `ios` / `web` | Forces where Invest buttons go (normally detected: Android → Play Store, iPhone/iPad → App Store, desktop → NJ E-Wealth web) |
 | `&lens=0` | Hides the NJ business view panel on reports |
 
 Opening `index.html` directly from disk also works (demo mode).
@@ -72,6 +73,16 @@ website/
 └── server.py           static server + /api/xray, /api/chat, /api/lead
 ```
 
+## Current data
+
+With the server running and internet access, X-Ray pulls **current data**:
+
+- NJ scheme returns (1/3/5-year CAGR) from **AMFI daily NAVs**, read through the free `mfapi.in` API (`marketdata.py`, cached 6 h).
+- **Nifty 50** return from a Nifty 50 index fund's AMFI NAV (`benchmarkLive` in `config.js`).
+- **Manual entry** has a search box: type any real scheme name and it is added with its live returns.
+
+Each report shows a "Live data · date" or "Illustrative data" badge and a **Data and sources** list (SEBI, AMFI, NSE Indices, scheme factsheets). The same sources and dates go to the AI, and the agent file tells it to cite only those. Expense ratios and top holdings are not in the AMFI NAV feed, so they stay in `config.js` (update from monthly factsheets). Add `?demo=1`, or set `XRAY_LIVE_DATA=0`, to keep the fixed demo numbers (Riya = 54/100).
+
 ## For NJ leadership
 
 The **For NJ** section shows openly how each investor type is handled (acquire, consolidate, retain), the funnel NJ measures (X-Rays → calls → clients → AUM, illustrative assumptions in `config.js` → `business`), the guardrails, and live counters for the demo session. Each report also has a **Business lens** toggle showing lead type, AUM opportunity, switch ideas and the partner it is routed to.
@@ -82,6 +93,6 @@ Leads booked from the report are appended to `website/leads.jsonl`.
 
 - Replace the illustrative fund data in `js/config.js` with live NAV/TER/returns
   (non-NJ fund names are fictional placeholders).
-- Set the exact NJ E-Wealth Play Store / App Store URLs in `appLinks`.
+- Set the exact NJ E-Wealth Play Store, App Store and web URLs in `appLinks`.
 - Replace the demo partners with a real partner lookup.
 - Wire a real Account Aggregator (the AA tab is a simulated consent flow).

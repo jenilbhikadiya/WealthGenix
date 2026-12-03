@@ -11,8 +11,10 @@ window.XRAY_CONFIG = {
     tagline: "See what your portfolio is hiding.",
   },
 
-  // Links used by every "Invest" / "Install app" button.
-  // TODO: replace with the exact NJ E-Wealth store listings.
+  // Where every "Invest" / "Get the app" button goes, by device:
+  //   Android browser -> android, iPhone/iPad -> ios, desktop/laptop -> web.
+  // TODO: replace with the exact NJ E-Wealth Play Store / App Store listings
+  // and the NJ E-Wealth web login URL.
   appLinks: {
     android: "https://play.google.com/store/search?q=NJ%20E-Wealth&c=apps",
     ios: "https://apps.apple.com/in/search?term=NJ%20E-Wealth",
@@ -26,6 +28,18 @@ window.XRAY_CONFIG = {
     hybrid: { name: "CRISIL Hybrid 50+50 Moderate", cagr3: 10.0 },
     debt:   { name: "CRISIL Composite Bond", cagr3: 6.8 },
   },
+
+  // Live data: the server looks these names up in AMFI's NAV data (via
+  // mfapi.in) and replaces the illustrative returns with current ones.
+  benchmarkLive: "UTI Nifty 50 Index Fund",
+
+  // Reference sources shown on every report and passed to the AI.
+  referenceSources: [
+    { name: "SEBI: mutual fund regulations and scheme categorisation", url: "https://www.sebi.gov.in/" },
+    { name: "AMFI: NAVs, scheme data and investor education", url: "https://www.amfiindia.com/" },
+    { name: "NSE Indices: Nifty 50 methodology and factsheet", url: "https://www.niftyindices.com/" },
+    { name: "Scheme SID/KIM and monthly factsheets (expense ratios, holdings)", url: "https://www.amfiindia.com/" },
+  ],
 
   // Expected long-run returns used for goal projections (% per year).
   expectedReturn: { equity: 12.0, debt: 7.0 },
@@ -59,19 +73,19 @@ window.XRAY_CONFIG = {
   // ------------------------------------------------------------------------
   funds: [
     // ---------------------------- NJ schemes -------------------------------
-    { id: "nj-flexi", name: "NJ Flexi Cap Fund", amc: "NJ Mutual Fund", nj: true,
+    { id: "nj-flexi", live: "NJ Flexi Cap Fund", name: "NJ Flexi Cap Fund", amc: "NJ Mutual Fund", nj: true,
       category: "Flexi Cap", type: "equity", equity: 0.98, ter: 0.62, cagr3: 17.6, cagr5: 16.1, risk: "Very High",
       top: ["HDFC Bank","Infosys","TCS","HUL","ITC","Nestle","Bajaj Auto","Asian Paints","Pidilite","Coal India"] },
-    { id: "nj-baf", name: "NJ Balanced Advantage Fund", amc: "NJ Mutual Fund", nj: true,
+    { id: "nj-baf", live: "NJ Balanced Advantage Fund", name: "NJ Balanced Advantage Fund", amc: "NJ Mutual Fund", nj: true,
       category: "Balanced Advantage", type: "hybrid", equity: 0.6, ter: 0.58, cagr3: 13.4, cagr5: 12.0, risk: "Moderately High",
       top: ["Infosys","TCS","HUL","ITC","Nestle","Britannia","Colgate","Bajaj Auto","Hero Moto","Maruti"] },
-    { id: "nj-elss", name: "NJ ELSS Tax Saver Scheme", amc: "NJ Mutual Fund", nj: true,
+    { id: "nj-elss", live: "NJ ELSS Tax Saver", name: "NJ ELSS Tax Saver Scheme", amc: "NJ Mutual Fund", nj: true,
       category: "ELSS", type: "equity", equity: 0.98, ter: 0.75, cagr3: 18.3, cagr5: 16.8, risk: "Very High",
       top: ["HDFC Bank","Infosys","TCS","Coal India","ITC","HCL Tech","Bajaj Auto","Nestle","Pidilite","Marico"] },
-    { id: "nj-arb", name: "NJ Arbitrage Fund", amc: "NJ Mutual Fund", nj: true,
+    { id: "nj-arb", live: "NJ Arbitrage Fund", name: "NJ Arbitrage Fund", amc: "NJ Mutual Fund", nj: true,
       category: "Arbitrage", type: "debt", equity: 0.0, ter: 0.26, cagr3: 7.2, cagr5: 6.4, risk: "Low",
       top: [] },
-    { id: "nj-overnight", name: "NJ Overnight Fund", amc: "NJ Mutual Fund", nj: true,
+    { id: "nj-overnight", live: "NJ Overnight Fund", name: "NJ Overnight Fund", amc: "NJ Mutual Fund", nj: true,
       category: "Overnight", type: "debt", equity: 0.0, ter: 0.08, cagr3: 6.5, cagr5: 5.4, risk: "Low",
       top: [] },
 

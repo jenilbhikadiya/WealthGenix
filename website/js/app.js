@@ -19,11 +19,19 @@
   let chatHistory = [];
 
   // ---------------------------------------------------------- app links
-  function appLink() {
-    const ua = navigator.userAgent;
-    if (/iPhone|iPad|iPod|Macintosh.*Mobile/i.test(ua)) return CFG.appLinks.ios;
-    return CFG.appLinks.android;
+  // Android browser -> Play Store, iPhone/iPad -> App Store, desktop -> NJ E-Wealth web.
+  // Override for testing with ?device=android|ios|web.
+  function platform() {
+    const forced = params.get("device");
+    if (["android", "ios", "web"].includes(forced)) return forced;
+    const ua = navigator.userAgent || "";
+    if (/Android/i.test(ua)) return "android";
+    // iPadOS 13+ reports itself as a Mac, so also check for touch.
+    if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return "ios";
+    return "web";
   }
+  function appLink() { return CFG.appLinks[platform()] || CFG.appLinks.web; }
+  function appLabel() { return platform() === "web" ? "Open NJ E-Wealth" : "Get NJ E-Wealth app"; }
   function wireStoreLinks(scope = document) {
     $$("[data-app]", scope).forEach(a => { a.href = CFG.appLinks[a.dataset.app] || appLink(); });
   }
@@ -89,7 +97,42 @@
     row.querySelector(".rm").onclick = () => { if ($$(".h-row").length > 1) row.remove(); };
     $("#holdingRows").appendChild(row);
   }
+  function refreshFundSelects() {
+    $$(".h-row select").forEach(sel => { const v = sel.value; sel.innerHTML = fundOptions(v); });
+  }
+  function initLiveSearch() {
+    const input = $("#fundSearch"), list = $("#fundResults");
+    let t, seq = 0;
+    input.addEventListener("input", () => {
+      clearTimeout(t);
+      const q = input.value.trim();
+      if (q.length < 3) { list.hidden = true; return; }
+      t = setTimeout(async () => {
+        const my = ++seq;
+        list.hidden = false; list.innerHTML = "<li>Searching AMFI schemes…</li>";
+        try {
+          const rows = await window.XRayData.search(q);
+          if (my !== seq) return;
+          list.innerHTML = rows.length ? rows.map(r => `<li data-code="${r.code}">${esc(r.name)}<small>#${r.code}</small></li>`).join("") : "<li>No matching scheme</li>";
+        } catch (_) { list.innerHTML = "<li>Live search needs the X-Ray server and internet access.</li>"; }
+      }, 300);
+    });
+    list.addEventListener("click", async e => {
+      const li = e.target.closest("li[data-code]"); if (!li) return;
+      list.innerHTML = "<li>Loading NAV history…</li>";
+      try {
+        const f = await window.XRayData.addScheme(+li.dataset.code);
+        refreshFundSelects();
+        addRow({ fund: f.id, invested: 100000, value: 100000, years: 3 });
+        toast(`Added ${f.name} · ${f.cagr3}% 3-yr return (AMFI, ${window.XRayData.fmtDate(f.asOf)})`);
+        input.value = ""; list.hidden = true;
+      } catch (_) { list.innerHTML = "<li>Could not load this scheme. Try again.</li>"; }
+    });
+    document.addEventListener("click", e => { if (!e.target.closest("#liveSearch")) list.hidden = true; });
+  }
+
   function initManual() {
+    initLiveSearch();
     [{ fund: "apex-blue", invested: 300000, value: 360000, years: 3 },
      { fund: "zenith-value", invested: 200000, value: 212000, years: 3 },
      { fund: "nj-flexi", invested: 150000, value: 215000, years: 3 }].forEach(addRow);
@@ -162,6 +205,16 @@
     const st = $("#rStatus");
     st.className = "status-badge " + (a.status === "nj_client" ? "nj" : a.status === "mixed" ? "mixed" : "non");
     st.textContent = a.status === "nj_client" ? "✓ NJ client" : a.status === "mixed" ? `${a.njShare}% with NJ` : "Not an NJ client";
+    const d = a.data || {};
+    const db = $("#rData");
+    db.className = "data-badge " + (d.mode === "live" ? "live" : "illus");
+    db.innerHTML = d.mode === "live" ? `<i></i>Live data · ${window.XRayData.fmtDate(d.asOf)}` : "<i></i>Illustrative data";
+    db.title = d.mode === "live" ? `Returns computed from AMFI NAVs. Live: ${d.liveFunds.join(", ") || "benchmark only"}.` : "Demo figures from config.js";
+    $("#sources").innerHTML = `<h4>Data and sources</h4><ul>
+      ${(d.sources || []).map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>${x.asOf ? ` <span class="tag-live">AS OF ${esc(window.XRayData.fmtDate(x.asOf).toUpperCase())}</span>` : ""}</li>`).join("")}
+      <li>Returns are trailing 3-year annualised (CAGR) from NAV history. ${d.illustrativeFunds && d.illustrativeFunds.length ? `Illustrative figures used for: ${esc(d.illustrativeFunds.join(", "))}.` : ""}</li>
+      <li>Expense ratios: ${esc(d.terSource || "")}. Holdings overlap uses each scheme's published top-10 holdings where available.</li>
+    </ul>`;
     $("#rSource").textContent = ai.source === "live" ? `Explained by ${AI.status.model}` : "Explained by X-Ray AI (demo mode)";
 
     // gauge
@@ -193,7 +246,7 @@
     if (a.status === "nj_client") {
       ban.innerHTML = `<div class="inner good"><span class="ico">🏆</span><div><b>Great choice. Your money is with NJ.</b><p>${esc(ai.nj_message)}</p></div><button class="btn btn-ghost btn-sm" data-lead>Book a review</button></div>`;
     } else {
-      ban.innerHTML = `<div class="inner push"><span class="ico">💡</span><div><b>${a.status === "mixed" ? "Your NJ fund is working. The rest can do better." : "There is a better way to grow this money."}</b><p>${esc(ai.nj_message)}</p></div><a class="btn btn-gold btn-sm magnetic" target="_blank" rel="noopener" href="${appLink()}">Get NJ E-Wealth app</a></div>`;
+      ban.innerHTML = `<div class="inner push"><span class="ico">💡</span><div><b>${a.status === "mixed" ? "Your NJ fund is working. The rest can do better." : "There is a better way to grow this money."}</b><p>${esc(ai.nj_message)}</p></div><a class="btn btn-gold btn-sm magnetic" target="_blank" rel="noopener" href="${appLink()}">${appLabel()}</a></div>`;
     }
 
     // findings
@@ -215,7 +268,7 @@
     const max = Math.max(...perf.map(p => p.cagr3), ...perf.map(p => p.benchmarkCagr3)) * 1.1;
     $("#perfChart").innerHTML = perf.map(p => {
       const col = p.verdict === "trailing" ? "var(--bad)" : p.verdict === "in_line" ? "var(--warn)" : "var(--ok)";
-      return `<div class="bar-row"><span class="nm" title="${esc(p.fund)}">${esc(p.fund)}${p.nj ? "<b>NJ</b>" : ""}</span>
+      return `<div class="bar-row"><span class="nm" title="${esc(p.fund)}${p.live ? " · live " + esc(p.asOf) : ""}">${esc(p.fund)}${p.nj ? "<b>NJ</b>" : ""}${p.live ? "<i>● LIVE</i>" : ""}</span>
         <span class="track"><span class="fill" data-w="${(Math.max(p.cagr3, 0) / max) * 100}" style="background:${col}"></span><span class="bm" style="left:${(p.benchmarkCagr3 / max) * 100}%" title="${esc(p.benchmark)} ${p.benchmarkCagr3}%"></span></span>
         <span class="v" style="color:${col}">${p.cagr3}%</span></div>`;
     }).join("") + `<div class="legend"><span><i style="background:var(--ok)"></i>Beating</span><span><i style="background:var(--warn)"></i>In line</span><span><i style="background:var(--bad)"></i>Trailing</span><span><i style="background:var(--ink);width:2px"></i>Benchmark (${esc(CFG.benchmarks.equity.name)} ${CFG.benchmarks.equity.cagr3}%)</span></div>`;
@@ -279,7 +332,7 @@
       arc.style.stroke = gColor; arc.style.strokeDashoffset = 395.8 * (1 - a.score / 100);
       M.countUp($("#scoreVal"), a.score, { dur: 2000 });
       M.typeText($("#aiHeadline"), ai.headline).then(() => { $("#aiSummary").style.opacity = 1; });
-      $("#aiSummary").textContent = ai.summary; $("#aiSummary").style.opacity = 0; $("#aiSummary").style.transition = "opacity .8s";
+      $("#aiSummary").innerHTML = esc(ai.summary) + (ai.data_note ? `<br/><span class="data-note">${esc(ai.data_note)}</span>` : ""); $("#aiSummary").style.opacity = 0; $("#aiSummary").style.transition = "opacity .8s";
     }, 450);
     const animateIn = () => {
       $$(".finding, .actions li").forEach(el => { el.classList.remove("in"); M.observe(el); });
@@ -417,6 +470,9 @@
     $("#pdfBtn").onclick = () => window.print();
     $("#againBtn").onclick = () => $("#scan").scrollIntoView({ behavior: "smooth" });
     await initAI();
+    await window.XRayData.load();
+    const ds = CFG.dataStatus;
+    if (ds.mode === "live") toast(`Live data loaded · AMFI NAVs as of ${window.XRayData.fmtDate(ds.asOf)}`);
     const sid = params.get("sample");
     if (sid && params.get("autorun") === "1") {
       const s = CFG.samples.find(x => x.id === sid);

@@ -566,6 +566,24 @@ select option, select optgroup { background: var(--bg-2); color: var(--ink); }
 @media (max-width: 680px) { .f-row { grid-template-columns: 1fr 90px; } .f-bar { font-size: 12px; padding: 0 10px; } .live-strip { gap: 18px; } .live-strip .btn { margin-left: 0; } }
 @media print { #for-nj, .biz-lens { display: none !important; } }
 
+/* ---------- Data provenance ---------- */
+.data-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+.data-badge.live { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); border: 1px solid color-mix(in srgb, var(--ok) 35%, transparent); }
+.data-badge.illus { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); }
+.data-badge i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.data-note { font-size: 13px; color: var(--muted); font-style: italic; }
+.sources { margin-top: 36px; padding: 20px 24px; }
+.sources h4 { font-size: 15px; margin-bottom: 10px; }
+.sources ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+.sources a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.sources .tag-live { font-size: 10px; font-weight: 800; color: var(--ok); border: 1px solid; border-radius: 4px; padding: 0 4px; margin-left: 6px; }
+.live-search { position: relative; margin-bottom: 18px; }
+.ls-results { position: absolute; left: 0; right: 0; top: 100%; z-index: 20; list-style: none; margin: 6px 0 0; padding: 6px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-2); box-shadow: var(--shadow); max-height: 280px; overflow-y: auto; }
+.ls-results li { padding: 10px 12px; border-radius: 10px; font-size: 14px; cursor: pointer; }
+.ls-results li:hover, .ls-results li.on { background: var(--surface-2); }
+.ls-results li small { color: var(--muted); margin-left: 6px; }
+.bar-row .nm i { font-style: normal; color: var(--ok); font-size: 9px; margin-left: 4px; }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1040px) {
   .hero { grid-template-columns: 1fr; padding-top: 120px; }

@@ -84,6 +84,7 @@
       const atBenchmark = h.invested * Math.pow(1 + bm.cagr3 / 100, h.years || 3);
       return {
         id: h.f.id, fund: h.f.name, nj: h.f.nj, category: h.f.category, type: h.f.type,
+        live: !!h.f.isLive, asOf: h.f.asOf || null, stale: !!h.f.stale,
         cagr3: h.f.cagr3, benchmark: bm.name, benchmarkCagr3: bm.cagr3, gap, verdict,
         value: h.value, invested: h.invested, ownCagr: round(cagr(h.invested, h.value, h.years || 3), 1),
         missedGain: Math.max(0, round(atBenchmark - h.value)),
@@ -187,6 +188,14 @@
       topNJ: topNJ.map(f => ({ id: f.id, name: f.name, category: f.category, cagr3: f.cagr3, cagr5: f.cagr5, ter: f.ter, risk: f.risk })),
       holdings: holdings.map(h => ({ id: h.f.id, name: h.f.name, amc: h.f.amc, nj: h.f.nj, category: h.f.category, value: h.value, invested: h.invested, equity: h.f.equity })),
       benchmarks: cfg.benchmarks,
+      data: (() => {
+        const ds = cfg.dataStatus || { mode: "illustrative", sources: cfg.referenceSources || [] };
+        const live = holdings.filter(h => h.f.isLive).map(h => h.f.name);
+        const notLive = holdings.filter(h => !h.f.isLive).map(h => h.f.name);
+        return { mode: ds.mode, asOf: ds.asOf || null, benchmarkLive: !!(cfg.benchmarks.equity && cfg.benchmarks.equity.isLive),
+          liveFunds: live, illustrativeFunds: notLive, terSource: "category medians and scheme factsheets in config (update monthly)",
+          sources: ds.sources || [] };
+      })(),
     };
   }
 

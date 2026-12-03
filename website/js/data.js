@@ -1,0 +1,78 @@
+/* ==========================================================================
+   NJ Wealth X-Ray — current market data (browser side)
+   Asks the local server for live AMFI NAV-based returns and merges them into
+   XRAY_CONFIG. Falls back to the illustrative figures in config.js when the
+   server, the network or the feed is unavailable, or with ?demo=1.
+   ========================================================================== */
+(function (root) {
+  "use strict";
+  const CFG = root.XRAY_CONFIG;
+  const OFFLINE = root.XRayAI && root.XRayAI.FORCE_OFFLINE;
+
+  CFG.dataStatus = { mode: "illustrative", asOf: null, sources: CFG.referenceSources.slice(), live: 0 };
+
+  function fmtDate(iso) {
+    if (!iso) return "";
+    return new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  }
+
+  async function load() {
+    if (OFFLINE) return CFG.dataStatus;
+    const wanted = CFG.funds.filter(f => f.live).map(f => ({ id: f.id, query: f.live }));
+    try {
+      const r = await fetch("api/market", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ funds: wanted, benchmark: CFG.benchmarkLive }),
+      });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const m = await r.json();
+      let n = 0;
+      for (const [id, s] of Object.entries(m.funds || {})) {
+        const f = CFG.funds.find(x => x.id === id);
+        if (!f || s.cagr3 == null) continue;
+        f.illustrativeCagr3 = f.cagr3;
+        f.cagr3 = s.cagr3; if (s.cagr5 != null) f.cagr5 = s.cagr5;
+        f.asOf = s.navDate; f.liveName = s.name; f.isLive = true; f.stale = s.stale;
+        n++;
+      }
+      if (m.benchmark && m.benchmark.cagr3 != null) {
+        CFG.benchmarks.equity = { name: "Nifty 50", cagr3: m.benchmark.cagr3, asOf: m.benchmark.navDate, isLive: true, proxy: m.benchmark.proxy };
+        n++;
+      }
+      if (n) {
+        const src = [{ name: "AMFI daily NAV (via mfapi.in)", url: "https://www.amfiindia.com/net-asset-value", asOf: m.asOf }];
+        if (m.benchmark) src.push({ ...m.benchmark.source, asOf: m.benchmark.navDate });
+        CFG.dataStatus = { mode: "live", asOf: m.asOf, sources: src.concat(CFG.referenceSources), live: n };
+      }
+    } catch (e) {
+      console.info("[X-Ray] live data unavailable, using illustrative figures:", e.message);
+    }
+    return CFG.dataStatus;
+  }
+
+  // Look up any real scheme and register it as a fund the engine can analyse.
+  async function search(q) {
+    const r = await fetch("api/funds/search?q=" + encodeURIComponent(q));
+    if (!r.ok) throw new Error("search unavailable");
+    return (await r.json()).results || [];
+  }
+  const EQUITY_SHARE = { "Large Cap": .97, "Flexi Cap": .97, "Mid Cap": .96, "Small Cap": .95, "Value": .95, "ELSS": .97, "Thematic": .97, "Index": 1, "Balanced Advantage": .6, "Arbitrage": 0, "Corporate Bond": 0, "Overnight": 0, "Liquid": 0 };
+  const TYPE = c => (["Arbitrage", "Corporate Bond", "Overnight", "Liquid"].includes(c) ? "debt" : c === "Balanced Advantage" ? "hybrid" : "equity");
+  async function addScheme(code) {
+    const id = "amfi-" + code;
+    const have = CFG.funds.find(f => f.id === id);
+    if (have) return have;
+    const r = await fetch("api/funds/" + code);
+    if (!r.ok) throw new Error("scheme unavailable");
+    const s = await r.json();
+    const f = {
+      id, name: s.name, amc: s.fundHouse || "", nj: !!s.nj, category: s.category, type: TYPE(s.category),
+      equity: EQUITY_SHARE[s.category] ?? .9, ter: CFG.categoryTER[s.category] ?? 1, terKnown: false,
+      cagr3: s.cagr3 ?? s.cagr1 ?? 0, cagr5: s.cagr5, risk: "", top: [], isLive: true, asOf: s.navDate, stale: s.stale, amfiCode: code,
+    };
+    CFG.funds.push(f);
+    return f;
+  }
+
+  root.XRayData = { load, search, addScheme, fmtDate };
+})(window);

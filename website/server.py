@@ -11,11 +11,14 @@ The model must expose an OpenAI-compatible /chat/completions endpoint
 The agent file is sent as the system prompt on every call.
 """
 import json
+import marketdata
 import os
 import re
 import sys
 import time
 import urllib.error
+import urllib.parse
+from datetime import date
 import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -52,6 +55,8 @@ GUARDRAILS = """
 ## Output contract (added by the X-Ray server)
 - Use ONLY numbers present in the analysis JSON. Do not invent figures, funds or holdings.
 - Never guarantee returns. You provide insights, not investment advice.
+- Cite only sources listed in analysis.data.sources, with their as-of date. You cannot browse the web.
+- If analysis.data.mode is "illustrative", say the figures are illustrative.
 """
 
 XRAY_FORMAT = """Return ONLY a JSON object, no markdown fences, with exactly these keys:
@@ -61,7 +66,8 @@ XRAY_FORMAT = """Return ONLY a JSON object, no markdown fences, with exactly the
   "insights": {"cost": "...", "overlap": "...", "performance": "...", "allocation": "...", "goal": "..."},
   "actions": [{"title": "max 7 words", "why": "one sentence"}, {"title": "...", "why": "..."}, {"title": "...", "why": "..."}],
   "nj_message": "1-2 sentences steering toward NJ appropriate to the investor's status",
-  "partner_pitch": "one sentence inviting a call with the NJ partner"
+  "partner_pitch": "one sentence inviting a call with the NJ partner",
+  "data_note": "one short sentence on data freshness and source, e.g. 'Returns from AMFI NAVs as of 2 Dec 2026.'"
 }
 Each insight is 1-2 plain-language sentences explaining that check's numbers."""
 
@@ -71,7 +77,7 @@ def agent_prompt() -> str:
         text = AGENT_FILE.read_text(encoding="utf-8")
     except FileNotFoundError:
         text = "You are X-Ray, an AI portfolio analyst for NJ Wealth."
-    return text + GUARDRAILS
+    return text + GUARDRAILS + f"\nToday's date: {date.today().isoformat()}.\n"
 
 
 def compact(analysis: dict) -> dict:
@@ -134,7 +140,21 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path.split("?")[0] == "/api/health":
             return self.send_json(200, {"ai": bool(BASE_URL), "model": MODEL if BASE_URL else None,
                                         "agent": AGENT_FILE.name})
-        blocked = ("/.env", "/leads", "/agent", "/server.py", "/__pycache__")
+        path = self.path.split("?")[0]
+        if path == "/api/funds/search":
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("q", [""])[0].strip()
+            if len(q) < 3:
+                return self.send_json(200, {"results": []})
+            try:
+                return self.send_json(200, {"results": marketdata.search(q)})
+            except Exception as e:
+                return self.send_json(502, {"error": str(e)})
+        if path.startswith("/api/funds/") and path.rsplit("/", 1)[1].isdigit():
+            try:
+                return self.send_json(200, marketdata.scheme(int(path.rsplit("/", 1)[1])))
+            except Exception as e:
+                return self.send_json(502, {"error": str(e)})
+        blocked = ("/.env", "/leads", "/agent", "/server.py", "/marketdata.py", "/__pycache__")
         if self.path.split("?")[0].startswith(blocked):
             return self.send_error(404)
         return super().do_GET()
@@ -151,6 +171,12 @@ class Handler(SimpleHTTPRequestHandler):
             with LEADS_FILE.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(body, ensure_ascii=False) + "\n")
             return self.send_json(200, {"ok": True})
+
+        if path == "/api/market":
+            if os.environ.get("XRAY_LIVE_DATA", "1") == "0":
+                return self.send_json(503, {"error": "live data disabled"})
+            funds = [f for f in body.get("funds", []) if isinstance(f, dict) and f.get("id")][:40]
+            return self.send_json(200, marketdata.market(funds, body.get("benchmark")))
 
         if not BASE_URL:
             return self.send_json(503, {"error": "No model configured. Set XRAY_LLM_BASE_URL in .env."})
