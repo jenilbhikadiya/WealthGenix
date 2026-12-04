@@ -54,6 +54,16 @@
       ]
     },
     {
+      "id": "s05b_more",
+      "title": "More ways in",
+      "vo": [
+        "There are two more ways in.",
+        "Investors can upload their consolidated account statement. The PDF is read inside the browser, and never uploaded.",
+        "Six holdings, across funds, stocks and gold bonds, are found in seconds.",
+        "Or, through the Account Aggregator, they review a consent request that spells out the purpose, the data and the duration, and approve it."
+      ]
+    },
+    {
       "id": "s06_scan",
       "title": "Scan",
       "vo": [
@@ -113,6 +123,57 @@
       ]
     },
     {
+      "id": "s10b_whatif",
+      "title": "What-if simulator",
+      "vo": [
+        "Before she even calls, Riya can try the what-if simulator.",
+        "She can move her SIP and her timeline,",
+        "and see what switching to the N J options would do.",
+        "Her score jumps from fifty-four to eighty-two.",
+        "And it tells her, honestly, that closing her goal gap needs about forty thousand rupees more a month."
+      ]
+    },
+    {
+      "id": "s10c_multi",
+      "title": "Every asset",
+      "vo": [
+        "And X-Ray isn't only for mutual funds.",
+        "Meet Vikram, fifty-one. His money is spread across mutual funds, stocks, I P Os, bonds, fixed deposits and gold.",
+        "The X-Ray maps his whole portfolio mix,",
+        "and runs eight checks across every asset, including fixed income returns after tax and inflation, and single-stock risk.",
+        "Vikram scores sixty-seven out of a hundred."
+      ]
+    },
+    {
+      "id": "s10d_tax",
+      "title": "Tax X-Ray",
+      "vo": [
+        "A dedicated Tax X-Ray finds tax he can save, legally.",
+        "Booking about one and a quarter lakh of long-term gains within this year's tax-free limit, and offsetting a loss-making I P O,",
+        "saves Vikram nearly twenty thousand rupees.",
+        "And switching to the suggested N J schemes costs him no tax at all."
+      ]
+    },
+    {
+      "id": "s10e_family",
+      "title": "Family X-Ray",
+      "vo": [
+        "Family X-Ray looks at the whole household.",
+        "Vikram, his wife Meera and his daughter Riya each get their own score,",
+        "and the family gets one combined score of fifty-six.",
+        "For N J, that one household is a consolidation lead worth sixty-eight lakh rupees of A U M."
+      ]
+    },
+    {
+      "id": "s10f_lang",
+      "title": "Languages",
+      "vo": [
+        "And X-Ray speaks the investor's language.",
+        "One tap switches the whole site, and even the A I explanation, to Hindi,",
+        "or Gujarati."
+      ]
+    },
+    {
       "id": "s11_trust",
       "title": "Compliance and trust",
       "vo": [
@@ -121,6 +182,15 @@
         "Analysis runs on N J's own Qwen model, so portfolio data never leaves N J.",
         "And every report is insight, not advice, with SEBI and AMFI disclaimers.",
         "Specific recommendations come only from a registered N J partner."
+      ]
+    },
+    {
+      "id": "s11b_proof",
+      "title": "Proof of trust",
+      "vo": [
+        "A proof-of-trust screen shows investors exactly what happens to their data, step by step.",
+        "They ask. They approve. The data is fetched read-only, analysed at N J, and they stay in control, free to revoke at any time.",
+        "And every report carries a badge: data stays at N J."
       ]
     },
     {

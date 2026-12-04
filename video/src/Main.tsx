@@ -6,9 +6,10 @@ import { SHOTS, ORDER, TOTAL } from './timeline';
 import { S01, S02, S03, S04 } from './scenes/A';
 import { S05, S06, S07, S08 } from './scenes/B';
 import { S09, S10, S11, S12, S13 } from './scenes/C';
+import { S05b, S10b, S10c, S10d, S10e, S10f, S11b } from './scenes/D';
 import { SFX } from './sfx';
 
-const COMP = { s01_open: S01, s02_riya: S02, s03_partner: S03, s04_idea: S04, s05_connect: S05, s06_scan: S06, s07_score: S07, s08_leaks: S08, s09_actions: S09, s10_lead: S10, s11_trust: S11, s12_impact: S12, s13_close: S13 };
+const COMP = { s01_open: S01, s02_riya: S02, s03_partner: S03, s04_idea: S04, s05_connect: S05, s06_scan: S06, s07_score: S07, s08_leaks: S08, s09_actions: S09, s10_lead: S10, s11_trust: S11, s12_impact: S12, s13_close: S13, s05b_more: S05b, s10b_whatif: S10b, s10c_multi: S10c, s10d_tax: S10d, s10e_family: S10e, s10f_lang: S10f, s11b_proof: S11b };
 
 export const Main: React.FC<{ bgm?: boolean }> = ({ bgm = true }) => {
   return (

@@ -1,0 +1,93 @@
+{
+  "cas-empty": {
+    "w": 1920,
+    "h": 1080
+  },
+  "cas-result": {
+    "w": 1920,
+    "h": 1080
+  },
+  "aa-consent": {
+    "w": 1920,
+    "h": 1080
+  },
+  "aa-consent-card": {
+    "w": 592,
+    "h": 365.328125
+  },
+  "riya-top": {
+    "w": 1920,
+    "h": 1080
+  },
+  "whatif-before": {
+    "w": 1212,
+    "h": 345.453125
+  },
+  "whatif-after": {
+    "w": 1212,
+    "h": 345.453125
+  },
+  "whatifText": "What-if simulator move the sliders: the score and goal update live\nMonthly SIP\n₹25,000\nYears to goal\n3 years\nSwitch to the NJ options suggested below\nReset\nWealth Health Score\n54\n→\n82\nGoal reached\n64%\n→\n65%\nProjected corpus\n₹32.27 L of ₹50 L\n\nAbout ₹40,800 more a month would close the gap.",
+  "vikram-top": {
+    "w": 1920,
+    "h": 1080
+  },
+  "vikram-mix": {
+    "w": 1212,
+    "h": 163.1875
+  },
+  "vikram-findings": {
+    "w": 1212,
+    "h": 1148.546875
+  },
+  "tax-card": {
+    "w": 406.671875,
+    "h": 452.6875
+  },
+  "taxText": "Tax X-Ray\nMINOR\n₹19,625tax you could save\n\nBook about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax; selling Zentra Foods IPO at a loss offsets gains and saves about ₹4,000; switching to the suggested NJ schemes costs no tax, as the gains fit within the ₹1.25 L exemption.\n\nSelling and rebuying ₹1.25 L of long-term gains before 31 March uses this year's ₹1.25 L tax-free limit and saves about ₹15,625 of tax later; booking the loss on Zentra Foods IPO cuts about ₹4,000 more; moving to NJ schemes costs no tax this year.",
+  "findingTitles": [
+    "Cost | MINOR | ₹4,697extra cost per year",
+    "Overlap | HEALTHY | 0%highest overlap",
+    "Performance | WORTH FIXING | 1holdings trailing benchmark",
+    "Allocation | HEALTHY | 42%equity share",
+    "Goal gap | WORTH FIXING | 71%of goal reached",
+    "Fixed income | HIGH IMPACT | +1.1%real return after tax & inflation",
+    "Stocks & IPOs | WORTH FIXING | 20%in a single stock",
+    "Tax X-Ray | MINOR | ₹19,625tax you could save"
+  ],
+  "vikramHead": "Vikram, your portfolio scores 67/100, and we found 3 money leaks.",
+  "vikram-hi": {
+    "w": 1920,
+    "h": 1080
+  },
+  "vikram-gu": {
+    "w": 1920,
+    "h": 1080
+  },
+  "family-form": {
+    "w": 1920,
+    "h": 1080
+  },
+  "family-view": {
+    "w": 1920,
+    "h": 1080
+  },
+  "family-card": {
+    "w": 1212,
+    "h": 221.953125
+  },
+  "family-lens": {
+    "w": 1196,
+    "h": 158.375
+  },
+  "familyText": "Family view one household score, member by member\nVS\nVikram Shah\nSelf · ₹40.61 L · 55% of household\nNot with NJ\n67\nMN\nMeera Nair\nSpouse · ₹18.36 L · 25% of household\n31% with NJ\n82\nRK\nRiya Kapoor\nDaughter · ₹15.29 L · 21% of household\nNot with NJ\n54\n👪\nHousehold\n3 members · ₹74.26 L\n8% with NJ\n56",
+  "familyLens": "NJ BUSINESS VIEW\nWhat this X-Ray means for NJ. Hidden from investors in production.\nLEAD TYPE\nConsolidate\nAUM OPPORTUNITY\n₹68.32 L\nNJ SWITCH IDEAS\n13\nROUTED TO\nPriya Shah\nOPENING LINE\nMerge 4 look-alike funds",
+  "trust": {
+    "w": 1180,
+    "h": 829.515625
+  },
+  "trust-view": {
+    "w": 1920,
+    "h": 1080
+  }
+}
