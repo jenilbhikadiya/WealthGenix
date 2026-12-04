@@ -62,8 +62,11 @@
     document.querySelectorAll(".reveal, .steps").forEach(observe);
   }
 
-  function splitText() {
-    document.querySelectorAll("[data-split]").forEach(el => {
+  function splitText() { document.querySelectorAll("[data-split]").forEach(split); }
+  function split(el) {
+    {
+      if (el.dataset.splitDone) return;
+      el.dataset.splitDone = "1";
       let i = 0;
       const walk = node => {
         [...node.childNodes].forEach(n => {
@@ -82,7 +85,7 @@
       };
       walk(el);
       requestAnimationFrame(() => setTimeout(() => el.classList.add("in"), 60));
-    });
+    }
   }
 
   // ---------------------------------------------------------- 3D tilt + spotlight
@@ -152,5 +155,5 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => { themeToggle(); particles(); splitText(); reveals(); tilt(); magnetic(); chrome(); });
-  root.Motion = { observe, tilt, magnetic, countUp, typeText, reduced };
+  root.Motion = { observe, tilt, magnetic, countUp, typeText, reduced, split };
 })(window);

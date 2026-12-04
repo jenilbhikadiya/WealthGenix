@@ -23,33 +23,38 @@
     return status;
   }
 
-  async function explain(analysis) {
+  // lang: "en" | "hi" | "gu". The live model writes in that language; the
+  // offline writer uses the localized templates in i18n.js.
+  const local = (a, lang) => (lang && lang !== "en" && root.I18N ? root.I18N.writer(a, lang) : offline(a));
+  async function explain(analysis, lang = "en") {
+    const base = local(analysis, lang);
     if (status.live) {
       try {
         const r = await fetch("api/xray", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ analysis }),
+          body: JSON.stringify({ analysis, lang }),
         });
         if (r.ok) {
           const j = await r.json();
-          if (j && j.ai && j.ai.headline) return { ...offline(analysis), ...j.ai, insights: { ...offline(analysis).insights, ...(j.ai.insights || {}) }, source: "live" };
+          if (j && j.ai && j.ai.headline) return { ...base, ...j.ai, insights: { ...base.insights, ...(j.ai.insights || {}) }, facts: { ...(base.facts || {}), ...(j.ai.facts || {}) }, source: "live", lang };
         }
       } catch (e) { console.warn("[X-Ray] live AI failed, using offline writer", e); }
     }
-    return { ...offline(analysis), source: "offline" };
+    return { ...base, source: "offline", lang };
   }
 
-  async function chat(analysis, messages) {
+  async function chat(analysis, messages, lang = "en") {
     if (status.live) {
       try {
         const r = await fetch("api/chat", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ analysis, messages }),
+          body: JSON.stringify({ analysis, messages, lang }),
         });
         if (r.ok) { const j = await r.json(); if (j.reply) return j.reply; }
       } catch (e) { console.warn("[X-Ray] live chat failed", e); }
     }
-    return offlineChat(analysis, messages[messages.length - 1].content);
+    const q = messages[messages.length - 1].content;
+    return lang !== "en" && root.I18N ? root.I18N.chat(analysis, q, lang) : offlineChat(analysis, q);
   }
 
   // ------------------------------------------------------------------------
@@ -109,6 +114,14 @@
         if (d.ipoLosers.length) bits.push(`${d.ipoLosers[0].name} is ${d.ipoLosers[0].lossPct}% below what you paid`);
         return bits.length ? bits.slice(0, 2).join("; ").replace(/^./, x => x.toUpperCase()) + "." : "Your direct stocks and IPOs are a sensible slice of your portfolio.";
       })() } : {}),
+      ...(c.tax ? { tax: (() => {
+        const d = c.tax.data, bits = [];
+        if (d.harvestSave) bits.push(`Selling and rebuying ₹${fmt(d.harvest)} of long-term gains before 31 March uses this year's ₹${fmt(d.rules.ltcgExemption)} tax-free limit and saves about ₹${fmt(d.harvestSave)} of tax later`);
+        if (d.lossSave) bits.push(`booking the loss on ${d.lossHoldings[0].name} cuts about ₹${fmt(d.lossSave)} more`);
+        if (d.save80C) bits.push(`an ELSS SIP could use the ₹${fmt(d.gap80C)} left in your 80C limit`);
+        if (d.switchRows.length) bits.push(d.switchTax ? `moving to NJ schemes costs about ₹${fmt(d.switchTax)} in tax, which the higher return earns back in about ${d.paybackMonths} month${d.paybackMonths > 1 ? "s" : ""}` : `moving to NJ schemes costs no tax this year`);
+        return bits.length ? bits.slice(0, 3).join("; ").replace(/^./, x => x.toUpperCase()) + "." : "No tax leaks this year. Your NJ partner can plan next year's harvesting.";
+      })() } : {}),
       goal: c.goal.data.progress >= 100
         ? `You are projected to reach ₹${fmt(c.goal.data.projected)}, ahead of your ₹${fmt(a.investor.goal.amount)} target.`
         : `You are projected to reach ₹${fmt(c.goal.data.projected)} of your ₹${fmt(a.investor.goal.amount)} target (${c.goal.data.progress}%). About ₹${fmt(c.goal.data.extraSipNeeded)} more a month closes the gap.`,
@@ -142,6 +155,7 @@
     if (/cost|fee|expense|ter|charge/.test(q)) return c.cost.fact + ` NJ schemes such as ${best.name} run at a ${best.ter}% expense ratio.`;
     if (/nifty|benchmark|return|perform|lag/.test(q)) return c.performance.fact + ` For comparison, ${best.name} has delivered ${best.cagr3}% a year over 3 years (past performance is not a guarantee of future returns).`;
     if (/goal|target|sip|enough/.test(q)) return c.goal.fact;
+    if (/tax|80c|elss|harvest|capital gain/.test(q) && c.tax) return c.tax.fact + " Your NJ partner can time the sales before 31 March.";
     if (/\bfd\b|deposit|bond|fixed|interest|rating/.test(q)) return c.fixedIncome ? c.fixedIncome.fact + " NJ E-Wealth offers AAA-rated bonds and corporate FDs, and an NJ partner can help pick ones that mature before your goal." : "You have no FDs or bonds in this X-Ray. Add them in the form to check their real return and safety.";
     if (/ipo|share|stock|equity/.test(q) && c.concentration) return c.concentration.fact + " You can apply to IPOs and hold diversified NJ schemes in the same NJ E-Wealth app.";
     if (/risk|equity|debt|allocation|safe/.test(q)) return c.allocation.fact;

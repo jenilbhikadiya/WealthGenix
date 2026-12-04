@@ -43,6 +43,7 @@ window.XRAY_CONFIG = {
     { name: "DICGC: deposit insurance up to ₹5 lakh per bank", url: "https://www.dicgc.org.in/" },
     { name: "NSE / BSE: stock prices, IPO issue details", url: "https://www.nseindia.com/" },
     { name: "SEBI-registered credit rating agencies (CRISIL, ICRA, CARE)", url: "https://www.sebi.gov.in/" },
+    { name: "Income Tax Department: capital gains rates and Section 80C", url: "https://www.incometax.gov.in/" },
   ],
 
   // Reference rates for FDs and bonds. Illustrative: update from RBI before a demo.
@@ -53,6 +54,24 @@ window.XRAY_CONFIG = {
     dicgcLimit: 500000,    // DICGC deposit insurance per depositor per bank (Rs)
     gsec10y: 6.4,          // 10-year G-sec yield, % (RBI)
   },
+
+  // Indian tax rules used by the Tax X-Ray (Finance (No. 2) Act 2024, still in
+  // force for FY 2026-27 as far as we know). Verify before each Budget.
+  tax: {
+    asOf: "2026-12-01",
+    source: "Income Tax Department: capital gains on listed equity and equity mutual funds",
+    url: "https://www.incometax.gov.in/",
+    ltcgRate: 12.5,        // % on listed equity / equity MF gains held 12+ months
+    stcgRate: 20,          // % on gains held under 12 months
+    ltcgExemption: 125000, // tax-free long-term equity gains per year (Rs)
+    equityLongYears: 1,
+    goldLongYears: 2,
+    sec80C: 150000,        // Section 80C limit, old regime only (Rs)
+  },
+
+  // NJ IndiaInvest's AMFI registration number. Holdings in a CAS with this
+  // ARN as the advisor are treated as "held through NJ". Verify the number.
+  njArn: "ARN-0155",
 
   // What NJ offers beyond mutual funds (shown as NJ alternatives).
   // Illustrative descriptions: confirm the exact products available on NJ E-Wealth.

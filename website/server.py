@@ -63,13 +63,30 @@ XRAY_FORMAT = """Return ONLY a JSON object, no markdown fences, with exactly the
 {
   "headline": "one sentence, max 18 words, addresses the investor by first name and states the score",
   "summary": "2 sentences on the overall picture",
-  "insights": {"cost": "...", "overlap": "...", "performance": "...", "allocation": "...", "goal": "...", "fixedIncome": "only if that check is present", "concentration": "only if that check is present"},
+  "insights": {"cost": "...", "overlap": "...", "performance": "...", "allocation": "...", "goal": "...", "fixedIncome": "only if that check is present", "concentration": "only if that check is present", "tax": "only if that check is present"},
   "actions": [{"title": "max 7 words", "why": "one sentence"}, {"title": "...", "why": "..."}, {"title": "...", "why": "..."}],
   "nj_message": "1-2 sentences steering toward NJ appropriate to the investor's status",
   "partner_pitch": "one sentence inviting a call with the NJ partner",
   "data_note": "one short sentence on data freshness and source, e.g. 'Returns from AMFI NAVs as of 2 Dec 2026.'"
 }
-Each insight is 1-2 plain-language sentences explaining that check's numbers."""
+Each insight is 1-2 plain-language sentences explaining that check's numbers.
+If analysis.family is present, it is a household X-Ray: speak to the family, and mention the member scores where useful."""
+
+LANGS = {"hi": "Hindi (हिन्दी, Devanagari script)", "gu": "Gujarati (ગુજરાતી, Gujarati script)"}
+
+
+def lang_note(lang: str, chat: bool = False) -> str:
+    name = LANGS.get(lang)
+    if not name:
+        return ""
+    keep = ("Keep fund, scheme, company and people's names, NJ, X-Ray, NJ E-Wealth, SIP, FD, IPO, ELSS, "
+            "Nifty 50, and every number and ₹ amount exactly as in the data.")
+    if chat:
+        return f"\nAlways answer in {name}, even if the question is in English. {keep}"
+    return (f"\n\nLANGUAGE: write every string value in {name}. {keep} "
+            "Also add a \"facts\" object with the same keys as \"insights\", each a one-line plain statement of that check's main number, "
+            "and a \"reasons\" array with one short sentence starting with the local word for 'Why:' for each item of "
+            "analysis.njSuggestions, in the same order. JSON keys stay in English.")
 
 
 def agent_prompt() -> str:
@@ -187,8 +204,8 @@ class Handler(SimpleHTTPRequestHandler):
                 text = llm([
                     {"role": "system", "content": agent_prompt()},
                     {"role": "user", "content": "Portfolio analysis from the X-Ray rules engine:\n"
-                        + json.dumps(analysis, ensure_ascii=False) + "\n\n" + XRAY_FORMAT},
-                ], json_mode=True)
+                        + json.dumps(analysis, ensure_ascii=False) + "\n\n" + XRAY_FORMAT + lang_note(body.get("lang", "en"))},
+                ], json_mode=True, max_tokens=1600 if body.get("lang") in LANGS else 900)
                 return self.send_json(200, {"ai": parse_json(text), "model": MODEL})
 
             if path == "/api/chat":
@@ -196,7 +213,7 @@ class Handler(SimpleHTTPRequestHandler):
                 text = llm([
                     {"role": "system", "content": agent_prompt() + "\nThe investor's X-Ray analysis:\n"
                         + json.dumps(analysis, ensure_ascii=False)
-                        + "\nAnswer in at most 80 words. Plain text, no markdown."},
+                        + "\nAnswer in at most 80 words. Plain text, no markdown." + lang_note(body.get("lang", "en"), chat=True)},
                     *history,
                 ], max_tokens=300)
                 return self.send_json(200, {"reply": text, "model": MODEL})

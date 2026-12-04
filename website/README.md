@@ -52,6 +52,7 @@ stays compliant.
 | `/?sample=meera&autorun=1` | Mixed portfolio (82/100) |
 | `/?sample=vikram&autorun=1` | Whole portfolio: FDs, bonds, stocks, IPOs, gold and a fund (67/100) |
 | `&demo=1` | Forces the deterministic offline AI writer |
+| `&lang=hi` / `&lang=gu` | Opens the site in Hindi or Gujarati (also in the globe menu in the nav) |
 | `&fast=1` | Shortens the scanning animation |
 | `&theme=light` / `&theme=dark` | Forces a theme (otherwise follows the device, toggle in the nav) |
 | `&device=android` / `ios` / `web` | Forces where Invest buttons go (normally detected: Android → Play Store, iPhone/iPad → App Store, desktop → NJ E-Wealth web) |
@@ -97,3 +98,12 @@ Leads booked from the report are appended to `website/leads.jsonl`.
 - Set the exact NJ E-Wealth Play Store, App Store and web URLs in `appLinks`.
 - Replace the demo partners with a real partner lookup.
 - Wire a real Account Aggregator (the AA tab is a simulated consent flow).
+
+## Features added in December 2026
+
+- **Language setting** (globe button in the nav): English, हिन्दी, ગુજરાતી. The whole page switches, and the AI report and chat are written in that language (by Qwen when live, by the built-in writer in demo mode). Phrase book: `js/i18n.js`.
+- **CAS upload**: drop a CAMS/KFintech or NSDL/CDSL statement PDF. It is read in the browser with pdf.js (`vendor/pdfjs`, Apache-2.0) and never uploaded. Try `samples/sample-cas.pdf`, password `ABCDE1234F`. Holdings whose advisor is NJ's ARN (`njArn` in config) count as "with NJ".
+- **Tax X-Ray**: an eighth check. Gains harvesting within the ₹1.25 L LTCG exemption, tax losses to book, unused 80C (old regime) and the tax cost and payback of switching to NJ. Rules live in `tax` in `js/config.js`. It does not change the score.
+- **What-if simulator**: sliders for SIP and years to goal, plus "switch to the NJ options", re-scored live by the same rules engine.
+- **Family X-Ray**: combine sample investors and your own entries into one household report with member scores.
+- **Proof of trust**: consent screen before the Account Aggregator fetch, a "Data stays at NJ" badge on every report, and a five-step consent flow in the Trust section.

@@ -43,7 +43,7 @@
     const kind = h.kind || "mf";
     if (kind === "mf") {
       const f = fundById(cfg, h.fund);
-      return f ? { ...h, kind, f: { ...f, assetClass: KIND_LABEL.mf } } : null;
+      return f ? { ...h, kind, f: { ...f, nj: f.nj || !!h.viaNJ, assetClass: KIND_LABEL.mf } } : null;
     }
     const yrs = h.years || 1;
     const own = yrs >= 1 ? cagr(h.invested, h.value, yrs) : (h.value / h.invested - 1) * 100;
@@ -94,6 +94,7 @@
     const pairs = [];
     for (let i = 0; i < mfs.length; i++)
       for (let j = i + 1; j < mfs.length; j++) {
+        if (mfs[i].f.id === mfs[j].f.id) continue; // same scheme held twice (e.g. two family members)
         const o = overlapPct(mfs[i].f, mfs[j].f);
         if (o && o.pct >= 50) pairs.push({ a: mfs[i].f.name, b: mfs[j].f.name, pct: o.pct, common: o.common.slice(0, 5) });
       }
@@ -189,7 +190,7 @@
       { key: "overlap", title: "Overlap", severity: sev(overlapPenalty), penalty: round(overlapPenalty, 1),
         metric: pairs.length ? pairs[0].pct : 0, metricLabel: "highest overlap",
         fact: pairs.length
-          ? `${overlapFunds.size} of your ${holdings.length} funds hold mostly the same stocks (up to ${pairs[0].pct}% overlap).`
+          ? `${overlapFunds.size} of your ${new Set(mfs.map(h => h.f.id)).size} funds hold mostly the same stocks (up to ${pairs[0].pct}% overlap).`
           : `Your funds hold different stocks, so you are genuinely diversified.`,
         data: { pairs } },
       { key: "performance", title: "Performance", severity: sev(perfPenalty), penalty: round(perfPenalty, 1),
@@ -227,7 +228,7 @@
     const njSuggestions = [];
     const seen = new Set();
     perf.forEach(p => {
-      if (p.nj) return;
+      if (p.nj || njSuggestions.some(s => s.replace === p.fund)) return;
       const overlapping = overlapFunds.has(p.fund);
       const costly = (costRows.find(c => c.fund === p.fund) || {}).extraPerYear > 0;
       if (p.verdict !== "trailing" && !overlapping && !costly) return;
@@ -242,7 +243,7 @@
       seen.add(alt.id);
     });
     const prod = cfg.njProducts || {};
-    fiRows.filter(r => !r.nj).forEach(r => {
+    fiRows.filter((r, i, all) => !r.nj && all.findIndex(x => x.name === r.name) === i).forEach(r => {
       if (r.real < 0 && prod.arbitrage) {
         const arb = fundById(cfg, prod.arbitrage);
         if (arb) njSuggestions.push({ kind: r.kind, replace: r.name, with: arb.id, withName: arb.name, fromVal: `${r.postTax}%`, toVal: `${arb.cagr3}%`,
@@ -257,6 +258,47 @@
     if (holdings.some(h => h.kind === "ipo" && !h.f.nj) && prod.ipo)
       njSuggestions.push({ kind: "ipo", replace: "IPO applications elsewhere", with: null, withName: prod.ipo.name, fromVal: "Other app", toVal: "NJ E-Wealth",
         uplift: "One place", metricName: "", reason: prod.ipo.note });
+    // ---------------------------------------------------------- Tax X-Ray (informational, not scored)
+    const T = cfg.tax || { ltcgRate: 12.5, stcgRate: 20, ltcgExemption: 125000, equityLongYears: 1, goldLongYears: 2, sec80C: 150000 };
+    const regime = input.taxRegime === "old" ? "old" : "new";
+    const eqTaxed = holdings.filter(h => (h.kind === "mf" && (h.f.equity >= 0.65 || h.f.category === "Arbitrage")) || h.kind === "stock" || h.kind === "ipo");
+    const gainRows = eqTaxed.map(h => ({ name: h.f.name, kind: h.kind, gain: h.value - h.invested, long: (h.years || 0) >= T.equityLongYears, value: h.value }));
+    const ltcg = gainRows.filter(g => g.gain > 0 && g.long).reduce((s, g) => s + g.gain, 0);
+    const stcg = gainRows.filter(g => g.gain > 0 && !g.long).reduce((s, g) => s + g.gain, 0);
+    const lossRows = gainRows.filter(g => g.gain < 0).map(g => ({ name: g.name, loss: -g.gain }));
+    const losses = lossRows.reduce((s, g) => s + g.loss, 0);
+    const harvest = Math.min(ltcg, T.ltcgExemption);
+    const harvestSave = round(harvest * T.ltcgRate / 100);
+    const offStcg = Math.min(losses, stcg), offLtcg = Math.min(losses - offStcg, Math.max(0, ltcg - T.ltcgExemption));
+    const lossSave = round(offStcg * T.stcgRate / 100 + offLtcg * T.ltcgRate / 100);
+    const used80C = input.used80C != null ? +input.used80C : null;
+    const gap80C = regime === "old" ? Math.max(0, T.sec80C - (used80C || 0)) : 0;
+    const save80C = round(gap80C * slab / 100);
+    const switchRows = njSuggestions.filter(s => s.with && ["mf", "stock", "ipo"].includes(s.kind)).map(s => {
+      const h = holdings.find(x => x.f.name === s.replace);
+      return h ? { name: s.replace, to: s.withName, gain: h.value - h.invested, long: (h.years || 0) >= T.equityLongYears, uplift: h.value * (s.upliftPct || 0) / 100 } : null;
+    }).filter(Boolean);
+    const swLong = switchRows.filter(r => r.long && r.gain > 0).reduce((s, r) => s + r.gain, 0);
+    const swShort = switchRows.filter(r => !r.long && r.gain > 0).reduce((s, r) => s + r.gain, 0);
+    const switchTax = round(Math.max(0, swLong - T.ltcgExemption) * T.ltcgRate / 100 + swShort * T.stcgRate / 100);
+    const switchUplift = round(switchRows.reduce((s, r) => s + r.uplift, 0));
+    const paybackMonths = switchTax && switchUplift ? Math.max(1, Math.round(switchTax / switchUplift * 12)) : 0;
+    const taxSave = harvestSave + lossSave + save80C;
+    if (holdings.length) {
+      const bits = [
+        harvestSave > 0 && `Book about ₹${fmt(harvest)} of long-term gains this year tax-free (₹${fmt(T.ltcgExemption)} limit), saving ₹${fmt(harvestSave)} of future tax`,
+        lossSave > 0 && `selling ${lossRows.map(l => l.name).join(", ")} at a loss offsets gains and saves about ₹${fmt(lossSave)}`,
+        save80C > 0 && `₹${fmt(gap80C)} of your 80C limit is unused (about ₹${fmt(save80C)} tax under the old regime)`,
+        switchRows.length && (switchTax > 0 ? `switching to the suggested NJ schemes costs about ₹${fmt(switchTax)} in tax, earned back in about ${paybackMonths} month${paybackMonths > 1 ? "s" : ""} by the higher return` : `switching to the suggested NJ schemes costs no tax, as the gains fit within the ₹${fmt(T.ltcgExemption)} exemption`),
+      ].filter(Boolean);
+      checks.push({ key: "tax", title: "Tax X-Ray", severity: taxSave >= 25000 ? "medium" : taxSave > 0 ? "low" : "good", penalty: 0,
+        metric: taxSave, metricLabel: "tax you could save",
+        fact: bits.length ? bits.join("; ").replace(/^./, x => x.toUpperCase()) + "." : "Nothing to harvest this year, and no tax leaks found.",
+        data: { regime, slab, ltcg: round(ltcg), stcg: round(stcg), losses: round(losses), lossHoldings: lossRows, harvest: round(harvest), harvestSave, lossSave,
+          used80C, gap80C, save80C, switchRows, switchTax, switchUpliftPerYear: switchUplift, paybackMonths, totalSave: taxSave,
+          rules: { ltcgRate: T.ltcgRate, stcgRate: T.stcgRate, ltcgExemption: T.ltcgExemption, equityLongYears: T.equityLongYears, sec80C: T.sec80C, asOf: T.asOf, source: T.source } } });
+    }
+
     const njUnderperformers = perf.filter(p => p.nj && p.verdict === "trailing");
     const topNJ = cfg.funds.filter(f => f.nj).sort((a, b) => b.cagr3 - a.cagr3);
 
@@ -274,7 +316,8 @@
     });
 
     return {
-      investor: { name: input.name, age: input.age, city: input.city || "", goal: input.goal, sip: input.sip },
+      investor: { name: input.name, age: input.age, city: input.city || "", goal: input.goal, sip: input.sip, taxRegime: regime },
+      family: input.family || null,
       status, njShare: round(njShare * 100),
       totals: { value: totalValue, invested: totalInvested, gain: totalValue - totalInvested,
                 gainPct: totalInvested ? round((totalValue / totalInvested - 1) * 100, 1) : 0, funds: holdings.length },
@@ -284,7 +327,7 @@
       }).filter(m => m.count),
       score, grade, checks, actions, njSuggestions, njUnderperformers,
       topNJ: topNJ.map(f => ({ id: f.id, name: f.name, category: f.category, cagr3: f.cagr3, cagr5: f.cagr5, ter: f.ter, risk: f.risk })),
-      holdings: holdings.map(h => ({ id: h.f.id, kind: h.kind, name: h.f.name, amc: h.f.amc, nj: h.f.nj, category: h.f.category, value: h.value, invested: h.invested, equity: h.f.equity, ...(h.f.rating ? { rating: h.f.rating, rate: h.f.cagr3, maturity: h.f.maturity } : {}) })),
+      holdings: holdings.map(h => ({ id: h.f.id, kind: h.kind, ...(h.owner ? { owner: h.owner } : {}), name: h.f.name, amc: h.f.amc, nj: h.f.nj, category: h.f.category, value: h.value, invested: h.invested, equity: h.f.equity, ...(h.f.rating ? { rating: h.f.rating, rate: h.f.cagr3, maturity: h.f.maturity } : {}) })),
       benchmarks: cfg.benchmarks,
       data: (() => {
         const ds = cfg.dataStatus || { mode: "illustrative", sources: cfg.referenceSources || [] };
