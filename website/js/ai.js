@@ -75,7 +75,7 @@
       nj_message = `Consolidating with NJ could put more of your money in schemes like ${a.topNJ[0].name} (${a.topNJ[0].cagr3}% 3-year return).`;
     } else {
       headline = `${first}, your portfolio scores ${a.score}/100, and we found ${Math.min(3, a.actions.length)} money leaks.`;
-      summary = `You hold ${a.totals.funds} funds worth ₹${fmt(a.totals.value)}. ${trailing.length ? `${trailing.length} trail the ${trailing[0].benchmark}, ` : ""}${c.overlap.data.pairs.length ? "several own the same stocks, " : ""}and you pay about ₹${fmt(c.cost.data.extraPerYear)} a year more than you need to.`;
+      summary = `You hold ${a.totals.funds} ${a.mix && a.mix.length > 1 ? "investments" : "funds"} worth ₹${fmt(a.totals.value)}. ${trailing.length ? `${trailing.length} ${trailing.length === 1 ? "trails" : "trail"} the ${trailing[0].benchmark}, ` : ""}${c.overlap.data.pairs.length ? "several own the same stocks, " : ""}${c.fixedIncome && c.fixedIncome.severity !== "good" ? "some FDs or bonds earn less than inflation after tax or carry credit risk, " : ""}${c.concentration && c.concentration.severity !== "good" ? "a few stock or IPO bets carry too much weight, " : ""}and you pay about ₹${fmt(c.cost.data.extraPerYear)} a year more than you need to.`;
       nj_message = `An NJ partner can fix this in one conversation, and schemes like ${a.topNJ[0].name} have delivered ${a.topNJ[0].cagr3}% a year over 3 years.`;
     }
 
@@ -87,13 +87,28 @@
         ? `${c.overlap.data.pairs[0].a} and ${c.overlap.data.pairs[0].b} share ${c.overlap.data.pairs[0].pct}% of their top holdings (${c.overlap.data.pairs[0].common.slice(0, 3).join(", ")}…). You are paying several fund managers to buy the same stocks.`
         : `Each fund brings something different, so a fall in one stock or sector will not hit you several times over.`,
       performance: trailing.length
-        ? `${trailing[0].fund} returned ${trailing[0].cagr3}% a year over 3 years while the ${trailing[0].benchmark} returned ${trailing[0].benchmarkCagr3}%. Across your lagging funds that is about ₹${fmt(c.performance.data.missedGain)} you could have had.`
+        ? `${trailing[0].fund} returned ${trailing[0].cagr3}% a year ${!trailing[0].kind || trailing[0].kind === "mf" ? "over 3 years" : "since you bought it"} while the ${trailing[0].benchmark} returned ${trailing[0].benchmarkCagr3}%. Across your lagging holdings that is about ₹${fmt(c.performance.data.missedGain)} you could have had.`
         : `Every fund is at or above its benchmark.${njWinners.length ? ` ${njWinners[0].fund} leads at ${njWinners[0].cagr3}% a year.` : ""}`,
       allocation: c.allocation.data.verdict === "too_aggressive"
         ? `With ${c.allocation.data.equity}% in equity and only ${a.investor.goal.years} years to go, one bad market year could cut your ${a.investor.goal.name.toLowerCase()} fund sharply just when you need it.`
         : c.allocation.data.verdict === "too_conservative"
           ? `With ${a.investor.goal.years} years to go you can afford more growth. Too little equity may leave the goal short.`
           : `Your ${c.allocation.data.equity}:${c.allocation.data.debt} equity-to-debt mix fits your timeline.`,
+      ...(c.fixedIncome ? { fixedIncome: (() => {
+        const d = c.fixedIncome.data, worstFi = d.rows.slice().sort((x, y) => x.real - y.real)[0];
+        const bits = [];
+        if (d.belowInflation.length) bits.push(`${worstFi.name} pays ${worstFi.rate}%, which is ${worstFi.postTax}% after ${d.taxSlab}% tax, below ${d.inflation}% inflation, so it is quietly losing value`);
+        if (d.lowRated.length) bits.push(`${d.lowRated.join(" and ")} ${d.lowRated.length > 1 ? "are" : "is"} rated A or lower, so a high rate comes with real default risk`);
+        if (d.uninsured.length) bits.push(`₹${fmt(d.uninsured[0].uninsured)} in ${d.uninsured[0].bank} is above the ₹${fmt(d.dicgcLimit)} DICGC insurance limit`);
+        return bits.length ? bits.slice(0, 2).join(". ") + "." : "Your FDs and bonds are well rated and beat inflation after tax.";
+      })() } : {}),
+      ...(c.concentration ? { concentration: (() => {
+        const d = c.concentration.data, bits = [];
+        if (d.bigOnes.length) bits.push(`${d.bigOnes[0].name} alone is ${d.bigOnes[0].share}% of your money, so one bad quarter for it hits your whole plan`);
+        if (d.doubled.length) bits.push(`you also own ${d.doubled[0].name} through ${d.doubled[0].funds.join(", ")}`);
+        if (d.ipoLosers.length) bits.push(`${d.ipoLosers[0].name} is ${d.ipoLosers[0].lossPct}% below what you paid`);
+        return bits.length ? bits.slice(0, 2).join("; ").replace(/^./, x => x.toUpperCase()) + "." : "Your direct stocks and IPOs are a sensible slice of your portfolio.";
+      })() } : {}),
       goal: c.goal.data.progress >= 100
         ? `You are projected to reach ₹${fmt(c.goal.data.projected)}, ahead of your ₹${fmt(a.investor.goal.amount)} target.`
         : `You are projected to reach ₹${fmt(c.goal.data.projected)} of your ₹${fmt(a.investor.goal.amount)} target (${c.goal.data.progress}%). About ₹${fmt(c.goal.data.extraSipNeeded)} more a month closes the gap.`,
@@ -127,6 +142,8 @@
     if (/cost|fee|expense|ter|charge/.test(q)) return c.cost.fact + ` NJ schemes such as ${best.name} run at a ${best.ter}% expense ratio.`;
     if (/nifty|benchmark|return|perform|lag/.test(q)) return c.performance.fact + ` For comparison, ${best.name} has delivered ${best.cagr3}% a year over 3 years (past performance is not a guarantee of future returns).`;
     if (/goal|target|sip|enough/.test(q)) return c.goal.fact;
+    if (/\bfd\b|deposit|bond|fixed|interest|rating/.test(q)) return c.fixedIncome ? c.fixedIncome.fact + " NJ E-Wealth offers AAA-rated bonds and corporate FDs, and an NJ partner can help pick ones that mature before your goal." : "You have no FDs or bonds in this X-Ray. Add them in the form to check their real return and safety.";
+    if (/ipo|share|stock|equity/.test(q) && c.concentration) return c.concentration.fact + " You can apply to IPOs and hold diversified NJ schemes in the same NJ E-Wealth app.";
     if (/risk|equity|debt|allocation|safe/.test(q)) return c.allocation.fact;
     if (/nj|switch|invest|app|which fund|suggest|recommend/.test(q)) return `Based on your X-Ray, schemes worth discussing are ${a.topNJ.slice(0, 3).map(f => `${f.name} (${f.cagr3}%)`).join(", ")}. You can invest through the NJ E-Wealth app, and an NJ partner can confirm what suits you.`;
     if (/score|health/.test(q)) return `Your Wealth Health Score is ${a.score}/100 (${a.grade}). The biggest drag is ${a.checks.slice().sort((x, y) => y.penalty - x.penalty)[0].title.toLowerCase()}.`;

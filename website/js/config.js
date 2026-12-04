@@ -39,7 +39,29 @@ window.XRAY_CONFIG = {
     { name: "AMFI: NAVs, scheme data and investor education", url: "https://www.amfiindia.com/" },
     { name: "NSE Indices: Nifty 50 methodology and factsheet", url: "https://www.niftyindices.com/" },
     { name: "Scheme SID/KIM and monthly factsheets (expense ratios, holdings)", url: "https://www.amfiindia.com/" },
+    { name: "RBI: policy rates, G-sec yields and inflation (CPI)", url: "https://www.rbi.org.in/" },
+    { name: "DICGC: deposit insurance up to ₹5 lakh per bank", url: "https://www.dicgc.org.in/" },
+    { name: "NSE / BSE: stock prices, IPO issue details", url: "https://www.nseindia.com/" },
+    { name: "SEBI-registered credit rating agencies (CRISIL, ICRA, CARE)", url: "https://www.sebi.gov.in/" },
   ],
+
+  // Reference rates for FDs and bonds. Illustrative: update from RBI before a demo.
+  referenceRates: {
+    asOf: "2026-12-01",
+    inflation: 4.5,        // CPI inflation, % a year (RBI / MoSPI)
+    taxSlab: 30,           // default income-tax slab for interest, % (investor can change it)
+    dicgcLimit: 500000,    // DICGC deposit insurance per depositor per bank (Rs)
+    gsec10y: 6.4,          // 10-year G-sec yield, % (RBI)
+  },
+
+  // What NJ offers beyond mutual funds (shown as NJ alternatives).
+  // Illustrative descriptions: confirm the exact products available on NJ E-Wealth.
+  njProducts: {
+    arbitrage: "nj-arb",
+    aaaBond: { name: "AAA-rated / government bonds via NJ E-Wealth", rating: "AAA", note: "Pick bonds that mature before your goal, with your NJ partner." },
+    corpFD:  { name: "AAA-rated corporate FDs via NJ E-Wealth", rating: "AAA", note: "Spread deposits so each stays within insurance limits or is AAA-rated." },
+    ipo:     { name: "Apply for IPOs on NJ E-Wealth", note: "Apply to IPOs with UPI in the same app as your funds, bonds and FDs, so your partner sees the full picture." },
+  },
 
   // Expected long-run returns used for goal projections (% per year).
   expectedReturn: { equity: 12.0, debt: 7.0 },
@@ -140,7 +162,7 @@ window.XRAY_CONFIG = {
     "Small Cap": "nj-flexi", "Value": "nj-flexi", "Thematic": "nj-flexi",
     "Index": "nj-flexi", "ELSS": "nj-elss", "Balanced Advantage": "nj-baf",
     "Corporate Bond": "nj-arb", "Arbitrage": "nj-arb", "Liquid": "nj-overnight",
-    "Overnight": "nj-overnight",
+    "Overnight": "nj-overnight", "Direct equity": "nj-flexi", "IPO": "nj-flexi",
   },
 
   // ------------------------------------------------------------------------
@@ -183,6 +205,22 @@ window.XRAY_CONFIG = {
         { fund: "atlas-infra",  invested: 250000, value: 268000, years: 3 },
         { fund: "crest-elss",   invested: 150000, value: 186000, years: 3 },
         { fund: "meridian-cb",  invested: 300000, value: 352000, years: 3 },
+      ],
+    },
+    {
+      id: "vikram", name: "Vikram Shah", age: 51, city: "Surat", avatar: "VS",
+      tagline: "Not with NJ. FDs, bonds, IPOs, shares and gold.",
+      goal: { name: "Retirement corpus", amount: 15000000, years: 6 },
+      sip: 40000, taxSlab: 30,
+      holdings: [
+        { kind: "fd", name: "Big Bank FD", issuer: "Big Bank", rating: "Bank", rate: 6.25, maturity: 3, invested: 900000, value: 956000, years: 1 },
+        { kind: "fd", name: "Sunrise Finance FD", issuer: "Sunrise Finance", rating: "A", rate: 9.1, maturity: 3, invested: 400000, value: 436000, years: 1 },
+        { kind: "bond", name: "Coastal Infra 10.5% bond", issuer: "Coastal Infra", rating: "BBB", rate: 10.5, maturity: 9, invested: 500000, value: 505000, years: 1 },
+        { kind: "stock", name: "HDFC Bank", invested: 600000, value: 820000, years: 3 },
+        { kind: "ipo", name: "Zentra Foods IPO", invested: 150000, value: 118000, years: 1 },
+        { kind: "ipo", name: "Novalink Tech IPO", invested: 150000, value: 196000, years: 1 },
+        { fund: "apex-blue", invested: 500000, value: 610000, years: 3 },
+        { kind: "gold", name: "Physical gold", invested: 300000, value: 420000, years: 3 },
       ],
     },
   ],

@@ -68,7 +68,7 @@
         <span class="avatar">${s.avatar}</span>
         <h3>${esc(s.name)}, ${s.age}</h3>
         <p>${esc(s.tagline)}</p>
-        <div class="meta">${chip}<span>₹${fmt(a.totals.value)}</span><span>${s.holdings.length} funds</span><span>${esc(s.goal.name)} · ${s.goal.years}y</span></div>
+        <div class="meta">${chip}<span>₹${fmt(a.totals.value)}</span><span>${s.holdings.length} holdings</span><span>${esc(s.goal.name)} · ${s.goal.years}y</span></div>
       </button>`;
     }).join("");
     $$("#sampleGrid .reveal").forEach(M.observe); M.tilt($("#sampleGrid"));
@@ -86,19 +86,41 @@
     return `<optgroup label="NJ Mutual Fund">${CFG.funds.filter(f => f.nj).map(opt).join("")}</optgroup>
             <optgroup label="Other funds">${CFG.funds.filter(f => !f.nj).map(opt).join("")}</optgroup>`;
   }
+  const KINDS = { mf: "Mutual fund", stock: "Stock", ipo: "IPO", bond: "Bond", fd: "FD", gold: "Gold" };
+  const RATINGS = ["Bank", "Govt", "AAA", "AA", "A", "BBB", "Below BBB", "Unrated"];
   function addRow(h = { fund: "apex-blue", invested: 200000, value: 240000, years: 3 }) {
+    const kind = h.kind || "mf";
     const row = document.createElement("div");
     row.className = "h-row";
-    row.innerHTML = `<select name="fund">${fundOptions(h.fund)}</select>
-      <input name="invested" type="number" min="1000" step="1000" value="${h.invested}" required />
-      <input name="value" type="number" min="0" step="1000" value="${h.value}" required />
-      <input name="years" type="number" min="0.5" max="40" step="0.5" value="${h.years}" required />
-      <button type="button" class="rm" aria-label="Remove">×</button>`;
+    row.dataset.kind = kind;
+    row.innerHTML = `<select name="kind" aria-label="Type">${Object.entries(KINDS).map(([k, l]) => `<option value="${k}" ${k === kind ? "selected" : ""}>${l}</option>`).join("")}</select>
+      <span class="h-name"><select name="fund" aria-label="Fund">${fundOptions(h.fund)}</select><input name="name" placeholder="Name, e.g. HDFC Bank / SBI FD" value="${esc(h.name || "")}" /></span>
+      <input name="invested" type="number" min="1000" step="1000" value="${h.invested}" required aria-label="Invested" />
+      <input name="value" type="number" min="0" step="1000" value="${h.value}" required aria-label="Current value" />
+      <input name="years" type="number" min="0.1" max="40" step="0.1" value="${h.years}" required aria-label="Years held" />
+      <button type="button" class="rm" aria-label="Remove">×</button>
+      <div class="h-extra">
+        <label class="x-rate">Rate %<input name="rate" type="number" step="0.05" value="${h.rate ?? 7}" /></label>
+        <label class="x-rating">Rating<select name="rating">${RATINGS.map(r => `<option ${r === (h.rating || (kind === "fd" ? "Bank" : "AAA")) ? "selected" : ""}>${r}</option>`).join("")}</select></label>
+        <label class="x-mat">Matures in (yrs)<input name="maturity" type="number" min="0" step="0.5" value="${h.maturity ?? 3}" /></label>
+        <label class="check x-nj"><input type="checkbox" name="viaNJ" ${h.viaNJ ? "checked" : ""} /> Held via NJ</label>
+      </div>`;
+    const kindSel = row.querySelector("[name=kind]");
+    kindSel.onchange = () => { row.dataset.kind = kindSel.value; };
     row.querySelector(".rm").onclick = () => { if ($$(".h-row").length > 1) row.remove(); };
     $("#holdingRows").appendChild(row);
   }
+  function readRow(r) {
+    const kind = $("[name=kind]", r).value, num = n => +$(`[name=${n}]`, r).value;
+    const base = { invested: num("invested"), value: num("value"), years: num("years") };
+    if (kind === "mf") return { fund: $("[name=fund]", r).value, ...base };
+    const name = $("[name=name]", r).value.trim() || KINDS[kind];
+    const out = { kind, name, issuer: name.replace(/\s+(FD|bond|IPO)$/i, ""), viaNJ: $("[name=viaNJ]", r).checked, ...base };
+    if (kind === "fd" || kind === "bond") Object.assign(out, { rate: num("rate"), rating: $("[name=rating]", r).value, maturity: num("maturity") });
+    return out;
+  }
   function refreshFundSelects() {
-    $$(".h-row select").forEach(sel => { const v = sel.value; sel.innerHTML = fundOptions(v); });
+    $$(".h-row select[name=fund]").forEach(sel => { const v = sel.value; sel.innerHTML = fundOptions(v); });
   }
   function initLiveSearch() {
     const input = $("#fundSearch"), list = $("#fundResults");
@@ -134,6 +156,7 @@
   function initManual() {
     initLiveSearch();
     [{ fund: "apex-blue", invested: 300000, value: 360000, years: 3 },
+     { kind: "fd", name: "SBI FD", rating: "Bank", rate: 6.5, maturity: 2, invested: 300000, value: 320000, years: 1 },
      { fund: "zenith-value", invested: 200000, value: 212000, years: 3 },
      { fund: "nj-flexi", invested: 150000, value: 215000, years: 3 }].forEach(addRow);
     $("#addRow").onclick = () => addRow({ fund: "nj-elss", invested: 100000, value: 120000, years: 2 });
@@ -146,7 +169,8 @@
         avatar: name.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase(),
         goal: { name: f.get("goalName") || "My goal", amount: +f.get("goalAmount"), years: +f.get("goalYears") },
         sip: +f.get("sip"),
-        holdings: $$(".h-row").map(r => ({ fund: $("select", r).value, invested: +$("[name=invested]", r).value, value: +$("[name=value]", r).value, years: +$("[name=years]", r).value })),
+        taxSlab: +f.get("taxSlab"),
+        holdings: $$(".h-row").map(readRow),
       });
     });
   }
@@ -181,7 +205,7 @@
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
   async function run(input) {
-    if (!input.holdings.length) return toast("Add at least one fund");
+    if (!input.holdings.length) return toast("Add at least one holding");
     const analysis = E.analyse(input, CFG);
     const aiPromise = AI.explain(analysis);
     await scanAnimation(aiPromise);
@@ -237,7 +261,7 @@
     $("#kpis").innerHTML = [
       ["Portfolio value", `₹${fmt(a.totals.value)}`, ""],
       ["Total gain", `${a.totals.gain >= 0 ? "+" : "-"}₹${fmt(Math.abs(a.totals.gain))}`, a.totals.gain >= 0 ? "pos" : "neg"],
-      ["Funds", a.totals.funds, ""],
+      ["Holdings", a.totals.funds, ""],
       ["With NJ", `${a.njShare}%`, a.njShare >= 50 ? "pos" : ""],
     ].map(([l, v, c]) => `<div class="kpi"><small>${l}</small><b class="${c}">${v}</b></div>`).join("");
 
@@ -250,11 +274,11 @@
     }
 
     // findings
-    const icons = { cost: "ci-cost", overlap: "ci-overlap", performance: "ci-perf", allocation: "ci-alloc", goal: "ci-goal" };
+    const icons = { cost: "ci-cost", overlap: "ci-overlap", performance: "ci-perf", allocation: "ci-alloc", goal: "ci-goal", fixedIncome: "ci-fixed", concentration: "ci-conc" };
     const svgs = Object.fromEntries($$("#checks .check-card .ci").map(el => [el.classList[1], el.innerHTML]));
     const sevLabel = { high: "High impact", medium: "Worth fixing", low: "Minor", good: "Healthy" };
     $("#findings").innerHTML = a.checks.map((c, i) => {
-      const m = c.key === "cost" ? `₹${fmt(c.metric)}` : c.key === "performance" ? c.metric : c.key === "overlap" ? `${c.metric}%` : `${c.metric}%`;
+      const m = c.key === "cost" ? `₹${fmt(c.metric)}` : c.key === "performance" ? c.metric : c.key === "fixedIncome" ? `${c.metric > 0 ? "+" : ""}${c.metric}%` : `${c.metric}%`;
       return `<article class="finding sev-${c.severity}" style="--d:${i * .1}s">
         <div class="f-top"><h4><span class="ci ${icons[c.key]}" style="width:32px;height:32px;border-radius:10px">${svgs[icons[c.key]] || ""}</span>${c.title}</h4><span class="sev">${sevLabel[c.severity]}</span></div>
         <div class="metric" data-metric="${c.key}">${m}<small>${c.metricLabel}</small></div>
@@ -262,6 +286,12 @@
         <p class="ai">${esc(ai.insights[c.key] || "")}</p>
       </article>`;
     }).join("");
+
+    // portfolio mix by asset type
+    const MIXC = { mf: "var(--primary)", stock: "var(--primary-2)", ipo: "#a78bfa", bond: "var(--accent)", fd: "#fb7185", gold: "#facc15" };
+    $("#mixCard").hidden = a.mix.length < 2;
+    $("#mixBar").innerHTML = a.mix.map(m => `<i style="--w:${m.share}%;background:${MIXC[m.kind]}" title="${esc(m.label)} ${m.share}%"></i>`).join("");
+    $("#mixLegend").innerHTML = a.mix.map(m => `<span><i style="background:${MIXC[m.kind]}"></i><b>${esc(m.label)}</b> ${m.share}% · ₹${fmt(m.value)}${m.njValue ? ` <em class="nj-tag">${Math.round(m.njValue / m.value * 100)}% NJ</em>` : ""}</span>`).join("");
 
     // performance bars
     const perf = a.checks.find(c => c.key === "performance").data.funds;
@@ -289,16 +319,17 @@
     const sw = a.njSuggestions.length ? a.njSuggestions : (a.status === "nj_client" ? [] : []);
     const top = a.status === "nj_client" ? a.topNJ.filter(f => !a.holdings.some(h => h.id === f.id)).slice(0, 2) : [];
     $("#switchBlock").hidden = !sw.length && !top.length;
-    $("#switchBlock .sub-h").textContent = sw.length ? "Better-performing NJ schemes for you" : "Round out your NJ portfolio";
+    $("#switchBlock .sub-h").textContent = sw.length ? "Better options with NJ for you" : "Round out your NJ portfolio";
     $("#switchGrid").innerHTML = sw.map(s => `<div class="switch">
-        <span class="uplift">+${s.upliftPct}% a year</span>
+        <span class="uplift">${esc(s.uplift || `+${s.upliftPct}% a year`)}</span>
+        <span class="kind-tag">${esc(KINDS[s.kind] || "Mutual fund")}</span>
         <div class="from-to">
-          <div class="side old"><small>You hold</small><b>${esc(s.replace)}</b><em>${s.replaceCagr3}%</em></div>
+          <div class="side old"><small>You hold</small><b>${esc(s.replace)}</b><em class="${String(s.fromVal || "").length > 8 ? "long" : ""}">${esc(s.fromVal || s.replaceCagr3 + "%")}</em></div>
           <span class="arrow"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-          <div class="side new"><small>Consider</small><b>${esc(s.withName)}</b><em>${s.withCagr3}%</em></div>
+          <div class="side new"><small>Consider</small><b>${esc(s.withName)}</b><em class="${String(s.toVal || "").length > 8 ? "long" : ""}">${esc(s.toVal || s.withCagr3 + "%")}</em></div>
         </div>
-        <p class="why">Why: ${esc(s.reason)}. ${esc(s.withName)}: ${s.withCagr3}% a year over 3 years, ${s.withTer}% expense ratio.</p>
-        <a class="btn btn-primary btn-sm magnetic" href="${appLink()}" target="_blank" rel="noopener" data-invest="${s.with}">Invest in ${esc(s.withName.replace(/ (Fund|Scheme)$/, ""))}<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <p class="why">Why: ${esc(s.reason)}.${s.withCagr3 != null ? ` ${esc(s.withName)}: ${s.withCagr3}% a year over 3 years, ${s.withTer}% expense ratio.` : s.note ? " " + esc(s.note) : ""}</p>
+        <a class="btn btn-primary btn-sm magnetic" href="${appLink()}" target="_blank" rel="noopener" ${s.with ? `data-invest="${s.with}"` : ""}>${s.with ? `Invest in ${esc(s.withName.replace(/ (Fund|Scheme)$/, ""))}` : s.kind === "ipo" ? "Apply on NJ E-Wealth" : "Explore on NJ E-Wealth"}<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </div>`).join("") + top.map(f => `<div class="switch">
         <span class="uplift">${f.cagr3}% 3y</span>
         <div class="side new"><small>${esc(f.category)} · ${esc(f.risk)} risk</small><b>${esc(f.name)}</b><em>${f.cagr3}%</em></div>

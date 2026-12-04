@@ -50,6 +50,7 @@ stays compliant.
 | `/?sample=riya&autorun=1` | Runs Riya (non-NJ, score 54/100) on load |
 | `/?sample=arjun&autorun=1` | Existing NJ client, positive report (95/100) |
 | `/?sample=meera&autorun=1` | Mixed portfolio (82/100) |
+| `/?sample=vikram&autorun=1` | Whole portfolio: FDs, bonds, stocks, IPOs, gold and a fund (67/100) |
 | `&demo=1` | Forces the deterministic offline AI writer |
 | `&fast=1` | Shortens the scanning animation |
 | `&theme=light` / `&theme=dark` | Forces a theme (otherwise follows the device, toggle in the nav) |

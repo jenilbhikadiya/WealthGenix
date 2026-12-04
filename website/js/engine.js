@@ -34,6 +34,30 @@
     return (Math.pow(value / invested, 1 / years) - 1) * 100;
   }
 
+  const KIND_LABEL = { mf: "Mutual funds", stock: "Stocks", ipo: "IPOs", bond: "Bonds", fd: "Fixed deposits", gold: "Gold" };
+  const LOW_RATINGS = ["A", "BBB", "Below BBB", "Unrated"];
+
+  // Turn any holding (mutual fund, stock, IPO, bond, FD, gold) into one shape.
+  // `f` describes the instrument; `nj` means an NJ scheme or held through NJ.
+  function normalise(h, cfg) {
+    const kind = h.kind || "mf";
+    if (kind === "mf") {
+      const f = fundById(cfg, h.fund);
+      return f ? { ...h, kind, f: { ...f, assetClass: KIND_LABEL.mf } } : null;
+    }
+    const yrs = h.years || 1;
+    const own = yrs >= 1 ? cagr(h.invested, h.value, yrs) : (h.value / h.invested - 1) * 100;
+    const base = { id: `${kind}:${h.name}`, name: h.name || KIND_LABEL[kind], amc: h.issuer || "", nj: !!h.viaNJ,
+      assetClass: KIND_LABEL[kind], ter: 0, noCost: true, top: [], risk: "", entered: true };
+    if (kind === "stock" || kind === "ipo")
+      return { ...h, kind, f: { ...base, category: kind === "ipo" ? "IPO" : "Direct equity", type: "equity", equity: 1, cagr3: round(own, 1), top: [h.name] } };
+    if (kind === "gold")
+      return { ...h, kind, f: { ...base, category: "Gold", type: "gold", equity: 0, cagr3: round(own, 1) } };
+    // bond / fd: the coupon or deposit rate is the return
+    return { ...h, kind, f: { ...base, category: kind === "fd" ? (h.rating === "Bank" ? "Bank FD" : "Corporate FD") : "Bond",
+      type: "debt", equity: 0, cagr3: +h.rate || 0, rating: h.rating || "Unrated", maturity: +h.maturity || 0 } };
+  }
+
   function overlapPct(a, b) {
     if (!a.top.length || !b.top.length) return 0;
     const set = new Set(a.top);
@@ -43,9 +67,10 @@
 
   function analyse(input, cfg) {
     cfg = cfg || root.XRAY_CONFIG;
-    const holdings = input.holdings
-      .map(h => ({ ...h, f: fundById(cfg, h.fund) }))
-      .filter(h => h.f && h.value > 0);
+    const holdings = input.holdings.map(h => normalise(h, cfg)).filter(h => h && h.value > 0);
+    const mfs = holdings.filter(h => h.kind === "mf");
+    const ref = cfg.referenceRates || { inflation: 4.5, taxSlab: 30, dicgcLimit: 500000 };
+    const slab = input.taxSlab != null ? +input.taxSlab : ref.taxSlab;
 
     const totalValue = holdings.reduce((s, h) => s + h.value, 0);
     const totalInvested = holdings.reduce((s, h) => s + h.invested, 0);
@@ -54,36 +79,37 @@
     const status = njShare >= 0.95 ? "nj_client" : njShare > 0 ? "mixed" : "non_nj";
 
     // ---------------------------------------------------------- Cost
-    const costRows = holdings.map(h => {
+    const costRows = mfs.map(h => {
       const median = cfg.categoryTER[h.f.category] ?? 1.0;
       const excessPct = Math.max(0, h.f.ter - median);
       return { fund: h.f.name, nj: h.f.nj, ter: h.f.ter, median, extraPerYear: round(h.value * excessPct / 100) };
     });
     const extraCost = costRows.reduce((s, r) => s + r.extraPerYear, 0);
     const extra10y = round(extraCost * ((Math.pow(1.12, 10) - 1) / 0.12)); // compounded drag
-    const wTER = totalValue ? holdings.reduce((s, h) => s + h.f.ter * h.value, 0) / totalValue : 0;
+    const mfValue = mfs.reduce((s, h) => s + h.value, 0);
+    const wTER = mfValue ? mfs.reduce((s, h) => s + h.f.ter * h.value, 0) / mfValue : 0;
     const costPenalty = clamp((extraCost / Math.max(totalValue, 1)) * 100 * 10, 0, 20);
 
     // ---------------------------------------------------------- Overlap
     const pairs = [];
-    for (let i = 0; i < holdings.length; i++)
-      for (let j = i + 1; j < holdings.length; j++) {
-        const o = overlapPct(holdings[i].f, holdings[j].f);
-        if (o && o.pct >= 50) pairs.push({ a: holdings[i].f.name, b: holdings[j].f.name, pct: o.pct, common: o.common.slice(0, 5) });
+    for (let i = 0; i < mfs.length; i++)
+      for (let j = i + 1; j < mfs.length; j++) {
+        const o = overlapPct(mfs[i].f, mfs[j].f);
+        if (o && o.pct >= 50) pairs.push({ a: mfs[i].f.name, b: mfs[j].f.name, pct: o.pct, common: o.common.slice(0, 5) });
       }
     pairs.sort((x, y) => y.pct - x.pct);
     const overlapFunds = new Set(pairs.flatMap(p => [p.a, p.b]));
     const overlapPenalty = clamp(pairs.reduce((s, p) => s + (p.pct - 40) / 15, 0), 0, 15);
 
     // ---------------------------------------------------------- Performance
-    const perf = holdings.map(h => {
+    const perf = holdings.filter(h => ["mf", "stock", "ipo"].includes(h.kind)).map(h => {
       const bm = cfg.benchmarks[h.f.type] || cfg.benchmarks.equity;
       const gap = round(h.f.cagr3 - bm.cagr3, 1);
       const verdict = gap >= 1 ? "beating" : gap > -1.5 ? "in_line" : "trailing";
       // What the same money would be worth today at the benchmark's return.
       const atBenchmark = h.invested * Math.pow(1 + bm.cagr3 / 100, h.years || 3);
       return {
-        id: h.f.id, fund: h.f.name, nj: h.f.nj, category: h.f.category, type: h.f.type,
+        id: h.f.id, fund: h.f.name, nj: h.f.nj, category: h.f.category, type: h.f.type, kind: h.kind,
         live: !!h.f.isLive, asOf: h.f.asOf || null, stale: !!h.f.stale,
         cagr3: h.f.cagr3, benchmark: bm.name, benchmarkCagr3: bm.cagr3, gap, verdict,
         value: h.value, invested: h.invested, ownCagr: round(cagr(h.invested, h.value, h.years || 3), 1),
@@ -110,8 +136,46 @@
     const extraSip = shortfall > 0 ? round(shortfall / (((Math.pow(1 + r, n) - 1) / r) * (1 + r)), -2) : 0;
     const goalPenalty = progress >= 1 ? 0 : clamp((1 - progress) * 20, 0, 20);
 
+    // ---------------------------------------------------------- Fixed income (FDs, bonds)
+    const fixed = holdings.filter(h => h.kind === "fd" || h.kind === "bond");
+    const fixedValue = fixed.reduce((s, h) => s + h.value, 0);
+    const fiRows = fixed.map(h => {
+      const postTax = round(h.f.cagr3 * (1 - slab / 100), 2);
+      return { name: h.f.name, kind: h.kind, nj: h.f.nj, value: h.value, rate: h.f.cagr3, postTax, real: round(postTax - ref.inflation, 2),
+        rating: h.f.rating, maturity: h.f.maturity, issuer: h.issuer || h.f.name,
+        lowRating: LOW_RATINGS.includes(h.f.rating), beyondGoal: h.f.maturity > input.goal.years };
+    });
+    const belowInflation = fiRows.filter(r => r.real < 0);
+    const lowRated = fiRows.filter(r => r.lowRating);
+    const beyondGoal = fiRows.filter(r => r.beyondGoal);
+    const perBank = {};
+    fiRows.filter(r => r.kind === "fd" && r.rating === "Bank").forEach(r => { perBank[r.issuer] = (perBank[r.issuer] || 0) + r.value; });
+    const uninsured = Object.entries(perBank).filter(([, v]) => v > ref.dicgcLimit).map(([bank, v]) => ({ bank, value: v, uninsured: v - ref.dicgcLimit }));
+    const share = list => totalValue ? list.reduce((s, r) => s + r.value, 0) / totalValue : 0;
+    const fiPenalty = clamp(share(belowInflation) * 12 + share(lowRated) * 30 + beyondGoal.length * 1.5 + uninsured.length * 1.5, 0, 15);
+    const fiIssues = [
+      belowInflation.length && `${belowInflation.length} earn${belowInflation.length > 1 ? "" : "s"} less than inflation after tax`,
+      lowRated.length && `${lowRated.length} rated A or below`,
+      uninsured.length && `₹${fmt(uninsured.reduce((s, u) => s + u.uninsured, 0))} above the ₹${fmt(ref.dicgcLimit)} DICGC cover`,
+      beyondGoal.length && `${beyondGoal.length} mature${beyondGoal.length > 1 ? "" : "s"} after your goal date`,
+    ].filter(Boolean);
+
+    // ---------------------------------------------------------- Concentration (stocks, IPOs)
+    const direct = holdings.filter(h => h.kind === "stock" || h.kind === "ipo");
+    const bigOnes = direct.filter(h => h.value / totalValue > 0.1).map(h => ({ name: h.f.name, share: round(h.value / totalValue * 100) }));
+    const ipoShare = share(holdings.filter(h => h.kind === "ipo"));
+    const doubled = direct.map(h => ({ name: h.f.name, funds: mfs.filter(m => m.f.top.includes(h.name)).map(m => m.f.name) })).filter(d => d.funds.length);
+    const ipoLosers = holdings.filter(h => h.kind === "ipo" && h.value < h.invested).map(h => ({ name: h.f.name, lossPct: round((1 - h.value / h.invested) * 100) }));
+    const concPenalty = clamp(bigOnes.reduce((s, b) => s + (b.share - 10) * 0.6, 0) + Math.max(0, ipoShare - 0.1) * 40 + doubled.length * 1.5 + ipoLosers.length * 1.5, 0, 15);
+    const concIssues = [
+      bigOnes.length && `${bigOnes.map(b => `${b.name} is ${b.share}%`).join(", ")} of your portfolio`,
+      ipoShare > 0.1 && `IPOs are ${round(ipoShare * 100)}% of your money`,
+      ipoLosers.length && `${ipoLosers.length} IPO${ipoLosers.length > 1 ? "s are" : " is"} below the issue price`,
+      doubled.length && `${doubled.map(d => d.name).join(", ")} also sit${doubled.length > 1 ? "" : "s"} inside your funds`,
+    ].filter(Boolean);
+
     // ---------------------------------------------------------- Score
-    const score = Math.round(clamp(100 - costPenalty - overlapPenalty - perfPenalty - allocPenalty - goalPenalty, 5, 99));
+    const score = Math.round(clamp(100 - costPenalty - overlapPenalty - perfPenalty - allocPenalty - goalPenalty - fiPenalty - concPenalty, 5, 99));
     const grade = score >= 80 ? "Healthy" : score >= 65 ? "Fair" : score >= 45 ? "Needs attention" : "At risk";
 
     const sev = p => (p >= 10 ? "high" : p >= 4 ? "medium" : p > 0 ? "low" : "good");
@@ -129,9 +193,9 @@
           : `Your funds hold different stocks, so you are genuinely diversified.`,
         data: { pairs } },
       { key: "performance", title: "Performance", severity: sev(perfPenalty), penalty: round(perfPenalty, 1),
-        metric: trailing.length, metricLabel: "funds trailing benchmark",
+        metric: trailing.length, metricLabel: trailing.some(t => t.kind && t.kind !== "mf") ? "holdings trailing benchmark" : "funds trailing benchmark",
         fact: trailing.length
-          ? `${trailing.length} fund${trailing.length > 1 ? "s have" : " has"} trailed the benchmark over 3 years (worst: ${worst(trailing).fund} at ${worst(trailing).cagr3}% vs ${worst(trailing).benchmark} ${worst(trailing).benchmarkCagr3}%).`
+          ? `${trailing.length} ${trailing.some(t => t.kind && t.kind !== "mf") ? "holding" : "fund"}${trailing.length > 1 ? "s have" : " has"} trailed the benchmark${trailing.every(t => !t.kind || t.kind === "mf") ? " over 3 years" : ""} (worst: ${worst(trailing).fund} at ${worst(trailing).cagr3}% vs ${worst(trailing).benchmark} ${worst(trailing).benchmarkCagr3}%).`
           : `Every fund is keeping pace with or beating its benchmark over 3 years.`,
         data: { funds: perf, missedGain } },
       { key: "allocation", title: "Allocation", severity: sev(allocPenalty), penalty: round(allocPenalty, 1),
@@ -149,6 +213,15 @@
           : `At your current SIP you reach about ${round(progress * 100)}% of your ${input.goal.name.toLowerCase()} goal; adding about ₹${fmt(extraSip)} a month closes the gap.`,
         data: { goal: input.goal, projected: round(projected), progress: round(progress * 100), shortfall: round(shortfall), extraSipNeeded: extraSip, expectedReturn: round(expRate, 1) } },
     ];
+    if (fixed.length) checks.push({ key: "fixedIncome", title: "Fixed income", severity: sev(fiPenalty), penalty: round(fiPenalty, 1),
+      metric: round(fixedValue ? fiRows.reduce((s, r) => s + r.real * r.value, 0) / fixedValue : 0, 1), metricLabel: "real return after tax & inflation",
+      fact: fiIssues.length ? `Of your ${fixed.length} FDs and bonds: ${fiIssues.join("; ")}.`
+        : `Your FDs and bonds beat inflation after tax, are well rated and mature in time for your goal.`,
+      data: { rows: fiRows, taxSlab: slab, inflation: ref.inflation, dicgcLimit: ref.dicgcLimit, belowInflation: belowInflation.map(r => r.name), lowRated: lowRated.map(r => r.name), uninsured, beyondGoal: beyondGoal.map(r => r.name), referenceAsOf: ref.asOf } });
+    if (direct.length) checks.push({ key: "concentration", title: "Stocks & IPOs", severity: sev(concPenalty), penalty: round(concPenalty, 1),
+      metric: bigOnes.length ? Math.max(...bigOnes.map(b => b.share)) : round(share(direct) * 100), metricLabel: bigOnes.length ? "in a single stock" : "in direct stocks & IPOs",
+      fact: concIssues.length ? `${concIssues.join("; ")}.` : `Your direct stocks and IPOs are a sensible slice of the portfolio.`,
+      data: { bigOnes, ipoShare: round(ipoShare * 100), ipoLosers, doubled } });
 
     // ---------------------------------------------------------- NJ recommendations
     const njSuggestions = [];
@@ -160,11 +233,30 @@
       if (p.verdict !== "trailing" && !overlapping && !costly) return;
       const alt = fundById(cfg, cfg.njAlternatives[p.category]);
       if (!alt || alt.cagr3 <= p.cagr3) return;
-      njSuggestions.push({ replace: p.fund, replaceCagr3: p.cagr3, with: alt.id, withName: alt.name,
-        withCagr3: alt.cagr3, withTer: alt.ter, upliftPct: round(alt.cagr3 - p.cagr3, 1),
-        reason: p.verdict === "trailing" ? "trailing benchmark" : overlapping ? "duplicate holdings" : "high cost" });
+      const alt2 = p.kind === "mf" ? alt : fundById(cfg, cfg.njAlternatives["Flexi Cap"]);
+      if (p.kind !== "mf" && (!alt2 || p.verdict !== "trailing")) return;
+      njSuggestions.push({ kind: p.kind, replace: p.fund, replaceCagr3: p.cagr3, with: alt2.id, withName: alt2.name,
+        withCagr3: alt2.cagr3, withTer: alt2.ter, upliftPct: round(alt2.cagr3 - p.cagr3, 1),
+        fromVal: `${p.cagr3}%`, toVal: `${alt2.cagr3}%`, uplift: `+${round(alt2.cagr3 - p.cagr3, 1)}% a year`, metricName: p.kind === "mf" ? "3-year return" : "return a year",
+        reason: p.verdict === "trailing" ? (p.kind === "mf" ? "trailing benchmark" : "trailing the Nifty 50") : overlapping ? "duplicate holdings" : "high cost" });
       seen.add(alt.id);
     });
+    const prod = cfg.njProducts || {};
+    fiRows.filter(r => !r.nj).forEach(r => {
+      if (r.real < 0 && prod.arbitrage) {
+        const arb = fundById(cfg, prod.arbitrage);
+        if (arb) njSuggestions.push({ kind: r.kind, replace: r.name, with: arb.id, withName: arb.name, fromVal: `${r.postTax}%`, toVal: `${arb.cagr3}%`,
+          uplift: "Lower tax", metricName: "after tax vs 3-year return", reason: `earns ${r.postTax}% after ${slab}% tax, below ${ref.inflation}% inflation; arbitrage funds are taxed as equity`, withTer: arb.ter });
+      } else if ((r.lowRating || r.beyondGoal) && prod.aaaBond) {
+        njSuggestions.push({ kind: r.kind, replace: r.name, with: null, withName: prod.aaaBond.name, fromVal: r.rating, toVal: prod.aaaBond.rating,
+          uplift: "Safer", metricName: "credit rating", reason: r.lowRating ? `rated ${r.rating}, which carries default risk` : `matures in ${r.maturity} years, after your goal`, note: prod.aaaBond.note });
+      }
+    });
+    uninsured.forEach(u => { if (prod.corpFD) njSuggestions.push({ kind: "fd", replace: `${u.bank} FDs`, with: null, withName: prod.corpFD.name,
+      fromVal: `₹${fmt(u.uninsured)} uninsured`, toVal: prod.corpFD.rating, uplift: "Spread risk", metricName: "", reason: `₹${fmt(u.value)} in one bank is above the ₹${fmt(ref.dicgcLimit)} DICGC deposit insurance limit`, note: prod.corpFD.note }); });
+    if (holdings.some(h => h.kind === "ipo" && !h.f.nj) && prod.ipo)
+      njSuggestions.push({ kind: "ipo", replace: "IPO applications elsewhere", with: null, withName: prod.ipo.name, fromVal: "Other app", toVal: "NJ E-Wealth",
+        uplift: "One place", metricName: "", reason: prod.ipo.note });
     const njUnderperformers = perf.filter(p => p.nj && p.verdict === "trailing");
     const topNJ = cfg.funds.filter(f => f.nj).sort((a, b) => b.cagr3 - a.cagr3);
 
@@ -175,6 +267,8 @@
         case "overlap": return { key: c.key, title: `Merge ${overlapFunds.size} look-alike funds`, detail: "Hold one fund per style instead of several that own the same stocks." };
         case "performance": return { key: c.key, title: `Replace ${trailing.length} lagging fund${trailing.length > 1 ? "s" : ""}`, detail: `Together they are about ₹${fmt(missedGain)} behind what the benchmark would have earned.` };
         case "allocation": return { key: c.key, title: allocVerdict === "too_aggressive" ? `De-risk toward ${round(recEq * 100)}% equity` : `Raise equity toward ${round(recEq * 100)}%`, detail: "Rebalance so the portfolio matches when you need the money." };
+        case "fixedIncome": return { key: c.key, title: belowInflation.length ? `Fix ${belowInflation.length} FD${belowInflation.length > 1 ? "s" : ""} losing to inflation` : lowRated.length ? `Move ${lowRated.length} low-rated FD${lowRated.length > 1 ? "s/bonds" : "/bond"} to AAA` : "Rebalance your FDs and bonds", detail: fiIssues.join("; ") + "." };
+        case "concentration": return { key: c.key, title: bigOnes.length ? `Trim ${bigOnes[0].name} below 10%` : "Cut your IPO exposure", detail: concIssues.join("; ") + "." };
         case "goal": return { key: c.key, title: `Add ₹${fmt(extraSip)}/month to your SIP`, detail: `That closes the gap on your ${input.goal.name.toLowerCase()} goal.` };
       }
     });
@@ -184,16 +278,21 @@
       status, njShare: round(njShare * 100),
       totals: { value: totalValue, invested: totalInvested, gain: totalValue - totalInvested,
                 gainPct: totalInvested ? round((totalValue / totalInvested - 1) * 100, 1) : 0, funds: holdings.length },
+      mix: Object.entries(KIND_LABEL).map(([k, label]) => {
+        const hs = holdings.filter(h => h.kind === k), v = hs.reduce((s, h) => s + h.value, 0);
+        return { kind: k, label, value: v, share: totalValue ? round(v / totalValue * 100, 1) : 0, njValue: hs.filter(h => h.f.nj).reduce((s, h) => s + h.value, 0), count: hs.length };
+      }).filter(m => m.count),
       score, grade, checks, actions, njSuggestions, njUnderperformers,
       topNJ: topNJ.map(f => ({ id: f.id, name: f.name, category: f.category, cagr3: f.cagr3, cagr5: f.cagr5, ter: f.ter, risk: f.risk })),
-      holdings: holdings.map(h => ({ id: h.f.id, name: h.f.name, amc: h.f.amc, nj: h.f.nj, category: h.f.category, value: h.value, invested: h.invested, equity: h.f.equity })),
+      holdings: holdings.map(h => ({ id: h.f.id, kind: h.kind, name: h.f.name, amc: h.f.amc, nj: h.f.nj, category: h.f.category, value: h.value, invested: h.invested, equity: h.f.equity, ...(h.f.rating ? { rating: h.f.rating, rate: h.f.cagr3, maturity: h.f.maturity } : {}) })),
       benchmarks: cfg.benchmarks,
       data: (() => {
         const ds = cfg.dataStatus || { mode: "illustrative", sources: cfg.referenceSources || [] };
         const live = holdings.filter(h => h.f.isLive).map(h => h.f.name);
-        const notLive = holdings.filter(h => !h.f.isLive).map(h => h.f.name);
+        const notLive = holdings.filter(h => !h.f.isLive && !h.f.entered).map(h => h.f.name);
+        const entered = holdings.filter(h => h.f.entered).map(h => h.f.name);
         return { mode: ds.mode, asOf: ds.asOf || null, benchmarkLive: !!(cfg.benchmarks.equity && cfg.benchmarks.equity.isLive),
-          liveFunds: live, illustrativeFunds: notLive, terSource: "category medians and scheme factsheets in config (update monthly)",
+          liveFunds: live, illustrativeFunds: notLive, investorEntered: entered, referenceRates: ref, terSource: "category medians and scheme factsheets in config (update monthly)",
           sources: ds.sources || [] };
       })(),
     };

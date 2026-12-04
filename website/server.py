@@ -63,7 +63,7 @@ XRAY_FORMAT = """Return ONLY a JSON object, no markdown fences, with exactly the
 {
   "headline": "one sentence, max 18 words, addresses the investor by first name and states the score",
   "summary": "2 sentences on the overall picture",
-  "insights": {"cost": "...", "overlap": "...", "performance": "...", "allocation": "...", "goal": "..."},
+  "insights": {"cost": "...", "overlap": "...", "performance": "...", "allocation": "...", "goal": "...", "fixedIncome": "only if that check is present", "concentration": "only if that check is present"},
   "actions": [{"title": "max 7 words", "why": "one sentence"}, {"title": "...", "why": "..."}, {"title": "...", "why": "..."}],
   "nj_message": "1-2 sentences steering toward NJ appropriate to the investor's status",
   "partner_pitch": "one sentence inviting a call with the NJ partner",
