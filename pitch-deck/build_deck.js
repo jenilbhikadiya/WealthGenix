@@ -7,6 +7,8 @@ const fa = require("react-icons/fa");
 const { applyTheme } = require(process.env.APPLY_THEME || "./apply_theme.js");
 
 const OUT = process.argv[2] || "deck.pptx";
+const fs = require("fs");
+const ASP = (n) => { const b = fs.readFileSync(`crops/${n}.jpg`); let i = 2; while (i < b.length) { const m = b[i + 1], l = b.readUInt16BE(i + 2); if (m >= 0xc0 && m <= 0xc3) return b.readUInt16BE(i + 5) / b.readUInt16BE(i + 7); i += 2 + l; } };
 const HEX = {
   ink: "0F172A", page: "FFFFFF", sub: "475569", soft: "F1F5F9",
   teal: "0E7490", coral: "F97316", green: "16A34A", red: "DC2626", blue: "2563EB", violet: "7C3AED",
@@ -165,9 +167,9 @@ function ring(s, x, y, d, score, ringBg, numColor, subColor) {
 
   // 5 Riya report screenshot
   s = content("Product", "What the investor sees", "One score and the money leaks, in 30 seconds");
-  card(s, M, 1.95, 8.2, 3.83);
-  s.addImage({ path: "crops/report.jpg", x: M + 0.1, y: 2.05, w: 8.0, h: 8.0 * 1140 / 2440, altText: "Riya's report: score 54 out of 100 and 3 money leaks" });
-  const rx5 = M + 8.6, rw5 = W - M - rx5;
+  card(s, M, 1.95, 7.2, 7.0 * ASP("report") + 0.2);
+  s.addImage({ path: "crops/report.jpg", x: M + 0.1, y: 2.05, w: 7.0, h: 7.0 * ASP("report"), altText: "Riya's report: score 54 out of 100 and 3 money leaks" });
+  const rx5 = M + 7.6, rw5 = W - M - rx5;
   const leaks5 = [["FaRupeeSign", RED, "Rs 13,845 a year", "more in fees than needed"], ["FaClone", CORAL, "Same stocks", "in several of her funds"], ["FaArrowDown", BLUE, "3 of 5 funds", "trail the Nifty 50"]];
   for (let i = 0; i < 3; i++) {
     const y = 1.95 + i * 1.3;
@@ -213,31 +215,31 @@ function ring(s, x, y, d, score, ringBg, numColor, subColor) {
   // Features
   s = content("Product", "Reasons to come back", "More than a one-time check-up");
   const feats = [
-    ["crops/tax.jpg", 850 / 800, "Tax X-Ray", "Tax to save this year, and the tax cost of moving to NJ"],
-    ["crops/whatif.jpg", 1090 / 2400, "What-if simulator", "Move the SIP or years and watch the score and goal change"],
-    ["crops/family.jpg", 660 / 2400, "Family X-Ray", "One score for the whole household, member by member"],
+    ["crops/tax.jpg", ASP("tax"), "Tax X-Ray", "Tax to save this year, and the tax cost of moving to NJ"],
+    ["crops/whatif.jpg", ASP("whatif"), "What-if simulator", "Move the SIP or years and watch the score and goal change"],
+    ["crops/family.jpg", ASP("family"), "Family X-Ray", "One score for the whole household, member by member"],
   ];
   // left: tax (tall)
-  card(s, M, 1.95, 3.3, 4.75);
+  card(s, M, 1.95, 3.3, 4.3);
   s.addImage({ path: feats[0][0], x: M + 0.15, y: 2.05, w: 3.0, h: 3.0 * feats[0][1], altText: feats[0][2] });
   T(s, [{ text: feats[0][2], options: { fontSize: 18, bold: true, breakLine: true } }, { text: feats[0][3], options: { fontSize: 14, color: SUB } }], { x: M + 0.2, y: 5.3, w: 2.9, h: 1.3 });
   const fx2 = M + 3.6, fw2 = W - M - fx2;
-  card(s, fx2, 1.95, fw2, 2.85);
+  card(s, fx2, 1.95, fw2, 2.0);
   s.addImage({ path: feats[1][0], x: fx2 + 0.15, y: 2.05, w: 5.4, h: 5.4 * feats[1][1], altText: feats[1][2] });
-  T(s, [{ text: feats[1][2], options: { fontSize: 18, bold: true, breakLine: true } }, { text: feats[1][3], options: { fontSize: 14, color: SUB } }], { x: fx2 + 5.75, y: 2.15, w: fw2 - 5.95, h: 2.5 });
-  card(s, fx2, 5.0, fw2, 1.7);
-  s.addImage({ path: feats[2][0], x: fx2 + 0.15, y: 5.1, w: 5.4, h: 5.4 * feats[2][1], altText: feats[2][2] });
-  T(s, [{ text: feats[2][2], options: { fontSize: 18, bold: true, breakLine: true } }, { text: feats[2][3], options: { fontSize: 14, color: SUB } }], { x: fx2 + 5.75, y: 5.15, w: fw2 - 5.95, h: 1.45 });
+  T(s, [{ text: feats[1][2], options: { fontSize: 18, bold: true, breakLine: true } }, { text: feats[1][3], options: { fontSize: 14, color: SUB } }], { x: fx2 + 5.75, y: 2.15, w: fw2 - 5.95, h: 1.7 });
+  card(s, fx2, 4.25, fw2, 2.0);
+  s.addImage({ path: feats[2][0], x: fx2 + 0.15, y: 4.45, w: 5.2, h: 5.2 * feats[2][1], altText: feats[2][2] });
+  T(s, [{ text: feats[2][2], options: { fontSize: 18, bold: true, breakLine: true } }, { text: feats[2][3], options: { fontSize: 14, color: SUB } }], { x: fx2 + 5.75, y: 4.45, w: fw2 - 5.95, h: 1.7 });
   s.addNotes("Three features give investors a reason to return and give partners more to talk about. Tax X-Ray shows tax they can save and the tax cost of switching to NJ. The what-if simulator re-scores the portfolio as they change their SIP or timeline, including switching to NJ options. Family X-Ray gives one household score, which brings whole families to NJ.");
 
   // Languages + CAS
   s = content("Product", "Easy for every investor", "Their language, their statement");
   card(s, M, 1.95, 6.0, 3.4);
-  s.addImage({ path: "crops/hindi.jpg", x: M + 0.15, y: 2.05, w: 5.7, h: 5.7 * 900 / 2420, altText: "Report written in Hindi" });
+  s.addImage({ path: "crops/hindi.jpg", x: M + 3.0 - 2.15 / ASP("hindi") / 2, y: 2.1, w: 2.15 / ASP("hindi"), h: 2.15, altText: "Report written in Hindi" });
   T(s, [{ text: "English, Hindi and Gujarati", options: { fontSize: 19, bold: true, breakLine: true } }, { text: "The whole site and the AI report switch language.", options: { fontSize: 15, color: SUB } }], { x: M + 0.25, y: 4.35, w: 5.5, h: 1.4 });
   const cx2 = M + 6.4, cw2 = W - M - cx2;
   card(s, cx2, 1.95, cw2, 3.4);
-  s.addImage({ path: "crops/cas.jpg", x: cx2 + 0.15, y: 2.05, w: cw2 - 0.3, h: (cw2 - 0.3) * 910 / 2350, altText: "CAS statement upload" });
+  s.addImage({ path: "crops/cas.jpg", x: cx2 + cw2 / 2 - 2.15 / ASP("cas") / 2, y: 2.1, w: 2.15 / ASP("cas"), h: 2.15, altText: "CAS statement upload" });
   T(s, [{ text: "Upload a CAS or a zip", options: { fontSize: 19, bold: true, breakLine: true } }, { text: "The file is checked first, read in the browser and never uploaded. Or link with consent, or type it in.", options: { fontSize: 15, color: SUB } }], { x: cx2 + 0.25, y: 4.35, w: cw2 - 0.5, h: 1.4 });
   s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: M, y: 5.7, w: W - 2 * M, h: 0.7, rectRadius: 0.15, fill: { color: SOFT }, line: { type: "none" }, objectName: "band" });
   T(s, [{ text: "Why it matters: ", options: { bold: true, color: TEAL } }, { text: "it reaches investors beyond metros, in the language they think about money in." }], { x: M + 0.4, y: 5.7, w: W - 2 * M - 0.8, h: 0.7, fontSize: 17, valign: "middle" });
