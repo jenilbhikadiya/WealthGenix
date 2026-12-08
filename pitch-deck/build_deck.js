@@ -10,13 +10,13 @@ const OUT = process.argv[2] || "deck.pptx";
 const fs = require("fs");
 const ASP = (n) => { const b = fs.readFileSync(`crops/${n}.jpg`); let i = 2; while (i < b.length) { const m = b[i + 1], l = b.readUInt16BE(i + 2); if (m >= 0xc0 && m <= 0xc3) return b.readUInt16BE(i + 5) / b.readUInt16BE(i + 7); i += 2 + l; } };
 const HEX = {
-  ink: "0F172A", page: "FFFFFF", sub: "475569", soft: "F1F5F9",
-  teal: "0E7490", coral: "F97316", green: "16A34A", red: "DC2626", blue: "2563EB", violet: "7C3AED",
-  tealDark: "155E75", line: "E2E8F0",
+  ink: "FFFFFF", page: "0A1A24", card: "12303F", sub: "A9BDC9", soft: "183C4D",
+  teal: "0E9CB8", coral: "F97316", green: "16A34A", red: "DC2626", blue: "2563EB", violet: "7C3AED",
+  tealDark: "0B4F63", line: "1E4556", warm: "2E2A22", white: "FFFFFF",
 };
 const THEME = {
   name: "NJ WealthGenix", headFontFace: "Arial", bodyFontFace: "Calibri",
-  colors: { dk1: HEX.ink, lt1: HEX.page, dk2: HEX.sub, lt2: HEX.soft, accent1: HEX.teal, accent2: HEX.coral,
+  colors: { dk1: HEX.page, lt1: HEX.white, dk2: HEX.card, lt2: HEX.sub, accent1: HEX.teal, accent2: HEX.coral,
     accent3: HEX.green, accent4: HEX.red, accent5: HEX.blue, accent6: HEX.violet, hlink: HEX.teal, folHlink: HEX.violet },
 };
 const pres = new pptxgen();
@@ -25,7 +25,7 @@ pres.title = "NJ WealthGenix";
 pres.author = "jenil";
 pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
 const C = pres.SchemeColor;
-const INK = C.text1, PAGE = C.background1, SUB = C.text2, SOFT = C.background2;
+const INK = C.background1, PAGE = C.background1, SUB = C.background2, SOFT = HEX.soft, CARDF = C.text2;
 const TEAL = C.accent1, CORAL = C.accent2, GREEN = C.accent3, RED = C.accent4, BLUE = C.accent5, VIOLET = C.accent6;
 const W = 13.333, M = 0.6;
 
@@ -50,13 +50,13 @@ async function iconData(name, hex) {
 }
 const shadow = () => ({ type: "outer", blur: 10, offset: 3, angle: 90, color: "000000", opacity: 0.12 });
 function card(s, x, y, w, h, fill) {
-  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.15, fill: { color: fill || PAGE }, line: { color: HEX.line, width: 0.75 }, shadow: shadow(), objectName: "card" });
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.15, fill: { color: fill || CARDF }, line: { color: HEX.line, width: 0.75 }, shadow: shadow(), objectName: "card" });
 }
 // motif: white icon in a solid colored rounded square
 async function badge(s, name, color, x, y, d) {
   s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w: d, h: d, rectRadius: d * 0.25, fill: { color }, line: { type: "none" }, objectName: "icon badge" });
   const p = d * 0.24;
-  s.addImage({ data: await iconData(name, HEX.page), x: x + p, y: y + p, w: d - 2 * p, h: d - 2 * p, altText: name });
+  s.addImage({ data: await iconData(name, HEX.white), x: x + p, y: y + p, w: d - 2 * p, h: d - 2 * p, altText: name });
 }
 
 function T(s, text, o) { s.addText(text, Object.assign({ isTextBox: true, margin: 0, color: INK, fontSize: 16, valign: "top" }, o)); }
@@ -80,13 +80,13 @@ function ring(s, x, y, d, score, ringBg, numColor, subColor) {
   // 1 Cover
   pres.addSection({ title: "Story" });
   let s = pres.addSlide({ masterName: "COVER", sectionTitle: "Story" });
-  s.addShape(pres.shapes.RECTANGLE, { x: 8.2, y: 0, w: W - 8.2, h: 7.5, fill: { color: TEAL }, line: { type: "none" }, objectName: "hero panel" });
+  s.addShape(pres.shapes.RECTANGLE, { x: 8.2, y: 0, w: W - 8.2, h: 7.5, fill: { color: CARDF }, line: { type: "none" }, objectName: "hero panel" });
   T(s, "PITCH TO NJ LEADERSHIP", { x: M + 0.1, y: 1.5, w: 7, h: 0.35, fontSize: 14, bold: true, color: CORAL, charSpacing: 2 });
   T(s, "NJ WealthGenix", { x: M + 0.1, y: 2.0, w: 7.4, h: 1.2, fontSize: 58, bold: true, fontFace: "Arial", valign: "middle" });
   T(s, "A free AI check-up of the whole portfolio that brings new clients to NJ", { x: M + 0.1, y: 3.35, w: 6.8, h: 0.95, fontSize: 24, color: SUB });
   T(s, "See what your portfolio is hiding.", { x: M + 0.1, y: 4.6, w: 7, h: 0.5, fontSize: 22, italic: true, bold: true, color: TEAL });
   T(s, "WEALTH HEALTH SCORE", { x: 8.2, y: 1.0, w: W - 8.2, h: 0.3, fontSize: 13, bold: true, color: PAGE, align: "center", charSpacing: 2 });
-  ring(s, 9.3, 1.5, 2.9, 54, HEX.tealDark, PAGE, PAGE);
+  ring(s, 9.3, 1.5, 2.9, 54, HEX.soft, PAGE, PAGE);
   const leaks = ["Rs 13,845 a year in extra fees", "3 of 5 funds trail Nifty 50", "Funds owning the same stocks"];
   for (let i = 0; i < 3; i++) {
     const y = 4.75 + i * 0.6;
@@ -126,7 +126,7 @@ function ring(s, x, y, d, score, ringBg, numColor, subColor) {
   const sw = 2.6, sg = (W - 2 * M - 4 * sw) / 3;
   for (let i = 0; i < 4; i++) {
     const x = M + i * (sw + sg);
-    card(s, x, 2.0, sw, 3.3, i === 3 ? "FFF7ED" : PAGE);
+    card(s, x, 2.0, sw, 3.3, i === 3 ? HEX.warm : CARDF);
     T(s, String(i + 1), { x: x + 0.35, y: 2.25, w: 0.8, h: 0.6, fontSize: 30, bold: true, color: steps[i][1], fontFace: "Arial" });
     await badge(s, steps[i][0], steps[i][1], x + sw - 1.15, 2.3, 0.8);
     T(s, steps[i][2], { x: x + 0.35, y: 3.4, w: sw - 0.6, h: 0.55, fontSize: 24, bold: true, fontFace: "Arial" });
@@ -196,7 +196,7 @@ function ring(s, x, y, d, score, ringBg, numColor, subColor) {
   ], { x: M + 0.4, y: 3.45, w: hw - 0.8, h: 2.2, fontSize: 18, paraSpaceAfter: 12 });
   // Non-NJ side
   const rx = M + hw + 0.45;
-  card(s, rx, 1.95, hw, 3.85, "FFF7ED");
+  card(s, rx, 1.95, hw, 3.85, HEX.warm);
   await badge(s, "FaExclamationTriangle", CORAL, rx + 0.4, 2.25, 0.8);
   T(s, "Money outside NJ", { x: rx + 1.4, y: 2.25, w: hw - 1.7, h: 0.45, fontSize: 22, bold: true, fontFace: "Arial" });
   T(s, "Honest reply: show the gap, offer NJ", { x: rx + 1.4, y: 2.7, w: hw - 1.7, h: 0.4, fontSize: 16, bold: true, color: CORAL });
@@ -309,7 +309,7 @@ function ring(s, x, y, d, score, ringBg, numColor, subColor) {
   // 9 Ask
   pres.addSection({ title: "Close" });
   s = pres.addSlide({ masterName: "COVER", sectionTitle: "Close" });
-  s.addShape(pres.shapes.RECTANGLE, { x: 8.2, y: 0, w: W - 8.2, h: 7.5, fill: { color: TEAL }, line: { type: "none" }, objectName: "hero panel" });
+  s.addShape(pres.shapes.RECTANGLE, { x: 8.2, y: 0, w: W - 8.2, h: 7.5, fill: { color: CARDF }, line: { type: "none" }, objectName: "hero panel" });
   T(s, "OUR ASK", { x: M + 0.1, y: 1.3, w: 7, h: 0.35, fontSize: 14, bold: true, color: CORAL, charSpacing: 2 });
   T(s, "Approve a 90-day pilot", { x: M + 0.1, y: 1.75, w: 7.4, h: 0.9, fontSize: 44, bold: true, fontFace: "Arial", valign: "middle" });
   const ask = [["FaUsers", TEAL, "20 NJ partners in one city"], ["FaChartLine", GREEN, "Track check-ups, calls, clients and AUM"], ["FaRocket", CORAL, "Scale it if the numbers work"]];

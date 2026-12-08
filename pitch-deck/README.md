@@ -1,6 +1,6 @@
 # NJ WealthGenix pitch deck
 
-A 12-slide pitch for NJ leadership, with a white theme and speaker notes on every slide. It says openly that WealthGenix is built to win new clients for NJ.
+A 12-slide pitch for NJ leadership, with a dark teal theme and speaker notes on every slide. It says openly that WealthGenix is built to win new clients for NJ.
 
 - `NJ_WealthGenix_Pitch.pptx`: the editable PowerPoint (16:9)
 - `NJ_WealthGenix_Pitch.pdf`: a PDF copy for sharing
