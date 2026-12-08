@@ -134,7 +134,7 @@ export const ScanBeam: React.FC<{ y: number; width?: number | string; left?: num
   </div>
 );
 
-/** NJ Wealth X-Ray wordmark. */
+/** NJ WealthGenix wordmark. */
 export const Logo: React.FC<{ size?: number }> = ({ size = 1 }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: 22 * size }}>
     <div
@@ -156,9 +156,9 @@ export const Logo: React.FC<{ size?: number }> = ({ size = 1 }) => (
       </svg>
     </div>
     <div style={{ lineHeight: 1 }}>
-      <div style={{ fontSize: 26 * size, fontWeight: 600, fontFamily: HEAD, color: C.muted, letterSpacing: 4 * size }}>NJ WEALTH</div>
+      <div style={{ fontSize: 26 * size, fontWeight: 600, fontFamily: HEAD, color: C.muted, letterSpacing: 6 * size }}>NJ</div>
       <div style={{ fontSize: 64 * size, fontWeight: 800, fontFamily: HEAD, letterSpacing: -1 * size, marginTop: 6 * size }}>
-        X<span style={{ color: C.xray }}>-</span>Ray
+        Wealth<span style={{ color: C.xray }}>Genix</span>
       </div>
     </div>
   </div>
@@ -168,7 +168,7 @@ export const Logo: React.FC<{ size?: number }> = ({ size = 1 }) => (
 export const Browser: React.FC<{ children?: React.ReactNode; src?: string; url?: string; style?: React.CSSProperties; scrollY?: number }> = ({
   children,
   src,
-  url = 'localhost:8080 · NJ Wealth X-Ray',
+  url = 'localhost:8080 · NJ WealthGenix',
   style,
   scrollY = 0,
 }) => (

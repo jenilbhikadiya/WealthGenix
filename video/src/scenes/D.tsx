@@ -408,3 +408,66 @@ export const S11b: React.FC = () => {
     </Scene>
   );
 };
+
+/* ---------- S05c Smart upload check: wrong document rejected + mixed .zip ---------- */
+export const S05c: React.FC = () => {
+  const s = SHOTS.s05c_upload;
+  const f = useCurrentFrame();
+  const toZip = fade(f, s.cue(3) - 8, 16);
+  const keysBad = [
+    { f: 0, cx: 590, cy: 300, z: 1 },
+    { f: s.cue(1) - 6, cx: 590, cy: 300, z: 1 },
+    { f: s.cue(1) + 24, cx: 590, cy: 560, z: 1.05 },
+    { f: s.cue(2) - 6, cx: 590, cy: 600, z: 1.05 },
+    { f: s.cue(2) + 20, cx: 760, cy: 660, z: 1.4 },
+  ];
+  const keysZip = [
+    { f: s.cue(3) - 8, cx: 590, cy: 300, z: 1 },
+    { f: s.cue(3) + 50, cx: 590, cy: 330, z: 1 },
+    { f: s.cue(3) + 90, cx: 590, cy: 560, z: 1 },
+    { f: s.cue(4) - 4, cx: 590, cy: 600, z: 1 },
+    { f: s.cue(4) + 26, cx: 590, cy: 920, z: 1 },
+  ];
+  const err = ramp(f, s.cue(1) + 30, 14) * (1 - ramp(f, s.cue(1) + 110, 12));
+  const msg = ramp(f, s.cue(1) + 110, 14) * (1 - ramp(f, s.cue(2) - 4, 10));
+  const up = ramp(f, s.cue(2) + 24, 14);
+  const name = ramp(f, s.cue(3) + 14, 14) * (1 - ramp(f, s.cue(3) + 70, 10));
+  const found = ramp(f, s.cue(3) + 96, 14) * (1 - ramp(f, s.cue(4) - 6, 10));
+  const docs = ramp(f, s.cue(4) + 30, 14);
+  return (
+    <Scene dur={s.dur}>
+      <div style={{ position: 'absolute', left: 140, top: 70 }}>
+        <Kicker delay={2}>Step 1 · Smart upload check</Kicker>
+      </div>
+      <SiteFrame>
+        <div style={{ position: 'relative', width: BW, height: BH }}>
+          <Layer o={1 - toZip}>
+            <PageShot src="screens2/upload-rejected.png" w={BW} h={BH} keys={keysBad} pageW={1180}>
+              <Spot x={360} y={366} w={460} h={36} p={err} color={C.bad} r={10} />
+              <Spot x={30} y={492} w={1120} h={80} p={msg} color={C.bad} r={12} />
+              <Spot x={520} y={576} w={620} h={190} p={up} color={C.gold} />
+            </PageShot>
+          </Layer>
+          <Layer o={toZip}>
+            <PageShot src="screens2/upload-zip.png" w={BW} h={BH} keys={keysZip} pageW={1180}>
+              <Spot x={390} y={112} w={400} h={30} p={name} r={10} />
+              <Spot x={28} y={366} w={1124} h={360} p={found} color={C.good} />
+              <Spot x={28} y={862} w={1124} h={142} p={docs} />
+            </PageShot>
+          </Layer>
+        </div>
+      </SiteFrame>
+      <Pills
+        items={(f < s.cue(3) - 6
+          ? [
+              { at: s.cue(1) + 30, text: 'Wrong document caught', color: C.bad },
+              { at: s.cue(2) + 20, text: 'AI says what to upload instead', color: C.gold },
+            ]
+          : [
+              { at: s.cue(3) + 4, text: 'Several PDFs or one .zip' },
+              { at: s.cue(4) + 26, text: 'Used ✓ · skipped ✕ with the reason', color: C.good },
+            ])}
+      />
+    </Scene>
+  );
+};

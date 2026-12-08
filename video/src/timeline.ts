@@ -25,6 +25,7 @@ export const ORDER: SceneId[] = [
   's04_idea',
   's05_connect',
   's05b_more',
+  's05c_upload',
   's06_scan',
   's07_score',
   's08_leaks',

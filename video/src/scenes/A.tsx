@@ -242,7 +242,7 @@ export const S03: React.FC = () => {
   );
 };
 
-/* ---------- S04 Introducing X-Ray ---------- */
+/* ---------- S04 Introducing WealthGenix ---------- */
 export const S04: React.FC = () => {
   const s = SHOTS.s04_idea;
   const f = useCurrentFrame();
@@ -268,7 +268,7 @@ export const S04: React.FC = () => {
         </div>
       </AbsoluteFill>
       <div style={{ position: 'absolute', top: 590, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 22 }}>
-        {['Free', 'AI-powered health check', 'Any investor, NJ client or not'].map((t, i) => (
+        {['Free', 'AI-powered portfolio X-Ray', 'Any investor, NJ client or not'].map((t, i) => (
           <FadeUp key={t} delay={s.cue(1) + 10 + i * 8}>
             <Pill style={{ fontSize: 30, padding: '14px 30px' }}>{t}</Pill>
           </FadeUp>

@@ -11,11 +11,11 @@ export const S09: React.FC = () => {
   const f = useCurrentFrame();
   const pressAt = s.cue(2) + 6;
   const keys = [
-    { f: 0, cx: 960, cy: 5250, z: 1.45 },
-    { f: s.cue(1) + 50, cx: 960, cy: 5260, z: 1.5 },
-    { f: pressAt - 4, cx: 960, cy: 5250, z: 1.5 },
-    { f: pressAt + 40, cx: 1232, cy: 5835, z: 2.25 },
-    { f: s.dur, cx: 1232, cy: 5835, z: 2.35 },
+    { f: 0, cx: 960, cy: 6031, z: 1.45 },
+    { f: s.cue(1) + 50, cx: 960, cy: 6041, z: 1.5 },
+    { f: pressAt - 4, cx: 960, cy: 6031, z: 1.5 },
+    { f: pressAt + 40, cx: 1232, cy: 6616, z: 2.25 },
+    { f: s.dur, cx: 1232, cy: 6616, z: 2.35 },
   ];
   const btn = toScreen(keys, Math.min(f, pressAt), 491, 5263, 150);
   const press = interpolate(f, [pressAt, pressAt + 18], [0, 1], clamp);
@@ -25,9 +25,9 @@ export const S09: React.FC = () => {
   const storeSpot = interpolate(f, [pressAt + 40, pressAt + 56], [0, 1], clamp);
   const nj = interpolate(f, [s.cue(3) - 8, s.cue(3) + 14], [0, 1], { ...clamp, easing: EASE });
   const keysA = [
-    { f: 0, cx: 960, cy: 380, z: 1.4 },
-    { f: s.cue(4) - 4, cx: 960, cy: 390, z: 1.5 },
-    { f: s.dur, cx: 960, cy: 400, z: 1.55 },
+    { f: 0, cx: 960, cy: 440, z: 1.4 },
+    { f: s.cue(4) - 4, cx: 960, cy: 460, z: 1.5 },
+    { f: s.dur, cx: 960, cy: 470, z: 1.55 },
   ];
   const cele = interpolate(f, [s.cue(4), s.cue(4) + 16], [0, 1], clamp);
   return (
@@ -38,11 +38,11 @@ export const S09: React.FC = () => {
       <SiteFrame>
         <div style={{ position: 'relative', width: BW, height: BH }}>
           <PageShot src="screens/report-full.png" w={BW} h={BH} keys={keys}>
-            <Spot x={1120} y={5875} w={318} h={48} p={storeSpot} r={12} />
+            <Spot x={1120} y={6656} w={318} h={48} p={storeSpot} r={12} />
           </PageShot>
           <div style={{ position: 'absolute', inset: 0, opacity: nj }}>
             <PageShot src="screens/report-arjun.png" w={BW} h={BH} keys={keysA}>
-              <Spot x={370} y={545} w={1180} h={92} p={cele} color={C.good} />
+              <Spot x={370} y={617} w={1180} h={92} p={cele} color={C.good} />
             </PageShot>
           </div>
         </div>
@@ -69,10 +69,10 @@ export const S10: React.FC = () => {
   const f = useCurrentFrame();
   const press1 = s.cue(1) + 30;
   const keys = [
-    { f: 0, cx: 634, cy: 5835, z: 2.45 },
-    { f: s.cue(1), cx: 634, cy: 5850, z: 2.6 },
-    { f: s.cue(2) + 10, cx: 640, cy: 5760, z: 2.8 },
-    { f: s.dur, cx: 640, cy: 5760, z: 2.9 },
+    { f: 0, cx: 634, cy: 6616, z: 2.45 },
+    { f: s.cue(1), cx: 634, cy: 6631, z: 2.6 },
+    { f: s.cue(2) + 10, cx: 640, cy: 6541, z: 2.8 },
+    { f: s.dur, cx: 640, cy: 6541, z: 2.9 },
   ];
   const btn = toScreen(keys, Math.min(f, press1), 530, 5942, 150);
   const p1 = interpolate(f, [press1, press1 + 18], [0, 1], clamp);
@@ -96,7 +96,7 @@ export const S10: React.FC = () => {
       <SiteFrame>
         <div style={{ position: 'relative', width: BW, height: BH }}>
           <PageShot src="screens/report-full.png" w={BW} h={BH} keys={keys}>
-            <Spot x={370} y={5620} w={529} h={250} p={nameSpot} r={20} />
+            <Spot x={370} y={6401} w={529} h={210} p={nameSpot} r={20} />
           </PageShot>
           <div style={{ position: 'absolute', inset: 0, opacity: done }}>
             <PageShot src="screens/lead-booked.png" w={BW} h={BH} keys={keysD} pageW={1440} />
@@ -205,7 +205,7 @@ export const S12: React.FC = () => {
     <Scene dur={s.dur}>
       <div style={{ position: 'absolute', left: 140, top: 90 }}>
         <Kicker>Business impact for NJ</Kicker>
-        <Words text="X-Ray is a client acquisition engine." delay={s.cue(0)} style={{ fontSize: 64, fontWeight: 800, marginTop: 18 }} />
+        <Words text="WealthGenix is a client acquisition engine." delay={s.cue(0)} style={{ fontSize: 64, fontWeight: 800, marginTop: 18 }} />
       </div>
       <div style={{ position: 'absolute', left: 140, top: 290, opacity: lens, transform: `translateY(${(1 - lens) * 40}px)` }}>
         <div style={{ position: 'relative', width: LW, height: LH, borderRadius: 18, overflow: 'hidden', boxShadow: `0 30px 90px rgba(0,0,0,.55), 0 0 50px ${C.gold}22` }}>

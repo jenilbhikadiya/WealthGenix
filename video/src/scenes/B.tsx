@@ -159,7 +159,7 @@ export const S07: React.FC = () => {
   const keys = [
     { f: 0, cx: g.x + g.w / 2 + 10, cy: g.y + 30, z: 3.2 },
     { f: s.cue(1) + 30, cx: g.x + g.w / 2 + 10, cy: g.y + 30, z: 2.9 },
-    { f: s.cue(2) + 6, cx: 960, cy: 3330, z: 1.35 },
+    { f: s.cue(2) + 6, cx: 960, cy: 3685, z: 1.35 },
     { f: s.cue(3) + 4, cx: h.x + h.w / 2, cy: h.y + 40, z: 1.95 },
     { f: s.dur, cx: h.x + h.w / 2, cy: h.y + 40, z: 2.05 },
   ];

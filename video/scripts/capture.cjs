@@ -52,7 +52,11 @@ async function boxes(page, name, sels) {
   await page.click('.tab[data-tab="manual"]').catch(() => {});
   await page.waitForTimeout(600);
   // fill the manual form with Riya's real portfolio (same as the 'riya' sample)
-  await page.click('#addRow'); await page.click('#addRow');
+  // exactly five mutual-fund rows (the default form may hold other asset types)
+  for (let i = 0; i < 12 && (await page.locator('#holdingRows .h-row').count()) > 5; i++) await page.locator('#holdingRows .h-row .rm').last().click();
+  for (let i = 0; i < 12 && (await page.locator('#holdingRows .h-row').count()) < 5; i++) await page.click('#addRow');
+  await page.evaluate(() => document.querySelectorAll('#holdingRows .h-row select[name=kind]').forEach((el) => { const o = [...el.options].find((o) => /mf|mutual/i.test(o.value + o.text)); if (o && el.value !== o.value) { el.value = o.value; el.dispatchEvent(new Event('change', { bubbles: true })); } }));
+  await page.waitForTimeout(300);
   await page.evaluate(() => {
     const form = document.querySelector('#manualForm');
     const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
@@ -72,7 +76,8 @@ async function boxes(page, name, sels) {
     console.log([...form.querySelectorAll('[name]')].map((e) => e.name + '=' + e.value).join(' '));
   });
   page.on('console', (m) => console.log('page:', m.text().slice(0, 300)));
-  await page.waitForTimeout(400);
+  await page.evaluate(() => document.querySelector('#scan').scrollIntoView({ block: 'start' }));
+  await page.waitForTimeout(600);
   await page.screenshot({ path: `${OUT}/scan-manual.png` });
 
   // 3. scan overlay mid-run + report

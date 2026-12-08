@@ -35,10 +35,10 @@
     },
     {
       "id": "s04_idea",
-      "title": "Introducing X-Ray",
+      "title": "Introducing WealthGenix",
       "vo": [
-        "That's N J Wealth X-Ray.",
-        "A free, A I powered health check for any investor's portfolio, N J client or not.",
+        "That's N J Wealth Genix.",
+        "A free, A I powered X-Ray of any investor's portfolio, N J client or not.",
         "And its business goal is clear: turn investors who are not with N J into N J clients.",
         "Value first.",
         "Conversation second."
@@ -61,6 +61,17 @@
         "Investors can upload their consolidated account statement. The PDF is read inside the browser, and never uploaded.",
         "Six holdings, across funds, stocks and gold bonds, are found in seconds.",
         "Or, through the Account Aggregator, they review a consent request that spells out the purpose, the data and the duration, and approve it."
+      ]
+    },
+    {
+      "id": "s05c_upload",
+      "title": "Smart upload check",
+      "vo": [
+        "Uploads are checked too.",
+        "If someone uploads the wrong document, like a bank statement or a salary slip, the A I explains exactly what's missing,",
+        "and which statement to upload instead.",
+        "Investors can also add several PDFs, or one zip file.",
+        "Each document is checked. The right ones are used, and the rest are skipped, with the reason."
       ]
     },
     {
@@ -197,7 +208,7 @@
       "id": "s12_impact",
       "title": "Business impact",
       "vo": [
-        "So for N J, X-Ray is a client acquisition engine.",
+        "So for N J, Wealth Genix is a client acquisition engine.",
         "Every report is a qualified lead with a price tag. Riya alone brings fifteen lakh rupees of A U M within reach.",
         "X-Rays completed.",
         "Partner calls booked.",
@@ -210,7 +221,7 @@
       "id": "s13_close",
       "title": "Close",
       "vo": [
-        "N J Wealth X-Ray.",
+        "N J Wealth Genix.",
         "See what your portfolio is hiding."
       ]
     }
