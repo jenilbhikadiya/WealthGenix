@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NJ Wealth X-Ray — rules engine
+   NJ WealthGenix — rules engine
    Deterministic maths only. The AI layer explains these numbers; it never
    invents them. Pure functions, no DOM access, so it also runs in Node.
    ========================================================================== */

@@ -1,4 +1,4 @@
-"""Current mutual fund data for NJ Wealth X-Ray.
+"""Current mutual fund data for NJ WealthGenix.
 
 Source: AMFI daily NAVs (published by AMFI, the SEBI-recognised industry body),
 read through the free mfapi.in JSON API, which serves the full AMFI NAV

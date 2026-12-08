@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>NJ Wealth X-Ray</title>
+  <title>NJ WealthGenix</title>
   <meta name="description" content="A free AI health check for your whole portfolio: mutual funds, stocks, IPOs, bonds, FDs and gold." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -32,7 +32,7 @@
   <header class="nav" id="nav">
     <a class="logo" href="#top">
       <span class="logo-mark"><svg viewBox="0 0 32 32"><path d="M5 17h6l3-8 4 15 3-7h6"/></svg></span>
-      <span class="logo-text">NJ Wealth <b>X-Ray</b></span>
+      <span class="logo-text">NJ Wealth<b>Genix</b></span>
     </a>
     <nav class="nav-links">
       <a href="#how">How it works</a>
@@ -192,10 +192,10 @@
       <div class="panel" data-panel="cas">
         <div class="cas glass">
           <label class="drop" id="casDrop">
-            <input type="file" id="casFile" accept="application/pdf,.pdf" />
+            <input type="file" id="casFile" accept="application/pdf,.pdf,application/zip,application/x-zip-compressed,.zip" multiple />
             <svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3"/></svg>
-            <b id="casDropText">Drop your CAS PDF here, or click to choose</b>
-            <small>Consolidated Account Statement from CAMS, KFintech, NSDL or CDSL</small>
+            <b id="casDropText">Drop your statement PDFs or a .zip here, or click to choose</b>
+            <small>Consolidated Account Statement from CAMS, KFintech, NSDL or CDSL. Add several PDFs or one .zip.</small>
           </label>
           <div class="cas-row">
             <input id="casPass" type="password" autocomplete="off" placeholder="PDF password (usually your PAN in capitals)" />
@@ -223,7 +223,7 @@
           <div class="consent" id="consentCard" hidden>
             <div class="consent-head"><span>Consent request</span><em>via RBI-licensed Account Aggregator</em></div>
             <dl>
-              <div><dt>Requested by</dt><dd>NJ Wealth X-Ray (NJ IndiaInvest)</dd></div>
+              <div><dt>Requested by</dt><dd>NJ WealthGenix (NJ IndiaInvest)</dd></div>
               <div><dt>Purpose</dt><dd>One-time portfolio health check</dd></div>
               <div><dt>Data</dt><dd>Mutual funds, demat holdings, deposits</dd></div>
               <div><dt>Period</dt><dd>Last 3 years, read-only</dd></div>
@@ -368,7 +368,7 @@
       </div>
 
       <div class="chat glass" id="chat">
-        <div class="chat-head"><span class="bot"><svg viewBox="0 0 32 32"><path d="M5 17h6l3-8 4 15 3-7h6"/></svg></span><div><b>Ask the X-Ray</b><small id="chatModel">AI analyst</small></div></div>
+        <div class="chat-head"><span class="bot"><svg viewBox="0 0 32 32"><path d="M5 17h6l3-8 4 15 3-7h6"/></svg></span><div><b>Ask WealthGenix</b><small id="chatModel">AI analyst</small></div></div>
         <div class="chat-log" id="chatLog"></div>
         <div class="chat-chips" id="chatChips"></div>
         <form class="chat-input" id="chatForm"><input id="chatInput" placeholder="Ask about your costs, returns, goal…" /><button class="btn btn-primary btn-sm">Send</button></form>
@@ -480,7 +480,7 @@
   </main>
 
   <footer class="footer">
-    <div class="logo"><span class="logo-mark"><svg viewBox="0 0 32 32"><path d="M5 17h6l3-8 4 15 3-7h6"/></svg></span><span class="logo-text">NJ Wealth <b>X-Ray</b></span></div>
+    <div class="logo"><span class="logo-mark"><svg viewBox="0 0 32 32"><path d="M5 17h6l3-8 4 15 3-7h6"/></svg></span><span class="logo-text">NJ Wealth<b>Genix</b></span></div>
     <p>Hackathon prototype. Fund names other than NJ Mutual Fund schemes are fictional, and all figures are illustrative demo data.</p>
     <p class="muted">Mutual fund investments are subject to market risks, read all scheme related documents carefully.</p>
   </footer>
@@ -533,6 +533,7 @@
   <script src="js/ai.js"></script>
   <script src="js/data.js"></script>
   <script src="js/motion.js"></script>
+  <script src="js/zip.js"></script>
   <script src="js/cas.js"></script>
   <script src="js/app.js"></script>
 </body>

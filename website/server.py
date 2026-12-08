@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NJ Wealth X-Ray: static file server + AI proxy for a self-hosted model.
+"""NJ WealthGenix: static file server + AI proxy for a self-hosted model.
 
 Standard library only, so it runs anywhere with Python 3.9+:
 
@@ -72,6 +72,23 @@ XRAY_FORMAT = """Return ONLY a JSON object, no markdown fences, with exactly the
 Each insight is 1-2 plain-language sentences explaining that check's numbers.
 If analysis.family is present, it is a household X-Ray: speak to the family, and mention the member scores where useful."""
 
+DOC_FORMAT = """An investor uploaded documents to the X-Ray that cannot be used. For each one you get the file name,
+the document type the browser detected, and which required fields it found or is missing. You never see the contents.
+Field keys: holder = investor name and PAN; holdings = names of funds, shares, bonds or gold held; ids = folio numbers or ISINs;
+units = units or quantity held; value = current market value or NAV; date = statement date; cost = purchase cost (optional).
+Document types: bank-statement, salary-slip, form16-itr, invoice, insurance, identity, credit-card, loan, contract-note
+(trades, not holdings), capital-gains (sales, not holdings), scanned (image-only PDF, no text), statement-unread
+(looks like a holdings statement but its layout could not be read), unknown.
+The documents the X-Ray accepts: a CAMS or KFintech Consolidated Account Statement (CAS, detailed, PDF) for mutual funds,
+and an NSDL or CDSL CAS for shares, ETFs, bonds and gold bonds held in demat. Several PDFs can be sent together in one .zip.
+Return ONLY a JSON object, no markdown fences, with exactly these keys:
+{
+  "message": "2-3 friendly sentences: name each file, say what it looks like and why it cannot be used, and what is missing",
+  "needs": ["each piece of data the document must show, short phrases"],
+  "upload": ["2-3 short lines: which document to upload instead and where to get it (camsonline.com, kfintech.com, nsdl.co.in, cdslindia.com)"]
+}
+Do not ask for or mention any number from the documents. Do not give investment advice."""
+
 LANGS = {"hi": "Hindi (हिन्दी, Devanagari script)", "gu": "Gujarati (ગુજરાતી, Gujarati script)"}
 
 
@@ -79,7 +96,7 @@ def lang_note(lang: str, chat: bool = False) -> str:
     name = LANGS.get(lang)
     if not name:
         return ""
-    keep = ("Keep fund, scheme, company and people's names, NJ, X-Ray, NJ E-Wealth, SIP, FD, IPO, ELSS, "
+    keep = ("Keep fund, scheme, company and people's names, NJ, WealthGenix, X-Ray, NJ E-Wealth, SIP, FD, IPO, ELSS, "
             "Nifty 50, and every number and ₹ amount exactly as in the data.")
     if chat:
         return f"\nAlways answer in {name}, even if the question is in English. {keep}"
@@ -93,7 +110,7 @@ def agent_prompt() -> str:
     try:
         text = AGENT_FILE.read_text(encoding="utf-8")
     except FileNotFoundError:
-        text = "You are X-Ray, an AI portfolio analyst for NJ Wealth."
+        text = "You are WealthGenix, an AI portfolio analyst for NJ Wealth."
     return text + GUARDRAILS + f"\nToday's date: {date.today().isoformat()}.\n"
 
 
@@ -208,6 +225,16 @@ class Handler(SimpleHTTPRequestHandler):
                 ], json_mode=True, max_tokens=1600 if body.get("lang") in LANGS else 900)
                 return self.send_json(200, {"ai": parse_json(text), "model": MODEL})
 
+            if path == "/api/doccheck":
+                docs = [{k: d.get(k) for k in ("name", "kind", "found", "missing")}
+                        for d in body.get("docs", []) if isinstance(d, dict)][:20]
+                text = llm([
+                    {"role": "system", "content": agent_prompt()},
+                    {"role": "user", "content": DOC_FORMAT + "\n\nRejected documents:\n"
+                        + json.dumps(docs, ensure_ascii=False) + lang_note(body.get("lang", "en"), chat=True)},
+                ], json_mode=True, max_tokens=700)
+                return self.send_json(200, {"ai": parse_json(text), "model": MODEL})
+
             if path == "/api/chat":
                 history = [m for m in body.get("messages", []) if m.get("role") in ("user", "assistant")][-10:]
                 text = llm([
@@ -225,7 +252,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print(f"NJ Wealth X-Ray on http://localhost:{PORT}")
+    print(f"NJ WealthGenix on http://localhost:{PORT}")
     print(f"  model : {MODEL + ' @ ' + BASE_URL if BASE_URL else 'not configured (offline AI writer)'}")
     print(f"  agent : {AGENT_FILE}")
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

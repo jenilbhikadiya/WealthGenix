@@ -1,4 +1,4 @@
-# NJ Wealth X-Ray — website
+# NJ WealthGenix — website
 
 A free AI portfolio health check. An investor enters (or connects) the mutual
 funds they hold anywhere; a rules engine computes cost, overlap, performance
@@ -71,8 +71,10 @@ website/
 ├── js/ai.js            calls the model, offline fallback writer
 ├── js/motion.js        particles, reveals, tilt, magnetic buttons, count-ups
 ├── js/app.js           UI controller, report, chat, partner lead flow
+├── js/cas.js           reads statement PDFs and checks each one has the data the X-Ray needs
+├── js/zip.js           opens .zip uploads in the browser (no dependencies)
 ├── agent/agent.md      default agent file (system prompt)
-└── server.py           static server + /api/xray, /api/chat, /api/lead
+└── server.py           static server + /api/xray, /api/chat, /api/doccheck, /api/lead
 ```
 
 ## Current data
@@ -102,7 +104,9 @@ Leads booked from the report are appended to `website/leads.jsonl`.
 ## Features added in December 2026
 
 - **Language setting** (globe button in the nav): English, हिन्दी, ગુજરાતી. The whole page switches, and the AI report and chat are written in that language (by Qwen when live, by the built-in writer in demo mode). Phrase book: `js/i18n.js`.
-- **CAS upload**: drop a CAMS/KFintech or NSDL/CDSL statement PDF. It is read in the browser with pdf.js (`vendor/pdfjs`, Apache-2.0) and never uploaded. Try `samples/sample-cas.pdf`, password `ABCDE1234F`. Holdings whose advisor is NJ's ARN (`njArn` in config) count as "with NJ".
+- **CAS upload**: drop a CAMS/KFintech or NSDL/CDSL statement PDF. It is read in the browser with pdf.js (`vendor/pdfjs`, Apache-2.0) and never uploaded. Try `samples/sample-cas.pdf`, password `ABCDE1234F`. To see the upload check, try `samples/not-a-statement.pdf` (rejected) or `samples/statements-mixed.zip` (one valid CAS, one bank statement, one photo). Holdings whose advisor is NJ's ARN (`njArn` in config) count as "with NJ".
+- **Upload check**: every uploaded document is checked before it is used. A statement must show holding names, folio numbers or ISINs, units and current value (plus PAN and a statement date). Anything else (bank statement, salary slip, Form 16, invoice, contract note, scanned image, ...) is rejected, and the AI explains what is missing and which document to upload instead (CAMS/KFintech CAS for mutual funds, NSDL/CDSL CAS for demat holdings), in English, Hindi or Gujarati. Only the detected document type and the missing field names go to the model (`/api/doccheck`); the document itself stays in the browser.
+- **Several files and .zip**: pick several PDFs at once, or a .zip of them. The zip is opened in the browser, junk files are skipped, nested zips are opened one level deep, and password-protected or oversized zips are refused with a clear message. Holdings from all valid statements are combined (duplicates removed) and each file shows whether it was used.
 - **Tax X-Ray**: an eighth check. Gains harvesting within the ₹1.25 L LTCG exemption, tax losses to book, unused 80C (old regime) and the tax cost and payback of switching to NJ. Rules live in `tax` in `js/config.js`. It does not change the score.
 - **What-if simulator**: sliders for SIP and years to goal, plus "switch to the NJ options", re-scored live by the same rules engine.
 - **Family X-Ray**: combine sample investors and your own entries into one household report with member scores.

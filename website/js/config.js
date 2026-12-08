@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NJ Wealth X-Ray — configuration
+   NJ WealthGenix — configuration
    Everything a non-developer may want to change lives in this file.
    All fund figures below are ILLUSTRATIVE DEMO DATA for the hackathon.
    Replace them with live NAV / TER / return data before any real use.
@@ -7,7 +7,7 @@
 
 window.XRAY_CONFIG = {
   brand: {
-    name: "NJ Wealth X-Ray",
+    name: "NJ WealthGenix",
     tagline: "See what your portfolio is hiding.",
   },
 

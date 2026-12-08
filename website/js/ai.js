@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NJ Wealth X-Ray — AI layer (browser side)
+   NJ WealthGenix — AI layer (browser side)
    Calls the local server, which forwards to the hosted Qwen model with the
    agent file as its system prompt. If no server/model is reachable, or the
    page runs with ?demo=1, a deterministic offline writer is used instead so
@@ -55,6 +55,62 @@
     }
     const q = messages[messages.length - 1].content;
     return lang !== "en" && root.I18N ? root.I18N.chat(analysis, q, lang) : offlineChat(analysis, q);
+  }
+
+  // ------------------------------------------------------------------------
+  // Document check: explain why an upload cannot be used and what to upload.
+  // Only the detected document type and field names are sent, never the text.
+  // ------------------------------------------------------------------------
+  const FIELD_LABEL = {
+    holder: "Investor name and PAN", holdings: "Names of the funds, shares, bonds or gold you hold",
+    ids: "Folio numbers or ISIN codes", units: "Units or quantity held", value: "Current market value or NAV",
+    date: "Statement date", cost: "Purchase cost (optional, for accurate gains)",
+  };
+  const KIND_LABEL = {
+    "bank-statement": "a bank account statement", "salary-slip": "a salary slip", "form16-itr": "a Form 16 or income tax return",
+    invoice: "an invoice or bill", insurance: "an insurance policy", identity: "an identity document",
+    "credit-card": "a credit card statement", loan: "a loan document",
+    "contract-note": "a broker contract note, which lists trades, not what you hold today",
+    "capital-gains": "a capital gains statement, which lists what you sold, not what you hold today",
+    scanned: "a scanned or image-only PDF with no readable text",
+    "statement-unread": "an investment statement in a layout we cannot read yet",
+    unknown: "a document that is not an investment statement",
+  };
+  const UPLOAD = [
+    "Consolidated Account Statement (CAS) from CAMS or KFintech for all your mutual funds. Request the detailed statement free at camsonline.com or kfintech.com.",
+    "NSDL or CDSL CAS for shares, ETFs, bonds and gold bonds in your demat account. It is emailed every month, or download it at nsdl.co.in or cdslindia.com.",
+    "Upload the PDF exactly as you received it. Its password is usually your PAN in capitals. You can put several statements in one .zip.",
+  ];
+  const NEED_KEYS = ["holder", "holdings", "ids", "units", "value", "date", "cost"];
+
+  function docHelpOffline(docs, lang) {
+    const L = root.I18N, t = s => (L ? L.t(s) : s), f = (k, v) => (L ? L.f(k, v) : k);
+    const low = x => (/^[A-Z][a-z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x);
+    const list = keys => keys.map(k => low(t(FIELD_LABEL[k]))).join(", ");
+    const lines = docs.map(d => {
+      let s = f("doc.looks", { file: d.name, kind: t(KIND_LABEL[d.kind] || KIND_LABEL.unknown) });
+      if (d.missing && d.missing.length && d.kind !== "scanned") s += " " + f("doc.missing", { list: list(d.missing) });
+      return s;
+    });
+    if (!docs.length) lines.push(f("doc.need", { list: list(["holdings", "ids", "units", "value"]) }));
+    return { message: lines.join(" "), needs: NEED_KEYS.map(k => t(FIELD_LABEL[k])), upload: UPLOAD.map(t), source: "offline", lang };
+  }
+
+  async function docHelp(docs, lang = "en") {
+    const base = docHelpOffline(docs, lang);
+    if (status.live && docs.length) {
+      try {
+        const r = await fetch("api/doccheck", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ docs: docs.map(d => ({ name: d.name, kind: d.kind, found: d.found || [], missing: d.missing || [] })), lang }),
+        });
+        if (r.ok) {
+          const j = await r.json();
+          if (j && j.ai && j.ai.message) return { ...base, ...j.ai, needs: (j.ai.needs || []).length ? j.ai.needs : base.needs, upload: (j.ai.upload || []).length ? j.ai.upload : base.upload, source: "live" };
+        }
+      } catch (e) { console.warn("[WealthGenix] live document check failed, using offline writer", e); }
+    }
+    return base;
   }
 
   // ------------------------------------------------------------------------
@@ -164,5 +220,5 @@
     return `Your score is ${a.score}/100. The top fix is: ${a.actions[0] ? a.actions[0].title : "keep doing what you are doing"}. Ask me about costs, overlap, returns vs Nifty 50, allocation or your goal.`;
   }
 
-  root.XRayAI = { health, explain, chat, offline, get status() { return status; }, FORCE_OFFLINE };
+  root.XRayAI = { health, explain, chat, offline, docHelp, docHelpOffline, get status() { return status; }, FORCE_OFFLINE };
 })(window);
