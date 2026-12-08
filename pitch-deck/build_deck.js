@@ -1,4 +1,4 @@
-// NJ Wealth X-Ray pitch deck (short version, white theme). Run: NODE_PATH=node_modules node build_deck.js out.pptx
+// NJ WealthGenix pitch deck (white theme). Run: NODE_PATH=node_modules node build_deck.js out.pptx
 const pptxgen = require("pptxgenjs");
 const React = require("react");
 const ReactDOMServer = require("react-dom/server");
@@ -13,13 +13,13 @@ const HEX = {
   tealDark: "155E75", line: "E2E8F0",
 };
 const THEME = {
-  name: "NJ Wealth X-Ray", headFontFace: "Arial", bodyFontFace: "Calibri",
+  name: "NJ WealthGenix", headFontFace: "Arial", bodyFontFace: "Calibri",
   colors: { dk1: HEX.ink, lt1: HEX.page, dk2: HEX.sub, lt2: HEX.soft, accent1: HEX.teal, accent2: HEX.coral,
     accent3: HEX.green, accent4: HEX.red, accent5: HEX.blue, accent6: HEX.violet, hlink: HEX.teal, folHlink: HEX.violet },
 };
 const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE";
-pres.title = "NJ Wealth X-Ray";
+pres.title = "NJ WealthGenix";
 pres.author = "jenil";
 pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
 const C = pres.SchemeColor;
@@ -33,7 +33,7 @@ pres.defineSlideMaster({
   objects: [
     { placeholder: { options: { name: "kicker", type: "body", x: M, y: 0.4, w: 9, h: 0.35, fontSize: 14, bold: true, color: CORAL, charSpacing: 2, margin: 0, valign: "middle" }, text: "" } },
     { placeholder: { options: { name: "title", type: "title", x: M, y: 0.75, w: W - 2 * M, h: 0.85, fontSize: 38, bold: true, color: INK, fontFace: "Arial", margin: 0, valign: "middle", align: "left" }, text: "" } },
-    { text: { text: "NJ Wealth X-Ray", options: { x: M, y: 7.0, w: 6, h: 0.3, fontSize: 10, color: SUB, margin: 0, isTextBox: true } } },
+    { text: { text: "NJ WealthGenix", options: { x: M, y: 7.0, w: 6, h: 0.3, fontSize: 10, color: SUB, margin: 0, isTextBox: true } } },
   ],
   slideNumber: { x: W - M - 0.6, y: 7.0, w: 0.6, h: 0.3, fontSize: 10, color: HEX.sub, align: "right" },
 });
@@ -56,6 +56,7 @@ async function badge(s, name, color, x, y, d) {
   const p = d * 0.24;
   s.addImage({ data: await iconData(name, HEX.page), x: x + p, y: y + p, w: d - 2 * p, h: d - 2 * p, altText: name });
 }
+
 function T(s, text, o) { s.addText(text, Object.assign({ isTextBox: true, margin: 0, color: INK, fontSize: 16, valign: "top" }, o)); }
 function arrow(s, x, y, w, color) { s.addShape(pres.shapes.RIGHT_ARROW, { x, y, w, h: 0.34, fill: { color: color || SUB }, line: { type: "none" }, objectName: "arrow" }); }
 function content(section, kicker, title) {
@@ -79,23 +80,23 @@ function ring(s, x, y, d, score, ringBg, numColor, subColor) {
   let s = pres.addSlide({ masterName: "COVER", sectionTitle: "Story" });
   s.addShape(pres.shapes.RECTANGLE, { x: 8.2, y: 0, w: W - 8.2, h: 7.5, fill: { color: TEAL }, line: { type: "none" }, objectName: "hero panel" });
   T(s, "PITCH TO NJ LEADERSHIP", { x: M + 0.1, y: 1.5, w: 7, h: 0.35, fontSize: 14, bold: true, color: CORAL, charSpacing: 2 });
-  T(s, "NJ Wealth X-Ray", { x: M + 0.1, y: 2.0, w: 7.4, h: 1.2, fontSize: 58, bold: true, fontFace: "Arial", valign: "middle" });
-  T(s, "A free portfolio check-up that brings new clients to NJ", { x: M + 0.1, y: 3.35, w: 6.8, h: 0.95, fontSize: 24, color: SUB });
+  T(s, "NJ WealthGenix", { x: M + 0.1, y: 2.0, w: 7.4, h: 1.2, fontSize: 58, bold: true, fontFace: "Arial", valign: "middle" });
+  T(s, "A free AI check-up of the whole portfolio that brings new clients to NJ", { x: M + 0.1, y: 3.35, w: 6.8, h: 0.95, fontSize: 24, color: SUB });
   T(s, "See what your portfolio is hiding.", { x: M + 0.1, y: 4.6, w: 7, h: 0.5, fontSize: 22, italic: true, bold: true, color: TEAL });
   T(s, "WEALTH HEALTH SCORE", { x: 8.2, y: 1.0, w: W - 8.2, h: 0.3, fontSize: 13, bold: true, color: PAGE, align: "center", charSpacing: 2 });
   ring(s, 9.3, 1.5, 2.9, 54, HEX.tealDark, PAGE, PAGE);
-  const leaks = ["Rs 18,000 a year in extra fees", "3 funds own the same stocks", "Goal only 62% on track"];
+  const leaks = ["Rs 13,845 a year in extra fees", "3 of 5 funds trail Nifty 50", "Funds owning the same stocks"];
   for (let i = 0; i < 3; i++) {
     const y = 4.75 + i * 0.6;
     s.addShape(pres.shapes.OVAL, { x: 9.0, y: y + 0.15, w: 0.2, h: 0.2, fill: { color: CORAL }, line: { type: "none" }, objectName: "dot" });
     T(s, leaks[i], { x: 9.35, y, w: 3.6, h: 0.5, fontSize: 17, color: PAGE, valign: "middle" });
   }
-  s.addNotes("NJ Wealth X-Ray gives any investor a free check-up of their mutual funds. For NJ, it is a way to win new clients. On the right is what our demo investor Riya sees: a score of 54 and her three biggest money leaks.");
+  s.addNotes("NJ WealthGenix gives any investor a free AI check-up of everything they own: mutual funds, stocks, IPOs, bonds, FDs and gold. For NJ, it is a way to win new clients. On the right is what our demo investor Riya sees: a score of 54 and her three biggest money leaks.");
 
   // 2 Problem
   s = content("Story", "The problem", "Investors' money is leaking, outside NJ");
   const probs = [
-    ["FaLayerGroup", BLUE, "Scattered", "Funds are spread across many apps."],
+    ["FaLayerGroup", BLUE, "Scattered", "Money is spread across apps, banks and brokers."],
     ["FaEyeSlash", CORAL, "Hidden costs", "Investors can't see fees, overlap or weak returns."],
     ["FaPhoneSlash", VIOLET, "No way in", "NJ partners have no good reason to call them."],
   ];
@@ -108,15 +109,15 @@ function ring(s, x, y, d, score, ringBg, numColor, subColor) {
     T(s, probs[i][3], { x: x + 0.45, y: 4.25, w: cw - 0.9, h: 0.9, fontSize: 18, color: SUB });
   }
   s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: M, y: 5.75, w: W - 2 * M, h: 0.85, rectRadius: 0.15, fill: { color: TEAL }, line: { type: "none" }, objectName: "answer band" });
-  T(s, [{ text: "Our answer: ", options: { bold: true } }, { text: "give them a free X-Ray. Every problem it finds is a reason to choose NJ." }],
+  T(s, [{ text: "Our answer: ", options: { bold: true } }, { text: "a free WealthGenix check-up. Every problem it finds is a reason to choose NJ." }],
     { x: M + 0.4, y: 5.75, w: W - 2 * M - 0.8, h: 0.85, fontSize: 19, color: PAGE, valign: "middle" });
-  s.addNotes("Most investors hold funds across several apps and never see what they are losing. NJ partners have no natural way to start that conversation. The X-Ray gives them one.");
+  s.addNotes("Most investors hold funds across several apps and never see what they are losing. NJ partners have no natural way to start that conversation. WealthGenix gives them one.");
 
   // 3 How it works
   s = content("Story", "How it works", "Four simple steps");
   const steps = [
-    ["FaLink", TEAL, "Connect", "Link funds with consent, or type them in"],
-    ["FaSearch", TEAL, "Scan", "AI checks the whole portfolio"],
+    ["FaFileUpload", TEAL, "Connect", "Upload a CAS or zip, link with consent, or type it in"],
+    ["FaSearch", TEAL, "Scan", "AI checks funds, stocks, IPOs, bonds, FDs and gold"],
     ["FaClipboardCheck", TEAL, "Score", "Health score and top 3 fixes"],
     ["FaHandshake", CORAL, "Fix with NJ", "Call an NJ partner or invest in NJ E-Wealth"],
   ];
@@ -132,31 +133,51 @@ function ring(s, x, y, d, score, ringBg, numColor, subColor) {
   }
   T(s, [{ text: "Steps 1 to 3 are free and automatic. ", options: { color: TEAL, bold: true } }, { text: "Step 4 is where NJ wins the client.", options: { color: CORAL, bold: true } }],
     { x: M, y: 5.8, w: W - 2 * M, h: 0.6, fontSize: 20, valign: "middle" });
-  s.addNotes("The investor connects their funds, the AI scans them, and they get a health score with the top three fixes. Only then do we offer the fix: an NJ partner call or an investment through NJ E-Wealth.");
+  s.addNotes("The investor uploads their CAS statement or a zip of statements, which we check before reading, or links accounts with consent, or types holdings in. The AI scans the whole portfolio, the AI scans them, and they get a health score with the top three fixes. Only then do we offer the fix: an NJ partner call or an investment through NJ E-Wealth.");
 
-  // 4 What it finds
+  // 4 Whole portfolio
   pres.addSection({ title: "Product" });
-  s = content("Product", "What it finds", "The X-Ray finds the money leaks");
-  card(s, M, 1.95, 4.1, 4.7);
-  T(s, "RIYA'S SCORE", { x: M, y: 2.2, w: 4.1, h: 0.3, fontSize: 13, bold: true, color: SUB, align: "center", charSpacing: 2 });
-  ring(s, M + 0.6, 2.6, 2.9, 54, HEX.line, INK, SUB);
-  T(s, "Needs attention", { x: M, y: 5.75, w: 4.1, h: 0.5, fontSize: 19, bold: true, color: CORAL, align: "center" });
-  const finds = [
-    ["FaRupeeSign", RED, "Cost", "Rs 18,000 a year in extra fees"],
-    ["FaClone", CORAL, "Overlap", "3 funds own the same stocks"],
-    ["FaChartLine", BLUE, "Returns", "2 funds trail their benchmark"],
-    ["FaBalanceScale", VIOLET, "Risk", "90% in equity, but the goal is 2 years away"],
-    ["FaBullseye", GREEN, "Goal", "Only 62% of the child's education goal is on track"],
-  ];
-  const fx = M + 4.5, fw = W - M - fx;
-  for (let i = 0; i < 5; i++) {
-    const y = 1.95 + i * 0.96;
-    card(s, fx, y, fw, 0.8);
-    await badge(s, finds[i][0], finds[i][1], fx + 0.18, y + 0.12, 0.56);
-    T(s, finds[i][2], { x: fx + 0.95, y, w: 1.4, h: 0.8, fontSize: 19, bold: true, valign: "middle" });
-    T(s, finds[i][3], { x: fx + 2.4, y, w: fw - 2.6, h: 0.8, fontSize: 17, color: SUB, valign: "middle" });
+  s = content("Product", "What it checks", "The whole portfolio, not just funds");
+  const assets = [["FaChartPie", TEAL, "Mutual funds"], ["FaChartLine", BLUE, "Stocks"], ["FaRocket", VIOLET, "IPOs"], ["FaFileContract", CORAL, "Bonds"], ["FaUniversity", GREEN, "FDs"], ["FaCoins", "D97706", "Gold"]];
+  const aw6 = (W - 2 * M - 5 * 0.3) / 6;
+  for (let i = 0; i < 6; i++) {
+    const x = M + i * (aw6 + 0.3);
+    card(s, x, 1.95, aw6, 1.75);
+    await badge(s, assets[i][0], assets[i][1], x + aw6 / 2 - 0.4, 2.2, 0.8);
+    T(s, assets[i][2], { x: x + 0.1, y: 3.1, w: aw6 - 0.2, h: 0.45, fontSize: 18, bold: true, align: "center" });
   }
-  s.addNotes("Five checks: cost, overlap, returns versus benchmark, risk versus the goal's timeline, and goal progress. Together they give one score out of 100. The figures shown are demo examples.");
+  const checks6 = [
+    ["FaRupeeSign", RED, "Cost", "Extra fees each year"],
+    ["FaClone", CORAL, "Overlap", "Funds owning the same stocks"],
+    ["FaArrowDown", BLUE, "Returns", "Holdings behind Nifty 50"],
+    ["FaBalanceScale", VIOLET, "Risk", "Too much equity for the goal"],
+    ["FaBullseye", GREEN, "Goal", "How much of the goal is on track"],
+    ["FaPercent", TEAL, "Tax", "Tax to save and switch cost"],
+  ];
+  const cw6 = (W - 2 * M - 2 * 0.3) / 3;
+  for (let i = 0; i < 6; i++) {
+    const x = M + (i % 3) * (cw6 + 0.3), y = 4.1 + Math.floor(i / 3) * 1.25;
+    card(s, x, y, cw6, 1.05);
+    await badge(s, checks6[i][0], checks6[i][1], x + 0.25, y + 0.22, 0.6);
+    T(s, [{ text: checks6[i][2], options: { fontSize: 19, bold: true, breakLine: true } }, { text: checks6[i][3], options: { fontSize: 15, color: SUB } }], { x: x + 1.05, y: y + 0.1, w: cw6 - 1.25, h: 0.85, valign: "middle" });
+  }
+  s.addNotes("WealthGenix reads everything the investor owns: mutual funds, stocks, IPOs, bonds, fixed deposits and gold. It then runs six checks: cost, overlap, returns against Nifty 50, risk against the goal, goal progress, and tax.");
+
+  // 5 Riya report screenshot
+  s = content("Product", "What the investor sees", "One score and the money leaks, in 30 seconds");
+  card(s, M, 1.95, 8.2, 3.83);
+  s.addImage({ path: "crops/report.jpg", x: M + 0.1, y: 2.05, w: 8.0, h: 8.0 * 1140 / 2440, altText: "Riya's report: score 54 out of 100 and 3 money leaks" });
+  const rx5 = M + 8.6, rw5 = W - M - rx5;
+  const leaks5 = [["FaRupeeSign", RED, "Rs 13,845 a year", "more in fees than needed"], ["FaClone", CORAL, "Same stocks", "in several of her funds"], ["FaArrowDown", BLUE, "3 of 5 funds", "trail the Nifty 50"]];
+  for (let i = 0; i < 3; i++) {
+    const y = 1.95 + i * 1.3;
+    card(s, rx5, y, rw5, 1.1);
+    await badge(s, leaks5[i][0], leaks5[i][1], rx5 + 0.25, y + 0.25, 0.6);
+    T(s, [{ text: leaks5[i][2], options: { fontSize: 19, bold: true, breakLine: true } }, { text: leaks5[i][3], options: { fontSize: 15, color: SUB } }], { x: rx5 + 1.05, y: y + 0.1, w: rw5 - 1.25, h: 0.9, valign: "middle" });
+  }
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: M, y: 6.05, w: W - 2 * M, h: 0.7, rectRadius: 0.15, fill: { color: TEAL }, line: { type: "none" }, objectName: "answer band" });
+  T(s, [{ text: "Every leak ends in one button: ", options: { bold: true } }, { text: "Get the NJ E-Wealth app, or call an NJ partner." }], { x: M + 0.4, y: 6.05, w: W - 2 * M - 0.8, h: 0.7, fontSize: 18, color: PAGE, valign: "middle" });
+  s.addNotes("This is the live website. Riya, 32, is not an NJ client. She scores 54 out of 100: she pays about Rs 13,845 a year more in fees than she needs to, several funds hold the same stocks, and three of her five funds trail the Nifty 50. Each leak ends with the NJ E-Wealth app or an NJ partner. Figures are demo data.");
 
   // 5 Two replies
   s = content("Product", "Built to win clients", "One scan, two different replies");
@@ -187,7 +208,40 @@ function ring(s, x, y, d, score, ringBg, numColor, subColor) {
   s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: M, y: 6.0, w: W - 2 * M, h: 0.7, rectRadius: 0.15, fill: { color: SOFT }, line: { type: "none" }, objectName: "fairness band" });
   T(s, [{ text: "Fair by design: ", options: { bold: true, color: TEAL } }, { text: "every fund is scored by the same rules. NJ wins with a better offer, not changed numbers." }],
     { x: M + 0.4, y: 6.0, w: W - 2 * M - 0.8, h: 0.7, fontSize: 17, valign: "middle" });
-  s.addNotes("This is how the X-Ray converts. Funds already with NJ get a positive reply. Funds held elsewhere are compared honestly with Nifty 50, and the investor gets an NJ partner to call and an Invest button that opens NJ E-Wealth. The numbers are never tilted.");
+  s.addNotes("This is how WealthGenix converts. Funds already with NJ get a positive reply. Funds held elsewhere are compared honestly with Nifty 50, and the investor gets an NJ partner to call and an Invest button that opens NJ E-Wealth. The numbers are never tilted.");
+
+  // Features
+  s = content("Product", "Reasons to come back", "More than a one-time check-up");
+  const feats = [
+    ["crops/tax.jpg", 850 / 800, "Tax X-Ray", "Tax to save this year, and the tax cost of moving to NJ"],
+    ["crops/whatif.jpg", 1090 / 2400, "What-if simulator", "Move the SIP or years and watch the score and goal change"],
+    ["crops/family.jpg", 660 / 2400, "Family X-Ray", "One score for the whole household, member by member"],
+  ];
+  // left: tax (tall)
+  card(s, M, 1.95, 3.3, 4.75);
+  s.addImage({ path: feats[0][0], x: M + 0.15, y: 2.05, w: 3.0, h: 3.0 * feats[0][1], altText: feats[0][2] });
+  T(s, [{ text: feats[0][2], options: { fontSize: 18, bold: true, breakLine: true } }, { text: feats[0][3], options: { fontSize: 14, color: SUB } }], { x: M + 0.2, y: 5.3, w: 2.9, h: 1.3 });
+  const fx2 = M + 3.6, fw2 = W - M - fx2;
+  card(s, fx2, 1.95, fw2, 2.85);
+  s.addImage({ path: feats[1][0], x: fx2 + 0.15, y: 2.05, w: 5.4, h: 5.4 * feats[1][1], altText: feats[1][2] });
+  T(s, [{ text: feats[1][2], options: { fontSize: 18, bold: true, breakLine: true } }, { text: feats[1][3], options: { fontSize: 14, color: SUB } }], { x: fx2 + 5.75, y: 2.15, w: fw2 - 5.95, h: 2.5 });
+  card(s, fx2, 5.0, fw2, 1.7);
+  s.addImage({ path: feats[2][0], x: fx2 + 0.15, y: 5.1, w: 5.4, h: 5.4 * feats[2][1], altText: feats[2][2] });
+  T(s, [{ text: feats[2][2], options: { fontSize: 18, bold: true, breakLine: true } }, { text: feats[2][3], options: { fontSize: 14, color: SUB } }], { x: fx2 + 5.75, y: 5.15, w: fw2 - 5.95, h: 1.45 });
+  s.addNotes("Three features give investors a reason to return and give partners more to talk about. Tax X-Ray shows tax they can save and the tax cost of switching to NJ. The what-if simulator re-scores the portfolio as they change their SIP or timeline, including switching to NJ options. Family X-Ray gives one household score, which brings whole families to NJ.");
+
+  // Languages + CAS
+  s = content("Product", "Easy for every investor", "Their language, their statement");
+  card(s, M, 1.95, 6.0, 3.4);
+  s.addImage({ path: "crops/hindi.jpg", x: M + 0.15, y: 2.05, w: 5.7, h: 5.7 * 900 / 2420, altText: "Report written in Hindi" });
+  T(s, [{ text: "English, Hindi and Gujarati", options: { fontSize: 19, bold: true, breakLine: true } }, { text: "The whole site and the AI report switch language.", options: { fontSize: 15, color: SUB } }], { x: M + 0.25, y: 4.35, w: 5.5, h: 1.4 });
+  const cx2 = M + 6.4, cw2 = W - M - cx2;
+  card(s, cx2, 1.95, cw2, 3.4);
+  s.addImage({ path: "crops/cas.jpg", x: cx2 + 0.15, y: 2.05, w: cw2 - 0.3, h: (cw2 - 0.3) * 910 / 2350, altText: "CAS statement upload" });
+  T(s, [{ text: "Upload a CAS or a zip", options: { fontSize: 19, bold: true, breakLine: true } }, { text: "The file is checked first, read in the browser and never uploaded. Or link with consent, or type it in.", options: { fontSize: 15, color: SUB } }], { x: cx2 + 0.25, y: 4.35, w: cw2 - 0.5, h: 1.4 });
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: M, y: 5.7, w: W - 2 * M, h: 0.7, rectRadius: 0.15, fill: { color: SOFT }, line: { type: "none" }, objectName: "band" });
+  T(s, [{ text: "Why it matters: ", options: { bold: true, color: TEAL } }, { text: "it reaches investors beyond metros, in the language they think about money in." }], { x: M + 0.4, y: 5.7, w: W - 2 * M - 0.8, h: 0.7, fontSize: 17, valign: "middle" });
+  s.addNotes("Getting started takes seconds. Investors can upload a CAS statement or a zip of statements, which is checked before it is read, link accounts through the Account Aggregator, or type holdings in. The whole site, including the AI report, works in English, Hindi and Gujarati.");
 
   // 6 Trust
   s = content("Product", "Safe by design", "Built on trust");
@@ -209,8 +263,8 @@ function ring(s, x, y, d, score, ringBg, numColor, subColor) {
 
   // 7 Impact
   pres.addSection({ title: "Business" });
-  s = content("Business", "What NJ gets", "Every X-Ray is a warm lead");
-  const fun = [["10,000", "free X-Rays", 6.6, TEAL], ["1,500", "partner calls", 6.0, BLUE], ["300", "new NJ clients", 5.4, VIOLET], ["Rs 24 crore", "new AUM", 4.8, CORAL]];
+  s = content("Business", "What NJ gets", "Every check-up is a warm lead");
+  const fun = [["10,000", "free check-ups", 6.6, TEAL], ["1,500", "partner calls", 6.0, BLUE], ["300", "new NJ clients", 5.4, VIOLET], ["Rs 24 crore", "new AUM", 4.8, CORAL]];
   const fcx = M + 3.4;
   for (let i = 0; i < 4; i++) {
     const y = 1.95 + i * 1.18, w = fun[i][2];
@@ -228,14 +282,14 @@ function ring(s, x, y, d, score, ringBg, numColor, subColor) {
     T(s, asm[i][1], { x: ax + 2.35, y, w: aw - 2.7, h: 0.65, fontSize: 18, valign: "middle" });
   }
   T(s, "These are planning estimates, not results. The pilot will give us real numbers.", { x: ax + 0.4, y: 5.45, w: aw - 0.8, h: 0.85, fontSize: 15, italic: true, color: SUB });
-  s.addNotes("To be transparent, these are planning estimates. If 15% of X-Ray users book a call and 20% of those calls join NJ, 10,000 X-Rays bring about 300 new clients. At an average of Rs 8 lakh each, that is about Rs 24 crore of new AUM, with zero cold calls.");
+  s.addNotes("To be transparent, these are planning estimates. If 15% of users book a call and 20% of those calls join NJ, 10,000 check-ups bring about 300 new clients. At an average of Rs 8 lakh each, that is about Rs 24 crore of new AUM, with zero cold calls.");
 
   // 8 Demo
   s = content("Business", "3-minute demo", "Meet Riya, 32, not an NJ client");
   const beats = [
     ["FaLink", TEAL, "Connects her funds", "In under a minute"],
     ["FaTachometerAlt", TEAL, "Scores 54/100", "Her portfolio needs work"],
-    ["FaSearchDollar", CORAL, "Sees 3 money leaks", "Fees, overlap, a weak fund"],
+    ["FaSearchDollar", CORAL, "Sees 3 money leaks", "Fees, overlap, weak funds"],
     ["FaBell", GREEN, "Taps “Fix with NJ”", "The lead reaches an NJ partner"],
   ];
   const bw = (W - 2 * M - 3 * 0.45) / 4;
@@ -256,7 +310,7 @@ function ring(s, x, y, d, score, ringBg, numColor, subColor) {
   s.addShape(pres.shapes.RECTANGLE, { x: 8.2, y: 0, w: W - 8.2, h: 7.5, fill: { color: TEAL }, line: { type: "none" }, objectName: "hero panel" });
   T(s, "OUR ASK", { x: M + 0.1, y: 1.3, w: 7, h: 0.35, fontSize: 14, bold: true, color: CORAL, charSpacing: 2 });
   T(s, "Approve a 90-day pilot", { x: M + 0.1, y: 1.75, w: 7.4, h: 0.9, fontSize: 44, bold: true, fontFace: "Arial", valign: "middle" });
-  const ask = [["FaUsers", TEAL, "20 NJ partners in one city"], ["FaChartLine", GREEN, "Track X-Rays, calls, clients and AUM"], ["FaRocket", CORAL, "Scale it if the numbers work"]];
+  const ask = [["FaUsers", TEAL, "20 NJ partners in one city"], ["FaChartLine", GREEN, "Track check-ups, calls, clients and AUM"], ["FaRocket", CORAL, "Scale it if the numbers work"]];
   for (let i = 0; i < 3; i++) {
     const y = 3.1 + i * 1.05;
     await badge(s, ask[i][0], ask[i][1], M + 0.1, y, 0.75);
@@ -264,7 +318,7 @@ function ring(s, x, y, d, score, ringBg, numColor, subColor) {
   }
   T(s, "See what your portfolio is hiding.", { x: 8.7, y: 2.3, w: W - 8.7 - 0.5, h: 1.9, fontSize: 32, bold: true, color: PAGE, fontFace: "Arial", valign: "middle" });
   T(s, "Thank you", { x: 8.7, y: 4.7, w: W - 8.7 - 0.5, h: 0.6, fontSize: 26, bold: true, color: PAGE });
-  s.addNotes("Our ask is a 90-day pilot with about 20 NJ partners in one city. We track X-Rays, calls, new clients and AUM, and scale if the numbers work. Thank you.");
+  s.addNotes("Our ask is a 90-day pilot with about 20 NJ partners in one city. We track check-ups, calls, new clients and AUM, and scale if the numbers work. Thank you.");
 
   await pres.writeFile({ fileName: OUT });
   await applyTheme(OUT, THEME);
