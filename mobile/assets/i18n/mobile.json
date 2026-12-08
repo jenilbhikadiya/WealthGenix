@@ -1,0 +1,253 @@
+{
+ "dict": {
+  "Home": [
+   "होम",
+   "હોમ"
+  ],
+  "My X-Ray": [
+   "मेरा X-Ray",
+   "મારો X-Ray"
+  ],
+  "Back": [
+   "वापस",
+   "પાછા"
+  ],
+  "Retry": [
+   "फिर कोशिश करें",
+   "ફરી પ્રયાસ કરો"
+  ],
+  "Try again": [
+   "फिर कोशिश करें",
+   "ફરી પ્રયાસ કરો"
+  ],
+  "Add": [
+   "जोड़ें",
+   "ઉમેરો"
+  ],
+  "Save": [
+   "सेव करें",
+   "સેવ કરો"
+  ],
+  "Dark": [
+   "डार्क",
+   "ડાર્ક"
+  ],
+  "Light": [
+   "लाइट",
+   "લાઇટ"
+  ],
+  "Appearance": [
+   "दिखावट",
+   "દેખાવ"
+  ],
+  "Data": [
+   "डेटा",
+   "ડેટા"
+  ],
+  "Tax": [
+   "टैक्स",
+   "ટેક્સ"
+  ],
+  "yrs": [
+   "साल",
+   "વર્ષ"
+  ],
+  "Connected": [
+   "जुड़ गया",
+   "જોડાઈ ગયું"
+  ],
+  "Add holding": [
+   "होल्डिंग जोड़ें",
+   "હોલ્ડિંગ ઉમેરો"
+  ],
+  "Edit holding": [
+   "होल्डिंग बदलें",
+   "હોલ્ડિંગ બદલો"
+  ],
+  "Backend URL": [
+   "सर्वर का पता (URL)",
+   "સર્વરનું સરનામું (URL)"
+  ],
+  "Server and AI": [
+   "सर्वर और AI",
+   "સર્વર અને AI"
+  ],
+  "Account Aggregator, CAS upload or a quick form.": [
+   "अकाउंट एग्रीगेटर, CAS अपलोड या एक छोटा फ़ॉर्म।",
+   "એકાઉન્ટ એગ્રીગેટર, CAS અપલોડ અથવા નાનું ફોર્મ."
+  ],
+  "Book a free call with a named NJ partner.": [
+   "किसी तय NJ पार्टनर के साथ मुफ़्त कॉल बुक करें।",
+   "નક્કી NJ પાર્ટનર સાથે મફત કૉલ બુક કરો."
+  ],
+  "CAMS / KFintech CAS for mutual funds, NSDL / CDSL CAS for shares, bonds and gold": [
+   "म्यूचुअल फंड के लिए CAMS / KFintech CAS, शेयर, बॉन्ड और गोल्ड के लिए NSDL / CDSL CAS",
+   "મ્યુચ્યુઅલ ફંડ માટે CAMS / KFintech CAS, શેર, બોન્ડ અને ગોલ્ડ માટે NSDL / CDSL CAS"
+  ],
+  "Cannot reach the WealthGenix server.": [
+   "WealthGenix सर्वर से जुड़ नहीं पा रहे।",
+   "WealthGenix સર્વર સાથે જોડાઈ શકાતું નથી."
+  ],
+  "Connect your funds, shares, FDs and gold. Get a Wealth Health Score, your biggest money leaks and a fix plan in under a minute.": [
+   "अपने फंड, शेयर, FD और गोल्ड जोड़ें। एक मिनट से कम में वेल्थ हेल्थ स्कोर, सबसे बड़े पैसों के रिसाव और सुधार की योजना पाएँ।",
+   "તમારા ફંડ, શેર, FD અને ગોલ્ડ જોડો. એક મિનિટથી ઓછા સમયમાં વેલ્થ હેલ્થ સ્કોર, સૌથી મોટા પૈસાના લીકેજ અને સુધારાની યોજના મેળવો."
+  ],
+  "Enter a name": [
+   "नाम लिखें",
+   "નામ લખો"
+  ],
+  "Enter what you invested and what it is worth today": [
+   "कितना लगाया और आज कितने का है, यह लिखें",
+   "કેટલું રોક્યું અને આજે કેટલાનું છે તે લખો"
+  ],
+  "Enter your goal amount and years": [
+   "लक्ष्य की रकम और साल लिखें",
+   "લક્ષ્યની રકમ અને વર્ષ લખો"
+  ],
+  "Every X-Ray is a qualified lead with a ready-made talking point for an NJ partner.": [
+   "हर X-Ray एक पक्की लीड है, जिसमें NJ पार्टनर के लिए बातचीत का तैयार मुद्दा होता है।",
+   "દરેક X-Ray એક પાકી લીડ છે, જેમાં NJ પાર્ટનર માટે વાતચીતનો તૈયાર મુદ્દો હોય છે."
+  ],
+  "Fetch every holding with one consent": [
+   "एक सहमति से सारी होल्डिंग लाएँ",
+   "એક સંમતિથી બધી હોલ્ડિંગ મેળવો"
+  ],
+  "Fetch every holding with one consent: mutual funds, demat shares, bonds and deposits. Read-only, revocable, RBI-licensed.": [
+   "एक सहमति से सारी होल्डिंग लाएँ: म्यूचुअल फंड, डीमैट शेयर, बॉन्ड और जमा। सिर्फ़ पढ़ने के लिए, कभी भी वापस लें, RBI-लाइसेंस प्राप्त।",
+   "એક સંમતિથી બધી હોલ્ડિંગ મેળવો: મ્યુચ્યુઅલ ફંડ, ડીમેટ શેર, બોન્ડ અને થાપણો. ફક્ત વાંચવા માટે, ક્યારેય પણ પાછી ખેંચો, RBI-લાઇસન્સ પ્રાપ્ત."
+  ],
+  "Funds, shares, FDs, bonds, gold": [
+   "फंड, शेयर, FD, बॉन्ड, गोल्ड",
+   "ફંડ, શેર, FD, બોન્ડ, ગોલ્ડ"
+  ],
+  "Illustrative demo data": [
+   "उदाहरण के लिए डेमो डेटा",
+   "ઉદાહરણ માટે ડેમો ડેટા"
+  ],
+  "Insights, not advice. SEBI/AMFI disclaimers apply.": [
+   "जानकारी, सलाह नहीं। SEBI/AMFI डिस्क्लेमर लागू।",
+   "માહિતી, સલાહ નહીં. SEBI/AMFI ડિસ્ક્લેમર લાગુ."
+  ],
+  "Mixed .zip": [
+   "मिली-जुली .zip",
+   "મિશ્ર .zip"
+  ],
+  "NJ's own AI explains every number in plain language.": [
+   "NJ का अपना AI हर आँकड़ा आसान भाषा में समझाता है।",
+   "NJનું પોતાનું AI દરેક આંકડો સરળ ભાષામાં સમજાવે છે."
+  ],
+  "No CAS handy? Try a sample:": [
+   "CAS पास नहीं? एक सैंपल आज़माएँ:",
+   "CAS પાસે નથી? એક સેમ્પલ અજમાવો:"
+  ],
+  "No X-Ray yet": [
+   "अभी कोई X-Ray नहीं",
+   "હજી કોઈ X-Ray નથી"
+  ],
+  "No leads yet. Book a call from a report to see it here.": [
+   "अभी कोई लीड नहीं। रिपोर्ट से कॉल बुक करें, वह यहाँ दिखेगी।",
+   "હજી કોઈ લીડ નથી. રિપોર્ટમાંથી કૉલ બુક કરો, તે અહીં દેખાશે."
+  ],
+  "Not a statement": [
+   "स्टेटमेंट नहीं",
+   "સ્ટેટમેન્ટ નથી"
+  ],
+  "Off = live AMFI NAV returns when the server has live data on": [
+   "बंद = सर्वर पर लाइव डेटा चालू हो तो AMFI NAV से लाइव रिटर्न",
+   "બંધ = સર્વર પર લાઇવ ડેટા ચાલુ હોય તો AMFI NAVથી લાઇવ રિટર્ન"
+  ],
+  "One household score, member by member": [
+   "पूरे परिवार का एक स्कोर, हर सदस्य के साथ",
+   "આખા પરિવારનો એક સ્કોર, દરેક સભ્ય સાથે"
+  ],
+  "One score for the household": [
+   "पूरे परिवार का एक स्कोर",
+   "આખા પરિવારનો એક સ્કોર"
+  ],
+  "PDF or .zip, checked by AI": [
+   "PDF या .zip, AI से जाँचा हुआ",
+   "PDF અથવા .zip, AI દ્વારા તપાસેલું"
+  ],
+  "Partner lead inbox": [
+   "पार्टनर लीड इनबॉक्स",
+   "પાર્ટનર લીડ ઇનબોક્સ"
+  ],
+  "Pick how to bring your portfolio": [
+   "चुनें कि पोर्टफोलियो कैसे लाना है",
+   "પસંદ કરો કે પોર્ટફોલિયો કેવી રીતે લાવવો"
+  ],
+  "Please agree to be contacted": [
+   "कृपया संपर्क की सहमति दें",
+   "કૃપા કરીને સંપર્કની સંમતિ આપો"
+  ],
+  "Read-only, revocable, RBI-licensed Account Aggregator.": [
+   "सिर्फ़ पढ़ने के लिए, वापस ली जा सकने वाली, RBI-लाइसेंस प्राप्त अकाउंट एग्रीगेटर से।",
+   "ફક્ત વાંચવા માટે, પાછી ખેંચી શકાય તેવી, RBI-લાઇસન્સ પ્રાપ્ત એકાઉન્ટ એગ્રીગેટરથી."
+  ],
+  "Run a free X-Ray or tap a sample investor on the Home tab.": [
+   "मुफ़्त X-Ray चलाएँ या होम टैब पर किसी सैंपल निवेशक पर टैप करें।",
+   "મફત X-Ray ચલાવો અથવા હોમ ટેબ પર કોઈ સેમ્પલ રોકાણકાર પર ટેપ કરો."
+  ],
+  "Sample CAS": [
+   "सैंपल CAS",
+   "સેમ્પલ CAS"
+  ],
+  "Something went wrong": [
+   "कुछ गड़बड़ हो गई",
+   "કંઈક ખોટું થયું"
+  ],
+  "Sorry, I could not reach the AI analyst. Please try again.": [
+   "माफ़ करें, AI एनालिस्ट से जुड़ नहीं पाए। फिर कोशिश करें।",
+   "માફ કરશો, AI એનાલિસ્ટ સાથે જોડાઈ શક્યા નહીં. ફરી પ્રયાસ કરો."
+  ],
+  "Statements are read in memory on NJ servers and never stored. Only the document type and missing fields go to the AI.": [
+   "स्टेटमेंट NJ सर्वर पर सिर्फ़ मेमोरी में पढ़े जाते हैं और कभी सेव नहीं होते। AI को सिर्फ़ दस्तावेज़ का प्रकार और छूटी जानकारी जाती है।",
+   "સ્ટેટમેન્ટ NJ સર્વર પર ફક્ત મેમરીમાં વંચાય છે અને ક્યારેય સેવ થતા નથી. AIને ફક્ત દસ્તાવેજનો પ્રકાર અને ખૂટતી માહિતી જાય છે."
+  ],
+  "Swipe left to remove, tap to edit": [
+   "हटाने के लिए बाएँ स्वाइप करें, बदलने के लिए टैप करें",
+   "દૂર કરવા ડાબે સ્વાઇપ કરો, બદલવા ટેપ કરો"
+  ],
+  "Swipe for more": [
+   "और देखने के लिए स्वाइप करें",
+   "વધુ જોવા સ્વાઇપ કરો"
+  ],
+  "Tap a finding for the AI explanation": [
+   "AI की व्याख्या के लिए किसी नतीजे पर टैप करें",
+   "AIની સમજૂતી માટે કોઈ તારણ પર ટેપ કરો"
+  ],
+  "Tap one to see a full X-Ray": [
+   "पूरा X-Ray देखने के लिए किसी पर टैप करें",
+   "પૂરો X-Ray જોવા કોઈ પર ટેપ કરો"
+  ],
+  "Tap to choose statement PDFs or a .zip": [
+   "स्टेटमेंट PDF या .zip चुनने के लिए टैप करें",
+   "સ્ટેટમેન્ટ PDF અથવા .zip પસંદ કરવા ટેપ કરો"
+  ],
+  "The rules engine checks cost, overlap, returns, allocation, goal, FDs, stocks and tax.": [
+   "रूल्स इंजन लागत, ओवरलैप, रिटर्न, आवंटन, लक्ष्य, FD, शेयर और टैक्स जाँचता है।",
+   "રૂલ્સ એન્જિન ખર્ચ, ઓવરલેપ, રિટર્ન, ફાળવણી, લક્ષ્ય, FD, શેર અને ટેક્સ તપાસે છે."
+  ],
+  "The whole app and the AI's answers switch to this language.": [
+   "पूरा ऐप और AI के जवाब इसी भाषा में दिखेंगे।",
+   "આખી એપ અને AIના જવાબો આ ભાષામાં દેખાશે."
+  ],
+  "WealthGenix AI": [
+   "WealthGenix AI",
+   "WealthGenix AI"
+  ],
+  "What the NJ partner app receives": [
+   "NJ पार्टनर ऐप को क्या मिलता है",
+   "NJ પાર્ટનર એપને શું મળે છે"
+  ],
+  "See what your portfolio is": [
+   "देखिए आपका पोर्टफोलियो क्या",
+   "જુઓ તમારો પોર્ટફોલિયો શું"
+  ],
+  "hiding.": [
+   "छिपा रहा है।",
+   "છુપાવે છે."
+  ]
+ },
+ "tpl": {}
+}

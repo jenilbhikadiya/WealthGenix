@@ -1,0 +1,160 @@
+{
+ "stop": ".",
+ "hNJ": "{0}, your NJ portfolio is in great shape: {1}/100.",
+ "hMixed": "{0}, your portfolio scores {1}/100. Your NJ fund is pulling its weight; the rest is leaking value.",
+ "hNon": "{0}, your portfolio scores {1}/100, and we found {2} money leaks.",
+ "sNJ": "All of your money is with NJ Mutual Fund schemes, and {0} of {1} are keeping pace with or beating their benchmarks. Costs are low and you are on track for your {2}.",
+ "sMixed_00": "{0}% of your money is with NJ and it is doing well. The other funds carry avoidable risks.",
+ "sMixed_10": "{0}% of your money is with NJ and it is doing well. The other funds carry ₹{1} a year in excess fees.",
+ "sMixed_01": "{0}% of your money is with NJ and it is doing well. The other funds carry avoidable risks and {2} of them trail the benchmark.",
+ "sMixed_11": "{0}% of your money is with NJ and it is doing well. The other funds carry ₹{1} a year in excess fees and {2} of them trail the benchmark.",
+ "sNon_0000": "You hold {0} investments worth ₹{1}. and you pay about ₹{7} a year more than you need to.",
+ "sNon_1000": "You hold {0} investments worth ₹{1}. {2} trail the {3}, and you pay about ₹{7} a year more than you need to.",
+ "sNon_0100": "You hold {0} investments worth ₹{1}. several own the same stocks, and you pay about ₹{7} a year more than you need to.",
+ "sNon_1100": "You hold {0} investments worth ₹{1}. {2} trail the {3}, several own the same stocks, and you pay about ₹{7} a year more than you need to.",
+ "sNon_0010": "You hold {0} investments worth ₹{1}. some FDs or bonds earn less than inflation after tax or carry credit risk, and you pay about ₹{7} a year more than you need to.",
+ "sNon_1010": "You hold {0} investments worth ₹{1}. {2} trail the {3}, some FDs or bonds earn less than inflation after tax or carry credit risk, and you pay about ₹{7} a year more than you need to.",
+ "sNon_0110": "You hold {0} investments worth ₹{1}. several own the same stocks, some FDs or bonds earn less than inflation after tax or carry credit risk, and you pay about ₹{7} a year more than you need to.",
+ "sNon_1110": "You hold {0} investments worth ₹{1}. {2} trail the {3}, several own the same stocks, some FDs or bonds earn less than inflation after tax or carry credit risk, and you pay about ₹{7} a year more than you need to.",
+ "sNon_0001": "You hold {0} investments worth ₹{1}. a few stock or IPO bets carry too much weight, and you pay about ₹{7} a year more than you need to.",
+ "sNon_1001": "You hold {0} investments worth ₹{1}. {2} trail the {3}, a few stock or IPO bets carry too much weight, and you pay about ₹{7} a year more than you need to.",
+ "sNon_0101": "You hold {0} investments worth ₹{1}. several own the same stocks, a few stock or IPO bets carry too much weight, and you pay about ₹{7} a year more than you need to.",
+ "sNon_1101": "You hold {0} investments worth ₹{1}. {2} trail the {3}, several own the same stocks, a few stock or IPO bets carry too much weight, and you pay about ₹{7} a year more than you need to.",
+ "sNon_0011": "You hold {0} investments worth ₹{1}. some FDs or bonds earn less than inflation after tax or carry credit risk, a few stock or IPO bets carry too much weight, and you pay about ₹{7} a year more than you need to.",
+ "sNon_1011": "You hold {0} investments worth ₹{1}. {2} trail the {3}, some FDs or bonds earn less than inflation after tax or carry credit risk, a few stock or IPO bets carry too much weight, and you pay about ₹{7} a year more than you need to.",
+ "sNon_0111": "You hold {0} investments worth ₹{1}. several own the same stocks, some FDs or bonds earn less than inflation after tax or carry credit risk, a few stock or IPO bets carry too much weight, and you pay about ₹{7} a year more than you need to.",
+ "sNon_1111": "You hold {0} investments worth ₹{1}. {2} trail the {3}, several own the same stocks, some FDs or bonds earn less than inflation after tax or carry credit risk, a few stock or IPO bets carry too much weight, and you pay about ₹{7} a year more than you need to.",
+ "mNJreview": "A quick review with your NJ partner can tune {0} to keep you ahead.",
+ "mNJkeep": "Keep going. Your NJ partner can help you step up your SIP and keep the plan on track as life changes.",
+ "mMixed": "Consolidating with NJ could put more of your money in schemes like {0} ({1}% 3-year return).",
+ "mNon": "An NJ partner can fix this in one conversation, and schemes like {0} have delivered {1}% a year over 3 years.",
+ "iCost": "You are paying about ₹{0} every year above what similar funds charge. Left alone, that compounds to roughly ₹{1} over 10 years.",
+ "iCostOk": "Your average expense ratio is {0}%, which is lean. More of your returns stay with you.",
+ "iOverlap": "{0} and {1} share {2}% of their top holdings ({3}…). You are paying several fund managers to buy the same stocks.",
+ "iOverlapOk": "Each fund brings something different, so a fall in one stock or sector will not hit you several times over.",
+ "iPerf_0": "{0} returned {1}% a year over 3 years while the {3} returned {4}%. Across your lagging holdings that is about ₹{5} you could have had.",
+ "iPerf_1": "{0} returned {1}% a year since you bought it while the {3} returned {4}%. Across your lagging holdings that is about ₹{5} you could have had.",
+ "iPerfOk_0": "Every fund is at or above its benchmark.",
+ "iPerfOk_1": "Every fund is at or above its benchmark. {0} leads at {1}% a year.",
+ "iAllocAggr": "With {0}% in equity and only {1} years to go, one bad market year could cut your {2} fund sharply just when you need it.",
+ "iAllocCons": "With {0} years to go you can afford more growth. Too little equity may leave the goal short.",
+ "iAllocOk": "Your {0}:{1} equity-to-debt mix fits your timeline.",
+ "iGoalOk": "You are projected to reach ₹{0}, ahead of your ₹{1} target.",
+ "iGoalShort": "You are projected to reach ₹{0} of your ₹{1} target ({2}%). About ₹{3} more a month closes the gap.",
+ "fCost": "Your funds cost about ₹{0} a year more than the category median (≈₹{1} over 10 years).",
+ "fCostOk": "Your weighted expense ratio of {0}% is at or below category medians.",
+ "fOverlap": "{0} of your {1} funds hold mostly the same stocks (up to {2}% overlap).",
+ "fOverlapOk": "Your funds hold different stocks, so you are genuinely diversified.",
+ "fPerf": "{0} holding(s) trail the benchmark (worst: {1} at {2}% vs {3} {4}%).",
+ "fPerfOk": "Every fund is keeping pace with or beating its benchmark over 3 years.",
+ "fAllocAggr": "You are {0}% in equity, but your goal is {1} years away (suggested: up to {2}%).",
+ "fAllocCons": "You are only {0}% in equity for a goal {1} years away (suggested: about {2}%).",
+ "fAllocOk": "Your {0}% equity mix suits a goal {1} years away.",
+ "fGoalOk": "At your current SIP you are on track to reach {0}% of your {1} goal.",
+ "fGoalShort": "At your current SIP you reach about {0}% of your {1} goal; adding about ₹{2} a month closes the gap.",
+ "iFiInfl": "{0} pays {1}%, which is {2}% after {3}% tax, below {4}% inflation, so it is quietly losing value.",
+ "iFiRating": "{0}: rated A or lower, so a high rate comes with real default risk.",
+ "iFiDicgc": "₹{0} in {1} is above the ₹{2} DICGC insurance limit.",
+ "iFiOk": "Your FDs and bonds are well rated and beat inflation after tax.",
+ "xFiInfl": "{0} earn(s) less than inflation after tax",
+ "xFiRating": "{0} rated A or below",
+ "xFiDicgc": "₹{0} above the ₹{1} DICGC cover",
+ "xFiMat": "{0} mature(s) after your goal date",
+ "fFi": "Of your {0} FDs and bonds: {1}.",
+ "iConcBig": "{0} alone is {1}% of your money, so one bad quarter for it hits your whole plan.",
+ "iConcDoubled": "You also own {0} through {1}.",
+ "iConcIpo": "{0} is {1}% below what you paid.",
+ "iConcOk": "Your direct stocks and IPOs are a sensible slice of your portfolio.",
+ "xConcBig": "{0} is {1}% of your portfolio",
+ "xConcDoubled": "{0} also sit(s) inside your funds",
+ "xConcIpo": "{0} IPO(s) below the issue price",
+ "xConcIpoShare": "IPOs are {0}% of your money",
+ "tHarvest": "Selling and rebuying ₹{0} of long-term gains before 31 March uses this year's ₹{1} tax-free limit and saves about ₹{2} of tax later.",
+ "tLoss": "Booking the loss on {0} cuts about ₹{1} more.",
+ "t80c": "An ELSS SIP could use the ₹{0} left in your 80C limit (about ₹{1} tax under the old regime).",
+ "tSwitch": "Moving to NJ schemes costs about ₹{0} in tax, which the higher return earns back in about {1} month(s).",
+ "tSwitchFree": "Moving to NJ schemes costs no tax, as the gains fit within the ₹{0} exemption.",
+ "tNone": "No tax leaks this year. Your NJ partner can plan next year's harvesting.",
+ "fTax": "You could save about ₹{0} of tax this year.",
+ "aCost": {
+  "title": "Cut ₹{0}/yr in excess fees",
+  "why": "Move high-cost schemes to lower-cost alternatives in the same category."
+ },
+ "aOverlap": {
+  "title": "Merge {0} look-alike funds",
+  "why": "Hold one fund per style instead of several that own the same stocks."
+ },
+ "aPerf": {
+  "title": "Replace {0} lagging holding(s)",
+  "why": "Together they are about ₹{1} behind what the benchmark would have earned."
+ },
+ "aAllocDown": {
+  "title": "De-risk toward {0}% equity",
+  "why": "Rebalance so the portfolio matches when you need the money."
+ },
+ "aAllocUp": {
+  "title": "Raise equity toward {0}%",
+  "why": "A long goal needs a little more growth."
+ },
+ "aFiInfl": {
+  "title": "Fix {0} FD(s) losing to inflation",
+  "why": "{1}"
+ },
+ "aFiRating": {
+  "title": "Move {0} low-rated FD/bond(s) to AAA",
+  "why": "{1}"
+ },
+ "aFiOther": {
+  "title": "Rebalance your FDs and bonds",
+  "why": "{0}"
+ },
+ "aConcBig": {
+  "title": "Trim {0} below 10%",
+  "why": "{1}"
+ },
+ "aConcIpo": {
+  "title": "Cut your IPO exposure",
+  "why": "{0}"
+ },
+ "aGoal": {
+  "title": "Add ₹{0}/month to your SIP",
+  "why": "That closes the gap on your {1} goal."
+ },
+ "pads": [
+  {
+   "title": "Step up your SIP by 10% each year",
+   "why": "A yearly step-up keeps the plan ahead of inflation and salary growth."
+  },
+  {
+   "title": "Review once a year with your NJ partner",
+   "why": "A short annual review keeps your mix matched to your goal."
+  },
+  {
+   "title": "Add a tax-saving NJ ELSS SIP",
+   "why": "Save tax under the old regime while staying invested in equity."
+  }
+ ],
+ "rWith": "{0}: {1}% a year over 3 years, {2}% expense ratio.",
+ "rTrail": "Why: trailing benchmark.",
+ "rDup": "Why: duplicate holdings.",
+ "rCost": "Why: high cost.",
+ "rArb": "Why: earns {0}% after {1}% tax, below {2}% inflation; arbitrage funds are taxed as equity.",
+ "rRating": "Why: rated {0}, which carries default risk. Pick bonds that mature before your goal, with your NJ partner.",
+ "rMat": "Why: matures after your goal. Pick bonds that mature before your goal, with your NJ partner.",
+ "rDicgc": "Why: one bank holds more than the ₹{0} DICGC deposit insurance limit. Spread deposits so each stays within insurance limits or is AAA-rated.",
+ "rIpo": "Why: apply to IPOs with UPI in the same app as your funds, bonds and FDs, so your partner sees the full picture.",
+ "dLive": "Returns are from AMFI NAVs as of {0}.",
+ "dIllus": "Figures are illustrative demo data, not live market data.",
+ "pNJ": "Your partner already knows your plan. Book a quick review to keep it on track.",
+ "pOther": "Book a free 15-minute call. Your NJ partner will walk you through these findings and a fix plan.",
+ "cTailOverlap": "Holding one fund per style gives you the same exposure with fewer fees. An NJ partner can suggest which one to keep.",
+ "cTailCost": "NJ schemes such as {0} run at a {1}% expense ratio.",
+ "cTailPerf": "For comparison, {0} has delivered {1}% a year over 3 years (past performance is not a guarantee of future returns).",
+ "cTailFi": "NJ E-Wealth offers AAA-rated bonds and corporate FDs, and an NJ partner can help pick ones that mature before your goal.",
+ "cNoFi": "You have no FDs or bonds in this X-Ray. Add them in the form to check their real return and safety.",
+ "cTailConc": "You can apply to IPOs and hold diversified NJ schemes in the same NJ E-Wealth app.",
+ "cTailTax": "Your NJ partner can time the sales before 31 March.",
+ "cNJ": "Based on your X-Ray, schemes worth discussing are {0}. You can invest through the NJ E-Wealth app, and an NJ partner can confirm what suits you.",
+ "cScore": "Your Wealth Health Score is {0}/100 ({1}). The biggest drag is {2}.",
+ "cDefault": "Your score is {0}/100. The top fix is: {1}. Ask me about costs, overlap, returns vs Nifty 50, allocation, tax or your goal."
+}

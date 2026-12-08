@@ -1,0 +1,827 @@
+{
+ "input": {
+  "id": "vikram",
+  "name": "Vikram Shah",
+  "age": 51,
+  "city": "Surat",
+  "avatar": "VS",
+  "tagline": "Not with NJ. FDs, bonds, IPOs, shares and gold.",
+  "goal": {
+   "name": "Retirement corpus",
+   "amount": 15000000,
+   "years": 6
+  },
+  "sip": 40000,
+  "taxSlab": 30,
+  "holdings": [
+   {
+    "kind": "fd",
+    "name": "Big Bank FD",
+    "issuer": "Big Bank",
+    "rating": "Bank",
+    "rate": 6.25,
+    "maturity": 3,
+    "invested": 900000,
+    "value": 956000,
+    "years": 1
+   },
+   {
+    "kind": "fd",
+    "name": "Sunrise Finance FD",
+    "issuer": "Sunrise Finance",
+    "rating": "A",
+    "rate": 9.1,
+    "maturity": 3,
+    "invested": 400000,
+    "value": 436000,
+    "years": 1
+   },
+   {
+    "kind": "bond",
+    "name": "Coastal Infra 10.5% bond",
+    "issuer": "Coastal Infra",
+    "rating": "BBB",
+    "rate": 10.5,
+    "maturity": 9,
+    "invested": 500000,
+    "value": 505000,
+    "years": 1
+   },
+   {
+    "kind": "stock",
+    "name": "HDFC Bank",
+    "invested": 600000,
+    "value": 820000,
+    "years": 3
+   },
+   {
+    "kind": "ipo",
+    "name": "Zentra Foods IPO",
+    "invested": 150000,
+    "value": 118000,
+    "years": 1
+   },
+   {
+    "kind": "ipo",
+    "name": "Novalink Tech IPO",
+    "invested": 150000,
+    "value": 196000,
+    "years": 1
+   },
+   {
+    "fund": "apex-blue",
+    "invested": 500000,
+    "value": 610000,
+    "years": 3
+   },
+   {
+    "kind": "gold",
+    "name": "Physical gold",
+    "invested": 300000,
+    "value": 420000,
+    "years": 3
+   }
+  ]
+ },
+ "analysis": {
+  "investor": {
+   "name": "Vikram Shah",
+   "age": 51,
+   "city": "Surat",
+   "goal": {
+    "name": "Retirement corpus",
+    "amount": 15000000,
+    "years": 6
+   },
+   "sip": 40000,
+   "taxRegime": "new"
+  },
+  "family": null,
+  "status": "non_nj",
+  "njShare": 0,
+  "totals": {
+   "value": 4061000,
+   "invested": 3500000,
+   "gain": 561000,
+   "gainPct": 16,
+   "funds": 8
+  },
+  "mix": [
+   {
+    "kind": "mf",
+    "label": "Mutual funds",
+    "value": 610000,
+    "share": 15,
+    "njValue": 0,
+    "count": 1
+   },
+   {
+    "kind": "stock",
+    "label": "Stocks",
+    "value": 820000,
+    "share": 20.2,
+    "njValue": 0,
+    "count": 1
+   },
+   {
+    "kind": "ipo",
+    "label": "IPOs",
+    "value": 314000,
+    "share": 7.7,
+    "njValue": 0,
+    "count": 2
+   },
+   {
+    "kind": "bond",
+    "label": "Bonds",
+    "value": 505000,
+    "share": 12.4,
+    "njValue": 0,
+    "count": 1
+   },
+   {
+    "kind": "fd",
+    "label": "Fixed deposits",
+    "value": 1392000,
+    "share": 34.3,
+    "njValue": 0,
+    "count": 2
+   },
+   {
+    "kind": "gold",
+    "label": "Gold",
+    "value": 420000,
+    "share": 10.3,
+    "njValue": 0,
+    "count": 1
+   }
+  ],
+  "score": 67,
+  "grade": "Fair",
+  "checks": [
+   {
+    "key": "cost",
+    "title": "Cost",
+    "severity": "low",
+    "penalty": 1.2,
+    "metric": 4697,
+    "metricLabel": "extra cost per year",
+    "fact": "Your funds cost about ₹4,697 a year more than the category median (≈₹82,426 over 10 years).",
+    "data": {
+     "weightedTER": 1.72,
+     "extraPerYear": 4697,
+     "extraOver10y": 82426,
+     "rows": [
+      {
+       "fund": "Apex Bluechip Fund",
+       "nj": false,
+       "ter": 1.72,
+       "median": 0.95,
+       "extraPerYear": 4697
+      }
+     ]
+    }
+   },
+   {
+    "key": "overlap",
+    "title": "Overlap",
+    "severity": "good",
+    "penalty": 0,
+    "metric": 0,
+    "metricLabel": "highest overlap",
+    "fact": "Your funds hold different stocks, so you are genuinely diversified.",
+    "data": {
+     "pairs": []
+    }
+   },
+   {
+    "key": "performance",
+    "title": "Performance",
+    "severity": "medium",
+    "penalty": 4.4,
+    "metric": 1,
+    "metricLabel": "holdings trailing benchmark",
+    "fact": "1 holding has trailed the benchmark (worst: Zentra Foods IPO at -21.3% vs Nifty 50 TRI 12%).",
+    "data": {
+     "funds": [
+      {
+       "id": "stock:HDFC Bank",
+       "fund": "HDFC Bank",
+       "nj": false,
+       "category": "Direct equity",
+       "type": "equity",
+       "kind": "stock",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 11,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": -1,
+       "verdict": "in_line",
+       "value": 820000,
+       "invested": 600000,
+       "ownCagr": 11,
+       "missedGain": 22957
+      },
+      {
+       "id": "ipo:Zentra Foods IPO",
+       "fund": "Zentra Foods IPO",
+       "nj": false,
+       "category": "IPO",
+       "type": "equity",
+       "kind": "ipo",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": -21.3,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": -33.3,
+       "verdict": "trailing",
+       "value": 118000,
+       "invested": 150000,
+       "ownCagr": -21.3,
+       "missedGain": 50000
+      },
+      {
+       "id": "ipo:Novalink Tech IPO",
+       "fund": "Novalink Tech IPO",
+       "nj": false,
+       "category": "IPO",
+       "type": "equity",
+       "kind": "ipo",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 30.7,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": 18.7,
+       "verdict": "beating",
+       "value": 196000,
+       "invested": 150000,
+       "ownCagr": 30.7,
+       "missedGain": 0
+      },
+      {
+       "id": "apex-blue",
+       "fund": "Apex Bluechip Fund",
+       "nj": false,
+       "category": "Large Cap",
+       "type": "equity",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 10.9,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": -1.1,
+       "verdict": "in_line",
+       "value": 610000,
+       "invested": 500000,
+       "ownCagr": 6.9,
+       "missedGain": 92464
+      }
+     ],
+     "missedGain": 50000
+    }
+   },
+   {
+    "key": "allocation",
+    "title": "Allocation",
+    "severity": "good",
+    "penalty": 0,
+    "metric": 42,
+    "metricLabel": "equity share",
+    "fact": "Your 42% equity mix suits a goal 6 years away.",
+    "data": {
+     "equity": 42,
+     "debt": 58,
+     "recommendedEquity": 70,
+     "verdict": "ok"
+    }
+   },
+   {
+    "key": "goal",
+    "title": "Goal gap",
+    "severity": "medium",
+    "penalty": 5.7,
+    "metric": 71,
+    "metricLabel": "of goal reached",
+    "fact": "At your current SIP you reach about 71% of your retirement corpus goal; adding about ₹44,700 a month closes the gap.",
+    "data": {
+     "goal": {
+      "name": "Retirement corpus",
+      "amount": 15000000,
+      "years": 6
+     },
+     "projected": 10702105,
+     "progress": 71,
+     "shortfall": 4297895,
+     "extraSipNeeded": 44700,
+     "expectedReturn": 9.1
+    }
+   },
+   {
+    "key": "fixedIncome",
+    "title": "Fixed income",
+    "severity": "high",
+    "penalty": 12.8,
+    "metric": 1.1,
+    "metricLabel": "real return after tax & inflation",
+    "fact": "Of your 3 FDs and bonds: 1 earns less than inflation after tax; 2 rated A or below; ₹4.56 L above the ₹5 L DICGC cover; 1 matures after your goal date.",
+    "data": {
+     "rows": [
+      {
+       "name": "Big Bank FD",
+       "kind": "fd",
+       "nj": false,
+       "value": 956000,
+       "rate": 6.25,
+       "postTax": 4.38,
+       "real": -0.12,
+       "rating": "Bank",
+       "maturity": 3,
+       "issuer": "Big Bank",
+       "lowRating": false,
+       "beyondGoal": false
+      },
+      {
+       "name": "Sunrise Finance FD",
+       "kind": "fd",
+       "nj": false,
+       "value": 436000,
+       "rate": 9.1,
+       "postTax": 6.37,
+       "real": 1.87,
+       "rating": "A",
+       "maturity": 3,
+       "issuer": "Sunrise Finance",
+       "lowRating": true,
+       "beyondGoal": false
+      },
+      {
+       "name": "Coastal Infra 10.5% bond",
+       "kind": "bond",
+       "nj": false,
+       "value": 505000,
+       "rate": 10.5,
+       "postTax": 7.35,
+       "real": 2.85,
+       "rating": "BBB",
+       "maturity": 9,
+       "issuer": "Coastal Infra",
+       "lowRating": true,
+       "beyondGoal": true
+      }
+     ],
+     "taxSlab": 30,
+     "inflation": 4.5,
+     "dicgcLimit": 500000,
+     "belowInflation": [
+      "Big Bank FD"
+     ],
+     "lowRated": [
+      "Sunrise Finance FD",
+      "Coastal Infra 10.5% bond"
+     ],
+     "uninsured": [
+      {
+       "bank": "Big Bank",
+       "value": 956000,
+       "uninsured": 456000
+      }
+     ],
+     "beyondGoal": [
+      "Coastal Infra 10.5% bond"
+     ],
+     "referenceAsOf": "2026-12-01"
+    }
+   },
+   {
+    "key": "concentration",
+    "title": "Stocks & IPOs",
+    "severity": "medium",
+    "penalty": 9,
+    "metric": 20,
+    "metricLabel": "in a single stock",
+    "fact": "HDFC Bank is 20% of your portfolio; 1 IPO is below the issue price; HDFC Bank also sits inside your funds.",
+    "data": {
+     "bigOnes": [
+      {
+       "name": "HDFC Bank",
+       "share": 20
+      }
+     ],
+     "ipoShare": 8,
+     "ipoLosers": [
+      {
+       "name": "Zentra Foods IPO",
+       "lossPct": 21
+      }
+     ],
+     "doubled": [
+      {
+       "name": "HDFC Bank",
+       "funds": [
+        "Apex Bluechip Fund"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "key": "tax",
+    "title": "Tax X-Ray",
+    "severity": "low",
+    "penalty": 0,
+    "metric": 19625,
+    "metricLabel": "tax you could save",
+    "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax; selling Zentra Foods IPO at a loss offsets gains and saves about ₹4,000; switching to the suggested NJ schemes costs no tax, as the gains fit within the ₹1.25 L exemption.",
+    "data": {
+     "regime": "new",
+     "slab": 30,
+     "ltcg": 376000,
+     "stcg": 0,
+     "losses": 32000,
+     "lossHoldings": [
+      {
+       "name": "Zentra Foods IPO",
+       "loss": 32000
+      }
+     ],
+     "harvest": 125000,
+     "harvestSave": 15625,
+     "lossSave": 4000,
+     "used80C": null,
+     "gap80C": 0,
+     "save80C": 0,
+     "switchRows": [
+      {
+       "name": "Zentra Foods IPO",
+       "to": "NJ Flexi Cap Fund",
+       "gain": -32000,
+       "long": true,
+       "uplift": 45902
+      },
+      {
+       "name": "Apex Bluechip Fund",
+       "to": "NJ Flexi Cap Fund",
+       "gain": 110000,
+       "long": true,
+       "uplift": 40870
+      }
+     ],
+     "switchTax": 0,
+     "switchUpliftPerYear": 86772,
+     "paybackMonths": 0,
+     "totalSave": 19625,
+     "rules": {
+      "ltcgRate": 12.5,
+      "stcgRate": 20,
+      "ltcgExemption": 125000,
+      "equityLongYears": 1,
+      "sec80C": 150000,
+      "asOf": "2026-12-01",
+      "source": "Income Tax Department: capital gains on listed equity and equity mutual funds"
+     }
+    }
+   }
+  ],
+  "actions": [
+   {
+    "key": "fixedIncome",
+    "title": "Fix 1 FD losing to inflation",
+    "detail": "1 earns less than inflation after tax; 2 rated A or below; ₹4.56 L above the ₹5 L DICGC cover; 1 matures after your goal date."
+   },
+   {
+    "key": "concentration",
+    "title": "Trim HDFC Bank below 10%",
+    "detail": "HDFC Bank is 20% of your portfolio; 1 IPO is below the issue price; HDFC Bank also sits inside your funds."
+   },
+   {
+    "key": "goal",
+    "title": "Add ₹44,700/month to your SIP",
+    "detail": "That closes the gap on your retirement corpus goal."
+   }
+  ],
+  "njSuggestions": [
+   {
+    "kind": "ipo",
+    "replace": "Zentra Foods IPO",
+    "replaceCagr3": -21.3,
+    "with": "nj-flexi",
+    "withName": "NJ Flexi Cap Fund",
+    "withCagr3": 17.6,
+    "withTer": 0.62,
+    "upliftPct": 38.9,
+    "fromVal": "-21.3%",
+    "toVal": "17.6%",
+    "uplift": "+38.9% a year",
+    "metricName": "return a year",
+    "reason": "trailing the Nifty 50"
+   },
+   {
+    "kind": "mf",
+    "replace": "Apex Bluechip Fund",
+    "replaceCagr3": 10.9,
+    "with": "nj-flexi",
+    "withName": "NJ Flexi Cap Fund",
+    "withCagr3": 17.6,
+    "withTer": 0.62,
+    "upliftPct": 6.7,
+    "fromVal": "10.9%",
+    "toVal": "17.6%",
+    "uplift": "+6.7% a year",
+    "metricName": "3-year return",
+    "reason": "high cost"
+   },
+   {
+    "kind": "fd",
+    "replace": "Big Bank FD",
+    "with": "nj-arb",
+    "withName": "NJ Arbitrage Fund",
+    "fromVal": "4.38%",
+    "toVal": "7.2%",
+    "uplift": "Lower tax",
+    "metricName": "after tax vs 3-year return",
+    "reason": "earns 4.38% after 30% tax, below 4.5% inflation; arbitrage funds are taxed as equity",
+    "withTer": 0.26
+   },
+   {
+    "kind": "fd",
+    "replace": "Sunrise Finance FD",
+    "with": null,
+    "withName": "AAA-rated / government bonds via NJ E-Wealth",
+    "fromVal": "A",
+    "toVal": "AAA",
+    "uplift": "Safer",
+    "metricName": "credit rating",
+    "reason": "rated A, which carries default risk",
+    "note": "Pick bonds that mature before your goal, with your NJ partner."
+   },
+   {
+    "kind": "bond",
+    "replace": "Coastal Infra 10.5% bond",
+    "with": null,
+    "withName": "AAA-rated / government bonds via NJ E-Wealth",
+    "fromVal": "BBB",
+    "toVal": "AAA",
+    "uplift": "Safer",
+    "metricName": "credit rating",
+    "reason": "rated BBB, which carries default risk",
+    "note": "Pick bonds that mature before your goal, with your NJ partner."
+   },
+   {
+    "kind": "fd",
+    "replace": "Big Bank FDs",
+    "with": null,
+    "withName": "AAA-rated corporate FDs via NJ E-Wealth",
+    "fromVal": "₹4.56 L uninsured",
+    "toVal": "AAA",
+    "uplift": "Spread risk",
+    "metricName": "",
+    "reason": "₹9.56 L in one bank is above the ₹5 L DICGC deposit insurance limit",
+    "note": "Spread deposits so each stays within insurance limits or is AAA-rated."
+   },
+   {
+    "kind": "ipo",
+    "replace": "IPO applications elsewhere",
+    "with": null,
+    "withName": "Apply for IPOs on NJ E-Wealth",
+    "fromVal": "Other app",
+    "toVal": "NJ E-Wealth",
+    "uplift": "One place",
+    "metricName": "",
+    "reason": "Apply to IPOs with UPI in the same app as your funds, bonds and FDs, so your partner sees the full picture."
+   }
+  ],
+  "njUnderperformers": [],
+  "topNJ": [
+   {
+    "id": "nj-elss",
+    "name": "NJ ELSS Tax Saver Scheme",
+    "category": "ELSS",
+    "cagr3": 18.3,
+    "cagr5": 16.8,
+    "ter": 0.75,
+    "risk": "Very High"
+   },
+   {
+    "id": "nj-flexi",
+    "name": "NJ Flexi Cap Fund",
+    "category": "Flexi Cap",
+    "cagr3": 17.6,
+    "cagr5": 16.1,
+    "ter": 0.62,
+    "risk": "Very High"
+   },
+   {
+    "id": "nj-baf",
+    "name": "NJ Balanced Advantage Fund",
+    "category": "Balanced Advantage",
+    "cagr3": 13.4,
+    "cagr5": 12,
+    "ter": 0.58,
+    "risk": "Moderately High"
+   },
+   {
+    "id": "nj-arb",
+    "name": "NJ Arbitrage Fund",
+    "category": "Arbitrage",
+    "cagr3": 7.2,
+    "cagr5": 6.4,
+    "ter": 0.26,
+    "risk": "Low"
+   },
+   {
+    "id": "nj-overnight",
+    "name": "NJ Overnight Fund",
+    "category": "Overnight",
+    "cagr3": 6.5,
+    "cagr5": 5.4,
+    "ter": 0.08,
+    "risk": "Low"
+   }
+  ],
+  "holdings": [
+   {
+    "id": "fd:Big Bank FD",
+    "kind": "fd",
+    "name": "Big Bank FD",
+    "amc": "Big Bank",
+    "nj": false,
+    "category": "Bank FD",
+    "value": 956000,
+    "invested": 900000,
+    "equity": 0,
+    "rating": "Bank",
+    "rate": 6.25,
+    "maturity": 3
+   },
+   {
+    "id": "fd:Sunrise Finance FD",
+    "kind": "fd",
+    "name": "Sunrise Finance FD",
+    "amc": "Sunrise Finance",
+    "nj": false,
+    "category": "Corporate FD",
+    "value": 436000,
+    "invested": 400000,
+    "equity": 0,
+    "rating": "A",
+    "rate": 9.1,
+    "maturity": 3
+   },
+   {
+    "id": "bond:Coastal Infra 10.5% bond",
+    "kind": "bond",
+    "name": "Coastal Infra 10.5% bond",
+    "amc": "Coastal Infra",
+    "nj": false,
+    "category": "Bond",
+    "value": 505000,
+    "invested": 500000,
+    "equity": 0,
+    "rating": "BBB",
+    "rate": 10.5,
+    "maturity": 9
+   },
+   {
+    "id": "stock:HDFC Bank",
+    "kind": "stock",
+    "name": "HDFC Bank",
+    "amc": "",
+    "nj": false,
+    "category": "Direct equity",
+    "value": 820000,
+    "invested": 600000,
+    "equity": 1
+   },
+   {
+    "id": "ipo:Zentra Foods IPO",
+    "kind": "ipo",
+    "name": "Zentra Foods IPO",
+    "amc": "",
+    "nj": false,
+    "category": "IPO",
+    "value": 118000,
+    "invested": 150000,
+    "equity": 1
+   },
+   {
+    "id": "ipo:Novalink Tech IPO",
+    "kind": "ipo",
+    "name": "Novalink Tech IPO",
+    "amc": "",
+    "nj": false,
+    "category": "IPO",
+    "value": 196000,
+    "invested": 150000,
+    "equity": 1
+   },
+   {
+    "id": "apex-blue",
+    "kind": "mf",
+    "name": "Apex Bluechip Fund",
+    "amc": "Apex MF",
+    "nj": false,
+    "category": "Large Cap",
+    "value": 610000,
+    "invested": 500000,
+    "equity": 0.97
+   },
+   {
+    "id": "gold:Physical gold",
+    "kind": "gold",
+    "name": "Physical gold",
+    "amc": "",
+    "nj": false,
+    "category": "Gold",
+    "value": 420000,
+    "invested": 300000,
+    "equity": 0
+   }
+  ],
+  "benchmarks": {
+   "equity": {
+    "name": "Nifty 50 TRI",
+    "cagr3": 12
+   },
+   "hybrid": {
+    "name": "CRISIL Hybrid 50+50 Moderate",
+    "cagr3": 10
+   },
+   "debt": {
+    "name": "CRISIL Composite Bond",
+    "cagr3": 6.8
+   }
+  },
+  "data": {
+   "mode": "illustrative",
+   "asOf": null,
+   "benchmarkLive": false,
+   "liveFunds": [],
+   "illustrativeFunds": [
+    "Apex Bluechip Fund"
+   ],
+   "investorEntered": [
+    "Big Bank FD",
+    "Sunrise Finance FD",
+    "Coastal Infra 10.5% bond",
+    "HDFC Bank",
+    "Zentra Foods IPO",
+    "Novalink Tech IPO",
+    "Physical gold"
+   ],
+   "referenceRates": {
+    "asOf": "2026-12-01",
+    "inflation": 4.5,
+    "taxSlab": 30,
+    "dicgcLimit": 500000,
+    "gsec10y": 6.4
+   },
+   "terSource": "category medians and scheme factsheets in config (update monthly)",
+   "sources": [
+    {
+     "name": "SEBI: mutual fund regulations and scheme categorisation",
+     "url": "https://www.sebi.gov.in/"
+    },
+    {
+     "name": "AMFI: NAVs, scheme data and investor education",
+     "url": "https://www.amfiindia.com/"
+    },
+    {
+     "name": "NSE Indices: Nifty 50 methodology and factsheet",
+     "url": "https://www.niftyindices.com/"
+    },
+    {
+     "name": "Scheme SID/KIM and monthly factsheets (expense ratios, holdings)",
+     "url": "https://www.amfiindia.com/"
+    },
+    {
+     "name": "RBI: policy rates, G-sec yields and inflation (CPI)",
+     "url": "https://www.rbi.org.in/"
+    },
+    {
+     "name": "DICGC: deposit insurance up to ₹5 lakh per bank",
+     "url": "https://www.dicgc.org.in/"
+    },
+    {
+     "name": "NSE / BSE: stock prices, IPO issue details",
+     "url": "https://www.nseindia.com/"
+    },
+    {
+     "name": "SEBI-registered credit rating agencies (CRISIL, ICRA, CARE)",
+     "url": "https://www.sebi.gov.in/"
+    },
+    {
+     "name": "Income Tax Department: capital gains rates and Section 80C",
+     "url": "https://www.incometax.gov.in/"
+    }
+   ]
+  }
+ }
+}

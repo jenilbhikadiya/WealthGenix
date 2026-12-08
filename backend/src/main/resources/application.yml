@@ -1,0 +1,33 @@
+server:
+  port: ${PORT:8081}
+  compression:
+    enabled: true
+    mime-types: application/json
+
+spring:
+  application:
+    name: wealthgenix-backend
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 160MB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+# NJ WealthGenix settings. Same names as the website's .env (XRAY_*).
+wealthgenix:
+  ai:
+    base-url: ${XRAY_LLM_BASE_URL:}          # OpenAI-compatible endpoint of NJ's self-hosted Qwen; empty = offline writer
+    api-key: ${XRAY_LLM_API_KEY:}
+    model: ${XRAY_LLM_MODEL:qwen}
+    agent-file: ${XRAY_AGENT_FILE:}          # empty = bundled agent/agent.md (copied from web/agent)
+    temperature: ${XRAY_LLM_TEMPERATURE:0.4}
+    timeout-seconds: ${XRAY_LLM_TIMEOUT:60}
+  live-data: ${XRAY_LIVE_DATA:false}         # true = merge AMFI NAV returns from mfapi.in every 6 hours
+  mf-api: ${XRAY_MF_API:https://api.mfapi.in}
+  leads-file: ${XRAY_LEADS_FILE:data/leads.jsonl}
+  cors-origins: ${XRAY_CORS_ORIGINS:*}
