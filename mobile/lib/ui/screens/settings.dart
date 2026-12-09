@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import '../../core/flavor.dart';
 import '../../core/i18n.dart';
 import '../../core/state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-/// Language, theme, data mode, server address and AI status.
+/// Language and theme; in the NJ presentation flavor also data mode, business lens, server address and AI status.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
   @override
@@ -50,7 +51,7 @@ class SettingsScreen extends StatelessWidget {
               onSelectionChanged: (v) => s.setTheme(v.first),
             ),
           ),
-          SectionTitle(t('Data')),
+          if (isNj) ...[SectionTitle(t('Data')),
           Glass(
             padding: const EdgeInsets.all(6),
             child: Column(children: [
@@ -81,9 +82,9 @@ class SettingsScreen extends StatelessWidget {
               const SizedBox(height: 12),
               _ServerField(initial: s.api.baseUrl),
             ]),
-          ),
+          )],
           const SizedBox(height: 20),
-          Center(child: Text('NJ WealthGenix 1.0.0 · ${t('Insights, not advice')}', style: ts(12, c: p.muted))),
+          Center(child: Text('NJ WealthGenix 1.0.0${isNj ? ' (NJ demo)' : ''} · ${t('Insights, not advice')}', style: ts(12, c: p.muted))),
         ]),
       ),
     ]);

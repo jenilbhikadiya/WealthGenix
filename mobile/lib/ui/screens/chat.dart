@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/flavor.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/state.dart';
@@ -65,7 +66,7 @@ class _ChatState extends State<_Chat> {
             const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(t('Ask WealthGenix'), style: ts(17, w: FontWeight.w800, c: p.ink, head: true)),
-              Text(s.aiLive ? tf('powered.by', {'m': s.aiModel}) : t('AI analyst · demo mode'), style: ts(12, c: p.muted)),
+              Text(isNj ? (s.aiLive ? tf('powered.by', {'m': s.aiModel}) : t('AI analyst · demo mode')) : t('AI analyst'), style: ts(12, c: p.muted)),
             ])),
           ]),
         ),

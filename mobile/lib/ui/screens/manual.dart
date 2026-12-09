@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/flavor.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/state.dart';
@@ -20,7 +21,7 @@ class ManualScreen extends StatefulWidget {
 class _ManualScreenState extends State<ManualScreen> {
   late final name = TextEditingController(text: widget.name ?? '');
   final age = TextEditingController(text: '34');
-  final city = TextEditingController(text: 'Surat');
+  final city = TextEditingController(text: isNj ? 'Surat' : '');
   final sip = TextEditingController(text: '20000');
   final goalName = TextEditingController(text: 'Child\'s education');
   final goalAmount = TextEditingController(text: '2500000');
@@ -28,12 +29,15 @@ class _ManualScreenState extends State<ManualScreen> {
   final used80C = TextEditingController(text: '0');
   double slab = 30;
   String regime = 'new';
-  late List<Map<String, dynamic>> holdings = widget.holdings ?? [
+  // NJ flavor: a ready-made demo portfolio. Real users start from one holding.
+  late List<Map<String, dynamic>> holdings = widget.holdings ?? (isUser
+      ? [{'fund': 'apex-blue', 'invested': 100000, 'value': 100000, 'years': 1}]
+      : [
     {'fund': 'apex-blue', 'invested': 300000, 'value': 360000, 'years': 3},
     {'kind': 'fd', 'name': 'SBI FD', 'rating': 'Bank', 'rate': 6.5, 'maturity': 2, 'invested': 300000, 'value': 320000, 'years': 1},
     {'fund': 'zenith-value', 'invested': 200000, 'value': 212000, 'years': 3},
     {'fund': 'nj-flexi', 'invested': 150000, 'value': 215000, 'years': 3},
-  ];
+        ]);
 
   String _label(Map<String, dynamic> h) {
     final k = h['kind'] ?? 'mf';

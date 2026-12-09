@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'core/flavor.dart';
 import 'core/i18n.dart';
 import 'core/state.dart';
 import 'ui/theme.dart';
@@ -24,7 +25,7 @@ class WealthGenixApp extends StatelessWidget {
         child: ListenableBuilder(
           listenable: state,
           builder: (context, _) => MaterialApp(
-            title: 'NJ WealthGenix',
+            title: isNj ? 'NJ WealthGenix (NJ demo)' : 'NJ WealthGenix',
             debugShowCheckedModeBanner: false,
             theme: buildTheme(Brightness.light),
             darkTheme: buildTheme(Brightness.dark),

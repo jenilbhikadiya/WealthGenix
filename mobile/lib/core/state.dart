@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
+import 'flavor.dart';
 import 'i18n.dart';
 
 /// One finished X-Ray: what was analysed, the engine's analysis, the AI's
@@ -36,8 +37,8 @@ class AppState extends ChangeNotifier {
   late Api api;
   String lang = 'en';
   ThemeMode themeMode = ThemeMode.dark;
-  bool demo = true;
-  bool lens = true;
+  bool demo = isNj; // real users get live data whenever the server has it
+  bool lens = isNj; // the NJ business lens only exists in the NJ flavor
   Map<String, dynamic>? boot;
   String? bootError;
   Report? report;
@@ -50,8 +51,10 @@ class AppState extends ChangeNotifier {
     if (!I18n.langs.contains(lang)) lang = 'en';
     I18n.lang = lang;
     themeMode = (q['theme'] ?? _prefs.getString('theme')) == 'light' ? ThemeMode.light : ThemeMode.dark;
-    demo = _prefs.getBool('demo') ?? true;
-    api = Api(q['api'] ?? _prefs.getString('api') ?? defaultBaseUrl());
+    // Demo data and the server address are NJ-presentation settings; the
+    // real-user flavor always uses the built-in server and live data.
+    if (isNj) demo = _prefs.getBool('demo') ?? true;
+    api = Api(isNj ? (q['api'] ?? _prefs.getString('api') ?? defaultBaseUrl()) : defaultBaseUrl());
     await loadBoot();
   }
 
@@ -99,7 +102,7 @@ class AppState extends ChangeNotifier {
   }
 
   void touch() => notifyListeners();
-  void setLens(bool v) { lens = v; notifyListeners(); }
+  void setLens(bool v) { lens = isNj && v; notifyListeners(); }
   void goTab(int i) { tab = i; notifyListeners(); }
 
   /// Run an X-Ray on the backend.

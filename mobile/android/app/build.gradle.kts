@@ -30,6 +30,24 @@ android {
         versionName = flutter.versionName
     }
 
+    // Two flavors of the same app (lib/core/flavor.dart reads the name):
+    //   flutter run --flavor nj     NJ presentation: everything, for pitching to NJ
+    //   flutter run --flavor user   real users: the investor product only
+    // They install side by side: the NJ build has its own app id and name.
+    flavorDimensions += "audience"
+    productFlavors {
+        create("nj") {
+            dimension = "audience"
+            applicationIdSuffix = ".njdemo"
+            versionNameSuffix = "-nj"
+            resValue("string", "app_name", "WealthGenix NJ Demo")
+        }
+        create("user") {
+            dimension = "audience"
+            resValue("string", "app_name", "NJ WealthGenix")
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/flavor.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/state.dart';
@@ -10,7 +11,7 @@ import 'manual.dart';
 import 'scan.dart';
 import 'upload.dart';
 
-/// Landing screen: hero, the four ways to start, sample investors, what we check.
+/// Landing screen: hero, the ways to start, sample investors (NJ flavor), what we check.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -30,8 +31,8 @@ class HomeScreen extends StatelessWidget {
           Reveal(child: _Hero()),
           SectionTitle(t('Run your X-Ray'), sub: t('Pick how to bring your portfolio')),
           Reveal(delayMs: 120, child: _Ways()),
-          SectionTitle(t('Sample investors'), sub: t('Tap one to see a full X-Ray')),
-          SizedBox(
+          if (isNj) SectionTitle(t('Sample investors'), sub: t('Tap one to see a full X-Ray')),
+          if (isNj) SizedBox(
             height: 196,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
@@ -106,7 +107,7 @@ class _Offline extends StatelessWidget {
         child: Row(children: [
           Icon(Icons.cloud_off_rounded, color: p.bad),
           const SizedBox(width: 12),
-          Expanded(child: Text('${t('Cannot reach the WealthGenix server.')} ${s.api.baseUrl}', style: ts(13, c: p.ink))),
+          Expanded(child: Text(isNj ? '${t('Cannot reach the WealthGenix server.')} ${s.api.baseUrl}' : t('Cannot reach the WealthGenix server.'), style: ts(13, c: p.ink))),
           TextButton(onPressed: s.loadBoot, child: Text(t('Retry'))),
         ]),
       ),
@@ -149,8 +150,8 @@ class _Hero extends StatelessWidget {
         const SizedBox(height: 18),
         Row(children: [
           Expanded(child: GradientButton(t('Run free X-Ray'), icon: Icons.arrow_forward_rounded, onTap: () => _chooseWay(context))),
-          const SizedBox(width: 10),
-          Pressable(
+          if (isNj) const SizedBox(width: 10),
+          if (isNj) Pressable(
             onTap: s.samples.isEmpty ? null : () => runAndShow(context, () => s.runXray(sampleId: 'riya')),
             child: Container(
               height: 54, width: 54,
@@ -180,11 +181,13 @@ class _Ways extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
+    // Account Aggregator (mocked: it returns a sample portfolio) and Family
+    // X-Ray (built from the sample investors) are NJ-presentation only.
     final items = [
-      (Icons.account_balance_rounded, 'Account Aggregator', 'Fetch every holding with one consent', p.primary, () => const AaConsentScreen()),
+      if (isNj) (Icons.account_balance_rounded, 'Account Aggregator', 'Fetch every holding with one consent', p.primary, () => const AaConsentScreen()),
       (Icons.upload_file_rounded, 'Upload CAS', 'PDF or .zip, checked by AI', p.primary2, () => const UploadScreen()),
       (Icons.edit_note_rounded, 'Enter my holdings', 'Funds, shares, FDs, bonds, gold', p.accent, () => const ManualScreen()),
-      (Icons.family_restroom_rounded, 'Family X-Ray', 'One score for the household', p.violet, () => const FamilyScreen()),
+      if (isNj) (Icons.family_restroom_rounded, 'Family X-Ray', 'One score for the household', p.violet, () => const FamilyScreen()),
     ];
     return GridView.count(
       crossAxisCount: 2,
