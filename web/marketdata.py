@@ -156,3 +156,185 @@ def market(funds, benchmark_query=None):
             out["errors"]["benchmark"] = str(e)
     out["asOf"] = max(dates) if dates else None
     return out
+
+
+# --------------------------------------------------------------------------
+# Market-wide ranking: "top 10 mutual funds in India by 1-year return".
+# The scheme list and SEBI categories come from AMFI's daily NAVAll.txt (every
+# open-ended scheme in India). Returns come from each scheme's AMFI NAV
+# history via mfapi.in. Only Direct Plan - Growth options are ranked, one per
+# scheme. The table is built in the background, cached in memory and on disk
+# (XRAY_TOP_CACHE, refreshed daily), so answers are instant once warm.
+# --------------------------------------------------------------------------
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+NAVALL_URL = os.environ.get("XRAY_NAVALL_URL", "https://portal.amfiindia.com/spages/NAVAll.txt")
+TOP_CACHE = Path(os.environ.get("XRAY_TOP_CACHE", str(Path(__file__).with_name(".cache") / "market-returns.json")))
+TOP_WORKERS = int(os.environ.get("XRAY_TOP_WORKERS", "8"))
+SOURCE_NAVALL = {"name": "AMFI NAVAll (all open-ended schemes)", "url": "https://www.amfiindia.com/net-asset-value/nav-download"}
+
+# Client category name -> words that must appear in AMFI's category header.
+CATEGORY_KEYS = {
+    "Large Cap": ["large cap fund"], "Mid Cap": ["mid cap fund"], "Small Cap": ["small cap fund"],
+    "Flexi Cap": ["flexi cap"], "Multi Cap": ["multi cap"], "Large & Mid Cap": ["large & mid cap"],
+    "Focused": ["focused fund"], "Value": ["value fund", "contra fund"], "ELSS": ["elss"],
+    "Thematic": ["sectoral", "thematic"], "Index": ["index fund", "etf"],
+    "Balanced Advantage": ["balanced advantage", "dynamic asset allocation"], "Aggressive Hybrid": ["aggressive hybrid"],
+    "Multi Asset": ["multi asset"], "Arbitrage": ["arbitrage"], "Corporate Bond": ["corporate bond"],
+    "Gilt": ["gilt"], "Overnight": ["overnight"], "Liquid": ["liquid fund"],
+}
+# Ranked when no category is asked for: active equity and hybrid funds.
+DEFAULT_GROUPS = ("equity scheme", "hybrid scheme")
+DEFAULT_SKIP = ("arbitrage", "conservative hybrid", "equity savings")
+
+_top = {"rows": [], "asOf": None, "built": None, "state": "idle", "done": 0, "total": 0, "error": None}
+_top_lock = threading.Lock()
+
+
+def _get_text(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "nj-wealth-xray/1.0"})
+    with urllib.request.urlopen(req, timeout=max(TIMEOUT, 30)) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def parse_navall(text):
+    """Direct Plan - Growth rows from AMFI NAVAll.txt, one per scheme name.
+    Handles both the classic layout (plan and option inside the name) and the
+    newer one with separate Plan / Option columns."""
+    rows, seen, cat, amc, cols = [], set(), "", "", None
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if line.lower().startswith("scheme code"):
+            cols = [c.strip().lower() for c in line.split(";")]
+            continue
+        m = re.match(r"^(open|close|interval)[^(]*\((.+)\)\s*$", line, re.I)
+        if m:
+            cat = m.group(2).strip() if m.group(1).lower() == "open" else ""
+            continue
+        if ";" not in line:
+            amc = line
+            continue
+        if not cat or not cols:
+            continue
+        f = dict(zip(cols, [x.strip() for x in line.split(";")]))
+        name = f.get("scheme name", "")
+        plan, option = f.get("plan", ""), f.get("option", "")
+        full = f"{name} {plan} {option}"
+        if not re.search(r"direct", full, re.I) or not re.search(r"growth", full, re.I) or re.search(r"idcw|dividend|bonus|segregat", full, re.I):
+            continue
+        base = re.split(r"\s+-\s+direct", name, flags=re.I)[0].strip()
+        key = base.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        try:
+            code = int(f.get("scheme code", ""))
+        except ValueError:
+            continue
+        rows.append({"code": code, "name": base, "amc": amc, "sebiCategory": cat,
+                     "nj": "nj" in amc.lower().split()})
+    return rows
+
+
+def _in_category(row, cat):
+    c = row["sebiCategory"].lower()
+    if cat:
+        return any(k in c for k in CATEGORY_KEYS.get(cat, [cat.lower()]))
+    return any(g in c for g in DEFAULT_GROUPS) and not any(s in c for s in DEFAULT_SKIP)
+
+
+def _short_cat(sebi):
+    inner = sebi.split(" - ", 1)[-1]
+    inner = re.sub(r"dynamic asset allocation or balanced advantage", "Balanced Advantage", inner, flags=re.I)
+    inner = re.sub(r"\s*/\s*", "/", inner)
+    return re.sub(r"\s*fund$", "", inner, flags=re.I).strip()
+
+
+def _load_disk():
+    try:
+        d = json.loads(TOP_CACHE.read_text(encoding="utf-8"))
+        if d.get("built") == date.today().isoformat() and d.get("rows"):
+            return d
+    except Exception:
+        pass
+    return None
+
+
+def build_top(force=False):
+    """Fetch the scheme list and every ranked scheme's returns (slow, ~1-3 min)."""
+    with _top_lock:
+        if _top["state"] == "building":
+            return
+        if not force:
+            disk = _load_disk()
+            if disk:
+                _top.update(disk, state="ready", error=None)
+                return
+        _top.update(state="building", done=0, error=None)
+    try:
+        catalog = parse_navall(_get_text(NAVALL_URL))
+        wanted = [r for r in catalog if any(_in_category(r, c) for c in [None, *CATEGORY_KEYS])]
+        _top["total"] = len(wanted)
+
+        def one(r):
+            try:
+                s = scheme(r["code"])
+                if s.get("stale"):
+                    return None
+                return {**r, "category": _short_cat(r["sebiCategory"]), "navDate": s["navDate"],
+                        "cagr1": s["cagr1"], "cagr3": s["cagr3"], "cagr5": s["cagr5"]}
+            except Exception:
+                return None
+            finally:
+                _top["done"] += 1
+
+        with ThreadPoolExecutor(max_workers=TOP_WORKERS) as ex:
+            rows = [x for x in ex.map(one, wanted) if x]
+        if not rows:
+            raise RuntimeError("no scheme returns could be read")
+        out = {"rows": rows, "asOf": max(r["navDate"] for r in rows), "built": date.today().isoformat()}
+        _top.update(out, state="ready")
+        try:
+            TOP_CACHE.parent.mkdir(parents=True, exist_ok=True)
+            TOP_CACHE.write_text(json.dumps(out), encoding="utf-8")
+        except OSError:
+            pass
+    except Exception as e:
+        _top.update(state="error" if not _top["rows"] else "ready", error=str(e), failedAt=time.time())
+
+
+def warm_top():
+    """Start building the ranking in the background (no-op if fresh, or if the
+    last attempt failed less than 5 minutes ago)."""
+    if _top["state"] == "building" or (_top["state"] == "ready" and _top.get("built") == date.today().isoformat()):
+        return
+    if _top["state"] == "error" and time.time() - _top.get("failedAt", 0) < 300:
+        return
+    threading.Thread(target=build_top, daemon=True).start()
+
+
+def top(period=3, n=10, category=None):
+    """Top-n schemes in India by period-year return (1, 3 or 5)."""
+    period = period if period in (1, 3, 5) else 3
+    n = max(1, min(int(n or 10), 25))
+    key = f"cagr{period}"
+    if _top["state"] != "ready":
+        disk = _load_disk()
+        if disk:
+            _top.update(disk, state="ready")
+        else:
+            warm_top()
+            return {"state": _top["state"], "done": _top["done"], "total": _top["total"], "error": _top["error"]}
+    if _top.get("built") != date.today().isoformat():
+        warm_top()  # refresh in the background, answer from yesterday's table meanwhile
+    pool = [r for r in _top["rows"] if _in_category(r, category) and r.get(key) is not None]
+    pool.sort(key=lambda r: r[key], reverse=True)
+    return {
+        "state": "ready", "period": period, "category": category, "asOf": _top["asOf"], "total": len(pool),
+        "list": [{"name": r["name"], "amc": r["amc"], "category": r["category"], "nj": r["nj"], "ret": r[key]} for r in pool[:n]],
+        "sources": [SOURCE_NAVALL, SOURCE_AMFI],
+    }
