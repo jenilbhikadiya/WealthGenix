@@ -986,3 +986,14 @@ select option, select optgroup { background: var(--bg-2); color: var(--ink); }
 }
 .robot.blink .rb-eye-open { transform: scaleY(.12); }
 .chat.in-sheet .chat-log { align-content: start; }
+
+/* ---------------------------------------------------------------- flavors
+   server.py and build.py remove NJ-only markup from the real-user page; these
+   rules are a fallback for a page opened without them. */
+html:not([data-flavor="user"]) .user-only { display: none !important; }
+html[data-flavor="user"] .nj-only { display: none !important; }
+
+/* ---------------------------------------------------------------- report screen
+   After an X-Ray the page becomes the investor's report: the landing sections
+   step aside until they start a new X-Ray. */
+body.report-mode main > :not(#report) { display: none !important; }

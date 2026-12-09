@@ -1,9 +1,14 @@
 /* ==========================================================================
    NJ WealthGenix — app controller
-   URL options (handy for demos and the video):
+   Flavor (js/flavor.js, set by server.py / build.py):
+     "nj"   NJ presentation: For NJ pages, business lens, samples, demo shortcuts
+     "user" real users: the investor product only. The NJ-only markup is not
+            on the page, and the demo URL options below are ignored.
+   URL options (NJ presentation flavor only; handy for demos and the video):
      ?sample=riya&autorun=1   run a sample investor straight away
      ?demo=1                  force the deterministic offline AI writer
      ?fast=1                  shorten the scanning animation
+     ?lens=0                  start with the business lens off
    ========================================================================== */
 (function () {
   "use strict";
@@ -13,7 +18,9 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const fmt = E.fmt;
   const params = new URLSearchParams(location.search);
-  const FAST = params.get("fast") === "1";
+  const USER = window.XRAY_FLAVOR === "user"; // real-user flavor: no NJ-internal content or demo shortcuts
+  const demoParam = k => (USER ? null : params.get(k));
+  const FAST = demoParam("fast") === "1";
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   let current = null; // { input, analysis, ai, partner }
@@ -40,6 +47,7 @@
   async function initAI() {
     const s = await AI.health();
     const pill = $("#aiPill");
+    if (!pill) return;
     pill.classList.toggle("live", s.live);
     pill.querySelector("span").textContent = s.live ? `AI live · ${s.model}` : t("AI · demo mode");
     pill.title = s.live ? "Connected to the hosted model" : "No model configured: using the built-in offline writer";
@@ -54,12 +62,17 @@
       $$(".panel").forEach(p => p.classList.toggle("active", p.dataset.panel === btn.dataset.tab));
       move(btn);
     }));
+    if (!$(".tab.active")) { // real-user flavor: no sample investors tab, start with the first one there is
+      const first = $(".tab"); first.classList.add("active");
+      $(`.panel[data-panel="${first.dataset.tab}"]`).classList.add("active");
+    }
     const set = () => move($(".tab.active"));
     addEventListener("resize", set); document.fonts && document.fonts.ready.then(set); setTimeout(set, 100);
   }
 
   // ---------------------------------------------------------- samples
   function initSamples() {
+    if (!$("#sampleGrid")) return;
     $("#sampleGrid").innerHTML = CFG.samples.map((s, i) => {
       const a = E.analyse(s, CFG);
       const chip = a.status === "nj_client" ? `<span class="nj-chip">${t("NJ client")}</span>` : a.status === "mixed" ? `<span class="nj-chip">${f("pct.nj", { n: a.njShare })}</span>` : `<span class="non-chip">${t("Not with NJ")}</span>`;
@@ -158,7 +171,8 @@
 
   function initManual() {
     initLiveSearch();
-    [{ fund: "apex-blue", invested: 300000, value: 360000, years: 3 },
+    if (USER) addRow(); // real users start from one row, not a demo portfolio
+    else [{ fund: "apex-blue", invested: 300000, value: 360000, years: 3 },
      { kind: "fd", name: "SBI FD", rating: "Bank", rate: 6.5, maturity: 2, invested: 300000, value: 320000, years: 1 },
      { fund: "zenith-value", invested: 200000, value: 212000, years: 3 },
      { fund: "nj-flexi", invested: 150000, value: 215000, years: 3 }].forEach(addRow);
@@ -195,7 +209,7 @@
     ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
     drop.addEventListener("drop", e => take(e.dataTransfer.files));
     $("#casRead").onclick = () => read();
-    $("#casSample").onclick = async () => {
+    if ($("#casSample")) $("#casSample").onclick = async () => {
       try { files = [{ name: "sample-cas.pdf", data: await (await fetch("samples/sample-cas.pdf")).arrayBuffer() }]; } catch (_) { return toast(t("Could not load the sample statement")); }
       $("#casDropText").textContent = t("sample-cas.pdf (demo statement)"); drop.classList.add("has");
       $("#casPass").value = "ABCDE1234F";
@@ -276,7 +290,8 @@
           <small>${res.docs && res.docs.length > 1 ? esc(f("doc.used", { n: res.holdings.length, d: res.docs.filter(d => d.status === "ok").length, t: res.docs.length })) + " · " : ""}${esc(res.source || "CAS")}${res.asOf ? " · " + f("as.of", { d: L.date(res.asOf) }) : ""}${res.investor ? " · " + esc(res.investor) : ""}</small></div>
         <div class="cas-table">${res.holdings.map(h => `<div class="cas-r"><span class="nm">${esc(h.name)}${h.nj || h.viaNJ ? ` <em class="nj-tag">NJ</em>` : ""}</span><span class="k">${esc(t(KINDS[h.kind]))}</span><span>₹${fmt(h.invested)}</span><span>₹${fmt(h.value)}</span></div>`).join("")}</div>
         ${res.notes.includes("cost") ? `<p class="muted small">${t("Your depository statement does not show what you paid for some shares. Edit those in the form for an accurate gain.")}</p>` : ""}
-        <div class="form-actions"><button type="button" class="btn btn-ghost" id="casEdit">${t("Edit in the form")}</button><button type="button" class="btn btn-primary magnetic" id="casRun">${t("Run X-Ray")}</button></div>`;
+        <p class="muted small">${t("Check these holdings, then confirm to see your X-Ray.")}</p>
+        <div class="form-actions"><button type="button" class="btn btn-ghost" id="casEdit">${t("Edit in the form")}</button><button type="button" class="btn btn-primary magnetic" id="casRun">${t("Confirm and see my X-Ray")}</button></div>`;
       const strip = h => { const { name, kind, fund, invested, value, years, viaNJ, rate, rating, maturity, issuer } = h; return kind === "mf" ? { fund, invested, value, years, viaNJ } : { kind, name, issuer, invested, value, years, viaNJ, rate, rating, maturity }; };
       $("#casRun").onclick = () => run(formInput(res.holdings.map(strip), res.investor || undefined));
       $("#casEdit").onclick = () => {
@@ -300,6 +315,7 @@
     $("#famRows").appendChild(row);
   }
   function initFamily() {
+    if (!$("#famRows")) return;
     [["vikram", "Self"], ["meera", "Spouse"], ["riya", "Daughter"]].forEach(([i, r]) => famRow(i, r));
     $("#famAdd").onclick = () => famRow("arjun", "Sibling");
     $("#famRun").onclick = () => {
@@ -368,6 +384,7 @@
 
   // ---------------------------------------------------------- AA mock
   function initAA() {
+    if (!$("#aaBtn")) return;
     $("#aaBtn").onclick = () => {
       const m = $("#aaMobile").value.replace(/\D/g, "");
       if (m.length !== 10) { toast(t("Enter a 10-digit mobile number")); $("#aaMobile").focus(); return; }
@@ -412,7 +429,8 @@
     const ai = await aiPromise;
     const partner = CFG.partners.find(p => p.city.toLowerCase() === String(input.city || "").toLowerCase()) || CFG.partners[0];
     current = { input, analysis, ai, partner };
-    bump("runs"); bump("aum", Math.round(analysis.totals.value * (1 - analysis.njShare / 100)));
+    if (!USER) { bump("runs"); bump("aum", Math.round(analysis.totals.value * (1 - analysis.njShare / 100))); }
+    showReport(true);
     render();
   }
 
@@ -439,7 +457,7 @@
       <li>${t("Expense ratios come from category medians and scheme factsheets, updated monthly. Overlap uses each scheme's published top-10 holdings.")}</li>
       ${CFG.tax ? `<li>${f("src.tax", { d: L.date(CFG.tax.asOf) })}</li>` : ""}
     </ul>`;
-    $("#rSource").textContent = ai.source === "live" ? f("explained.by", { m: AI.status.model }) : t("Explained by WealthGenix AI (demo mode)");
+    if ($("#rSource")) $("#rSource").textContent = ai.source === "live" ? f("explained.by", { m: AI.status.model }) : t("Explained by WealthGenix AI (demo mode)");
 
     // gauge
     const ticks = $("#gTicks");
@@ -557,7 +575,7 @@
         <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/${partner.whatsapp}?text=${encodeURIComponent(f("wa.text", { n: partner.name.split(" ")[0], s: a.score }))}">WhatsApp</a>
       </div>`;
     wireStoreLinks(rep);
-    renderLens(a, partner, ai);
+    if (!USER) renderLens(a, partner, ai);
 
     // chat
     window.ChatUI.setReport(a, {
@@ -569,7 +587,7 @@
     L.apply(rep);
 
     // scroll + animate
-    if (!opts.noScroll) rep.scrollIntoView({ behavior: M.reduced ? "auto" : "smooth", block: "start" });
+    if (!opts.noScroll) scrollTo({ top: 0, behavior: "auto" }); // the report is its own screen now
     setTimeout(() => {
       arc.style.stroke = gColor; arc.style.strokeDashoffset = 395.8 * (1 - a.score / 100);
       M.countUp($("#scoreVal"), a.score, { dur: 2000 });
@@ -615,17 +633,17 @@
     });
     $("#leadSubmit").addEventListener("submit", async e => {
       e.preventDefault();
-      const f = new FormData(e.target), a = current.analysis;
+      const fd = new FormData(e.target), a = current.analysis;
       const lead = {
-        investor: f.get("name"), phone: f.get("phone"), slot: f.get("slot"), partner: current.partner.name,
+        investor: fd.get("name"), phone: fd.get("phone"), slot: fd.get("slot"), partner: current.partner.name,
         score: a.score, status: a.status, portfolio: a.totals.value, njShare: a.njShare,
         top_actions: current.ai.actions.slice(0, 3).map(x => x.title),
         opportunity: a.njSuggestions.map(s => `${s.replace} → ${s.withName}`),
       };
       try { localStorage.setItem("xray_leads", JSON.stringify([...(JSON.parse(localStorage.getItem("xray_leads") || "[]")), lead])); } catch (_) {}
       fetch("api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lead) }).catch(() => {});
-      $("#leadDoneText").textContent = f("lead.done", { n: current.partner.name, s: t(lead.slot) });
-      $("#leadCard").innerHTML = `
+      $("#leadDoneText").textContent = f(USER ? "lead.done.user" : "lead.done", { n: current.partner.name, s: t(lead.slot) });
+      if ($("#leadCard")) $("#leadCard").innerHTML = `
         <div class="row"><b>${esc(lead.investor)}</b><span>${a.investor.age ? f("n.yrs", { n: a.investor.age }) + " · " : ""}${esc(a.investor.city || "")}</span></div>
         <div class="row"><span>${t("Wealth Health Score")}</span><b>${a.score}/100</b></div>
         <div class="row"><span>${t("Portfolio")}</span><b>₹${fmt(a.totals.value)} · ${f("pct.nj", { n: a.njShare })}</b></div>
@@ -633,7 +651,7 @@
         <div class="row"><span>${t("Call slot")}</span><b>${esc(t(lead.slot))}</b></div>
         <div class="talk"><b style="color:var(--ink)">${t("Talking points")}</b><br/>${lead.top_actions.map(t => "• " + esc(t)).join("<br/>")}</div>`;
       $("#leadForm").hidden = true; $("#leadDone").hidden = false;
-      bump("leads");
+      if (!USER) bump("leads");
     });
   }
 
@@ -642,6 +660,7 @@
   function getStats() { try { return JSON.parse(localStorage.getItem(STATS_KEY)) || { runs: 0, leads: 0, aum: 0 }; } catch (_) { return { runs: 0, leads: 0, aum: 0 }; } }
   function bump(k, by = 1) { const st = getStats(); st[k] += by; try { localStorage.setItem(STATS_KEY, JSON.stringify(st)); } catch (_) {} showStats(); }
   function showStats(animate) {
+    if (!$("#liveRuns")) return;
     const st = getStats();
     if (animate) {
       M.countUp($("#liveRuns"), st.runs); M.countUp($("#liveLeads"), st.leads);
@@ -659,7 +678,7 @@
     menu.addEventListener("click", async e => {
       const b = e.target.closest("[data-lang]"); if (!b) return;
       menu.hidden = true; L.set(b.dataset.lang); mark();
-      initSamples(); initBusiness(true);
+      initSamples(); if (!USER) initBusiness(true);
       $$("#famRows select[name=rel] option").forEach(o => { o.textContent = t(o.value); });
       $$(".h-row select[name=kind] option").forEach(o => { o.textContent = t(KINDS[o.value]); });
       if (current) {
@@ -692,7 +711,7 @@
     io.observe($("#funnel"));
     showStats();
     $("#liveReset").onclick = () => { try { localStorage.removeItem(STATS_KEY); } catch (_) {} showStats(); };
-    let lensOn = params.get("lens") !== "0";
+    let lensOn = demoParam("lens") !== "0";
     const lb = $("#lensBtn");
     const apply = () => { lb.setAttribute("aria-pressed", lensOn); $("#bizLens").classList.toggle("off", !lensOn); };
     lb.onclick = () => { lensOn = !lensOn; apply(); };
@@ -712,6 +731,31 @@
       </div></div></div>`;
   }
 
+  // ---------------------------------------------------------- report screen
+  // Once an X-Ray has run, the page becomes the investor's report screen: the
+  // landing sections step aside. "New X-Ray" and the nav links bring them back.
+  function showReport(on) {
+    document.body.classList.toggle("report-mode", on);
+    $("#navReport").hidden = on || !current;
+  }
+  function initReportScreen() {
+    $("#againBtn").onclick = () => { showReport(false); requestAnimationFrame(() => $("#scan").scrollIntoView({ behavior: "auto" })); };
+    document.addEventListener("click", e => {
+      const a = e.target.closest('a[href^="#"]');
+      if (!a) return;
+      const id = a.getAttribute("href").slice(1);
+      if (id === "report") {
+        if (!current) return;
+        e.preventDefault(); showReport(true); scrollTo({ top: 0 });
+        return;
+      }
+      if (!document.body.classList.contains("report-mode")) return;
+      showReport(false); // let the browser scroll to the landing section
+      if (id && $("#" + id)) { e.preventDefault(); requestAnimationFrame(() => $("#" + id).scrollIntoView({ behavior: "auto" })); }
+      else if (!id || id === "top") { e.preventDefault(); scrollTo({ top: 0 }); }
+    });
+  }
+
   function toast(msg) {
     const el = $("#toast"); el.textContent = msg; el.classList.add("show");
     clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 2800);
@@ -720,16 +764,17 @@
   // ---------------------------------------------------------- boot
   document.addEventListener("DOMContentLoaded", async () => {
     wireStoreLinks();
-    initLang(); initTabs(); initSamples(); initSampleClicks(); initManual(); initCAS(); initAA(); initFamily(); initWhatIf(); initChat(); initLead(); initBusiness();
+    initLang(); initTabs(); initSamples(); initSampleClicks(); initManual(); initCAS(); initAA(); initFamily(); initWhatIf(); initChat(); initLead();
+    if (!USER) initBusiness();
+    initReportScreen();
     $("#pdfBtn").onclick = () => window.print();
-    $("#againBtn").onclick = () => $("#scan").scrollIntoView({ behavior: "smooth" });
     await initAI();
     window.ChatUI.refreshStatus();
     await window.XRayData.load();
     const ds = CFG.dataStatus;
     if (ds.mode === "live") toast(f("live.loaded", { d: L.date(ds.asOf) }));
-    const sid = params.get("sample");
-    if (sid && params.get("autorun") === "1") {
+    const sid = demoParam("sample");
+    if (sid && demoParam("autorun") === "1") {
       const s = CFG.samples.find(x => x.id === sid);
       if (s) setTimeout(() => run(structuredClone(s)), FAST ? 200 : 1200);
     }

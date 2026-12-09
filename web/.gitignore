@@ -1,3 +1,4 @@
 .env
 leads.jsonl
 __pycache__/
+dist/

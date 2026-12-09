@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../core/flavor.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/state.dart';
@@ -96,7 +97,7 @@ class _ReportViewState extends State<ReportView> {
           backgroundColor: p.bg.withValues(alpha: .92),
           title: Text(t(a['family'] != null ? 'Family X-Ray report' : 'X-Ray report')),
           actions: [
-            IconButton(tooltip: t('Business lens'), onPressed: () => s.setLens(!s.lens),
+            if (isNj) IconButton(tooltip: t('Business lens'), onPressed: () => s.setLens(!s.lens),
                 icon: Icon(s.lens ? Icons.visibility_rounded : Icons.visibility_off_rounded, color: s.lens ? p.accent : p.muted)),
             IconButton(tooltip: t('New X-Ray'), onPressed: () { s.goTab(0); if (canPop) Navigator.pop(context); }, icon: const Icon(Icons.add_circle_outline_rounded)),
           ],
@@ -111,7 +112,7 @@ class _ReportViewState extends State<ReportView> {
             Reveal(delayMs: 200, child: _Kpis(a: a)),
             const SizedBox(height: 12),
             Reveal(delayMs: 300, child: _NjBanner(report: report)),
-            if (s.lens) Padding(padding: const EdgeInsets.only(top: 12), child: Reveal(delayMs: 350, child: _BusinessLens(report: report))),
+            if (isNj && s.lens) Padding(padding: const EdgeInsets.only(top: 12), child: Reveal(delayMs: 350, child: _BusinessLens(report: report))),
             SectionTitle(t('Findings'), sub: t('Tap a finding for the AI explanation')),
             for (var i = 0; i < checks.length; i++) Padding(padding: const EdgeInsets.only(bottom: 10), child: Reveal(delayMs: 400 + i * 80, child: _Finding(check: checks[i], ai: ai, initiallyOpen: i == 0))),
             if ((a['mix'] as List).length > 1) ...[SectionTitle(t('Your portfolio mix')), _Mix(a: a)],
@@ -220,8 +221,8 @@ class _ScoreCard extends StatelessWidget {
           padding: const EdgeInsets.only(top: 8),
           child: Align(alignment: Alignment.centerLeft, child: Text(ai['data_note'], style: ts(12, c: p.muted.withValues(alpha: .8)))),
         ),
-        const SizedBox(height: 10),
-        Align(
+        if (isNj) const SizedBox(height: 10),
+        if (isNj) Align(
           alignment: Alignment.centerLeft,
           child: Text(ai['source'] == 'live' ? tf('explained.by', {'m': ai['model'] ?? s.aiModel}) : t('Explained by WealthGenix AI (demo mode)'),
               style: ts(11.5, c: p.muted)),

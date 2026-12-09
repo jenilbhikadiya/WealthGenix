@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../core/flavor.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/state.dart';
@@ -90,14 +91,14 @@ class _UploadScreenState extends State<UploadScreen> {
             suffixIcon: IconButton(onPressed: () => setState(() => obscure = !obscure), icon: Icon(obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded)))),
         const SizedBox(height: 12),
         GradientButton(t('Read statement'), icon: Icons.document_scanner_rounded, busy: busy, onTap: () => _read()),
-        const SizedBox(height: 14),
+        if (isNj) ...[const SizedBox(height: 14),
         Text(t('No CAS handy? Try a sample:'), style: ts(13, w: FontWeight.w600, c: p.muted)),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
           ActionChip(avatar: Icon(Icons.picture_as_pdf_rounded, size: 18, color: p.ok), label: Text(t('Sample CAS')), onPressed: busy ? null : () => _read(sample: 'cas')),
           ActionChip(avatar: Icon(Icons.folder_zip_rounded, size: 18, color: p.primary2), label: Text(t('Mixed .zip')), onPressed: busy ? null : () => _read(sample: 'mixed')),
           ActionChip(avatar: Icon(Icons.block_rounded, size: 18, color: p.bad), label: Text(t('Not a statement')), onPressed: busy ? null : () => _read(sample: 'invalid')),
-        ]),
+        ])],
         const SizedBox(height: 8),
         Row(children: [
           Icon(Icons.shield_rounded, size: 14, color: p.muted),
@@ -161,13 +162,15 @@ class _Result extends StatelessWidget {
               ),
             if ((res['notes'] as List).contains('cost'))
               Text(t('Your depository statement does not show what you paid for some shares. Edit those in the form for an accurate gain.'), style: ts(12, c: p.muted)),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
+            Text(t('Check these holdings, then confirm to see your X-Ray.'), style: ts(12, c: p.muted)),
+            const SizedBox(height: 10),
             Row(children: [
               Expanded(child: OutlinedButton(
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ManualScreen(holdings: holdings.map(strip).toList(), name: res['investor'] as String?, funds: funds))),
                 child: Text(t('Edit in the form')))),
               const SizedBox(width: 10),
-              Expanded(child: FilledButton(onPressed: () => runAndShow(context, () => s.runXray(input: input(), funds: funds)), child: Text(t('Run X-Ray')))),
+              Expanded(child: FilledButton(onPressed: () => runAndShow(context, () => s.runXray(input: input(), funds: funds)), child: Text(t('Confirm and see my X-Ray'), textAlign: TextAlign.center))),
             ]),
           ]),
         )

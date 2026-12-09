@@ -9,7 +9,8 @@
   "use strict";
   const fmt = n => root.XRayEngine.fmt(n);
   const params = new URLSearchParams(location.search);
-  const FORCE_OFFLINE = params.get("demo") === "1" || location.protocol === "file:";
+  // ?demo=1 is a presentation shortcut: the real-user flavor ignores it.
+  const FORCE_OFFLINE = (params.get("demo") === "1" && window.XRAY_FLAVOR !== "user") || location.protocol === "file:";
 
   let status = { live: false, model: null, checked: false };
 

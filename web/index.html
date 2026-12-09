@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Noto+Sans+Gujarati:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
+  <script src="js/flavor.js"></script>
   <script>
     (function () {
       var q = new URLSearchParams(location.search), l = q.get("lang");
@@ -35,9 +36,10 @@
       <span class="logo-text">NJ Wealth<b>Genix</b></span>
     </a>
     <nav class="nav-links">
+      <a href="#report" id="navReport" hidden>My X-Ray</a>
       <a href="#how">How it works</a>
       <a href="#checks">What we check</a>
-      <a href="#for-nj">For NJ</a>
+      <!-- nj-only --><a href="#for-nj">For NJ</a><!-- /nj-only -->
       <a href="#trust">Trust</a>
     </nav>
     <div class="nav-right">
@@ -56,7 +58,7 @@
           <p>The whole site and the AI's answers switch to this language.</p>
         </div>
       </div>
-      <span class="ai-pill" id="aiPill"><i></i><span>Checking AI…</span></span>
+      <!-- nj-only --><span class="ai-pill" id="aiPill"><i></i><span>Checking AI…</span></span><!-- /nj-only -->
       <a class="btn btn-primary btn-sm magnetic" href="#scan">Run free X-Ray</a>
     </div>
   </header>
@@ -70,7 +72,7 @@
         <p class="hero-sub reveal" style="--d:.5s">Bring everything you hold, anywhere: mutual funds, stocks and IPOs, bonds, FDs and gold. In 30 seconds our AI finds hidden costs, risky bets, money losing to inflation, laggards behind the Nifty 50, and how far you are from your goals.</p>
         <div class="hero-cta reveal" style="--d:.65s">
           <a href="#scan" class="btn btn-primary btn-lg magnetic"><span>Scan my portfolio</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-          <button class="btn btn-ghost btn-lg" data-sample="riya" data-autorun>Watch a demo X-Ray</button>
+          <!-- nj-only --><button class="btn btn-ghost btn-lg" data-sample="riya" data-autorun>Watch a demo X-Ray</button><!-- /nj-only -->
         </div>
         <ul class="hero-trust reveal" style="--d:.8s">
           <li><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z"/></svg>Consent-first</li>
@@ -146,21 +148,23 @@
     <section class="section scan" id="scan">
       <div class="section-head reveal">
         <span class="eyebrow">Run your X-Ray</span>
-        <h2>Pick a sample investor, or <span class="grad">bring your own portfolio</span></h2>
+        <!-- nj-only --><h2>Pick a sample investor, or <span class="grad">bring your own portfolio</span></h2><!-- /nj-only --><!-- user-only --><h2 class="user-only">Get your <span class="grad">free X-Ray</span></h2><!-- /user-only -->
       </div>
 
       <div class="tabs reveal" role="tablist">
-        <button class="tab active" data-tab="samples" role="tab">Sample investors</button>
+        <!-- nj-only --><button class="tab active" data-tab="samples" role="tab">Sample investors</button><!-- /nj-only -->
         <button class="tab" data-tab="manual" role="tab">Enter my holdings</button>
         <button class="tab" data-tab="cas" role="tab">Upload CAS</button>
-        <button class="tab" data-tab="aa" role="tab">Account Aggregator</button>
-        <button class="tab" data-tab="family" role="tab">Family X-Ray</button>
+        <!-- nj-only --><button class="tab" data-tab="aa" role="tab">Account Aggregator</button><!-- /nj-only -->
+        <!-- nj-only --><button class="tab" data-tab="family" role="tab">Family X-Ray</button><!-- /nj-only -->
         <span class="tab-ink"></span>
       </div>
 
+      <!-- nj-only -->
       <div class="panel active" data-panel="samples">
         <div class="sample-grid" id="sampleGrid"></div>
       </div>
+      <!-- /nj-only -->
 
       <div class="panel" data-panel="manual">
         <form class="manual glass" id="manualForm" autocomplete="off">
@@ -202,11 +206,12 @@
             <button class="btn btn-primary magnetic" id="casRead" type="button">Read statement</button>
           </div>
           <p class="cas-privacy"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>Read inside your browser. The PDF is never uploaded.</p>
-          <button class="link-btn" id="casSample" type="button">No CAS handy? Try a sample statement</button>
+          <!-- nj-only --><button class="link-btn" id="casSample" type="button">No CAS handy? Try a sample statement</button><!-- /nj-only -->
           <div class="cas-result" id="casResult" hidden></div>
         </div>
       </div>
 
+      <!-- nj-only -->
       <div class="panel" data-panel="aa">
         <div class="aa glass">
           <div class="aa-flow">
@@ -236,7 +241,9 @@
           <small class="muted">Hackathon demo: this simulates the AA consent flow and returns a sample portfolio.</small>
         </div>
       </div>
+      <!-- /nj-only -->
 
+      <!-- nj-only -->
       <div class="panel" data-panel="family">
         <div class="family glass">
           <p class="fam-intro">Put your whole household in one X-Ray: one score, one plan, and a clear view of who holds what.</p>
@@ -248,6 +255,7 @@
           </div>
         </div>
       </div>
+      <!-- /nj-only -->
     </section>
 
     <!-- ============================== REPORT ============================== -->
@@ -264,8 +272,8 @@
         <div class="report-tools">
           <a class="trust-badge" href="#trust" title="See how your data is handled"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Data stays at NJ</a>
           <span class="data-badge" id="rData"></span>
-          <span class="ai-source" id="rSource"></span>
-          <button class="btn btn-ghost btn-sm lens-btn" id="lensBtn" aria-pressed="true"><i></i>Business lens</button>
+          <!-- nj-only --><span class="ai-source" id="rSource"></span><!-- /nj-only -->
+          <!-- nj-only --><button class="btn btn-ghost btn-sm lens-btn" id="lensBtn" aria-pressed="true"><i></i>Business lens</button><!-- /nj-only -->
           <button class="btn btn-ghost btn-sm" id="pdfBtn"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>PDF</button>
           <button class="btn btn-ghost btn-sm" id="againBtn">New X-Ray</button>
         </div>
@@ -296,7 +304,7 @@
 
       <div class="nj-banner" id="njBanner"></div>
 
-      <div class="biz-lens" id="bizLens"></div>
+      <!-- nj-only --><div class="biz-lens" id="bizLens"></div><!-- /nj-only -->
 
       <div class="glass mix-card" id="mixCard" hidden>
         <h4>Your portfolio mix</h4>
@@ -385,6 +393,7 @@
       <p class="disclaimer">Insights, not advice. This X-Ray is an automated, educational analysis based on the information you provided and illustrative data. It is not investment advice or a recommendation to buy or sell any security. Mutual fund investments are subject to market risks; read all scheme-related documents carefully. Past performance is not indicative of future returns. Specific recommendations are provided only by an AMFI-registered NJ partner (mutual fund distributor).</p>
     </section>
 
+    <!-- nj-only -->
     <!-- ============================== FOR NJ (business, transparent) ============================== -->
     <section class="section" id="for-nj">
       <div class="section-head reveal">
@@ -455,6 +464,8 @@
       </div>
     </section>
 
+    <!-- /nj-only -->
+
     <!-- ============================== TRUST ============================== -->
     <section class="section" id="trust">
       <div class="section-head reveal">
@@ -487,7 +498,7 @@
 
   <footer class="footer">
     <div class="logo"><span class="logo-mark"><svg viewBox="0 0 32 32"><path d="M5 17h6l3-8 4 15 3-7h6"/></svg></span><span class="logo-text">NJ Wealth<b>Genix</b></span></div>
-    <p>Hackathon prototype. Fund names other than NJ Mutual Fund schemes are fictional, and all figures are illustrative demo data.</p>
+    <!-- nj-only --><p>Hackathon prototype. Fund names other than NJ Mutual Fund schemes are fictional, and all figures are illustrative demo data.</p><!-- /nj-only --><!-- user-only --><p class="user-only">Insights, not advice. Figures marked Illustrative are sample data, not live market data.</p><!-- /user-only -->
     <p class="muted">Mutual fund investments are subject to market risks, read all scheme related documents carefully.</p>
   </footer>
 
@@ -521,10 +532,12 @@
         <div class="done-check"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg></div>
         <h3>Call booked</h3>
         <p class="muted" id="leadDoneText"></p>
+        <!-- nj-only -->
         <div class="partner-app">
           <div class="pa-head"><span>NJ Partner app</span><em>New lead · just now</em></div>
           <div class="pa-body" id="leadCard"></div>
         </div>
+        <!-- /nj-only -->
         <button class="btn btn-ghost" data-close>Back to my report</button>
       </div>
     </div>

@@ -12,7 +12,8 @@ No install needed: Python 3.9+ only.
 
 ```bash
 cd web
-python3 server.py            # http://localhost:8080
+python3 server.py            # http://localhost:8080, NJ presentation flavor
+python3 server.py --flavor user   # the real-user flavor (see below)
 ```
 
 Without a model configured the site runs in **demo mode**: a built-in writer
@@ -43,7 +44,42 @@ own file and restart. The server appends a short output contract (use only
 the given numbers, no guaranteed returns) so the report always parses and
 stays compliant.
 
-## Demo URLs
+## Two flavors: NJ presentation and real users
+
+The same code builds two sites. Pick one with `XRAY_FLAVOR` in `.env` or with `--flavor`
+(the flag wins). The flavor is decided by the server, not by a URL parameter, so
+visitors cannot switch it.
+
+```bash
+python3 server.py --flavor nj      # NJ presentation (default): everything below
+python3 server.py --flavor user    # real users: the investor product only
+python3 build.py user              # deployable copy in dist/user/ (flavor baked in)
+python3 build.py nj                # same for the NJ presentation, in dist/nj/
+```
+
+| Shown in the NJ presentation flavor only | Why it is hidden from real users |
+|---|---|
+| For NJ section (lanes, funnel, guardrails, live X-Ray/lead/AUM counters) and its nav link | Internal business pitch |
+| NJ business view on each report (lead type, AUM opportunity, routing) and the Business lens toggle | Internal sales data |
+| "NJ Partner app · New lead" card after booking a call (shows AUM opportunity) | What the partner sees, not the investor |
+| Sample investors tab, "Watch a demo X-Ray" button, "Try a sample statement" link | Demo shortcuts |
+| Account Aggregator tab | Still a mock that returns a sample portfolio |
+| Family X-Ray tab | Builds families from the sample investors only |
+| "AI · demo mode" pill and "Explained by … (demo mode)" label | Debug status |
+| Hackathon footer line | Replaced by a plain disclaimer |
+| URL options `sample`, `autorun`, `demo`, `fast`, `lens` | Ignored in the real-user flavor |
+
+In the real-user flavor the server strips the NJ-only markup from `index.html`
+before sending it (blocks wrapped in `<!-- nj-only -->…<!-- /nj-only -->`), and the
+manual form starts from a single holding row instead of a demo portfolio. Demo
+screenshots and sample statements are not served.
+
+After an X-Ray (form, upload or sample), the page switches to the investor's
+**report screen**: score, AI summary, findings, AI insights and actions, with the
+landing sections out of the way. **New X-Ray** or any nav link brings them back,
+and **My X-Ray** in the nav returns to the report.
+
+## Demo URLs (NJ presentation flavor)
 
 | URL | What it does |
 |---|---|

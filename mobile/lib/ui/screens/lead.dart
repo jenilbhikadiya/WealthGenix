@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/flavor.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/state.dart';
@@ -107,9 +108,10 @@ class _LeadState extends State<_Lead> {
       const SizedBox(height: 12),
       Center(child: Text(t('Call booked'), style: ts(22, w: FontWeight.w800, c: p.ink, head: true))),
       const SizedBox(height: 6),
-      Center(child: Text(tf('lead.done', {'n': partner, 's': t(slot)}), textAlign: TextAlign.center, style: ts(13.5, c: p.muted))),
+      Center(child: Text(tf(isNj ? 'lead.done' : 'lead.done.user', {'n': partner, 's': t(slot)}), textAlign: TextAlign.center, style: ts(13.5, c: p.muted))),
       const SizedBox(height: 14),
-      Glass(
+      // What the partner sees in the NJ Partner app: NJ presentation only.
+      if (isNj) Glass(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
@@ -128,7 +130,7 @@ class _LeadState extends State<_Lead> {
           for (final x in (done!['top_actions'] as List)) Text('• $x', style: ts(13, c: p.muted, h: 1.5)),
         ]),
       ),
-      const SizedBox(height: 14),
+      if (isNj) const SizedBox(height: 14),
       SizedBox(width: double.infinity, child: FilledButton(onPressed: () => Navigator.pop(context), child: Text(t('Back to my report')))),
     ]);
   }

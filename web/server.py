@@ -6,10 +6,15 @@ Standard library only, so it runs anywhere with Python 3.9+:
     cp .env.example .env      # fill in your model's URL, key and name
     python3 server.py         # then open http://localhost:8080
 
+Two flavors of the same site (XRAY_FLAVOR in .env, or --flavor):
+    python3 server.py --flavor nj     # NJ presentation (default): everything
+    python3 server.py --flavor user   # real users: investor product only
+
 The model must expose an OpenAI-compatible /chat/completions endpoint
 (vLLM, Ollama, LM Studio, TGI, DashScope compatible mode, ...).
 The agent file is sent as the system prompt on every call.
 """
+import argparse
 import json
 import marketdata
 import os
@@ -47,6 +52,22 @@ TIMEOUT = float(os.environ.get("XRAY_LLM_TIMEOUT", "60"))
 TEMPERATURE = float(os.environ.get("XRAY_LLM_TEMPERATURE", "0.4"))
 PORT = int(os.environ.get("PORT", "8080"))
 LEADS_FILE = ROOT / "leads.jsonl"
+FLAVORS = ("nj", "user")
+FLAVOR = os.environ.get("XRAY_FLAVOR", "nj").strip().lower()
+
+
+def flavor_html(html: str, flavor: str) -> str:
+    """Keep only the markup for this flavor. NJ-only blocks are wrapped in
+    <!-- nj-only --> ... <!-- /nj-only -->, real-user blocks in user-only."""
+    drop = "user-only" if flavor == "nj" else "nj-only"
+    html = re.sub(rf"[ \t]*<!-- {drop} -->.*?<!-- /{drop} -->\n?", "", html, flags=re.S)
+    html = re.sub(r"<html\b", f'<html data-flavor="{flavor}"', html, count=1)
+    return html
+
+
+def flavor_js(flavor: str) -> str:
+    return (f'window.XRAY_FLAVOR = "{flavor}";\n'
+            'document.documentElement.setAttribute("data-flavor", window.XRAY_FLAVOR);\n')
 
 # Appended after the user's agent file so the output always parses and the
 # compliance basics hold, whatever the agent file says.
@@ -277,10 +298,25 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(200, marketdata.scheme(int(path.rsplit("/", 1)[1])))
             except Exception as e:
                 return self.send_json(502, {"error": str(e)})
-        blocked = ("/.env", "/leads", "/agent", "/server.py", "/marketdata.py", "/__pycache__")
-        if self.path.split("?")[0].startswith(blocked):
+        blocked = ("/.env", "/leads", "/agent", "/server.py", "/marketdata.py", "/build.py", "/__pycache__", "/dist")
+        if path.startswith(blocked):
             return self.send_error(404)
+        if path == "/js/flavor.js":
+            return self.send_text(flavor_js(FLAVOR), "application/javascript")
+        if path in ("/", "/index.html"):
+            return self.send_text(flavor_html((ROOT / "index.html").read_text(encoding="utf-8"), FLAVOR), "text/html")
+        if FLAVOR == "user" and path.startswith(("/screenshots", "/samples/sample-cas", "/samples/statements-mixed")):
+            return self.send_error(404)  # demo material stays out of the real-user site
         return super().do_GET()
+
+    def send_text(self, text, ctype):
+        raw = text.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", ctype + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        self.wfile.write(raw)
 
     def do_POST(self):
         path = self.path.split("?")[0]
@@ -349,7 +385,16 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description="NJ WealthGenix web server")
+    ap.add_argument("--flavor", choices=FLAVORS, help="nj = NJ presentation (default), user = real users")
+    ap.add_argument("--port", type=int, help="port (default: PORT or 8080)")
+    args = ap.parse_args()
+    FLAVOR = args.flavor or FLAVOR
+    PORT = args.port or PORT
+    if FLAVOR not in FLAVORS:
+        sys.exit(f"XRAY_FLAVOR must be one of {', '.join(FLAVORS)}, got {FLAVOR!r}")
     print(f"NJ WealthGenix on http://localhost:{PORT}")
+    print(f"  flavor: {FLAVOR} ({'NJ presentation' if FLAVOR == 'nj' else 'real users'})")
     print(f"  model : {MODEL + ' @ ' + BASE_URL if BASE_URL else 'not configured (offline AI writer)'}")
     print(f"  agent : {AGENT_FILE}")
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
