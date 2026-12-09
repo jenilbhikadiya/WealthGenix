@@ -75,6 +75,9 @@ GUARDRAILS = """
 ---
 ## Output contract (added by the X-Ray server)
 - About the investor's own portfolio, use ONLY numbers present in the analysis JSON. Do not invent figures, funds or holdings.
+- analysis.rules lists the rulebook rules that fired. Explain them; never add, drop or recompute a rule or its numbers.
+- In chat, follow the "(Question type: ...)" tag on the latest message: GENERAL = no portfolio talk at all;
+  PORTFOLIO = general principle first, then the investor's own numbers.
 - General questions about Indian mutual funds (categories, how SIPs work, well-known schemes and fund houses) may be
   answered from your general knowledge of the Indian market. Quote a scheme's return only from the live AMFI market
   data below; otherwise say the investor can ask "top funds by 1-year return" for live figures. Never say you only
@@ -94,7 +97,9 @@ XRAY_FORMAT = """Return ONLY a JSON object, no markdown fences, with exactly the
   "partner_pitch": "one sentence inviting a call with the NJ partner",
   "data_note": "one short sentence on data freshness and source, e.g. 'Returns from AMFI NAVs as of 2 Dec 2026.'"
 }
-Each insight is 1-2 plain-language sentences explaining that check's numbers.
+Each insight is 1-2 plain-language sentences explaining that check's numbers. Base each insight on the first item in
+analysis.rules.issues whose "check" matches that key (keep its numbers and names exactly); if none matches, use the
+check's fact. Lead the headline and summary with the first high-severity issues. Never mention rule ids.
 If analysis.family is present, it is a household X-Ray: speak to the family, and mention the member scores where useful."""
 
 DOC_FORMAT = """An investor uploaded documents to the X-Ray that cannot be used. For each one you get the file name,
@@ -151,11 +156,108 @@ def market_context() -> str:
     return ("\nLive market data (AMFI):\n" + "\n".join(parts)) if parts else ""
 
 
+SEV_RANK = {"high": 0, "medium": 1, "low": 2, "info": 3, "good": 4}
+
+
+def rules_for_model(rules, max_issues=12, max_good=3):
+    """The slice of the rulebook results the model gets: the most serious
+    issues (with the 'meaning' text for the top 6) and a few strengths.
+    Mirrors XRayRules.forModel in js/rules.js."""
+    if not isinstance(rules, dict) or not isinstance(rules.get("triggered"), list):
+        return rules
+    t = [r for r in rules["triggered"] if isinstance(r, dict)]
+    issues = [r for r in t if r.get("severity") not in ("good", "info")][:max_issues]
+    good = [r for r in t if r.get("severity") == "good"][:max_good]
+    keep = ("id", "check", "severity", "title", "finding")
+    slim = [{**{k: r.get(k) for k in keep}, **({"meaning": r.get("meaning")} if i < 6 else {}), "action": r.get("action")}
+            for i, r in enumerate(issues)]
+    return {"total": rules.get("total"), "counts": rules.get("counts"), "issues": slim,
+            "strengths": [{"id": r.get("id"), "check": r.get("check"), "finding": r.get("finding")} for r in good]}
+
+
 def compact(analysis: dict) -> dict:
     """Trim the analysis to what the model needs, to save tokens."""
     a = dict(analysis or {})
     a.pop("benchmarks", None)
+    if "rules" in a:
+        a["rules"] = rules_for_model(a["rules"])
     return a
+
+
+# ---------------------------------------------------------------------------
+# Chat question type. A GENERAL question ("what is an expense ratio?") gets a
+# general answer with no portfolio data in the prompt at all. A PORTFOLIO
+# question ("is my portfolio diversified?") gets general knowledge plus the
+# investor's X-Ray. Same rules as questionScope() in js/ai.js and
+# AiService.questionScope() in the backend.
+# ---------------------------------------------------------------------------
+PERSONAL_RE = re.compile(
+    r"\b(my|mine|our|ours|myself)\b"
+    r"|\b(should|shall|must|would) i (buy|sell|keep|hold|invest|switch|redeem|stop|continue|add|exit|move|increase|reduce|start|put|change|worry)\b"
+    r"|\bam i\b|\bdo i (have|hold|own)\b|\bdid i\b|\bcan i afford\b"
+    r"|\bi (have|hold|own|invested|bought)\b|\bi'?ve (invested|bought|got)\b|\bi'?m (invested|holding)\b"
+    r"|\b(for|suit|suits|suitable for|right for|good for) me\b"
+    r"|\bx-?ray\b|\bscore\b|\breport\b|\b(this|the) portfolio\b|\bholdings?\b"
+    r"|मेरा|मेरे|मेरी|मुझे|मैंने|हमारा|हमारे|हमारी|क्या मैं|मेरे लिए|पोर्टफोलियो"
+    r"|મારું|મારા|મારી|મને|મેં|અમારું|અમારા|અમારી|શું હું|મારા માટે|પોર્ટફોલિયો",
+    re.I)
+FOLLOW_UP_RE = re.compile(r"^\s*(and|also|what about|how about|why|then|so|ok|okay|और|तो|क्यों|અને|તો|કેમ)\b", re.I)
+
+
+def _holding_names(analysis) -> list:
+    names = []
+    for h in (analysis or {}).get("holdings") or []:
+        n = str(h.get("name") or "").lower()
+        words = [w for w in re.split(r"\s+", n) if w]
+        key = " ".join(words[:2])
+        if len(key) >= 6:
+            names.append(key)
+    return names
+
+
+def is_personal(question: str, analysis=None) -> bool:
+    q = (question or "").lower()
+    if PERSONAL_RE.search(q):
+        return True
+    return any(n in q for n in _holding_names(analysis))
+
+
+def question_scope(messages, analysis) -> str:
+    """'portfolio' or 'general' for the latest user message."""
+    users = [str(m.get("content") or "") for m in messages if m.get("role") == "user"]
+    if not users or not analysis:
+        return "general"
+    q = users[-1]
+    if is_personal(q, analysis):
+        return "portfolio"
+    # A short follow-up ("and the cost?", "why?") keeps the previous question's type.
+    if len(users) > 1 and (len(q.split()) <= 5 or FOLLOW_UP_RE.search(q)):
+        return "portfolio" if is_personal(users[-2], analysis) else "general"
+    return "general"
+
+
+SCOPE_NOTE = {
+    "general": ("\nQUESTION TYPE: GENERAL. The latest question is about investing in general, not about this investor. "
+                "Answer it from general knowledge (agent section 12) like a teacher. Do NOT mention the investor's portfolio, "
+                "score, funds, holdings, goal, numbers, X-Ray or report, and do not say 'in your case'."),
+    "portfolio": ("\nQUESTION TYPE: PORTFOLIO. The latest question is about the investor's own money. Answer in this order: "
+                  "1) one sentence of the general principle, 2) what their X-Ray shows, using the matching item in "
+                  "analysis.rules.issues (exact numbers and names), 3) what it means for their goal, 4) one next step "
+                  "(the rule's action, an NJ option, or the free NJ partner call)."),
+}
+TAG = {"general": "(Question type: GENERAL)", "portfolio": "(Question type: PORTFOLIO)"}
+
+
+def tag_last_user(history, scope):
+    """Append the question-type tag to the latest user turn: small models
+    follow an instruction next to the question more reliably than one far
+    up in the system prompt."""
+    out = [dict(m) for m in history]
+    for m in reversed(out):
+        if m.get("role") == "user":
+            m["content"] = f"{m.get('content') or ''}\n\n{TAG[scope]}"
+            break
+    return out
 
 
 def llm(messages, max_tokens=900, json_mode=False):
@@ -387,15 +489,23 @@ class Handler(SimpleHTTPRequestHandler):
 
             if path == "/api/chat":
                 history = [m for m in body.get("messages", []) if isinstance(m, dict) and m.get("role") in ("user", "assistant")][-10:]
-                context = ("\nThe investor's X-Ray analysis:\n" + json.dumps(analysis, ensure_ascii=False)) if analysis else (
-                    "\nThe visitor has not run an X-Ray yet, so you have no portfolio data. Answer general investing questions simply. "
-                    "For questions about their own portfolio, invite them to run the free X-Ray (upload a CAS statement, connect "
-                    "through an Account Aggregator, or type their holdings); it takes about 30 seconds.")
+                scope = question_scope(history, analysis)
+                if scope == "portfolio":
+                    context = "\nThe investor's X-Ray analysis:\n" + json.dumps(analysis, ensure_ascii=False)
+                elif analysis:
+                    # General question: the portfolio is deliberately left out so it cannot leak into the answer.
+                    context = ""
+                else:
+                    last = next((str(m.get("content") or "") for m in reversed(history) if m.get("role") == "user"), "")
+                    context = ("\nThe visitor has not run an X-Ray yet, so you have no portfolio data. Answer general investing questions simply."
+                               + (" They asked about their own portfolio: explain the idea in general, then invite them to run the free X-Ray "
+                                  "(upload a CAS statement, connect through an Account Aggregator, or type their holdings); it takes about 30 seconds."
+                                  if is_personal(last) else ""))
                 messages = [
-                    {"role": "system", "content": agent_prompt() + context
+                    {"role": "system", "content": agent_prompt() + context + SCOPE_NOTE[scope]
                         + market_context()
                         + "\nAnswer in at most 80 words (a ranked list may run to 120). Plain text, no markdown." + lang_note(body.get("lang", "en"), chat=True)},
-                    *history,
+                    *tag_last_user(history, scope),
                 ]
                 if body.get("stream"):
                     return self.stream_chat(messages)

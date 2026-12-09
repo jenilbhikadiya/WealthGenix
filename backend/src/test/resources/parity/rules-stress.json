@@ -1,0 +1,1591 @@
+{
+ "input": {
+  "id": "stress",
+  "name": "Stress Test",
+  "age": 62,
+  "city": "Surat",
+  "goal": {
+   "name": "Retirement",
+   "amount": 9000000,
+   "years": 2
+  },
+  "sip": 0,
+  "taxSlab": 30,
+  "taxRegime": "old",
+  "used80C": 0,
+  "holdings": [
+   {
+    "fund": "pinnacle-small",
+    "invested": 400000,
+    "value": 520000,
+    "years": 3
+   },
+   {
+    "fund": "atlas-infra",
+    "invested": 300000,
+    "value": 290000,
+    "years": 3
+   },
+   {
+    "fund": "orbit-n50",
+    "invested": 200000,
+    "value": 260000,
+    "years": 3
+   },
+   {
+    "fund": "crest-elss",
+    "invested": 100000,
+    "value": 112000,
+    "years": 3
+   },
+   {
+    "fund": "nj-elss",
+    "invested": 100000,
+    "value": 150000,
+    "years": 3
+   },
+   {
+    "fund": "vertex-mid",
+    "invested": 200000,
+    "value": 330000,
+    "years": 3
+   },
+   {
+    "kind": "stock",
+    "name": "Infosys",
+    "invested": 400000,
+    "value": 900000,
+    "years": 4
+   },
+   {
+    "kind": "stock",
+    "name": "Yes Bank",
+    "invested": 100000,
+    "value": 70000,
+    "years": 2
+   },
+   {
+    "kind": "ipo",
+    "name": "Alpha IPO",
+    "invested": 100000,
+    "value": 80000,
+    "years": 1
+   },
+   {
+    "kind": "ipo",
+    "name": "Beta IPO",
+    "invested": 100000,
+    "value": 140000,
+    "years": 1
+   },
+   {
+    "kind": "ipo",
+    "name": "Gamma IPO",
+    "invested": 100000,
+    "value": 90000,
+    "years": 0.5
+   },
+   {
+    "kind": "fd",
+    "name": "Quick Finance FD",
+    "issuer": "Quick Finance",
+    "rating": "Unrated",
+    "rate": 11,
+    "maturity": 5,
+    "invested": 200000,
+    "value": 210000,
+    "years": 1
+   },
+   {
+    "kind": "gold",
+    "name": "Gold coins",
+    "invested": 500000,
+    "value": 700000,
+    "years": 4
+   }
+  ]
+ },
+ "analysis": {
+  "investor": {
+   "name": "Stress Test",
+   "age": 62,
+   "city": "Surat",
+   "goal": {
+    "name": "Retirement",
+    "amount": 9000000,
+    "years": 2
+   },
+   "sip": 0,
+   "taxRegime": "old"
+  },
+  "family": null,
+  "status": "mixed",
+  "njShare": 4,
+  "totals": {
+   "value": 3852000,
+   "invested": 2800000,
+   "gain": 1052000,
+   "gainPct": 37.6,
+   "funds": 13
+  },
+  "mix": [
+   {
+    "kind": "mf",
+    "label": "Mutual funds",
+    "value": 1662000,
+    "share": 43.1,
+    "njValue": 150000,
+    "count": 6
+   },
+   {
+    "kind": "stock",
+    "label": "Stocks",
+    "value": 970000,
+    "share": 25.2,
+    "njValue": 0,
+    "count": 2
+   },
+   {
+    "kind": "ipo",
+    "label": "IPOs",
+    "value": 310000,
+    "share": 8,
+    "njValue": 0,
+    "count": 3
+   },
+   {
+    "kind": "fd",
+    "label": "Fixed deposits",
+    "value": 210000,
+    "share": 5.5,
+    "njValue": 0,
+    "count": 1
+   },
+   {
+    "kind": "gold",
+    "label": "Gold",
+    "value": 700000,
+    "share": 18.2,
+    "njValue": 0,
+    "count": 1
+   }
+  ],
+  "score": 46,
+  "grade": "Needs attention",
+  "checks": [
+   {
+    "key": "cost",
+    "title": "Cost",
+    "severity": "low",
+    "penalty": 2.8,
+    "metric": 10719,
+    "metricLabel": "extra cost per year",
+    "fact": "Your funds cost about ₹10,719 a year more than the category median (≈₹1.88 L over 10 years).",
+    "data": {
+     "weightedTER": 1.57,
+     "extraPerYear": 10719,
+     "extraOver10y": 188105,
+     "rows": [
+      {
+       "fund": "Pinnacle Small Cap Fund",
+       "nj": false,
+       "ter": 1.88,
+       "median": 1.1,
+       "extraPerYear": 4056
+      },
+      {
+       "fund": "Atlas Infrastructure Fund",
+       "nj": false,
+       "ter": 2.3,
+       "median": 1.2,
+       "extraPerYear": 3190
+      },
+      {
+       "fund": "Orbit Nifty 50 Index Fund",
+       "nj": false,
+       "ter": 0.2,
+       "median": 0.25,
+       "extraPerYear": 0
+      },
+      {
+       "fund": "Crest Tax Saver Fund",
+       "nj": false,
+       "ter": 1.95,
+       "median": 1,
+       "extraPerYear": 1064
+      },
+      {
+       "fund": "NJ ELSS Tax Saver Scheme",
+       "nj": true,
+       "ter": 0.75,
+       "median": 1,
+       "extraPerYear": 0
+      },
+      {
+       "fund": "Vertex Midcap Opportunities",
+       "nj": false,
+       "ter": 1.78,
+       "median": 1.05,
+       "extraPerYear": 2409
+      }
+     ]
+    }
+   },
+   {
+    "key": "overlap",
+    "title": "Overlap",
+    "severity": "low",
+    "penalty": 2.7,
+    "metric": 80,
+    "metricLabel": "highest overlap",
+    "fact": "2 of your 6 funds hold mostly the same stocks (up to 80% overlap).",
+    "data": {
+     "pairs": [
+      {
+       "a": "Orbit Nifty 50 Index Fund",
+       "b": "Crest Tax Saver Fund",
+       "pct": 80,
+       "common": [
+        "HDFC Bank",
+        "ICICI Bank",
+        "Reliance",
+        "Infosys",
+        "Axis Bank"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "key": "performance",
+    "title": "Performance",
+    "severity": "high",
+    "penalty": 14.6,
+    "metric": 5,
+    "metricLabel": "holdings trailing benchmark",
+    "fact": "5 holdings have trailed the benchmark (worst: Alpha IPO at -20% vs Nifty 50 TRI 12%).",
+    "data": {
+     "funds": [
+      {
+       "id": "pinnacle-small",
+       "fund": "Pinnacle Small Cap Fund",
+       "nj": false,
+       "category": "Small Cap",
+       "type": "equity",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 21.4,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": 9.4,
+       "verdict": "beating",
+       "value": 520000,
+       "invested": 400000,
+       "ownCagr": 9.1,
+       "missedGain": 41971
+      },
+      {
+       "id": "atlas-infra",
+       "fund": "Atlas Infrastructure Fund",
+       "nj": false,
+       "category": "Thematic",
+       "type": "equity",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 4.6,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": -7.4,
+       "verdict": "trailing",
+       "value": 290000,
+       "invested": 300000,
+       "ownCagr": -1.1,
+       "missedGain": 131478
+      },
+      {
+       "id": "orbit-n50",
+       "fund": "Orbit Nifty 50 Index Fund",
+       "nj": false,
+       "category": "Index",
+       "type": "equity",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 11.8,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": -0.2,
+       "verdict": "in_line",
+       "value": 260000,
+       "invested": 200000,
+       "ownCagr": 9.1,
+       "missedGain": 20986
+      },
+      {
+       "id": "crest-elss",
+       "fund": "Crest Tax Saver Fund",
+       "nj": false,
+       "category": "ELSS",
+       "type": "equity",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 8.4,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": -3.6,
+       "verdict": "trailing",
+       "value": 112000,
+       "invested": 100000,
+       "ownCagr": 3.8,
+       "missedGain": 28493
+      },
+      {
+       "id": "nj-elss",
+       "fund": "NJ ELSS Tax Saver Scheme",
+       "nj": true,
+       "category": "ELSS",
+       "type": "equity",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 18.3,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": 6.3,
+       "verdict": "beating",
+       "value": 150000,
+       "invested": 100000,
+       "ownCagr": 14.5,
+       "missedGain": 0
+      },
+      {
+       "id": "vertex-mid",
+       "fund": "Vertex Midcap Opportunities",
+       "nj": false,
+       "category": "Mid Cap",
+       "type": "equity",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 19.2,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": 7.2,
+       "verdict": "beating",
+       "value": 330000,
+       "invested": 200000,
+       "ownCagr": 18.2,
+       "missedGain": 0
+      },
+      {
+       "id": "stock:Infosys",
+       "fund": "Infosys",
+       "nj": false,
+       "category": "Direct equity",
+       "type": "equity",
+       "kind": "stock",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 22.5,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": 10.5,
+       "verdict": "beating",
+       "value": 900000,
+       "invested": 400000,
+       "ownCagr": 22.5,
+       "missedGain": 0
+      },
+      {
+       "id": "stock:Yes Bank",
+       "fund": "Yes Bank",
+       "nj": false,
+       "category": "Direct equity",
+       "type": "equity",
+       "kind": "stock",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": -16.3,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": -28.3,
+       "verdict": "trailing",
+       "value": 70000,
+       "invested": 100000,
+       "ownCagr": -16.3,
+       "missedGain": 55440
+      },
+      {
+       "id": "ipo:Alpha IPO",
+       "fund": "Alpha IPO",
+       "nj": false,
+       "category": "IPO",
+       "type": "equity",
+       "kind": "ipo",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": -20,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": -32,
+       "verdict": "trailing",
+       "value": 80000,
+       "invested": 100000,
+       "ownCagr": -20,
+       "missedGain": 32000
+      },
+      {
+       "id": "ipo:Beta IPO",
+       "fund": "Beta IPO",
+       "nj": false,
+       "category": "IPO",
+       "type": "equity",
+       "kind": "ipo",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 40,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": 28,
+       "verdict": "beating",
+       "value": 140000,
+       "invested": 100000,
+       "ownCagr": 40,
+       "missedGain": 0
+      },
+      {
+       "id": "ipo:Gamma IPO",
+       "fund": "Gamma IPO",
+       "nj": false,
+       "category": "IPO",
+       "type": "equity",
+       "kind": "ipo",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": -10,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": -22,
+       "verdict": "trailing",
+       "value": 90000,
+       "invested": 100000,
+       "ownCagr": -19,
+       "missedGain": 15830
+      }
+     ],
+     "missedGain": 263241
+    }
+   },
+   {
+    "key": "allocation",
+    "title": "Allocation",
+    "severity": "medium",
+    "penalty": 8.8,
+    "metric": 75,
+    "metricLabel": "equity share",
+    "fact": "You are 75% in equity, but your goal is 2 years away (suggested: up to 20%).",
+    "data": {
+     "equity": 75,
+     "debt": 25,
+     "recommendedEquity": 20,
+     "verdict": "too_aggressive"
+    }
+   },
+   {
+    "key": "goal",
+    "title": "Goal gap",
+    "severity": "medium",
+    "penalty": 9.5,
+    "metric": 52,
+    "metricLabel": "of goal reached",
+    "fact": "At your current SIP you reach about 52% of your retirement goal; adding about ₹1.59 L a month closes the gap.",
+    "data": {
+     "goal": {
+      "name": "Retirement",
+      "amount": 9000000,
+      "years": 2
+     },
+     "projected": 4724555,
+     "progress": 52,
+     "shortfall": 4275445,
+     "extraSipNeeded": 159100,
+     "expectedReturn": 10.7
+    }
+   },
+   {
+    "key": "fixedIncome",
+    "title": "Fixed income",
+    "severity": "low",
+    "penalty": 3.1,
+    "metric": 3.2,
+    "metricLabel": "real return after tax & inflation",
+    "fact": "Of your 1 FDs and bonds: 1 rated A or below; 1 matures after your goal date.",
+    "data": {
+     "rows": [
+      {
+       "name": "Quick Finance FD",
+       "kind": "fd",
+       "nj": false,
+       "value": 210000,
+       "rate": 11,
+       "postTax": 7.7,
+       "real": 3.2,
+       "rating": "Unrated",
+       "maturity": 5,
+       "issuer": "Quick Finance",
+       "lowRating": true,
+       "beyondGoal": true
+      }
+     ],
+     "taxSlab": 30,
+     "inflation": 4.5,
+     "dicgcLimit": 500000,
+     "belowInflation": [],
+     "lowRated": [
+      "Quick Finance FD"
+     ],
+     "uninsured": [],
+     "beyondGoal": [
+      "Quick Finance FD"
+     ],
+     "referenceAsOf": "2026-12-01"
+    }
+   },
+   {
+    "key": "concentration",
+    "title": "Stocks & IPOs",
+    "severity": "high",
+    "penalty": 12.3,
+    "metric": 23,
+    "metricLabel": "in a single stock",
+    "fact": "Infosys is 23% of your portfolio; 2 IPOs are below the issue price; Infosys also sits inside your funds.",
+    "data": {
+     "bigOnes": [
+      {
+       "name": "Infosys",
+       "share": 23
+      }
+     ],
+     "ipoShare": 8,
+     "ipoLosers": [
+      {
+       "name": "Alpha IPO",
+       "lossPct": 20
+      },
+      {
+       "name": "Gamma IPO",
+       "lossPct": 10
+      }
+     ],
+     "doubled": [
+      {
+       "name": "Infosys",
+       "funds": [
+        "Orbit Nifty 50 Index Fund",
+        "Crest Tax Saver Fund",
+        "NJ ELSS Tax Saver Scheme"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "key": "tax",
+    "title": "Tax X-Ray",
+    "severity": "medium",
+    "penalty": 0,
+    "metric": 69375,
+    "metricLabel": "tax you could save",
+    "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax; selling Atlas Infrastructure Fund, Yes Bank, Alpha IPO, Gamma IPO at a loss offsets gains and saves about ₹8,750; ₹1.5 L of your 80C limit is unused (about ₹45,000 tax under the old regime); switching to the suggested NJ schemes costs no tax, as the gains fit within the ₹1.25 L exemption.",
+    "data": {
+     "regime": "old",
+     "slab": 30,
+     "ltcg": 912000,
+     "stcg": 0,
+     "losses": 70000,
+     "lossHoldings": [
+      {
+       "name": "Atlas Infrastructure Fund",
+       "loss": 10000
+      },
+      {
+       "name": "Yes Bank",
+       "loss": 30000
+      },
+      {
+       "name": "Alpha IPO",
+       "loss": 20000
+      },
+      {
+       "name": "Gamma IPO",
+       "loss": 10000
+      }
+     ],
+     "harvest": 125000,
+     "harvestSave": 15625,
+     "lossSave": 8750,
+     "used80C": 0,
+     "gap80C": 150000,
+     "save80C": 45000,
+     "switchRows": [
+      {
+       "name": "Atlas Infrastructure Fund",
+       "to": "NJ Flexi Cap Fund",
+       "gain": -10000,
+       "long": true,
+       "uplift": 37700
+      },
+      {
+       "name": "Orbit Nifty 50 Index Fund",
+       "to": "NJ Flexi Cap Fund",
+       "gain": 60000,
+       "long": true,
+       "uplift": 15080
+      },
+      {
+       "name": "Crest Tax Saver Fund",
+       "to": "NJ ELSS Tax Saver Scheme",
+       "gain": 12000,
+       "long": true,
+       "uplift": 11088
+      },
+      {
+       "name": "Yes Bank",
+       "to": "NJ Flexi Cap Fund",
+       "gain": -30000,
+       "long": true,
+       "uplift": 23730
+      },
+      {
+       "name": "Alpha IPO",
+       "to": "NJ Flexi Cap Fund",
+       "gain": -20000,
+       "long": true,
+       "uplift": 30080
+      },
+      {
+       "name": "Gamma IPO",
+       "to": "NJ Flexi Cap Fund",
+       "gain": -10000,
+       "long": false,
+       "uplift": 24840
+      }
+     ],
+     "switchTax": 0,
+     "switchUpliftPerYear": 142518,
+     "paybackMonths": 0,
+     "totalSave": 69375,
+     "rules": {
+      "ltcgRate": 12.5,
+      "stcgRate": 20,
+      "ltcgExemption": 125000,
+      "equityLongYears": 1,
+      "sec80C": 150000,
+      "asOf": "2026-12-01",
+      "source": "Income Tax Department: capital gains on listed equity and equity mutual funds"
+     }
+    }
+   }
+  ],
+  "actions": [
+   {
+    "key": "performance",
+    "title": "Replace 5 lagging funds",
+    "detail": "Together they are about ₹2.63 L behind what the benchmark would have earned."
+   },
+   {
+    "key": "concentration",
+    "title": "Trim Infosys below 10%",
+    "detail": "Infosys is 23% of your portfolio; 2 IPOs are below the issue price; Infosys also sits inside your funds."
+   },
+   {
+    "key": "goal",
+    "title": "Add ₹1.59 L/month to your SIP",
+    "detail": "That closes the gap on your retirement goal."
+   }
+  ],
+  "njSuggestions": [
+   {
+    "kind": "mf",
+    "replace": "Atlas Infrastructure Fund",
+    "replaceCagr3": 4.6,
+    "with": "nj-flexi",
+    "withName": "NJ Flexi Cap Fund",
+    "withCagr3": 17.6,
+    "withTer": 0.62,
+    "upliftPct": 13,
+    "fromVal": "4.6%",
+    "toVal": "17.6%",
+    "uplift": "+13% a year",
+    "metricName": "3-year return",
+    "reason": "trailing benchmark"
+   },
+   {
+    "kind": "mf",
+    "replace": "Orbit Nifty 50 Index Fund",
+    "replaceCagr3": 11.8,
+    "with": "nj-flexi",
+    "withName": "NJ Flexi Cap Fund",
+    "withCagr3": 17.6,
+    "withTer": 0.62,
+    "upliftPct": 5.8,
+    "fromVal": "11.8%",
+    "toVal": "17.6%",
+    "uplift": "+5.8% a year",
+    "metricName": "3-year return",
+    "reason": "duplicate holdings"
+   },
+   {
+    "kind": "mf",
+    "replace": "Crest Tax Saver Fund",
+    "replaceCagr3": 8.4,
+    "with": "nj-elss",
+    "withName": "NJ ELSS Tax Saver Scheme",
+    "withCagr3": 18.3,
+    "withTer": 0.75,
+    "upliftPct": 9.9,
+    "fromVal": "8.4%",
+    "toVal": "18.3%",
+    "uplift": "+9.9% a year",
+    "metricName": "3-year return",
+    "reason": "trailing benchmark"
+   },
+   {
+    "kind": "stock",
+    "replace": "Yes Bank",
+    "replaceCagr3": -16.3,
+    "with": "nj-flexi",
+    "withName": "NJ Flexi Cap Fund",
+    "withCagr3": 17.6,
+    "withTer": 0.62,
+    "upliftPct": 33.9,
+    "fromVal": "-16.3%",
+    "toVal": "17.6%",
+    "uplift": "+33.9% a year",
+    "metricName": "return a year",
+    "reason": "trailing the Nifty 50"
+   },
+   {
+    "kind": "ipo",
+    "replace": "Alpha IPO",
+    "replaceCagr3": -20,
+    "with": "nj-flexi",
+    "withName": "NJ Flexi Cap Fund",
+    "withCagr3": 17.6,
+    "withTer": 0.62,
+    "upliftPct": 37.6,
+    "fromVal": "-20%",
+    "toVal": "17.6%",
+    "uplift": "+37.6% a year",
+    "metricName": "return a year",
+    "reason": "trailing the Nifty 50"
+   },
+   {
+    "kind": "ipo",
+    "replace": "Gamma IPO",
+    "replaceCagr3": -10,
+    "with": "nj-flexi",
+    "withName": "NJ Flexi Cap Fund",
+    "withCagr3": 17.6,
+    "withTer": 0.62,
+    "upliftPct": 27.6,
+    "fromVal": "-10%",
+    "toVal": "17.6%",
+    "uplift": "+27.6% a year",
+    "metricName": "return a year",
+    "reason": "trailing the Nifty 50"
+   },
+   {
+    "kind": "fd",
+    "replace": "Quick Finance FD",
+    "with": null,
+    "withName": "AAA-rated / government bonds via NJ E-Wealth",
+    "fromVal": "Unrated",
+    "toVal": "AAA",
+    "uplift": "Safer",
+    "metricName": "credit rating",
+    "reason": "rated Unrated, which carries default risk",
+    "note": "Pick bonds that mature before your goal, with your NJ partner."
+   },
+   {
+    "kind": "ipo",
+    "replace": "IPO applications elsewhere",
+    "with": null,
+    "withName": "Apply for IPOs on NJ E-Wealth",
+    "fromVal": "Other app",
+    "toVal": "NJ E-Wealth",
+    "uplift": "One place",
+    "metricName": "",
+    "reason": "Apply to IPOs with UPI in the same app as your funds, bonds and FDs, so your partner sees the full picture."
+   }
+  ],
+  "njUnderperformers": [],
+  "topNJ": [
+   {
+    "id": "nj-elss",
+    "name": "NJ ELSS Tax Saver Scheme",
+    "category": "ELSS",
+    "cagr3": 18.3,
+    "cagr5": 16.8,
+    "ter": 0.75,
+    "risk": "Very High"
+   },
+   {
+    "id": "nj-flexi",
+    "name": "NJ Flexi Cap Fund",
+    "category": "Flexi Cap",
+    "cagr3": 17.6,
+    "cagr5": 16.1,
+    "ter": 0.62,
+    "risk": "Very High"
+   },
+   {
+    "id": "nj-baf",
+    "name": "NJ Balanced Advantage Fund",
+    "category": "Balanced Advantage",
+    "cagr3": 13.4,
+    "cagr5": 12,
+    "ter": 0.58,
+    "risk": "Moderately High"
+   },
+   {
+    "id": "nj-arb",
+    "name": "NJ Arbitrage Fund",
+    "category": "Arbitrage",
+    "cagr3": 7.2,
+    "cagr5": 6.4,
+    "ter": 0.26,
+    "risk": "Low"
+   },
+   {
+    "id": "nj-overnight",
+    "name": "NJ Overnight Fund",
+    "category": "Overnight",
+    "cagr3": 6.5,
+    "cagr5": 5.4,
+    "ter": 0.08,
+    "risk": "Low"
+   }
+  ],
+  "holdings": [
+   {
+    "id": "pinnacle-small",
+    "kind": "mf",
+    "name": "Pinnacle Small Cap Fund",
+    "amc": "Pinnacle MF",
+    "nj": false,
+    "category": "Small Cap",
+    "value": 520000,
+    "invested": 400000,
+    "equity": 0.95
+   },
+   {
+    "id": "atlas-infra",
+    "kind": "mf",
+    "name": "Atlas Infrastructure Fund",
+    "amc": "Atlas MF",
+    "nj": false,
+    "category": "Thematic",
+    "value": 290000,
+    "invested": 300000,
+    "equity": 0.97
+   },
+   {
+    "id": "orbit-n50",
+    "kind": "mf",
+    "name": "Orbit Nifty 50 Index Fund",
+    "amc": "Orbit MF",
+    "nj": false,
+    "category": "Index",
+    "value": 260000,
+    "invested": 200000,
+    "equity": 1
+   },
+   {
+    "id": "crest-elss",
+    "kind": "mf",
+    "name": "Crest Tax Saver Fund",
+    "amc": "Crest MF",
+    "nj": false,
+    "category": "ELSS",
+    "value": 112000,
+    "invested": 100000,
+    "equity": 0.97
+   },
+   {
+    "id": "nj-elss",
+    "kind": "mf",
+    "name": "NJ ELSS Tax Saver Scheme",
+    "amc": "NJ Mutual Fund",
+    "nj": true,
+    "category": "ELSS",
+    "value": 150000,
+    "invested": 100000,
+    "equity": 0.98
+   },
+   {
+    "id": "vertex-mid",
+    "kind": "mf",
+    "name": "Vertex Midcap Opportunities",
+    "amc": "Vertex MF",
+    "nj": false,
+    "category": "Mid Cap",
+    "value": 330000,
+    "invested": 200000,
+    "equity": 0.96
+   },
+   {
+    "id": "stock:Infosys",
+    "kind": "stock",
+    "name": "Infosys",
+    "amc": "",
+    "nj": false,
+    "category": "Direct equity",
+    "value": 900000,
+    "invested": 400000,
+    "equity": 1
+   },
+   {
+    "id": "stock:Yes Bank",
+    "kind": "stock",
+    "name": "Yes Bank",
+    "amc": "",
+    "nj": false,
+    "category": "Direct equity",
+    "value": 70000,
+    "invested": 100000,
+    "equity": 1
+   },
+   {
+    "id": "ipo:Alpha IPO",
+    "kind": "ipo",
+    "name": "Alpha IPO",
+    "amc": "",
+    "nj": false,
+    "category": "IPO",
+    "value": 80000,
+    "invested": 100000,
+    "equity": 1
+   },
+   {
+    "id": "ipo:Beta IPO",
+    "kind": "ipo",
+    "name": "Beta IPO",
+    "amc": "",
+    "nj": false,
+    "category": "IPO",
+    "value": 140000,
+    "invested": 100000,
+    "equity": 1
+   },
+   {
+    "id": "ipo:Gamma IPO",
+    "kind": "ipo",
+    "name": "Gamma IPO",
+    "amc": "",
+    "nj": false,
+    "category": "IPO",
+    "value": 90000,
+    "invested": 100000,
+    "equity": 1
+   },
+   {
+    "id": "fd:Quick Finance FD",
+    "kind": "fd",
+    "name": "Quick Finance FD",
+    "amc": "Quick Finance",
+    "nj": false,
+    "category": "Corporate FD",
+    "value": 210000,
+    "invested": 200000,
+    "equity": 0,
+    "rating": "Unrated",
+    "rate": 11,
+    "maturity": 5
+   },
+   {
+    "id": "gold:Gold coins",
+    "kind": "gold",
+    "name": "Gold coins",
+    "amc": "",
+    "nj": false,
+    "category": "Gold",
+    "value": 700000,
+    "invested": 500000,
+    "equity": 0
+   }
+  ],
+  "benchmarks": {
+   "equity": {
+    "name": "Nifty 50 TRI",
+    "cagr3": 12
+   },
+   "hybrid": {
+    "name": "CRISIL Hybrid 50+50 Moderate",
+    "cagr3": 10
+   },
+   "debt": {
+    "name": "CRISIL Composite Bond",
+    "cagr3": 6.8
+   }
+  },
+  "data": {
+   "mode": "illustrative",
+   "asOf": null,
+   "benchmarkLive": false,
+   "liveFunds": [],
+   "illustrativeFunds": [
+    "Pinnacle Small Cap Fund",
+    "Atlas Infrastructure Fund",
+    "Orbit Nifty 50 Index Fund",
+    "Crest Tax Saver Fund",
+    "NJ ELSS Tax Saver Scheme",
+    "Vertex Midcap Opportunities"
+   ],
+   "investorEntered": [
+    "Infosys",
+    "Yes Bank",
+    "Alpha IPO",
+    "Beta IPO",
+    "Gamma IPO",
+    "Quick Finance FD",
+    "Gold coins"
+   ],
+   "referenceRates": {
+    "asOf": "2026-12-01",
+    "inflation": 4.5,
+    "taxSlab": 30,
+    "dicgcLimit": 500000,
+    "gsec10y": 6.4
+   },
+   "terSource": "category medians and scheme factsheets in config (update monthly)",
+   "sources": [
+    {
+     "name": "SEBI: mutual fund regulations and scheme categorisation",
+     "url": "https://www.sebi.gov.in/"
+    },
+    {
+     "name": "AMFI: NAVs, scheme data and investor education",
+     "url": "https://www.amfiindia.com/"
+    },
+    {
+     "name": "NSE Indices: Nifty 50 methodology and factsheet",
+     "url": "https://www.niftyindices.com/"
+    },
+    {
+     "name": "Scheme SID/KIM and monthly factsheets (expense ratios, holdings)",
+     "url": "https://www.amfiindia.com/"
+    },
+    {
+     "name": "RBI: policy rates, G-sec yields and inflation (CPI)",
+     "url": "https://www.rbi.org.in/"
+    },
+    {
+     "name": "DICGC: deposit insurance up to ₹5 lakh per bank",
+     "url": "https://www.dicgc.org.in/"
+    },
+    {
+     "name": "NSE / BSE: stock prices, IPO issue details",
+     "url": "https://www.nseindia.com/"
+    },
+    {
+     "name": "SEBI-registered credit rating agencies (CRISIL, ICRA, CARE)",
+     "url": "https://www.sebi.gov.in/"
+    },
+    {
+     "name": "Income Tax Department: capital gains rates and Section 80C",
+     "url": "https://www.incometax.gov.in/"
+    }
+   ]
+  }
+ },
+ "rules": {
+  "version": "2026-12-09",
+  "total": 129,
+  "triggered": [
+   {
+    "id": "OVL-01",
+    "category": "Diversification",
+    "check": "overlap",
+    "severity": "high",
+    "title": "Two funds hold almost the same stocks",
+    "finding": "Orbit Nifty 50 Index Fund and Crest Tax Saver Fund share 80% of their top holdings (HDFC Bank, ICICI Bank, Reliance).",
+    "meaning": "When two funds own the same companies you are not diversified: you pay two fees for one portfolio, and if those stocks fall both funds fall together, so your risk is higher than it looks.",
+    "action": "Keep the stronger of the two and move the other into a fund with a different style.",
+    "matches": 1
+   },
+   {
+    "id": "CON-04",
+    "category": "Concentration",
+    "check": "concentration",
+    "severity": "high",
+    "title": "One stock is over 20% of your money",
+    "finding": "Infosys alone is 23.4% of your portfolio.",
+    "meaning": "A single company can fall 30 to 50% on one piece of bad news. At this size that would hurt your whole plan.",
+    "action": "Bring a single stock below 10% of the portfolio over time, keeping tax in mind.",
+    "matches": 1
+   },
+   {
+    "id": "CST-01",
+    "category": "Cost",
+    "check": "cost",
+    "severity": "high",
+    "title": "A fund costs far more than its category",
+    "finding": "Atlas Infrastructure Fund charges 2.3% a year, 1.1% above the Thematic median of 1.2%.",
+    "meaning": "The expense ratio is taken from your money every year whether the fund does well or not, and it compounds over time.",
+    "action": "Compare it with lower-cost funds in the same category.",
+    "matches": 1
+   },
+   {
+    "id": "CST-10",
+    "category": "Cost",
+    "check": "performance",
+    "severity": "high",
+    "title": "Paying more and getting less",
+    "finding": "Atlas Infrastructure Fund charges 1.1% more than its category and trails its benchmark by 7.4 points a year. Crest Tax Saver Fund charges 0.95% more than its category and trails its benchmark by 3.6 points a year.",
+    "meaning": "A higher fee is only worth it if the fund earns it back. This one has not.",
+    "action": "This is the first fund to review.",
+    "matches": 2
+   },
+   {
+    "id": "PRF-01",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "high",
+    "title": "A fund trails its benchmark badly",
+    "finding": "Atlas Infrastructure Fund returned 4.6% a year over 3 years against 12% for the Nifty 50 TRI.",
+    "meaning": "A gap this big over 3 years is not bad luck in one quarter; the same money in the index would be worth much more today.",
+    "action": "Review this fund first; an NJ partner can compare it with stronger options.",
+    "matches": 1
+   },
+   {
+    "id": "PRF-07",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "high",
+    "title": "Large amount lost to underperformance",
+    "finding": "Your lagging holdings are about ₹2.63 L behind what the benchmark earned on the same money.",
+    "meaning": "That is money the plain index would have made for you.",
+    "action": "Replace the holdings that trail the most.",
+    "matches": 1
+   },
+   {
+    "id": "ALC-01",
+    "category": "Allocation",
+    "check": "allocation",
+    "severity": "high",
+    "title": "Far too much equity for your timeline",
+    "finding": "You are 75% in equity, but for a goal 2 years away we suggest up to 20%.",
+    "meaning": "Equity can fall 30% or more in a bad year. Close to the goal there may be no time to recover, so the goal could be missed just when you need the money.",
+    "action": "Move money step by step from equity into debt as the goal comes closer.",
+    "matches": 1
+   },
+   {
+    "id": "GOL-04",
+    "category": "Goal",
+    "check": "goal",
+    "severity": "high",
+    "title": "No SIP running",
+    "finding": "You have no monthly SIP, and you are projected to reach 52% of your goal.",
+    "meaning": "Without regular investing, the goal depends only on market returns on what you already have.",
+    "action": "Start a SIP of about ₹1.59 L a month.",
+    "matches": 1
+   },
+   {
+    "id": "GOL-06",
+    "category": "Goal",
+    "check": "goal",
+    "severity": "high",
+    "title": "Little time and a large gap",
+    "finding": "Your goal is 2 years away and you are projected to reach 52% of it.",
+    "meaning": "With so little time, taking more risk to catch up is dangerous.",
+    "action": "Consider moving the date, resizing the goal, or adding a lump sum.",
+    "matches": 1
+   },
+   {
+    "id": "FIX-05",
+    "category": "Fixed income",
+    "check": "fixedIncome",
+    "severity": "high",
+    "title": "Unrated bond or FD",
+    "finding": "Quick Finance FD has no credit rating.",
+    "meaning": "Without a rating there is no independent check of the issuer's ability to repay.",
+    "action": "Prefer rated instruments for money you cannot afford to lose.",
+    "matches": 1
+   },
+   {
+    "id": "CON-07",
+    "category": "Concentration",
+    "check": "concentration",
+    "severity": "medium",
+    "title": "A few stocks carry a big weight",
+    "finding": "2 directly held stock(s) make up 25.2% of your portfolio.",
+    "meaning": "With only a few companies, one company's bad year is your bad year.",
+    "action": "Spread this money across more companies, or through a diversified fund.",
+    "matches": 1
+   },
+   {
+    "id": "CST-02",
+    "category": "Cost",
+    "check": "cost",
+    "severity": "medium",
+    "title": "A fund costs more than its category",
+    "finding": "Pinnacle Small Cap Fund charges 1.88% a year, 0.78% above the Small Cap median of 1.1%. Crest Tax Saver Fund charges 1.95% a year, 0.95% above the ELSS median of 1%. Vertex Midcap Opportunities charges 1.78% a year, 0.73% above the Mid Cap median of 1.05%.",
+    "meaning": "Half a percent a year sounds small but takes a visible bite out of returns over 10 years.",
+    "action": "Check whether the fund's results justify the higher fee.",
+    "matches": 3
+   },
+   {
+    "id": "CST-05",
+    "category": "Cost",
+    "check": "cost",
+    "severity": "medium",
+    "title": "You overpay in fees every year",
+    "finding": "You pay about ₹10,719 a year more than category medians (about ₹1.88 L over 10 years).",
+    "meaning": "Avoidable fees add up quietly over the years.",
+    "action": "Review the costliest schemes first.",
+    "matches": 1
+   },
+   {
+    "id": "CST-06",
+    "category": "Cost",
+    "check": "cost",
+    "severity": "medium",
+    "title": "High average expense ratio",
+    "finding": "Your average expense ratio is 1.57% a year.",
+    "meaning": "On a 12% return, a 1.5% fee takes about an eighth of your yearly gain.",
+    "action": "Bring the average down by replacing the costliest funds.",
+    "matches": 1
+   },
+   {
+    "id": "CST-11",
+    "category": "Cost",
+    "check": "cost",
+    "severity": "medium",
+    "title": "Fees took a quarter or more of the return",
+    "finding": "Atlas Infrastructure Fund's 2.3% fee took about 33% of what it earned before costs over 3 years.",
+    "meaning": "When returns are low, a high fee takes a large part of the little the fund earns, and you bear all the risk.",
+    "action": "Review this fund's cost and results together.",
+    "matches": 1
+   },
+   {
+    "id": "PRF-02",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "medium",
+    "title": "A fund trails its benchmark",
+    "finding": "Crest Tax Saver Fund returned 8.4% a year over 3 years against 12% for the Nifty 50 TRI.",
+    "meaning": "Active funds charge more than index funds, so they need to beat the index to be worth it.",
+    "action": "Give it a time limit; if the gap persists, consider a switch.",
+    "matches": 1
+   },
+   {
+    "id": "PRF-05",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "medium",
+    "title": "Equity fund earning less than a deposit",
+    "finding": "Atlas Infrastructure Fund has returned only 4.6% a year over 3 years.",
+    "meaning": "You took equity risk but earned less than a bank FD would have paid.",
+    "action": "Review whether this fund still deserves your money.",
+    "matches": 1
+   },
+   {
+    "id": "PRF-09",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "medium",
+    "title": "A stock is well below what you paid",
+    "finding": "Yes Bank is 30% below your purchase price.",
+    "meaning": "A big loss on one stock needs a fresh look: would you buy it today at this price?",
+    "action": "Decide on its merits; booking the loss can also cut tax on other gains.",
+    "matches": 1
+   },
+   {
+    "id": "PRF-11",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "medium",
+    "title": "Several holdings below cost",
+    "finding": "4 of your holdings are worth less than you paid.",
+    "meaning": "Several losers at once can point to poor fund selection or buying in a hurry.",
+    "action": "Review each one, and use the losses to offset taxable gains where it makes sense.",
+    "matches": 1
+   },
+   {
+    "id": "ALC-06",
+    "category": "Allocation",
+    "check": "allocation",
+    "severity": "medium",
+    "title": "High equity at a later age",
+    "finding": "At 62, 75% of your money is in equity.",
+    "meaning": "Closer to retirement there is less time to earn back a market fall, and you may need regular income soon.",
+    "action": "Plan a steady move toward income-generating, lower-risk options.",
+    "matches": 1
+   },
+   {
+    "id": "GOL-02",
+    "category": "Goal",
+    "check": "goal",
+    "severity": "medium",
+    "title": "Behind on the goal",
+    "finding": "On the current path you reach about 52% of your ₹90 L retirement goal.",
+    "meaning": "A real but fixable gap.",
+    "action": "About ₹1.59 L more a month closes it.",
+    "matches": 1
+   },
+   {
+    "id": "FIX-08",
+    "category": "Fixed income",
+    "check": "fixedIncome",
+    "severity": "medium",
+    "title": "Matures after the goal",
+    "finding": "Quick Finance FD matures in 5 years, after your goal in 2 years.",
+    "meaning": "You may have to sell early at an uncertain price, or break the FD with a penalty, just when you need the money.",
+    "action": "Match maturities to the goal date when you next renew or buy.",
+    "matches": 1
+   },
+   {
+    "id": "FIX-09",
+    "category": "Fixed income",
+    "check": "fixedIncome",
+    "severity": "medium",
+    "title": "Unusually high interest rate",
+    "finding": "Quick Finance FD pays 11%, well above government bond yields.",
+    "meaning": "In debt, an unusually high rate almost always means higher risk.",
+    "action": "Check the rating and the issuer's finances before adding more.",
+    "matches": 1
+   },
+   {
+    "id": "STK-01",
+    "category": "Stocks & IPOs",
+    "check": "concentration",
+    "severity": "medium",
+    "title": "IPO below issue price",
+    "finding": "Alpha IPO is 20% below what you paid. Gamma IPO is 10% below what you paid.",
+    "meaning": "Many IPOs trade below their issue price after listing; listing gains are not a strategy.",
+    "action": "Judge it as you would any stock: would you buy it today at this price?",
+    "matches": 2
+   },
+   {
+    "id": "TAX-01",
+    "category": "Tax",
+    "check": "tax",
+    "severity": "medium",
+    "title": "Tax-free gains to book this year",
+    "finding": "You can book about ₹1.25 L of long-term gains tax-free this year, saving about ₹15,625 of future tax.",
+    "meaning": "Long-term equity gains up to ₹1.25 lakh a year are tax-free; unused room does not carry forward.",
+    "action": "Sell and buy back before 31 March; an NJ partner can time it.",
+    "matches": 1
+   },
+   {
+    "id": "TAX-03",
+    "category": "Tax",
+    "check": "tax",
+    "severity": "medium",
+    "title": "Unused 80C limit",
+    "finding": "₹1.5 L of your Section 80C limit is unused, worth about ₹45,000 in tax under the old regime.",
+    "meaning": "80C allows up to ₹1.5 lakh a year in eligible investments such as ELSS, PPF and EPF.",
+    "action": "An ELSS SIP can use this room while staying invested in equity.",
+    "matches": 1
+   },
+   {
+    "id": "OVL-09",
+    "category": "Diversification",
+    "check": "overlap",
+    "severity": "low",
+    "title": "One stock sits inside many of your funds",
+    "finding": "L&T is a top-10 holding in 3 of your funds (Atlas Infrastructure Fund, Orbit Nifty 50 Index Fund, Crest Tax Saver Fund). Reliance is a top-10 holding in 3 of your funds (Atlas Infrastructure Fund, Orbit Nifty 50 Index Fund, Crest Tax Saver Fund). HDFC Bank is a top-10 holding in 3 of your funds (Orbit Nifty 50 Index Fund, Crest Tax Saver Fund, NJ ELSS Tax Saver Scheme). (+2 more)",
+    "meaning": "Even with different fund names, your money depends heavily on the same company. If it falls, several funds fall with it.",
+    "action": "Look at your total exposure to this company before adding more funds.",
+    "matches": 5
+   },
+   {
+    "id": "OVL-10",
+    "category": "Diversification",
+    "check": "concentration",
+    "severity": "low",
+    "title": "A stock you own directly is also inside your funds",
+    "finding": "You own Infosys directly and also through Orbit Nifty 50 Index Fund, Crest Tax Saver Fund, NJ ELSS Tax Saver Scheme.",
+    "meaning": "Your real exposure to this company is bigger than the share you see in your demat account.",
+    "action": "Count the fund exposure too when you decide how much of this stock to hold.",
+    "matches": 1
+   },
+   {
+    "id": "OVL-12",
+    "category": "Diversification",
+    "check": "overlap",
+    "severity": "low",
+    "title": "More than one tax-saving (ELSS) fund",
+    "finding": "You hold 2 ELSS funds.",
+    "meaning": "Every ELSS fund gives the same 80C benefit, so spreading across several adds tracking work but no extra tax saving.",
+    "action": "One ELSS fund is usually enough for the 80C limit.",
+    "matches": 1
+   },
+   {
+    "id": "ALC-08",
+    "category": "Allocation",
+    "check": "allocation",
+    "severity": "low",
+    "title": "Equity well above the age guide",
+    "finding": "Your equity share (75%) is well above the common '100 minus age' guide.",
+    "meaning": "This rule of thumb is rough, but a big gap means more risk than most people your age take.",
+    "action": "Make sure you could live with a 30% fall in the equity part.",
+    "matches": 1
+   },
+   {
+    "id": "STK-03",
+    "category": "Stocks & IPOs",
+    "check": "concentration",
+    "severity": "low",
+    "title": "Frequent IPO applications",
+    "finding": "You hold 3 recent IPOs.",
+    "meaning": "Chasing many IPOs tends to add risk without a clear plan.",
+    "action": "Apply only to IPOs you would hold for years.",
+    "matches": 1
+   },
+   {
+    "id": "STK-04",
+    "category": "Stocks & IPOs",
+    "check": "concentration",
+    "severity": "low",
+    "title": "A winner has grown into a big bet",
+    "finding": "Infosys is up 125% and is now 23.4% of your portfolio.",
+    "meaning": "Big winners quietly become big risks.",
+    "action": "Consider booking part of the gain, keeping tax in mind.",
+    "matches": 1
+   },
+   {
+    "id": "GLD-02",
+    "category": "Gold",
+    "check": "allocation",
+    "severity": "low",
+    "title": "Gold above the usual range",
+    "finding": "Gold is 18.2% of your portfolio.",
+    "meaning": "Slightly above the 5 to 15% range many investors use.",
+    "action": "No urgent change; just do not add more for now.",
+    "matches": 1
+   },
+   {
+    "id": "GLD-03",
+    "category": "Gold",
+    "check": "general",
+    "severity": "low",
+    "title": "Physical gold",
+    "finding": "You hold Gold coins (18.2% of your portfolio).",
+    "meaning": "Physical gold carries making charges, purity questions and storage risk.",
+    "action": "Gold ETFs or gold funds give the same price exposure without those costs.",
+    "matches": 1
+   },
+   {
+    "id": "TAX-02",
+    "category": "Tax",
+    "check": "tax",
+    "severity": "low",
+    "title": "Losses that can cut tax",
+    "finding": "Booking your losses could save about ₹8,750 of tax on other gains.",
+    "meaning": "Capital losses can be set off against gains, and unused losses carry forward for 8 years if you file on time.",
+    "action": "Review it with your partner before 31 March.",
+    "matches": 1
+   },
+   {
+    "id": "FIX-12",
+    "category": "Fixed income",
+    "check": "fixedIncome",
+    "severity": "info",
+    "title": "Corporate FDs are not insured",
+    "finding": "You hold 1 corporate FD(s).",
+    "meaning": "Corporate FDs are not covered by DICGC deposit insurance; their safety depends on the issuer's rating.",
+    "action": "Prefer AAA-rated issuers.",
+    "matches": 1
+   },
+   {
+    "id": "LIQ-01",
+    "category": "Liquidity",
+    "check": "general",
+    "severity": "info",
+    "title": "No emergency money visible",
+    "finding": "We do not see a liquid fund, overnight fund or bank FD in this X-Ray.",
+    "meaning": "Keep about 6 months of expenses somewhere you can reach in a day, so an emergency never forces you to sell investments at a bad time. You may already hold this in a bank account.",
+    "action": "If you do not have one, build an emergency fund first.",
+    "matches": 1
+   },
+   {
+    "id": "NJ-02",
+    "category": "NJ",
+    "check": "general",
+    "severity": "info",
+    "title": "Only a small part is with NJ",
+    "finding": "4% of your money is with NJ.",
+    "meaning": "Consolidating makes tracking, rebalancing and tax planning simpler.",
+    "action": "Ask your NJ partner about bringing the rest under one review.",
+    "matches": 1
+   },
+   {
+    "id": "NJ-03",
+    "category": "NJ",
+    "check": "general",
+    "severity": "info",
+    "title": "Many fund houses",
+    "finding": "Your funds are spread across 6 fund houses.",
+    "meaning": "Many accounts and statements make it easy to lose track.",
+    "action": "One consolidated view, such as NJ E-Wealth, makes reviews easier.",
+    "matches": 1
+   },
+   {
+    "id": "DAT-01",
+    "category": "Data",
+    "check": "general",
+    "severity": "info",
+    "title": "Illustrative figures",
+    "finding": "Some figures in this X-Ray are illustrative, not live market data.",
+    "meaning": "Treat the numbers as an example of what the X-Ray finds.",
+    "action": "Run the X-Ray with live data for exact figures.",
+    "matches": 1
+   },
+   {
+    "id": "GOOD-06",
+    "category": "Strength",
+    "check": "performance",
+    "severity": "good",
+    "title": "A fund is beating its benchmark",
+    "finding": "Pinnacle Small Cap Fund returned 21.4% a year over 3 years, 9.4 points ahead of the Nifty 50 TRI. NJ ELSS Tax Saver Scheme returned 18.3% a year over 3 years, 6.3 points ahead of the Nifty 50 TRI. Vertex Midcap Opportunities returned 19.2% a year over 3 years, 7.2 points ahead of the Nifty 50 TRI.",
+    "meaning": "A strong performer worth keeping.",
+    "action": "Keep it, and review yearly.",
+    "matches": 3
+   },
+   {
+    "id": "GOOD-10",
+    "category": "Strength",
+    "check": "performance",
+    "severity": "good",
+    "title": "Healthy overall gain",
+    "finding": "Your portfolio is up 37.6% on what you invested.",
+    "meaning": "Your money has grown well.",
+    "action": "Protect it by matching risk to the goal.",
+    "matches": 1
+   }
+  ],
+  "counts": {
+   "high": 10,
+   "medium": 16,
+   "low": 9,
+   "info": 5,
+   "good": 2
+  }
+ }
+}

@@ -651,5 +651,249 @@
     }
    ]
   }
+ },
+ "rules": {
+  "version": "2026-12-09",
+  "total": 129,
+  "triggered": [
+   {
+    "id": "CST-01",
+    "category": "Cost",
+    "check": "cost",
+    "severity": "high",
+    "title": "A fund costs far more than its category",
+    "finding": "Zenith Value Fund charges 2.21% a year, 1.21% above the Value median of 1%.",
+    "meaning": "The expense ratio is taken from your money every year whether the fund does well or not, and it compounds over time.",
+    "action": "Compare it with lower-cost funds in the same category.",
+    "matches": 1
+   },
+   {
+    "id": "CST-10",
+    "category": "Cost",
+    "check": "performance",
+    "severity": "high",
+    "title": "Paying more and getting less",
+    "finding": "Zenith Value Fund charges 1.21% more than its category and trails its benchmark by 9.9 points a year.",
+    "meaning": "A higher fee is only worth it if the fund earns it back. This one has not.",
+    "action": "This is the first fund to review.",
+    "matches": 1
+   },
+   {
+    "id": "PRF-01",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "high",
+    "title": "A fund trails its benchmark badly",
+    "finding": "Zenith Value Fund returned 2.1% a year over 3 years against 12% for the Nifty 50 TRI.",
+    "meaning": "A gap this big over 3 years is not bad luck in one quarter; the same money in the index would be worth much more today.",
+    "action": "Review this fund first; an NJ partner can compare it with stronger options.",
+    "matches": 1
+   },
+   {
+    "id": "CST-02",
+    "category": "Cost",
+    "check": "cost",
+    "severity": "medium",
+    "title": "A fund costs more than its category",
+    "finding": "Apex Bluechip Fund charges 1.72% a year, 0.77% above the Large Cap median of 0.95%.",
+    "meaning": "Half a percent a year sounds small but takes a visible bite out of returns over 10 years.",
+    "action": "Check whether the fund's results justify the higher fee.",
+    "matches": 1
+   },
+   {
+    "id": "CST-06",
+    "category": "Cost",
+    "check": "cost",
+    "severity": "medium",
+    "title": "High average expense ratio",
+    "finding": "Your average expense ratio is 1.55% a year.",
+    "meaning": "On a 12% return, a 1.5% fee takes about an eighth of your yearly gain.",
+    "action": "Bring the average down by replacing the costliest funds.",
+    "matches": 1
+   },
+   {
+    "id": "CST-11",
+    "category": "Cost",
+    "check": "cost",
+    "severity": "medium",
+    "title": "Fees took a quarter or more of the return",
+    "finding": "Zenith Value Fund's 2.21% fee took about 51% of what it earned before costs over 3 years.",
+    "meaning": "When returns are low, a high fee takes a large part of the little the fund earns, and you bear all the risk.",
+    "action": "Review this fund's cost and results together.",
+    "matches": 1
+   },
+   {
+    "id": "PRF-05",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "medium",
+    "title": "Equity fund earning less than a deposit",
+    "finding": "Zenith Value Fund has returned only 2.1% a year over 3 years.",
+    "meaning": "You took equity risk but earned less than a bank FD would have paid.",
+    "action": "Review whether this fund still deserves your money.",
+    "matches": 1
+   },
+   {
+    "id": "PRF-08",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "medium",
+    "title": "Money lost to underperformance",
+    "finding": "Your lagging holdings are about ₹84,816 behind what the benchmark earned on the same money.",
+    "meaning": "Underperformance is a real cost even when the fund shows a gain.",
+    "action": "Review the laggards at your next check-up.",
+    "matches": 1
+   },
+   {
+    "id": "FIX-11",
+    "category": "Fixed income",
+    "check": "fixedIncome",
+    "severity": "medium",
+    "title": "A lot in one FD or bond issuer",
+    "finding": "SBI FD alone is 26.7% of your portfolio.",
+    "meaning": "Even safe-looking issuers can run into trouble; one issuer should not hold a quarter of your money.",
+    "action": "Spread fixed income across issuers.",
+    "matches": 1
+   },
+   {
+    "id": "TAX-01",
+    "category": "Tax",
+    "check": "tax",
+    "severity": "medium",
+    "title": "Tax-free gains to book this year",
+    "finding": "You can book about ₹1.25 L of long-term gains tax-free this year, saving about ₹15,625 of future tax.",
+    "meaning": "Long-term equity gains up to ₹1.25 lakh a year are tax-free; unused room does not carry forward.",
+    "action": "Sell and buy back before 31 March; an NJ partner can time it.",
+    "matches": 1
+   },
+   {
+    "id": "OVL-10",
+    "category": "Diversification",
+    "check": "concentration",
+    "severity": "low",
+    "title": "A stock you own directly is also inside your funds",
+    "finding": "You own Infosys directly and also through Apex Bluechip Fund, NJ Flexi Cap Fund.",
+    "meaning": "Your real exposure to this company is bigger than the share you see in your demat account.",
+    "action": "Count the fund exposure too when you decide how much of this stock to hold.",
+    "matches": 1
+   },
+   {
+    "id": "PRF-03",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "low",
+    "title": "Active fund that only matches the index",
+    "finding": "Apex Bluechip Fund roughly matches its benchmark but charges 1.72% a year.",
+    "meaning": "If an active fund only matches the index, a low-cost index fund would give the same result for less.",
+    "action": "Compare it with an index fund for this part of your money.",
+    "matches": 1
+   },
+   {
+    "id": "PRF-04",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "low",
+    "title": "Recent slowdown",
+    "finding": "Zenith Value Fund returned -3.2% over the last year (3-year: 2.1% a year).",
+    "meaning": "One bad year is normal for equity, but it is worth checking whether the fund's approach or manager has changed.",
+    "action": "Look at it again in 6 months before deciding.",
+    "matches": 1
+   },
+   {
+    "id": "TAX-02",
+    "category": "Tax",
+    "check": "tax",
+    "severity": "low",
+    "title": "Losses that can cut tax",
+    "finding": "Booking your losses could save about ₹1,250 of tax on other gains.",
+    "meaning": "Capital losses can be set off against gains, and unused losses carry forward for 8 years if you file on time.",
+    "action": "Review it with your partner before 31 March.",
+    "matches": 1
+   },
+   {
+    "id": "NJ-02",
+    "category": "NJ",
+    "check": "general",
+    "severity": "info",
+    "title": "Only a small part is with NJ",
+    "finding": "18% of your money is with NJ.",
+    "meaning": "Consolidating makes tracking, rebalancing and tax planning simpler.",
+    "action": "Ask your NJ partner about bringing the rest under one review.",
+    "matches": 1
+   },
+   {
+    "id": "DAT-01",
+    "category": "Data",
+    "check": "general",
+    "severity": "info",
+    "title": "Illustrative figures",
+    "finding": "Some figures in this X-Ray are illustrative, not live market data.",
+    "meaning": "Treat the numbers as an example of what the X-Ray finds.",
+    "action": "Run the X-Ray with live data for exact figures.",
+    "matches": 1
+   },
+   {
+    "id": "GOOD-02",
+    "category": "Strength",
+    "check": "overlap",
+    "severity": "good",
+    "title": "Genuinely diversified funds",
+    "finding": "Your funds hold different stocks.",
+    "meaning": "A fall in one stock or sector will not hit you several times over.",
+    "action": "Keep each new fund's role distinct.",
+    "matches": 1
+   },
+   {
+    "id": "GOOD-04",
+    "category": "Strength",
+    "check": "allocation",
+    "severity": "good",
+    "title": "Risk matches the goal",
+    "finding": "Your 71% equity mix suits a goal 10 years away.",
+    "meaning": "Your risk is in line with your timeline.",
+    "action": "Rebalance yearly to keep it there.",
+    "matches": 1
+   },
+   {
+    "id": "GOOD-05",
+    "category": "Strength",
+    "check": "goal",
+    "severity": "good",
+    "title": "On track for the goal",
+    "finding": "You are on track to reach 270% of your my goal goal.",
+    "meaning": "Your SIP and current portfolio are enough at expected returns.",
+    "action": "Keep the SIP going.",
+    "matches": 1
+   },
+   {
+    "id": "GOOD-06",
+    "category": "Strength",
+    "check": "performance",
+    "severity": "good",
+    "title": "A fund is beating its benchmark",
+    "finding": "NJ Flexi Cap Fund returned 17.6% a year over 3 years, 5.6 points ahead of the Nifty 50 TRI.",
+    "meaning": "A strong performer worth keeping.",
+    "action": "Keep it, and review yearly.",
+    "matches": 1
+   },
+   {
+    "id": "GOOD-08",
+    "category": "Strength",
+    "check": "goal",
+    "severity": "good",
+    "title": "Disciplined SIP",
+    "finding": "Your SIP of ₹10,000 a month keeps you close to your goal.",
+    "meaning": "Regular investing is the habit that matters most.",
+    "action": "Step it up 10% a year.",
+    "matches": 1
+   }
+  ],
+  "counts": {
+   "high": 3,
+   "medium": 7,
+   "low": 4,
+   "info": 2,
+   "good": 5
+  }
  }
 }

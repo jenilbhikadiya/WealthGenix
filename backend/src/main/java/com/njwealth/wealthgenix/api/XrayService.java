@@ -2,6 +2,7 @@ package com.njwealth.wealthgenix.api;
 
 import com.njwealth.wealthgenix.ai.AiService;
 import com.njwealth.wealthgenix.config.XrayConfigService;
+import com.njwealth.wealthgenix.engine.Rulebook;
 import com.njwealth.wealthgenix.engine.RulesEngine;
 import com.njwealth.wealthgenix.leads.LeadService;
 import com.njwealth.wealthgenix.narrative.Narrator;
@@ -42,7 +43,9 @@ public class XrayService {
         if (arr(input.get("holdings")).isEmpty()) throw new BadRequest("Add at least one holding");
         Map<String, Object> goal = map(input.get("goal"));
         if (goal == null || d(goal.get("amount"), 0) <= 0 || d(goal.get("years"), 0) <= 0) throw new BadRequest("Goal amount and years are required");
-        return RulesEngine.analyse(input, cfg);
+        Map<String, Object> a = RulesEngine.analyse(input, cfg);
+        a.put("rules", Rulebook.evaluate(a, cfg)); // js/rulebook.js rules that fired; the AI explains them
+        return a;
     }
 
     public Map<String, Object> run(Map<String, Object> input, Map<String, Object> cfg, String lang, boolean explain) {

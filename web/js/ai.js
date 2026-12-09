@@ -44,6 +44,47 @@
     return { ...base, source: "offline", lang };
   }
 
+  // ------------------------------------------------------------------------
+  // Question type. GENERAL ("what is an expense ratio?") gets a general answer
+  // with no portfolio talk; PORTFOLIO ("is my portfolio diversified?") gets
+  // general knowledge plus the investor's X-Ray. Same rules as
+  // question_scope() in server.py and AiService.questionScope() in the backend.
+  const PERSONAL = new RegExp([
+    "\\b(my|mine|our|ours|myself)\\b",
+    "\\b(should|shall|must|would) i (buy|sell|keep|hold|invest|switch|redeem|stop|continue|add|exit|move|increase|reduce|start|put|change|worry)\\b",
+    "\\bam i\\b", "\\bdo i (have|hold|own)\\b", "\\bdid i\\b", "\\bcan i afford\\b",
+    "\\bi (have|hold|own|invested|bought)\\b", "\\bi'?ve (invested|bought|got)\\b", "\\bi'?m (invested|holding)\\b",
+    "\\b(for|suit|suits|suitable for|right for|good for) me\\b",
+    "\\bx-?ray\\b", "\\bscore\\b", "\\breport\\b", "\\b(this|the) portfolio\\b", "\\bholdings?\\b",
+    "मेरा|मेरे|मेरी|मुझे|मैंने|हमारा|हमारे|हमारी|क्या मैं|मेरे लिए|पोर्टफोलियो",
+    "મારું|મારા|મારી|મને|મેં|અમારું|અમારા|અમારી|શું હું|મારા માટે|પોર્ટફોલિયો",
+  ].join("|"), "i");
+  const FOLLOW_UP = /^\s*(and|also|what about|how about|why|then|so|ok|okay|और|तो|क्यों|અને|તો|કેમ)(\s|$|[?,.!])/i;
+  function isPersonal(q, analysis) {
+    const s = String(q || "").toLowerCase();
+    if (PERSONAL.test(s)) return true;
+    return ((analysis && analysis.holdings) || []).some(h => {
+      const key = String(h.name || "").toLowerCase().split(/\s+/).filter(Boolean).slice(0, 2).join(" ");
+      return key.length >= 6 && s.includes(key);
+    });
+  }
+  function questionScope(messages, analysis) {
+    const users = (messages || []).filter(m => m.role === "user").map(m => String(m.content || ""));
+    if (!users.length || !analysis) return "general";
+    const q = users[users.length - 1];
+    if (isPersonal(q, analysis)) return "portfolio";
+    if (users.length > 1 && (q.trim().split(/\s+/).length <= 5 || FOLLOW_UP.test(q)))
+      return isPersonal(users[users.length - 2], analysis) ? "portfolio" : "general";
+    return "general";
+  }
+  // Offline answer when no model is reachable: general questions never get
+  // portfolio numbers, even after an X-Ray.
+  function offlineAnswer(analysis, messages, lang) {
+    const q = messages[messages.length - 1].content;
+    if (!analysis || questionScope(messages, analysis) === "general") return generalChat(q, lang);
+    return lang !== "en" && root.I18N ? root.I18N.chat(analysis, q, lang) : offlineChat(analysis, q);
+  }
+
   async function chat(analysis, messages, lang = "en") {
     const rq = rankIntent(messages);
     if (rq) return rankAnswer(rq, lang);
@@ -56,8 +97,7 @@
         if (r.ok) { const j = await r.json(); if (j.reply) return j.reply; }
       } catch (e) { console.warn("[X-Ray] live chat failed", e); }
     }
-    const q = messages[messages.length - 1].content;
-    return lang !== "en" && root.I18N ? root.I18N.chat(analysis, q, lang) : offlineChat(analysis, q);
+    return offlineAnswer(analysis, messages, lang);
   }
 
 
@@ -93,8 +133,7 @@
       if (!text.trim()) throw new Error("empty reply");
       return text;
     }
-    const q = messages[messages.length - 1].content;
-    const text = analysis ? (lang !== "en" && root.I18N ? root.I18N.chat(analysis, q, lang) : offlineChat(analysis, q)) : generalChat(q, lang);
+    const text = offlineAnswer(analysis, messages, lang);
     await localStream(text, onToken, opts);
     return text;
   }
@@ -404,5 +443,5 @@
     return `Your score is ${a.score}/100. The top fix is: ${a.actions[0] ? a.actions[0].title : "keep doing what you are doing"}. Ask me about costs, overlap, returns vs Nifty 50, allocation or your goal.`;
   }
 
-  root.XRayAI = { health, explain, chat, chatStream, generalTopic, offline, docHelp, docHelpOffline, rankQuery, rankFunds, rankIntent, rankAnswer, get status() { return status; }, FORCE_OFFLINE };
+  root.XRayAI = { health, explain, chat, chatStream, generalTopic, questionScope, isPersonal, offline, docHelp, docHelpOffline, rankQuery, rankFunds, rankIntent, rankAnswer, get status() { return status; }, FORCE_OFFLINE };
 })(window);
