@@ -197,9 +197,12 @@
 
   // ---------------------------------------------------------- CAS upload (PDFs and .zip)
   function initCAS() {
-    let files = [], lastRes = null;
+    let files = [], lastRes = null, taking = Promise.resolve();
     const drop = $("#casDrop"), file = $("#casFile"), box = $("#casResult");
-    const take = async list => {
+    // Reading the chosen files is async: remember it, so Read waits for the
+    // new files instead of reading the previous choice.
+    const take = list => (taking = takeNow(list));
+    const takeNow = async list => {
       list = [...(list || [])]; if (!list.length) return;
       files = await Promise.all(list.map(async fl => ({ name: fl.name, data: await fl.arrayBuffer() })));
       $("#casDropText").textContent = files.map(x => x.name).join(", "); drop.classList.add("has");
@@ -246,6 +249,7 @@
     async function helpCard(docs, el) {
       el.innerHTML = `<p class="muted small">${t("Checking what's missing…")}</p>`;
       const h = await AI.docHelp(docs, L.lang);
+      if (!el.isConnected) return; // a newer read replaced this result meanwhile
       el.innerHTML = `<div class="doc-help glass">
           <p class="doc-msg">${esc(h.message)}</p>
           <div class="doc-cols">
@@ -257,6 +261,7 @@
     }
     let reading = false;
     async function read() {
+      await taking.catch(() => {});
       if (!files.length) return toast(t("Choose your statement PDF or .zip first"));
       if (reading) return; // one read at a time (double clicks, Enter in the password box)
       reading = true; $("#casRead").disabled = true;
@@ -276,7 +281,8 @@
         const locked = res.docs.filter(d => d.status === "password" || d.status === "wrong-password");
         box.innerHTML = `<p class="cas-err">${esc(t(locked.length && !rejected.length ? STATUS[locked[0].status] : "None of these documents can be used for an X-Ray"))}</p>${docList(res.docs)}<div id="docHelp"></div>
           <p class="muted small">${t("No CAS handy? Type your holdings in the Enter my holdings tab.")}</p>`;
-        if (rejected.length || !locked.length) await helpCard(rejected, $("#docHelp"));
+        // The AI's explanation fills in when it arrives; the next upload is not held up by it.
+        if (rejected.length || !locked.length) helpCard(rejected, $("#docHelp"));
         L.apply(box);
         return;
       }
@@ -284,7 +290,7 @@
       show(res);
       if (res.docs.length > 1 || rejected.length) {
         box.insertAdjacentHTML("beforeend", `${res.docs.some(d => d.status !== "ok") ? `<p class="doc-warn">${t("Some documents were skipped")}</p>` : ""}${docList(res.docs)}<div id="docHelp"></div>`);
-        if (rejected.length) await helpCard(rejected, $("#docHelp"));
+        if (rejected.length) helpCard(rejected, $("#docHelp"));
       }
     }
     // Re-draw the found-holdings table in the new language.
@@ -610,7 +616,7 @@
 
     // chat
     window.ChatUI.setReport(a, {
-      model: ai.source === "live" ? f("powered.by", { m: AI.status.model }) : t("AI analyst · demo mode"),
+      model: AI.status.live ? f("powered.by", { m: AI.status.model }) : t("AI analyst · demo mode"), // the chat itself uses the live model even if the report fell back
       chipList: [f("chip.score", { s: a.score }), t("How do my funds compare to Nifty 50?"), t("How can I save tax?"), t("Am I on track for my goal?")],
     });
 
