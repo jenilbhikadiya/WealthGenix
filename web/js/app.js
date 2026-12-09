@@ -184,7 +184,7 @@
 
   // ---------------------------------------------------------- CAS upload (PDFs and .zip)
   function initCAS() {
-    let files = [];
+    let files = [], lastRes = null;
     const drop = $("#casDrop"), file = $("#casFile"), box = $("#casResult");
     const take = async list => {
       list = [...(list || [])]; if (!list.length) return;
@@ -241,7 +241,7 @@
     }
     async function read() {
       if (!files.length) return toast(t("Choose your statement PDF or .zip first"));
-      box.hidden = false; box.innerHTML = `<p class="muted">${t("Checking each document in this browser…")}</p>`;
+      box.hidden = false; lastRes = null; box.innerHTML = `<p class="muted">${t("Checking each document in this browser…")}</p>`;
       let res;
       try {
         res = await window.XRayCAS.readMany(files.map(x => ({ name: x.name, data: x.data.slice(0) })), $("#casPass").value.trim(), { live: CFG.dataStatus.mode === "live" });
@@ -258,12 +258,19 @@
         L.apply(box);
         return;
       }
+      lastRes = res;
       show(res);
       if (res.docs.length > 1 || rejected.length) {
         box.insertAdjacentHTML("beforeend", `${res.docs.some(d => d.status !== "ok") ? `<p class="doc-warn">${t("Some documents were skipped")}</p>` : ""}${docList(res.docs)}<div id="docHelp"></div>`);
         if (rejected.length) await helpCard(rejected, $("#docHelp"));
       }
     }
+    // Re-draw the found-holdings table in the new language.
+    addEventListener("xray:lang", () => {
+      if (!lastRes || box.hidden || !$("#casRun", box)) return;
+      show(lastRes);
+      if (lastRes.docs.length > 1) box.insertAdjacentHTML("beforeend", docList(lastRes.docs));
+    });
     function show(res) {
       const total = res.holdings.reduce((s, h) => s + h.value, 0);
       box.innerHTML = `<div class="cas-head"><b>${f("cas.found", { n: res.holdings.length, v: fmt(total) })}</b>
@@ -672,7 +679,9 @@
       $$(".h-row select[name=kind] option").forEach(o => { o.textContent = t(KINDS[o.value]); });
       if (current) {
         toast(t("Rewriting your report in the new language…"));
-        current.ai = await AI.explain(current.analysis, L.lang);
+        const want = L.lang, ai = await AI.explain(current.analysis, want);
+        if (want !== L.lang || !current) return; // a newer switch is already rewriting
+        current.ai = ai;
         render({ noScroll: true });
       }
     });

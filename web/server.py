@@ -240,7 +240,9 @@ class Handler(SimpleHTTPRequestHandler):
                 text = llm([
                     {"role": "system", "content": agent_prompt() + "\nThe investor's X-Ray analysis:\n"
                         + json.dumps(analysis, ensure_ascii=False)
-                        + "\nAnswer in at most 80 words. Plain text, no markdown." + lang_note(body.get("lang", "en"), chat=True)},
+                        + "\nSchemes WealthGenix tracks (any AMC; cagr1/cagr3/cagr5 are % a year, null if unknown):\n"
+                        + json.dumps(body.get("universe") or [], ensure_ascii=False)
+                        + "\nAnswer in at most 80 words (a ranked list may run to 120). Plain text, no markdown." + lang_note(body.get("lang", "en"), chat=True)},
                     *history,
                 ], max_tokens=300)
                 return self.send_json(200, {"reply": text, "model": MODEL})

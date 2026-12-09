@@ -48,7 +48,7 @@
       try {
         const r = await fetch("api/chat", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ analysis, messages, lang }),
+          body: JSON.stringify({ analysis, messages, lang, universe: root.XRAY_CONFIG.funds.filter(f => !f.fromCas).map(f => ({ name: f.name, amc: f.amc, category: f.category, nj: !!f.nj, cagr1: f.cagr1 ?? null, cagr3: f.cagr3, cagr5: f.cagr5 ?? null, ter: f.ter })) }),
         });
         if (r.ok) { const j = await r.json(); if (j.reply) return j.reply; }
       } catch (e) { console.warn("[X-Ray] live chat failed", e); }
@@ -203,7 +203,47 @@
         : "Book a free 15-minute call. Your NJ partner will walk you through these findings and a fix plan." };
   }
 
+  // ------------------------------------------------------------------------
+  // "Top / best schemes" questions. Any AMC's scheme may be named; buying is
+  // always pointed to the NJ E-Wealth app.
+  const CATS = ["Large Cap", "Mid Cap", "Small Cap", "Flexi Cap", "Value", "ELSS", "Thematic", "Index", "Balanced Advantage", "Arbitrage", "Corporate Bond", "Overnight", "Liquid"];
+  function rankQuery(q, suggest) {
+    const s = (q || "").toLowerCase();
+    const isFund = /fund|scheme|\bmf\b|फंड|स्कीम|ફંડ|સ્કીમ/.test(s);
+    const isRank = /\b(top|best|highest|leading|rank|ranking|performing)\b|टॉप|सबसे|बेस्ट|ટોપ|સૌથી|શ્રેષ્ઠ/.test(s);
+    if (!(isFund && isRank) && !suggest) return null;
+    const period = /\b(1|one)[ -]?(year|yr|y)\b|last year|past year|12[ -]?months?|1 साल|एक साल|पिछले साल|1 વર્ષ|એક વર્ષ|ગયા વર્ષ/.test(s) ? 1
+      : /\b(5|five)[ -]?(years?|yrs?|y)\b|5 साल|पाँच साल|5 વર્ષ|પાંચ વર્ષ/.test(s) ? 5 : 3;
+    const m = /(?:top|best|टॉप|ટોપ)\s*(\d{1,2})\b|\b(\d{1,2})\s*(?:best|top|mutual|funds?|schemes?|फंड|स्कीम|ફંડ|સ્કીમ)/.exec(s);
+    const n = Math.min(10, Math.max(3, m ? +(m[1] || m[2]) : 5));
+    const cat = CATS.find(c => s.includes(c.toLowerCase()) || s.includes(c.toLowerCase().replace(" ", "")));
+    return { n, period, cat };
+  }
+  function rankFunds({ n, period, cat }) {
+    const CFG = root.XRAY_CONFIG, key = "cagr" + period;
+    const pool = CFG.funds.filter(f => !f.fromCas && typeof f[key] === "number" && (!cat || f.category === cat));
+    const list = pool.slice().sort((a, b) => b[key] - a[key]).slice(0, n)
+      .map(f => ({ name: f.name, category: f.category, nj: !!f.nj, ret: f[key],
+        real: !!(f.isLive || (period === 1 ? f.cagr1Live : f.illustrativeCagr3 != null)) }));
+    const real = list.filter(f => f.real).length;
+    const src = !real ? "illus" : real === list.length ? "live" : "mixed";
+    return { list, total: pool.length, period, cat, src, live: src !== "illus", asOf: src !== "illus" ? CFG.dataStatus.asOf : null };
+  }
+  const rankLines = r => r.list.map((f, i) => `${i + 1}. ${f.name}${f.nj ? " (NJ)" : ""}: ${f.ret}%`).join("\n");
+  function rankReply(r) {
+    if (!r.list.length) return `WealthGenix has no ${r.cat || ""} schemes with ${r.period}-year returns to compare yet. An NJ partner can share the full list, and you can buy any scheme in the NJ E-Wealth app.`;
+    const d = r.asOf && root.XRayData ? root.XRayData.fmtDate(r.asOf) : r.asOf;
+    const src = r.src === "live" ? `AMFI NAVs as of ${d}` : r.src === "mixed" ? `AMFI NAVs as of ${d} where available, illustrative for the rest` : "illustrative demo data";
+    const head = r.list.length === 1
+      ? `The top ${r.cat ? r.cat + " " : ""}scheme by ${r.period}-year return WealthGenix tracks (${src}):`
+      : `Top ${r.list.length} ${r.cat ? r.cat + " " : ""}mutual fund schemes by ${r.period}-year return, from the ${r.total} schemes WealthGenix tracks (${src}):`;
+    return `${head}\n${rankLines(r)}\n`
+      + "Past returns do not guarantee future returns. To buy any of these, use the NJ E-Wealth app, and an NJ partner can check which ones fit your goal and risk.";
+  }
+
   function offlineChat(a, q) {
+    const rq = rankQuery(q);
+    if (rq) return rankReply(rankFunds(rq));
     q = (q || "").toLowerCase();
     const c = Object.fromEntries(a.checks.map(x => [x.key, x]));
     const best = a.topNJ[0];
@@ -215,10 +255,11 @@
     if (/\bfd\b|deposit|bond|fixed|interest|rating/.test(q)) return c.fixedIncome ? c.fixedIncome.fact + " NJ E-Wealth offers AAA-rated bonds and corporate FDs, and an NJ partner can help pick ones that mature before your goal." : "You have no FDs or bonds in this X-Ray. Add them in the form to check their real return and safety.";
     if (/ipo|share|stock|equity/.test(q) && c.concentration) return c.concentration.fact + " You can apply to IPOs and hold diversified NJ schemes in the same NJ E-Wealth app.";
     if (/risk|equity|debt|allocation|safe/.test(q)) return c.allocation.fact;
-    if (/nj|switch|invest|app|which fund|suggest|recommend/.test(q)) return `Based on your X-Ray, schemes worth discussing are ${a.topNJ.slice(0, 3).map(f => `${f.name} (${f.cagr3}%)`).join(", ")}. You can invest through the NJ E-Wealth app, and an NJ partner can confirm what suits you.`;
+    if (/which fund|which scheme|suggest|recommend|where (should|to) (i )?invest|good fund/.test(q)) return rankReply(rankFunds(rankQuery(q, true)));
+    if (/nj|switch|invest|app/.test(q)) return `Based on your X-Ray, NJ schemes worth discussing are ${a.topNJ.slice(0, 3).map(f => `${f.name} (${f.cagr3}%)`).join(", ")}. You can buy any scheme through the NJ E-Wealth app, and an NJ partner can confirm what suits you.`;
     if (/score|health/.test(q)) return `Your Wealth Health Score is ${a.score}/100 (${a.grade}). The biggest drag is ${a.checks.slice().sort((x, y) => y.penalty - x.penalty)[0].title.toLowerCase()}.`;
     return `Your score is ${a.score}/100. The top fix is: ${a.actions[0] ? a.actions[0].title : "keep doing what you are doing"}. Ask me about costs, overlap, returns vs Nifty 50, allocation or your goal.`;
   }
 
-  root.XRayAI = { health, explain, chat, offline, docHelp, docHelpOffline, get status() { return status; }, FORCE_OFFLINE };
+  root.XRayAI = { health, explain, chat, offline, docHelp, docHelpOffline, rankQuery, rankFunds, get status() { return status; }, FORCE_OFFLINE };
 })(window);

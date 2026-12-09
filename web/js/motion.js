@@ -25,31 +25,43 @@
     if (!c || reduced) return;
     const ctx = c.getContext("2d");
     let w, h, dpr, pts = [], mouse = { x: -9999, y: -9999 };
+    // Kept light so scrolling stays smooth: 1x resolution, ~30 fps, paused
+    // while the page scrolls or is hidden (glass cards blur whatever is
+    // behind them, so a moving canvas makes every scroll frame expensive).
     function size() {
-      dpr = Math.min(devicePixelRatio || 1, 2);
-      w = c.width = innerWidth * dpr; h = c.height = innerHeight * dpr;
-      const n = Math.round(Math.min(90, (innerWidth * innerHeight) / 16000));
-      pts = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .25 * dpr, vy: (Math.random() - .5) * .25 * dpr, r: (Math.random() * 1.4 + .4) * dpr }));
+      dpr = 1;
+      w = c.width = innerWidth; h = c.height = innerHeight;
+      const n = Math.round(Math.min(60, (innerWidth * innerHeight) / 22000));
+      pts = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .25, vy: (Math.random() - .5) * .25, r: Math.random() * 1.4 + .4 }));
     }
     size(); addEventListener("resize", size);
-    addEventListener("mousemove", e => { mouse.x = e.clientX * dpr; mouse.y = e.clientY * dpr; });
+    addEventListener("mousemove", e => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
+    let scrolling = 0, lastT = 0;
+    addEventListener("scroll", () => { clearTimeout(scrolling); scrolling = setTimeout(() => { scrolling = 0; }, 180); }, { passive: true });
     const link = 130;
-    (function frame() {
+    (function frame(t) {
+      requestAnimationFrame(frame);
+      if (scrolling || document.hidden || t - lastT < 32) return;
+      lastT = t;
+      const light = isLight(), dot = light ? "rgba(13,148,136,.35)" : "rgba(120,220,210,.55)", rgb = light ? "13,148,136" : "45,212,191", op = light ? .12 : .16;
       ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = dot;
       for (const p of pts) {
-        p.x += p.vx; p.y += p.vy;
+        p.x += p.vx * 2; p.y += p.vy * 2;
         if (p.x < 0 || p.x > w) p.vx *= -1;
         if (p.y < 0 || p.y > h) p.vy *= -1;
         const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx, dy);
-        if (d < 140 * dpr) { p.x += dx / d * .6; p.y += dy / d * .6; }
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fillStyle = isLight() ? "rgba(13,148,136,.35)" : "rgba(120,220,210,.55)"; ctx.fill();
+        if (d < 140 && d > 0) { p.x += dx / d * 1.2; p.y += dy / d * 1.2; }
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
       }
+      ctx.lineWidth = .8;
       for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
-        const a = pts[i], b = pts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (d < link * dpr) { ctx.strokeStyle = `rgba(${isLight() ? "13,148,136" : "45,212,191"},${(1 - d / (link * dpr)) * (isLight() ? .12 : .16)})`; ctx.lineWidth = dpr * .8; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+        const a = pts[i], b = pts[j], dx = a.x - b.x, dy = a.y - b.y;
+        if (Math.abs(dx) > link || Math.abs(dy) > link) continue;
+        const d = Math.hypot(dx, dy);
+        if (d < link) { ctx.strokeStyle = `rgba(${rgb},${(1 - d / link) * op})`; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
       }
-      requestAnimationFrame(frame);
-    })();
+    })(0);
   }
 
   // ---------------------------------------------------------- reveals
@@ -117,14 +129,18 @@
 
   function chrome() {
     const glow = document.getElementById("cursorGlow");
-    if (fine && glow && !reduced) addEventListener("mousemove", e => { glow.style.left = e.clientX + "px"; glow.style.top = e.clientY + "px"; });
+    if (fine && glow && !reduced) addEventListener("mousemove", e => { glow.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%)`; }, { passive: true });
     const nav = document.getElementById("nav"), bar = document.getElementById("scrollProgress");
-    let last = scrollY;
+    let last = scrollY, ticking = false;
     addEventListener("scroll", () => {
-      const y = scrollY;
-      nav.classList.toggle("hide", y > last && y > 300);
-      last = y;
-      bar.style.width = (y / (document.documentElement.scrollHeight - innerHeight)) * 100 + "%";
+      if (ticking) return; ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        const y = scrollY;
+        nav.classList.toggle("hide", y > last && y > 300);
+        last = y;
+        bar.style.transform = `scaleX(${Math.min(1, y / Math.max(1, document.documentElement.scrollHeight - innerHeight))})`;
+      });
     }, { passive: true });
     // Hero card: show tags after the first scan sweep.
     const card = document.getElementById("heroCard");
