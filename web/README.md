@@ -32,6 +32,7 @@ python3 server.py
 | `XRAY_LLM_API_KEY` | API key (sent as `Authorization: Bearer …`) |
 | `XRAY_LLM_MODEL` | Model name, e.g. `Qwen2.5-72B-Instruct` |
 | `XRAY_AGENT_FILE` | Agent / system prompt file (default `agent/agent.md`) |
+| `XRAY_LLM_TIMEOUT` | Seconds of silence from the model before the server gives up (default `60`) |
 
 The nav pill turns green ("AI live · model") once the model is reachable.
 The key stays on the server; the browser never sees it.
@@ -161,3 +162,15 @@ A small robot (inline SVG, no image files) floats at the bottom corner of every 
 - **Hidden** while the chat is open or on screen, on the Account Aggregator consent card, the call-booking modal and the scan overlay.
 - **Streaming**: `POST /api/chat` with `"stream": true` streams plain text from the model (Qwen `<think>` blocks removed). The key stays in `.env` on the server. In demo mode the offline writer's answer is streamed locally. If the live model fails or the device is offline, the robot shows the error state with Retry.
 - **Accessibility**: `aria-label="Open AI assistant"`, 64 px touch target, keyboard (Enter/Space, Esc closes, focus is trapped in the sheet), `prefers-reduced-motion` gives a static robot. Animations pause when the tab is in the background. Hindi and Gujarati strings are in `js/i18n.js`.
+
+## Slow model: Stop, time limits and fallbacks
+
+- **Chat:** while an answer streams, Send turns into **Stop**. Stop (or Clear, or a new
+  question, or closing the tab) closes the request, and `server.py` then cancels its call to
+  the model, so Qwen stops generating too. Typing a new question while an answer is coming
+  turns the button back into Send: it stops the current answer and asks the new one.
+  If the model sends nothing for 90 s (or goes quiet for 45 s mid-answer) the chat shows
+  "taking too long" with Retry.
+- **X-Ray report:** if the model is still writing after 6 s, the scan offers
+  **Show my report now**, which uses the offline writer. The report call gives up after 45 s.
+- Limits live in `LIMIT` at the top of `js/ai.js`.

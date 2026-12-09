@@ -24,7 +24,12 @@ flutter run --flavor nj                    # Android emulator reaches the API at
 flutter run --flavor nj --dart-define=API_URL=https://your-api.example.com
 ```
 
-The server URL can also be changed in Settings inside the app.
+The server URL can also be changed in Settings inside the app (NJ flavor).
+
+On a real phone, `10.0.2.2` and `localhost` do not reach your laptop. Put the phone
+on the same Wi-Fi and pass the laptop's LAN address, for example
+`flutter run --flavor user --dart-define=API_URL=http://192.168.1.20:8081`
+(the user flavor has no server setting, so it needs `API_URL`).
 
 Web build (used to record the preview video):
 
