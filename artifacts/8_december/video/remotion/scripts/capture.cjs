@@ -1,5 +1,5 @@
 // Capture real X-Ray website screens for the video.
-// Run the site first:  cd website && python3 server.py   (port 8080)
+// Run the site first:  cd web && python3 server.py   (port 8080)
 // Then:                node scripts/capture.cjs  [BASE=http://localhost:8080]
 const { chromium } = require('playwright');
 const fs = require('fs');

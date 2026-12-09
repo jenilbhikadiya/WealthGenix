@@ -1,5 +1,5 @@
 // Capture the extended feature set (CAS upload, AA consent, what-if, Tax X-Ray, multi-asset Vikram,
-// Family X-Ray, Hindi/Gujarati, proof of trust). Site: cd website && PORT=8082 python3 server.py
+// Family X-Ray, Hindi/Gujarati, proof of trust). Site: cd web && PORT=8082 python3 server.py
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');

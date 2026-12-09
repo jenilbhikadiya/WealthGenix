@@ -1,10 +1,10 @@
 // Capture the upload check: a rejected document (AI explains what to upload) and a mixed .zip.
-// Site: cd website && PORT=8082 python3 server.py
+// Site: cd web && PORT=8082 python3 server.py
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const BASE = process.env.BASE || 'http://localhost:8082';
-const SAMPLES = process.env.SAMPLES || path.resolve(__dirname, '../../website/samples');
+const SAMPLES = process.env.SAMPLES || path.resolve(__dirname, '../../../../../web/samples');
 const OUT = path.resolve(__dirname, '../public/screens2');
 const HIDE = 'html,body{scroll-behavior:auto!important} #cursorGlow{display:none!important} #rSource,#aiPill,#chatModel{visibility:hidden!important} .nav{display:none!important}';
 const info = {};
