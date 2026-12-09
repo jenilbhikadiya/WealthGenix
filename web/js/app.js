@@ -17,7 +17,6 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   let current = null; // { input, analysis, ai, partner }
-  let chatHistory = [];
 
   // ---------------------------------------------------------- app links
   // Android browser -> Play Store, iPhone/iPad -> App Store, desktop -> NJ E-Wealth web.
@@ -414,7 +413,6 @@
     const partner = CFG.partners.find(p => p.city.toLowerCase() === String(input.city || "").toLowerCase()) || CFG.partners[0];
     current = { input, analysis, ai, partner };
     bump("runs"); bump("aum", Math.round(analysis.totals.value * (1 - analysis.njShare / 100)));
-    chatHistory = [];
     render();
   }
 
@@ -562,11 +560,10 @@
     renderLens(a, partner, ai);
 
     // chat
-    $("#chatModel").textContent = ai.source === "live" ? f("powered.by", { m: AI.status.model }) : t("AI analyst · demo mode");
-    $("#chatLog").innerHTML = "";
-    chatHistory = [];
-    addMsg("bot", f("chat.hi", { n: a.investor.name.split(" ")[0] }));
-    $("#chatChips").innerHTML = [f("chip.score", { s: a.score }), t("How do my funds compare to Nifty 50?"), t("How can I save tax?"), t("Am I on track for my goal?")].map(q => `<button type="button">${esc(q)}</button>`).join("");
+    window.ChatUI.setReport(a, {
+      model: ai.source === "live" ? f("powered.by", { m: AI.status.model }) : t("AI analyst · demo mode"),
+      chipList: [f("chip.score", { s: a.score }), t("How do my funds compare to Nifty 50?"), t("How can I save tax?"), t("Am I on track for my goal?")],
+    });
 
     resetWhatIf();
     L.apply(rep);
@@ -596,24 +593,12 @@
   }
 
   // ---------------------------------------------------------- chat
-  function addMsg(who, text) {
-    const d = document.createElement("div");
-    d.className = "msg " + who; d.textContent = text;
-    $("#chatLog").appendChild(d); $("#chatLog").scrollTop = 1e6; return d;
-  }
-  async function ask(q) {
-    if (!current || !q.trim()) return;
-    addMsg("me", q);
-    chatHistory.push({ role: "user", content: q });
-    const w = addMsg("bot wait", ""); w.innerHTML = "<span></span><span></span><span></span>";
-    const [reply] = await Promise.all([AI.chat(current.analysis, chatHistory, L.lang), wait(700)]);
-    w.remove();
-    chatHistory.push({ role: "assistant", content: reply });
-    const m = addMsg("bot", ""); M.typeText(m, reply, 10);
-  }
+  // Ask WealthGenix lives in js/chat.js (ChatService + the chat sheet); the
+  // robot mascot (js/mascot.js) opens it from anywhere on the page.
   function initChat() {
-    $("#chatForm").addEventListener("submit", e => { e.preventDefault(); const v = $("#chatInput").value; $("#chatInput").value = ""; ask(v); });
-    $("#chatChips").addEventListener("click", e => { if (e.target.tagName === "BUTTON") ask(e.target.textContent); });
+    window.ChatUI.init();
+    window.Mascot.mount({ onOpen: from => window.ChatUI.open(from) });
+    if (params.get("chat") === "1") window.ChatUI.open(window.Mascot.button);
   }
 
   // ---------------------------------------------------------- lead modal
@@ -739,6 +724,7 @@
     $("#pdfBtn").onclick = () => window.print();
     $("#againBtn").onclick = () => $("#scan").scrollIntoView({ behavior: "smooth" });
     await initAI();
+    window.ChatUI.refreshStatus();
     await window.XRayData.load();
     const ds = CFG.dataStatus;
     if (ds.mode === "live") toast(f("live.loaded", { d: L.date(ds.asOf) }));

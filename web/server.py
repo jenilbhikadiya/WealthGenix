@@ -144,6 +144,73 @@ def llm(messages, max_tokens=900, json_mode=False):
     return re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
 
 
+def llm_stream(messages, max_tokens=300):
+    """OpenAI-compatible streaming call. Opens the connection now (so errors
+    surface before we answer the browser) and returns a generator of text
+    pieces with any Qwen <think>...</think> block removed."""
+    body = {"model": MODEL, "messages": messages, "temperature": TEMPERATURE, "max_tokens": max_tokens, "stream": True}
+    req = urllib.request.Request(
+        BASE_URL + "/chat/completions",
+        data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json", "Accept": "text/event-stream",
+                 **({"Authorization": f"Bearer {API_KEY}"} if API_KEY else {})},
+        method="POST",
+    )
+    resp = urllib.request.urlopen(req, timeout=TIMEOUT)
+
+    def deltas():
+        with resp:
+            ctype = resp.headers.get("Content-Type", "")
+            if "event-stream" not in ctype:  # server ignored stream=true
+                data = json.loads(resp.read())
+                yield data["choices"][0]["message"]["content"] or ""
+                return
+            for raw in resp:
+                line = raw.decode("utf-8", "replace").strip()
+                if not line.startswith("data:"):
+                    continue
+                chunk = line[5:].strip()
+                if chunk == "[DONE]":
+                    break
+                try:
+                    choice = (json.loads(chunk).get("choices") or [{}])[0]
+                except ValueError:
+                    continue
+                text = (choice.get("delta") or {}).get("content") or ""
+                if text:
+                    yield text
+
+    def without_think():
+        buf, thinking, started = "", False, False
+        for text in deltas():
+            buf += text
+            while buf:
+                if thinking:
+                    end = buf.find("</think>")
+                    if end < 0:
+                        buf = buf[-8:]
+                        break
+                    buf, thinking = buf[end + 8:], False
+                    continue
+                start = buf.find("<think>")
+                if start >= 0:
+                    out, buf, thinking = buf[:start], buf[start + 7:], True
+                else:
+                    keep = next((k for k in range(min(6, len(buf)), 0, -1) if "<think>".startswith(buf[-k:])), 0)
+                    out, buf = (buf[:-keep], buf[-keep:]) if keep else (buf, "")
+                if not started:
+                    out = out.lstrip()
+                    started = bool(out)
+                if out:
+                    yield out
+                if start < 0:
+                    break
+        if buf and not thinking:
+            yield buf.lstrip() if not started else buf
+
+    return without_think()
+
+
 def parse_json(text: str) -> dict:
     text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
     m = re.search(r"\{.*\}", text, flags=re.S)
@@ -169,6 +236,28 @@ class Handler(SimpleHTTPRequestHandler):
     def read_json(self):
         length = int(self.headers.get("Content-Length") or 0)
         return json.loads(self.rfile.read(length) or b"{}")
+
+    def stream_chat(self, messages):
+        """Stream the model's answer to the browser as plain text, piece by
+        piece. The browser never sees the model URL or key."""
+        try:
+            upstream = llm_stream(messages, max_tokens=300)
+        except Exception as e:
+            self.log_message("AI stream error: %r", e)
+            return self.send_json(502, {"error": str(e)})
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Accel-Buffering", "no")
+        self.end_headers()  # HTTP/1.0: the body ends when the connection closes
+        try:
+            for piece in upstream:
+                self.wfile.write(piece.encode("utf-8"))
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # the visitor closed the chat or cleared it
+        except Exception as e:
+            self.log_message("AI stream broke: %r", e)
 
     def do_GET(self):
         if self.path.split("?")[0] == "/api/health":
@@ -236,15 +325,21 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(200, {"ai": parse_json(text), "model": MODEL})
 
             if path == "/api/chat":
-                history = [m for m in body.get("messages", []) if m.get("role") in ("user", "assistant")][-10:]
-                text = llm([
-                    {"role": "system", "content": agent_prompt() + "\nThe investor's X-Ray analysis:\n"
-                        + json.dumps(analysis, ensure_ascii=False)
+                history = [m for m in body.get("messages", []) if isinstance(m, dict) and m.get("role") in ("user", "assistant")][-10:]
+                context = ("\nThe investor's X-Ray analysis:\n" + json.dumps(analysis, ensure_ascii=False)) if analysis else (
+                    "\nThe visitor has not run an X-Ray yet, so you have no portfolio data. Answer general investing questions simply. "
+                    "For questions about their own portfolio, invite them to run the free X-Ray (upload a CAS statement, connect "
+                    "through an Account Aggregator, or type their holdings); it takes about 30 seconds.")
+                messages = [
+                    {"role": "system", "content": agent_prompt() + context
                         + "\nSchemes WealthGenix tracks (any AMC; cagr1/cagr3/cagr5 are % a year, null if unknown):\n"
                         + json.dumps(body.get("universe") or [], ensure_ascii=False)
                         + "\nAnswer in at most 80 words (a ranked list may run to 120). Plain text, no markdown." + lang_note(body.get("lang", "en"), chat=True)},
                     *history,
-                ], max_tokens=300)
+                ]
+                if body.get("stream"):
+                    return self.stream_chat(messages)
+                text = llm(messages, max_tokens=300)
                 return self.send_json(200, {"reply": text, "model": MODEL})
         except Exception as e:  # network error, bad JSON from the model, ...
             self.log_message("AI error: %r", e)

@@ -57,6 +57,7 @@ stays compliant.
 | `&theme=light` / `&theme=dark` | Forces a theme (otherwise follows the device, toggle in the nav) |
 | `&device=android` / `ios` / `web` | Forces where Invest buttons go (normally detected: Android → Play Store, iPhone/iPad → App Store, desktop → NJ E-Wealth web) |
 | `&lens=0` | Hides the NJ business view panel on reports |
+| `&chat=1` | Opens the Ask WealthGenix chat sheet on load |
 
 Opening `index.html` directly from disk also works (demo mode).
 
@@ -70,7 +71,9 @@ web/
 ├── js/engine.js        rules engine (pure maths, also runs in Node)
 ├── js/ai.js            calls the model, offline fallback writer
 ├── js/motion.js        particles, reveals, tilt, magnetic buttons, count-ups
-├── js/app.js           UI controller, report, chat, partner lead flow
+├── js/app.js           UI controller, report, partner lead flow
+├── js/chat.js          Ask WealthGenix: ChatService (session history, streaming) + the chat bottom sheet
+├── js/mascot.js        robot mascot: inline SVG, state machine, drag/scroll/idle behaviour
 ├── js/cas.js           reads statement PDFs and checks each one has the data the X-Ray needs
 ├── js/zip.js           opens .zip uploads in the browser (no dependencies)
 ├── agent/agent.md      default agent file (system prompt)
@@ -111,3 +114,14 @@ Leads booked from the report are appended to `web/leads.jsonl`.
 - **What-if simulator**: sliders for SIP and years to goal, plus "switch to the NJ options", re-scored live by the same rules engine.
 - **Family X-Ray**: combine sample investors and your own entries into one household report with member scores.
 - **Proof of trust**: consent screen before the Account Aggregator fetch, a "Data stays at NJ" badge on every report, and a five-step consent flow in the Trust section.
+
+## Robot mascot and Ask WealthGenix chat
+
+A small robot (inline SVG, no image files) floats at the bottom corner of every page and opens the Ask WealthGenix chat as a bottom sheet (85% height on phones, a 420 px panel on desktop) that scales out of the robot. The chat works before any X-Ray (general questions) and switches to the investor's report once one is run; the history is kept for the session and can be cleared.
+
+- **States** (`Mascot.setState`): `idle` (float, antenna pulse, blink every 3-5 s), `thinking` (eyes spin, antenna blinks fast), `talking` (eyes pulse while the answer streams), `error` (x eyes, head shake, Retry button), `happy` (after an answer). The floating robot, the chat header avatar and the typing indicator share the state.
+- **Interactive**: eyes follow the cursor (or your last tap), perks up and waves on hover, squishes on press, waves and bounces on tap, tilts with scrolling and shrinks to 48 px when scrolling fast, swings while dragged and snaps to the nearest side edge (remembered in localStorage), does idle tricks every 7-13 s (antenna wiggle, look around, wave, hop, double blink), dozes off after 40 s alone and wakes with a start, looks down and listens while you type, giggles when you click its avatar.
+- **Speech bubble** "Need help? Ask me!" once per browser session after 10 s idle; dismissible.
+- **Hidden** while the chat is open or on screen, on the Account Aggregator consent card, the call-booking modal and the scan overlay.
+- **Streaming**: `POST /api/chat` with `"stream": true` streams plain text from the model (Qwen `<think>` blocks removed). The key stays in `.env` on the server. In demo mode the offline writer's answer is streamed locally. If the live model fails or the device is offline, the robot shows the error state with Retry.
+- **Accessibility**: `aria-label="Open AI assistant"`, 64 px touch target, keyboard (Enter/Space, Esc closes, focus is trapped in the sheet), `prefers-reduced-motion` gives a static robot. Animations pause when the tab is in the background. Hindi and Gujarati strings are in `js/i18n.js`.

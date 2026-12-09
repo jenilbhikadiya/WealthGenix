@@ -368,10 +368,16 @@
       </div>
 
       <div class="chat glass" id="chat">
-        <div class="chat-head"><span class="bot"><svg viewBox="0 0 32 32"><path d="M5 17h6l3-8 4 15 3-7h6"/></svg></span><div><b>Ask WealthGenix</b><small id="chatModel">AI analyst</small></div></div>
-        <div class="chat-log" id="chatLog"></div>
+        <div class="chat-head">
+          <span class="bot"><svg viewBox="0 0 32 32"><path d="M5 17h6l3-8 4 15 3-7h6"/></svg></span>
+          <div class="chat-title"><b id="chatTitle">Ask WealthGenix</b><small id="chatModel">AI analyst</small></div>
+          <button type="button" class="chat-icon" id="chatClear" aria-label="Clear chat" title="Clear chat"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+          <button type="button" class="chat-icon sheet-only" id="chatClose" aria-label="Close chat" title="Close chat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="chat-offline" id="chatOffline" role="status" hidden>You're offline. Answers will work again when you're back online.</div>
+        <div class="chat-log" id="chatLog" role="log" aria-live="polite"></div>
         <div class="chat-chips" id="chatChips"></div>
-        <form class="chat-input" id="chatForm"><input id="chatInput" placeholder="Ask about your costs, returns, goal…" /><button class="btn btn-primary btn-sm">Send</button></form>
+        <form class="chat-input" id="chatForm"><input id="chatInput" placeholder="Ask about investing, funds or your X-Ray…" aria-label="Ask about investing, funds or your X-Ray…" autocomplete="off" /><button type="submit" class="btn btn-primary btn-sm">Send</button></form>
       </div>
 
       <div class="sources glass" id="sources"></div>
@@ -526,6 +532,12 @@
 
   <div class="toast" id="toast"></div>
 
+  <!-- Ask WealthGenix bottom sheet, opened by the robot mascot -->
+  <div class="chat-sheet" id="chatSheet" role="dialog" aria-modal="true" aria-labelledby="chatTitle" hidden>
+    <div class="sheet-backdrop" data-sheet-close></div>
+    <div class="sheet-panel" id="sheetPanel"><div class="sheet-grab" data-sheet-close aria-hidden="true"></div><div class="sheet-slot" id="sheetSlot"></div></div>
+  </div>
+
   <script src="js/config.js"></script>
   <script src="js/i18n-core.js"></script>
   <script src="js/i18n.js"></script>
@@ -535,6 +547,8 @@
   <script src="js/motion.js"></script>
   <script src="js/zip.js"></script>
   <script src="js/cas.js"></script>
+  <script src="js/mascot.js"></script>
+  <script src="js/chat.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

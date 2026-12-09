@@ -48,13 +48,81 @@
       try {
         const r = await fetch("api/chat", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ analysis, messages, lang, universe: root.XRAY_CONFIG.funds.filter(f => !f.fromCas).map(f => ({ name: f.name, amc: f.amc, category: f.category, nj: !!f.nj, cagr1: f.cagr1 ?? null, cagr3: f.cagr3, cagr5: f.cagr5 ?? null, ter: f.ter })) }),
+          body: JSON.stringify({ analysis, messages, lang, universe: universe() }),
         });
         if (r.ok) { const j = await r.json(); if (j.reply) return j.reply; }
       } catch (e) { console.warn("[X-Ray] live chat failed", e); }
     }
     const q = messages[messages.length - 1].content;
     return lang !== "en" && root.I18N ? root.I18N.chat(analysis, q, lang) : offlineChat(analysis, q);
+  }
+
+  const universe = () => root.XRAY_CONFIG.funds.filter(f => !f.fromCas).map(f => ({ name: f.name, amc: f.amc, category: f.category, nj: !!f.nj, cagr1: f.cagr1 ?? null, cagr3: f.cagr3, cagr5: f.cagr5 ?? null, ter: f.ter }));
+
+  // Streaming chat for the Ask WealthGenix sheet. analysis may be null (no
+  // X-Ray run yet): the model then answers general questions. onToken gets
+  // each piece of text as it arrives. Throws when the live model cannot be
+  // reached, so the chat can show its error state with Retry. In demo mode
+  // the offline writer's answer is streamed out locally.
+  async function chatStream(analysis, messages, lang = "en", onToken = () => {}, opts = {}) {
+    if (status.live) {
+      if (navigator.onLine === false) { const e = new Error("offline"); e.offline = true; throw e; }
+      const r = await fetch("api/chat", {
+        method: "POST", headers: { "Content-Type": "application/json" }, signal: opts.signal,
+        body: JSON.stringify({ analysis, messages, lang, stream: true, universe: universe() }),
+      });
+      if (!r.ok) throw new Error("AI error " + r.status);
+      let text = "";
+      if (r.body && r.body.getReader && /text\/plain/.test(r.headers.get("Content-Type") || "")) {
+        const reader = r.body.getReader(), dec = new TextDecoder();
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          const piece = dec.decode(value, { stream: true });
+          if (piece) { text += piece; onToken(piece); }
+        }
+      } else {
+        const j = await r.json(); text = j.reply || ""; if (text) onToken(text);
+      }
+      if (!text.trim()) throw new Error("empty reply");
+      return text;
+    }
+    const q = messages[messages.length - 1].content;
+    const text = analysis ? (lang !== "en" && root.I18N ? root.I18N.chat(analysis, q, lang) : offlineChat(analysis, q)) : generalChat(q, lang);
+    await localStream(text, onToken, opts);
+    return text;
+  }
+  // Release the offline answer a few words at a time, like a live stream.
+  async function localStream(text, onToken, opts) {
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    await new Promise(r => setTimeout(r, reduced ? 200 : 650)); // "thinking"
+    if (reduced) return onToken(text);
+    const parts = text.match(/\S+\s*/g) || [text];
+    for (let i = 0; i < parts.length; i += 2) {
+      if (opts.signal && opts.signal.aborted) return;
+      onToken(parts.slice(i, i + 2).join(""));
+      await new Promise(r => setTimeout(r, 38));
+    }
+  }
+
+  // Answers before any X-Ray has run (demo mode). Templates live in i18n.js
+  // under gen.* so Hindi and Gujarati work too.
+  function generalChat(q, lang) {
+    const L = root.I18N, f = k => (L ? L.f(k) : k);
+    const rq = rankQuery(q) || (/which fund|which scheme|suggest|recommend|good fund|कौन-सा फंड|कौन सी स्कीम|सुझा|કયું ફંડ|કઈ સ્કીમ|સૂચવ/i.test(q) && rankQuery(q, true));
+    if (rq) return lang !== "en" && L && L.rank ? L.rank(rq, lang) : rankReply(rankFunds(rq));
+    return f("gen." + generalTopic(q));
+  }
+  function generalTopic(q) {
+    const s = (q || "").toLowerCase();
+    if (/review|my portfolio|my fund|my score|health|x-?ray|पोर्टफोलियो|मेरे फंड|પોર્ટફોલિયો|મારા ફંડ/.test(s)) return "review";
+    if (/\bsip\b|एसआईपी|એસઆઈપી|monthly/.test(s)) return "sip";
+    if (/start|begin|beginner|new to|शुरू|શરૂ/.test(s)) return "start";
+    if (/mutual fund|what is a fund|explain|म्यूचुअल|समझा|મ્યુચ્યુઅલ|સમજાવ/.test(s)) return "mf";
+    if (/tax|80c|elss|टैक्स|ટેક્સ|કર/.test(s)) return "tax";
+    if (/risk|safe|fd|deposit|bond|जोखिम|सुरक्षित|જોખમ|સુરક્ષિત/.test(s)) return "risk";
+    if (/\bnj\b|partner|e-?wealth|app|पार्टनर|પાર્ટનર/.test(s)) return "nj";
+    return "default";
   }
 
   // ------------------------------------------------------------------------
@@ -261,5 +329,5 @@
     return `Your score is ${a.score}/100. The top fix is: ${a.actions[0] ? a.actions[0].title : "keep doing what you are doing"}. Ask me about costs, overlap, returns vs Nifty 50, allocation or your goal.`;
   }
 
-  root.XRayAI = { health, explain, chat, offline, docHelp, docHelpOffline, rankQuery, rankFunds, get status() { return status; }, FORCE_OFFLINE };
+  root.XRayAI = { health, explain, chat, chatStream, generalTopic, offline, docHelp, docHelpOffline, rankQuery, rankFunds, get status() { return status; }, FORCE_OFFLINE };
 })(window);
