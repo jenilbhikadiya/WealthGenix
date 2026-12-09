@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NJ Wealth X-Ray — app controller
+   NJ WealthGenix — app controller
    URL options (handy for demos and the video):
      ?sample=riya&autorun=1   run a sample investor straight away
      ?demo=1                  force the deterministic offline AI writer
@@ -182,40 +182,92 @@
     };
   }
 
-  // ---------------------------------------------------------- CAS upload
+  // ---------------------------------------------------------- CAS upload (PDFs and .zip)
   function initCAS() {
-    let buf = null;
+    let files = [];
     const drop = $("#casDrop"), file = $("#casFile"), box = $("#casResult");
-    const take = async fl => { if (!fl) return; buf = await fl.arrayBuffer(); $("#casDropText").textContent = fl.name; drop.classList.add("has"); };
-    file.onchange = () => take(file.files[0]);
+    const take = async list => {
+      list = [...(list || [])]; if (!list.length) return;
+      files = await Promise.all(list.map(async fl => ({ name: fl.name, data: await fl.arrayBuffer() })));
+      $("#casDropText").textContent = files.map(x => x.name).join(", "); drop.classList.add("has");
+    };
+    file.onchange = () => take(file.files);
     ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
     ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
-    drop.addEventListener("drop", e => take(e.dataTransfer.files[0]));
+    drop.addEventListener("drop", e => take(e.dataTransfer.files));
     $("#casRead").onclick = () => read();
     $("#casSample").onclick = async () => {
-      try { buf = await (await fetch("samples/sample-cas.pdf")).arrayBuffer(); } catch (_) { return toast(t("Could not load the sample statement")); }
+      try { files = [{ name: "sample-cas.pdf", data: await (await fetch("samples/sample-cas.pdf")).arrayBuffer() }]; } catch (_) { return toast(t("Could not load the sample statement")); }
       $("#casDropText").textContent = t("sample-cas.pdf (demo statement)"); drop.classList.add("has");
       $("#casPass").value = "ABCDE1234F";
       read();
     };
+    const STATUS = {
+      password: "This PDF is password-protected. Enter its password above.",
+      "wrong-password": "That password did not open the PDF. Try your PAN in capital letters.",
+      unreadable: "Could not read this PDF.",
+      format: "Unsupported file type. Upload a PDF statement or a .zip of PDFs.",
+      "zip-encrypted": "This zip is password-protected. Unzip it and upload the PDFs, or zip them again without a password.",
+      "zip-corrupt": "This zip file is damaged or incomplete.",
+      "zip-zip64": "This zip uses a format the browser cannot open. Unzip it and upload the PDFs.",
+      "zip-method": "This zip uses a format the browser cannot open. Unzip it and upload the PDFs.",
+      "zip-unsupported-browser": "This zip uses a format the browser cannot open. Unzip it and upload the PDFs.",
+      "zip-too-many": "Skipped: the zip holds too many or too large files.",
+      "zip-too-big": "Skipped: the zip holds too many or too large files.",
+      "zip-nested": "Skipped: too many zips inside zips.",
+      "zip-empty": "No PDF statements found in this zip.",
+    };
+    // One line per document: what happened to it.
+    function docList(docs) {
+      const ok = d => d.status === "ok";
+      return `<div class="doc-list"><small class="doc-cap">${t("Documents checked")}</small>${docs.map(d => `<div class="doc-r ${ok(d) ? "ok" : "bad"}">
+          <span class="ic">${ok(d) ? "✓" : "✕"}</span>
+          <span class="nm">${esc(d.name)}${d.from ? ` <em>${esc(f("doc.inzip", { z: d.from }))}</em>` : ""}</span>
+          <span class="st">${ok(d) ? esc(f("doc.holdings", { n: d.holdings, s: d.source || "CAS" })) : d.status === "rejected" ? esc(t("Not used")) : esc(t(STATUS[d.status] || "Could not read this PDF."))}</span>
+        </div>`).join("")}</div>`;
+    }
+    // The AI explains rejected documents: what they must contain and what to upload instead.
+    async function helpCard(docs, el) {
+      el.innerHTML = `<p class="muted small">${t("Checking what's missing…")}</p>`;
+      const h = await AI.docHelp(docs, L.lang);
+      el.innerHTML = `<div class="doc-help glass">
+          <p class="doc-msg">${esc(h.message)}</p>
+          <div class="doc-cols">
+            <div><b>${t("What your document must show")}</b><ul>${h.needs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+            <div><b>${t("Upload one of these instead")}</b><ul>${h.upload.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+          </div>
+          <small class="muted">${esc(h.source === "live" ? f("explained.by", { m: AI.status.model }) : t("Explained by WealthGenix AI (demo mode)"))} · ${t("Only the document type and the list of missing fields are sent to the AI. Your document's contents stay in this browser.")}</small>
+        </div>`;
+    }
     async function read() {
-      if (!buf) return toast(t("Choose your CAS PDF first"));
-      box.hidden = false; box.innerHTML = `<p class="muted">${t("Reading your statement in this browser…")}</p>`;
+      if (!files.length) return toast(t("Choose your statement PDF or .zip first"));
+      box.hidden = false; box.innerHTML = `<p class="muted">${t("Checking each document in this browser…")}</p>`;
+      let res;
       try {
-        const res = await window.XRayCAS.read(buf.slice(0), $("#casPass").value.trim(), { live: CFG.dataStatus.mode === "live" });
-        if (!res.holdings.length) throw new Error("empty");
-        show(res);
+        res = await window.XRayCAS.readMany(files.map(x => ({ name: x.name, data: x.data.slice(0) })), $("#casPass").value.trim(), { live: CFG.dataStatus.mode === "live" });
       } catch (e) {
-        const msg = e && e.name === "PasswordException" ? (e.code === 2 ? "That password did not open the PDF. Try your PAN in capital letters." : "This PDF is password-protected. Enter its password above.")
-          : e && e.message === "empty" ? "No holdings found. Is this a CAMS, KFintech, NSDL or CDSL statement?" : "Could not read this PDF.";
-        box.innerHTML = `<p class="cas-err">${esc(t(msg))}</p>`;
+        console.warn("[WealthGenix] upload failed", e);
+        box.innerHTML = `<p class="cas-err">${esc(t("Could not read this PDF."))}</p>`; return;
+      }
+      const rejected = res.docs.filter(d => d.status === "rejected");
+      if (!res.holdings.length) {
+        const locked = res.docs.filter(d => d.status === "password" || d.status === "wrong-password");
+        box.innerHTML = `<p class="cas-err">${esc(t(locked.length && !rejected.length ? STATUS[locked[0].status] : "None of these documents can be used for an X-Ray"))}</p>${docList(res.docs)}<div id="docHelp"></div>
+          <p class="muted small">${t("No CAS handy? Type your holdings in the Enter my holdings tab.")}</p>`;
+        if (rejected.length || !locked.length) await helpCard(rejected, $("#docHelp"));
         L.apply(box);
+        return;
+      }
+      show(res);
+      if (res.docs.length > 1 || rejected.length) {
+        box.insertAdjacentHTML("beforeend", `${res.docs.some(d => d.status !== "ok") ? `<p class="doc-warn">${t("Some documents were skipped")}</p>` : ""}${docList(res.docs)}<div id="docHelp"></div>`);
+        if (rejected.length) await helpCard(rejected, $("#docHelp"));
       }
     }
     function show(res) {
       const total = res.holdings.reduce((s, h) => s + h.value, 0);
       box.innerHTML = `<div class="cas-head"><b>${f("cas.found", { n: res.holdings.length, v: fmt(total) })}</b>
-          <small>${esc(res.source || "CAS")}${res.asOf ? " · " + f("as.of", { d: L.date(res.asOf) }) : ""}${res.investor ? " · " + esc(res.investor) : ""}</small></div>
+          <small>${res.docs && res.docs.length > 1 ? esc(f("doc.used", { n: res.holdings.length, d: res.docs.filter(d => d.status === "ok").length, t: res.docs.length })) + " · " : ""}${esc(res.source || "CAS")}${res.asOf ? " · " + f("as.of", { d: L.date(res.asOf) }) : ""}${res.investor ? " · " + esc(res.investor) : ""}</small></div>
         <div class="cas-table">${res.holdings.map(h => `<div class="cas-r"><span class="nm">${esc(h.name)}${h.nj || h.viaNJ ? ` <em class="nj-tag">NJ</em>` : ""}</span><span class="k">${esc(t(KINDS[h.kind]))}</span><span>₹${fmt(h.invested)}</span><span>₹${fmt(h.value)}</span></div>`).join("")}</div>
         ${res.notes.includes("cost") ? `<p class="muted small">${t("Your depository statement does not show what you paid for some shares. Edit those in the form for an accurate gain.")}</p>` : ""}
         <div class="form-actions"><button type="button" class="btn btn-ghost" id="casEdit">${t("Edit in the form")}</button><button type="button" class="btn btn-primary magnetic" id="casRun">${t("Run X-Ray")}</button></div>`;
@@ -382,7 +434,7 @@
       <li>${t("Expense ratios come from category medians and scheme factsheets, updated monthly. Overlap uses each scheme's published top-10 holdings.")}</li>
       ${CFG.tax ? `<li>${f("src.tax", { d: L.date(CFG.tax.asOf) })}</li>` : ""}
     </ul>`;
-    $("#rSource").textContent = ai.source === "live" ? f("explained.by", { m: AI.status.model }) : t("Explained by X-Ray AI (demo mode)");
+    $("#rSource").textContent = ai.source === "live" ? f("explained.by", { m: AI.status.model }) : t("Explained by WealthGenix AI (demo mode)");
 
     // gauge
     const ticks = $("#gTicks");

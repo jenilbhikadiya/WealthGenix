@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NJ Wealth X-Ray — CAS upload
+   NJ WealthGenix — statement upload (PDF and .zip)
    Reads a Consolidated Account Statement (CAMS / KFintech mutual fund CAS, or
    the NSDL / CDSL depository CAS) inside the browser with pdf.js. The PDF is
    never uploaded. Parsed holdings are turned into the same shape the manual
@@ -143,5 +143,91 @@
     return parsed;
   }
 
-  root.XRayCAS = { read, parse, pdfText };
+  // ---------------------------------------------------------- document check
+  // What the X-Ray needs from a statement. `need: false` fields help but are optional.
+  const FIELDS = [
+    { key: "holder",   need: true,  re: /\b[A-Z]{5}\d{4}[A-Z]\b|\bPAN\b/ },
+    { key: "holdings", need: true,  re: /mutual fund|\bscheme\b|\bfund\b.{0,40}(growth|direct|regular|idcw|dividend)|equity shares|\bSGB\b|sovereign gold|\bNCD\b|debenture|\bETF\b/i },
+    { key: "ids",      need: true,  re: /\bIN[EF][A-Z0-9]{9}\b|folio\s*(no|number|:)|\bDP\s*ID\b|client\s*id|\bBO\s*ID\b/i },
+    { key: "units",    need: true,  re: /\bunits?\b|unit balance|\bquantity\b|\bqty\b|\bshares held\b/i },
+    { key: "value",    need: true,  re: /market value|current value|valuation|\bNAV\b|closing price/i },
+    { key: "date",     need: true,  re: /\b\d{2}[-\/ ](?:[A-Za-z]{3}|\d{2})[-\/ ]\d{4}\b/ },
+    { key: "cost",     need: false, re: /cost value|purchase value|invested amount|acquisition cost|avg\.? ?(cost|price)|buy value/i },
+  ];
+  // Common documents people upload by mistake, most specific first.
+  const KINDS = [
+    ["contract-note", /contract note/i],
+    ["capital-gains", /capital gains? (statement|report)|realised gain/i],
+    ["form16-itr", /form\s*(no\.?)?\s*16\b|income tax return|\bITR-?\d\b|assessment year/i],
+    ["salary-slip", /pay\s*slip|salary slip|basic (pay|salary)|gross earnings|net pay/i],
+    ["credit-card", /credit card|minimum amount due|total amount due/i],
+    ["loan", /loan account|\bEMI\b|outstanding principal|sanction letter/i],
+    ["insurance", /policy (number|no)|sum assured|premium (amount|due)|insured/i],
+    ["bank-statement", /savings account|current account|\bIFSC\b|opening balance|withdrawals?|cheque|narration/i],
+    ["invoice", /tax invoice|\bGSTIN\b|bill to|invoice (no|number|date)|amount payable/i],
+    ["identity", /aadhaa?r|passport|driving licen[cs]e|voter id|permanent account number card|date of birth/i],
+  ];
+  const REGISTRAR = /\bCAMS\b|computer age management|kfin|karvy|\bNSDL\b|\bCDSL\b|central depository|national securities depository/i;
+
+  function inspect(text) {
+    const t = text || "";
+    const found = FIELDS.filter(x => x.re.test(t)).map(x => x.key);
+    const missing = FIELDS.filter(x => x.need && !found.includes(x.key)).map(x => x.key);
+    let kind;
+    if (t.replace(/\s/g, "").length < 40) kind = "scanned";
+    else if (REGISTRAR.test(t) && found.includes("ids") && found.includes("units")) kind = "statement-unread";
+    else kind = (KINDS.find(([, re]) => re.test(t)) || ["unknown"])[0];
+    return { kind, found, missing };
+  }
+
+  const isPdf = buf => { const b = new Uint8Array(buf, 0, Math.min(1024, buf.byteLength)); return new TextDecoder("latin1").decode(b).includes("%PDF-"); };
+
+  /**
+   * Check and read any number of uploads (PDFs and .zip archives).
+   * files: [{ name, data: ArrayBuffer }]. Every document is validated first;
+   * only the ones that carry holdings feed the analysis.
+   * Returns { docs: [{ name, status, kind, found, missing, holdings, source }], holdings, investor, pan, asOf, source, notes }.
+   */
+  async function readMany(files, password, opts = {}) {
+    const docs = [], pdfs = [];
+    for (const f of files) {
+      const x = root.XRayZip ? root.XRayZip.ext(f.name) : "";
+      if (root.XRayZip && (x === "zip" || root.XRayZip.isZip(f.data))) {
+        try {
+          const z = await root.XRayZip.unpack(f.data, e => e === "pdf");
+          z.files.forEach(e => pdfs.push({ name: e.name, data: e.data, from: f.name }));
+          z.skipped.forEach(e => docs.push({ name: e.name, from: f.name, status: e.reason === "format" ? "format" : "zip-" + e.reason }));
+          if (!z.files.length && !z.skipped.length) docs.push({ name: f.name, status: "zip-empty" });
+        } catch (e) { docs.push({ name: f.name, status: "zip-" + (e.code || "corrupt") }); }
+      } else if (x === "pdf" || isPdf(f.data)) pdfs.push(f);
+      else docs.push({ name: f.name, status: "format" });
+    }
+    const all = { docs, holdings: [], investor: "", pan: "", asOf: null, sources: [], notes: [] };
+    const seen = new Set();
+    for (const f of pdfs) {
+      const d = { name: f.name, from: f.from };
+      docs.push(d);
+      if (!isPdf(f.data)) { d.status = "unreadable"; continue; }
+      let text;
+      try { text = await pdfText(f.data.slice(0), password); }
+      catch (e) {
+        d.status = e && e.name === "PasswordException" ? (e.code === 2 ? "wrong-password" : "password") : "unreadable";
+        continue;
+      }
+      const p = parse(text);
+      const fresh = p.holdings.filter(h => { const k = (h.isin || h.raw) + "|" + Math.round(h.value); if (seen.has(k)) return false; seen.add(k); return true; });
+      if (!p.holdings.length) { Object.assign(d, { status: "rejected" }, inspect(text)); continue; }
+      Object.assign(d, { status: "ok", holdings: p.holdings.length, source: p.source });
+      all.holdings.push(...fresh);
+      all.investor = all.investor || p.investor; all.pan = all.pan || p.pan;
+      if (p.asOf && (!all.asOf || p.asOf > all.asOf)) all.asOf = p.asOf;
+      if (p.source && !all.sources.includes(p.source)) all.sources.push(p.source);
+      p.notes.forEach(n => { if (!all.notes.includes(n)) all.notes.push(n); });
+    }
+    all.source = all.sources.join(" + ");
+    all.holdings = await resolve(all, opts);
+    return all;
+  }
+
+  root.XRayCAS = { read, readMany, parse, pdfText, inspect, FIELDS };
 })(window);

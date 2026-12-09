@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NJ Wealth X-Ray — motion system (no dependencies)
+   NJ WealthGenix — motion system (no dependencies)
    Particle network, scroll reveals, split-text, 3D tilt, magnetic buttons,
    cursor glow, hide-on-scroll nav, scroll progress, count-up numbers.
    ========================================================================== */

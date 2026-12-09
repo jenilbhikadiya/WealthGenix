@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NJ Wealth X-Ray — current market data (browser side)
+   NJ WealthGenix — current market data (browser side)
    Asks the local server for live AMFI NAV-based returns and merges them into
    XRAY_CONFIG. Falls back to the illustrative figures in config.js when the
    server, the network or the feed is unavailable, or with ?demo=1.

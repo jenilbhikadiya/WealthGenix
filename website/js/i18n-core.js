@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NJ Wealth X-Ray — language engine (English, Hindi, Gujarati)
+   NJ WealthGenix — language engine (English, Hindi, Gujarati)
    Static text is translated by matching each text node (and placeholder /
    title / aria-label) against the phrase book in i18n.js. Sentences with
    numbers use templates (I18N.f). The AI's own text comes back from the
@@ -72,7 +72,7 @@
     try { localStorage.setItem("xray_lang", l); } catch (_) {}
     document.documentElement.setAttribute("lang", l);
     apply(document.body);
-    document.title = t("NJ Wealth X-Ray");
+    document.title = t("NJ WealthGenix");
     root.dispatchEvent(new CustomEvent("xray:lang", { detail: l }));
   }
   const locale = () => LOCALE[lang];
@@ -88,5 +88,5 @@
   Object.assign(I, { t, f, apply, set, locale, date, writer, chat, LANGS });
   Object.defineProperty(I, "lang", { get: () => lang, enumerable: true });
   root.I18N = I;
-  document.addEventListener("DOMContentLoaded", () => { document.documentElement.setAttribute("lang", lang); if (lang !== "en") { apply(document.body); document.title = t("NJ Wealth X-Ray"); } });
+  document.addEventListener("DOMContentLoaded", () => { document.documentElement.setAttribute("lang", lang); if (lang !== "en") { apply(document.body); document.title = t("NJ WealthGenix"); } });
 })(window);
