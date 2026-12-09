@@ -1,0 +1,515 @@
+{
+ "input": {
+  "id": "arjun",
+  "name": "Arjun Desai",
+  "age": 45,
+  "city": "Mumbai",
+  "avatar": "AD",
+  "tagline": "Existing NJ client. Retirement in 15 years.",
+  "goal": {
+   "name": "Retirement corpus",
+   "amount": 30000000,
+   "years": 15
+  },
+  "sip": 60000,
+  "holdings": [
+   {
+    "fund": "nj-flexi",
+    "invested": 1200000,
+    "value": 1780000,
+    "years": 3
+   },
+   {
+    "fund": "nj-elss",
+    "invested": 450000,
+    "value": 690000,
+    "years": 3
+   },
+   {
+    "fund": "nj-baf",
+    "invested": 800000,
+    "value": 1030000,
+    "years": 3
+   },
+   {
+    "fund": "nj-arb",
+    "invested": 400000,
+    "value": 455000,
+    "years": 2
+   }
+  ]
+ },
+ "analysis": {
+  "investor": {
+   "name": "Arjun Desai",
+   "age": 45,
+   "city": "Mumbai",
+   "goal": {
+    "name": "Retirement corpus",
+    "amount": 30000000,
+    "years": 15
+   },
+   "sip": 60000,
+   "taxRegime": "new"
+  },
+  "family": null,
+  "status": "nj_client",
+  "njShare": 100,
+  "totals": {
+   "value": 3955000,
+   "invested": 2850000,
+   "gain": 1105000,
+   "gainPct": 38.8,
+   "funds": 4
+  },
+  "mix": [
+   {
+    "kind": "mf",
+    "label": "Mutual funds",
+    "value": 3955000,
+    "share": 100,
+    "njValue": 3955000,
+    "count": 4
+   }
+  ],
+  "score": 95,
+  "grade": "Healthy",
+  "checks": [
+   {
+    "key": "cost",
+    "title": "Cost",
+    "severity": "good",
+    "penalty": 0,
+    "metric": 0,
+    "metricLabel": "extra cost per year",
+    "fact": "Your weighted expense ratio of 0.59% is at or below category medians.",
+    "data": {
+     "weightedTER": 0.59,
+     "extraPerYear": 0,
+     "extraOver10y": 0,
+     "rows": [
+      {
+       "fund": "NJ Flexi Cap Fund",
+       "nj": true,
+       "ter": 0.62,
+       "median": 0.95,
+       "extraPerYear": 0
+      },
+      {
+       "fund": "NJ ELSS Tax Saver Scheme",
+       "nj": true,
+       "ter": 0.75,
+       "median": 1,
+       "extraPerYear": 0
+      },
+      {
+       "fund": "NJ Balanced Advantage Fund",
+       "nj": true,
+       "ter": 0.58,
+       "median": 1,
+       "extraPerYear": 0
+      },
+      {
+       "fund": "NJ Arbitrage Fund",
+       "nj": true,
+       "ter": 0.26,
+       "median": 0.45,
+       "extraPerYear": 0
+      }
+     ]
+    }
+   },
+   {
+    "key": "overlap",
+    "title": "Overlap",
+    "severity": "medium",
+    "penalty": 4.7,
+    "metric": 80,
+    "metricLabel": "highest overlap",
+    "fact": "3 of your 4 funds hold mostly the same stocks (up to 80% overlap).",
+    "data": {
+     "pairs": [
+      {
+       "a": "NJ Flexi Cap Fund",
+       "b": "NJ ELSS Tax Saver Scheme",
+       "pct": 80,
+       "common": [
+        "HDFC Bank",
+        "Infosys",
+        "TCS",
+        "Coal India",
+        "ITC"
+       ]
+      },
+      {
+       "a": "NJ Flexi Cap Fund",
+       "b": "NJ Balanced Advantage Fund",
+       "pct": 60,
+       "common": [
+        "Infosys",
+        "TCS",
+        "HUL",
+        "ITC",
+        "Nestle"
+       ]
+      },
+      {
+       "a": "NJ ELSS Tax Saver Scheme",
+       "b": "NJ Balanced Advantage Fund",
+       "pct": 50,
+       "common": [
+        "Infosys",
+        "TCS",
+        "ITC",
+        "Nestle",
+        "Bajaj Auto"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "key": "performance",
+    "title": "Performance",
+    "severity": "good",
+    "penalty": 0,
+    "metric": 0,
+    "metricLabel": "funds trailing benchmark",
+    "fact": "Every fund is keeping pace with or beating its benchmark over 3 years.",
+    "data": {
+     "funds": [
+      {
+       "id": "nj-flexi",
+       "fund": "NJ Flexi Cap Fund",
+       "nj": true,
+       "category": "Flexi Cap",
+       "type": "equity",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 17.6,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": 5.6,
+       "verdict": "beating",
+       "value": 1780000,
+       "invested": 1200000,
+       "ownCagr": 14,
+       "missedGain": 0
+      },
+      {
+       "id": "nj-elss",
+       "fund": "NJ ELSS Tax Saver Scheme",
+       "nj": true,
+       "category": "ELSS",
+       "type": "equity",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 18.3,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": 6.3,
+       "verdict": "beating",
+       "value": 690000,
+       "invested": 450000,
+       "ownCagr": 15.3,
+       "missedGain": 0
+      },
+      {
+       "id": "nj-baf",
+       "fund": "NJ Balanced Advantage Fund",
+       "nj": true,
+       "category": "Balanced Advantage",
+       "type": "hybrid",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 13.4,
+       "benchmark": "CRISIL Hybrid 50+50 Moderate",
+       "benchmarkCagr3": 10,
+       "gap": 3.4,
+       "verdict": "beating",
+       "value": 1030000,
+       "invested": 800000,
+       "ownCagr": 8.8,
+       "missedGain": 34800
+      },
+      {
+       "id": "nj-arb",
+       "fund": "NJ Arbitrage Fund",
+       "nj": true,
+       "category": "Arbitrage",
+       "type": "debt",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 7.2,
+       "benchmark": "CRISIL Composite Bond",
+       "benchmarkCagr3": 6.8,
+       "gap": 0.4,
+       "verdict": "in_line",
+       "value": 455000,
+       "invested": 400000,
+       "ownCagr": 6.7,
+       "missedGain": 1250
+      }
+     ],
+     "missedGain": 0
+    }
+   },
+   {
+    "key": "allocation",
+    "title": "Allocation",
+    "severity": "good",
+    "penalty": 0,
+    "metric": 77,
+    "metricLabel": "equity share",
+    "fact": "Your 77% equity mix suits a goal 15 years away.",
+    "data": {
+     "equity": 77,
+     "debt": 23,
+     "recommendedEquity": 80,
+     "verdict": "ok"
+    }
+   },
+   {
+    "key": "goal",
+    "title": "Goal gap",
+    "severity": "good",
+    "penalty": 0,
+    "metric": 152,
+    "metricLabel": "of goal reached",
+    "fact": "At your current SIP you are on track to reach 152% of your retirement corpus goal.",
+    "data": {
+     "goal": {
+      "name": "Retirement corpus",
+      "amount": 30000000,
+      "years": 15
+     },
+     "projected": 45645497,
+     "progress": 152,
+     "shortfall": 0,
+     "extraSipNeeded": 0,
+     "expectedReturn": 10.8
+    }
+   },
+   {
+    "key": "tax",
+    "title": "Tax X-Ray",
+    "severity": "low",
+    "penalty": 0,
+    "metric": 15625,
+    "metricLabel": "tax you could save",
+    "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax.",
+    "data": {
+     "regime": "new",
+     "slab": 30,
+     "ltcg": 875000,
+     "stcg": 0,
+     "losses": 0,
+     "lossHoldings": [],
+     "harvest": 125000,
+     "harvestSave": 15625,
+     "lossSave": 0,
+     "used80C": null,
+     "gap80C": 0,
+     "save80C": 0,
+     "switchRows": [],
+     "switchTax": 0,
+     "switchUpliftPerYear": 0,
+     "paybackMonths": 0,
+     "totalSave": 15625,
+     "rules": {
+      "ltcgRate": 12.5,
+      "stcgRate": 20,
+      "ltcgExemption": 125000,
+      "equityLongYears": 1,
+      "sec80C": 150000,
+      "asOf": "2026-12-01",
+      "source": "Income Tax Department: capital gains on listed equity and equity mutual funds"
+     }
+    }
+   }
+  ],
+  "actions": [
+   {
+    "key": "overlap",
+    "title": "Merge 3 look-alike funds",
+    "detail": "Hold one fund per style instead of several that own the same stocks."
+   }
+  ],
+  "njSuggestions": [],
+  "njUnderperformers": [],
+  "topNJ": [
+   {
+    "id": "nj-elss",
+    "name": "NJ ELSS Tax Saver Scheme",
+    "category": "ELSS",
+    "cagr3": 18.3,
+    "cagr5": 16.8,
+    "ter": 0.75,
+    "risk": "Very High"
+   },
+   {
+    "id": "nj-flexi",
+    "name": "NJ Flexi Cap Fund",
+    "category": "Flexi Cap",
+    "cagr3": 17.6,
+    "cagr5": 16.1,
+    "ter": 0.62,
+    "risk": "Very High"
+   },
+   {
+    "id": "nj-baf",
+    "name": "NJ Balanced Advantage Fund",
+    "category": "Balanced Advantage",
+    "cagr3": 13.4,
+    "cagr5": 12,
+    "ter": 0.58,
+    "risk": "Moderately High"
+   },
+   {
+    "id": "nj-arb",
+    "name": "NJ Arbitrage Fund",
+    "category": "Arbitrage",
+    "cagr3": 7.2,
+    "cagr5": 6.4,
+    "ter": 0.26,
+    "risk": "Low"
+   },
+   {
+    "id": "nj-overnight",
+    "name": "NJ Overnight Fund",
+    "category": "Overnight",
+    "cagr3": 6.5,
+    "cagr5": 5.4,
+    "ter": 0.08,
+    "risk": "Low"
+   }
+  ],
+  "holdings": [
+   {
+    "id": "nj-flexi",
+    "kind": "mf",
+    "name": "NJ Flexi Cap Fund",
+    "amc": "NJ Mutual Fund",
+    "nj": true,
+    "category": "Flexi Cap",
+    "value": 1780000,
+    "invested": 1200000,
+    "equity": 0.98
+   },
+   {
+    "id": "nj-elss",
+    "kind": "mf",
+    "name": "NJ ELSS Tax Saver Scheme",
+    "amc": "NJ Mutual Fund",
+    "nj": true,
+    "category": "ELSS",
+    "value": 690000,
+    "invested": 450000,
+    "equity": 0.98
+   },
+   {
+    "id": "nj-baf",
+    "kind": "mf",
+    "name": "NJ Balanced Advantage Fund",
+    "amc": "NJ Mutual Fund",
+    "nj": true,
+    "category": "Balanced Advantage",
+    "value": 1030000,
+    "invested": 800000,
+    "equity": 0.6
+   },
+   {
+    "id": "nj-arb",
+    "kind": "mf",
+    "name": "NJ Arbitrage Fund",
+    "amc": "NJ Mutual Fund",
+    "nj": true,
+    "category": "Arbitrage",
+    "value": 455000,
+    "invested": 400000,
+    "equity": 0
+   }
+  ],
+  "benchmarks": {
+   "equity": {
+    "name": "Nifty 50 TRI",
+    "cagr3": 12
+   },
+   "hybrid": {
+    "name": "CRISIL Hybrid 50+50 Moderate",
+    "cagr3": 10
+   },
+   "debt": {
+    "name": "CRISIL Composite Bond",
+    "cagr3": 6.8
+   }
+  },
+  "data": {
+   "mode": "illustrative",
+   "asOf": null,
+   "benchmarkLive": false,
+   "liveFunds": [],
+   "illustrativeFunds": [
+    "NJ Flexi Cap Fund",
+    "NJ ELSS Tax Saver Scheme",
+    "NJ Balanced Advantage Fund",
+    "NJ Arbitrage Fund"
+   ],
+   "investorEntered": [],
+   "referenceRates": {
+    "asOf": "2026-12-01",
+    "inflation": 4.5,
+    "taxSlab": 30,
+    "dicgcLimit": 500000,
+    "gsec10y": 6.4
+   },
+   "terSource": "category medians and scheme factsheets in config (update monthly)",
+   "sources": [
+    {
+     "name": "SEBI: mutual fund regulations and scheme categorisation",
+     "url": "https://www.sebi.gov.in/"
+    },
+    {
+     "name": "AMFI: NAVs, scheme data and investor education",
+     "url": "https://www.amfiindia.com/"
+    },
+    {
+     "name": "NSE Indices: Nifty 50 methodology and factsheet",
+     "url": "https://www.niftyindices.com/"
+    },
+    {
+     "name": "Scheme SID/KIM and monthly factsheets (expense ratios, holdings)",
+     "url": "https://www.amfiindia.com/"
+    },
+    {
+     "name": "RBI: policy rates, G-sec yields and inflation (CPI)",
+     "url": "https://www.rbi.org.in/"
+    },
+    {
+     "name": "DICGC: deposit insurance up to ₹5 lakh per bank",
+     "url": "https://www.dicgc.org.in/"
+    },
+    {
+     "name": "NSE / BSE: stock prices, IPO issue details",
+     "url": "https://www.nseindia.com/"
+    },
+    {
+     "name": "SEBI-registered credit rating agencies (CRISIL, ICRA, CARE)",
+     "url": "https://www.sebi.gov.in/"
+    },
+    {
+     "name": "Income Tax Department: capital gains rates and Section 80C",
+     "url": "https://www.incometax.gov.in/"
+    }
+   ]
+  }
+ }
+}

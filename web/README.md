@@ -11,7 +11,7 @@ an **Invest** button to the NJ E-Wealth app, and a named NJ partner.
 No install needed: Python 3.9+ only.
 
 ```bash
-cd website
+cd web
 python3 server.py            # http://localhost:8080
 ```
 
@@ -63,7 +63,7 @@ Opening `index.html` directly from disk also works (demo mode).
 ## Files
 
 ```
-website/
+web/
 ├── index.html          page structure
 ├── css/styles.css      design system + all animations
 ├── js/config.js        funds, benchmarks, partners, app links, sample investors  ← edit this
@@ -91,7 +91,7 @@ Each report shows a "Live data · date" or "Illustrative data" badge and a **Dat
 
 The **For NJ** section shows openly how each investor type is handled (acquire, consolidate, retain), the funnel NJ measures (X-Rays → calls → clients → AUM, illustrative assumptions in `config.js` → `business`), the guardrails, and live counters for the demo session. Each report also has a **Business lens** toggle showing lead type, AUM opportunity, switch ideas and the partner it is routed to.
 
-Leads booked from the report are appended to `website/leads.jsonl`.
+Leads booked from the report are appended to `web/leads.jsonl`.
 
 ## Before a real launch
 

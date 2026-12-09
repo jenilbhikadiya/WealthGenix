@@ -1,0 +1,655 @@
+{
+ "input": {
+  "id": "manual",
+  "name": "Test Investor",
+  "age": 40,
+  "city": "Pune",
+  "goal": {
+   "name": "My goal",
+   "amount": 2000000,
+   "years": 10
+  },
+  "sip": 10000,
+  "taxSlab": 30,
+  "taxRegime": "new",
+  "holdings": [
+   {
+    "fund": "apex-blue",
+    "invested": 300000,
+    "value": 360000,
+    "years": 3
+   },
+   {
+    "kind": "fd",
+    "name": "SBI FD",
+    "rating": "Bank",
+    "rate": 6.5,
+    "maturity": 2,
+    "invested": 300000,
+    "value": 320000,
+    "years": 1
+   },
+   {
+    "fund": "zenith-value",
+    "invested": 200000,
+    "value": 212000,
+    "years": 3
+   },
+   {
+    "fund": "nj-flexi",
+    "invested": 150000,
+    "value": 215000,
+    "years": 3
+   },
+   {
+    "kind": "stock",
+    "name": "Infosys",
+    "invested": 100000,
+    "value": 90000,
+    "years": 0.5
+   }
+  ]
+ },
+ "analysis": {
+  "investor": {
+   "name": "Test Investor",
+   "age": 40,
+   "city": "Pune",
+   "goal": {
+    "name": "My goal",
+    "amount": 2000000,
+    "years": 10
+   },
+   "sip": 10000,
+   "taxRegime": "new"
+  },
+  "family": null,
+  "status": "mixed",
+  "njShare": 18,
+  "totals": {
+   "value": 1197000,
+   "invested": 1050000,
+   "gain": 147000,
+   "gainPct": 14,
+   "funds": 5
+  },
+  "mix": [
+   {
+    "kind": "mf",
+    "label": "Mutual funds",
+    "value": 787000,
+    "share": 65.7,
+    "njValue": 215000,
+    "count": 3
+   },
+   {
+    "kind": "stock",
+    "label": "Stocks",
+    "value": 90000,
+    "share": 7.5,
+    "njValue": 0,
+    "count": 1
+   },
+   {
+    "kind": "fd",
+    "label": "Fixed deposits",
+    "value": 320000,
+    "share": 26.7,
+    "njValue": 0,
+    "count": 1
+   }
+  ],
+  "score": 81,
+  "grade": "Healthy",
+  "checks": [
+   {
+    "key": "cost",
+    "title": "Cost",
+    "severity": "medium",
+    "penalty": 4.5,
+    "metric": 5337,
+    "metricLabel": "extra cost per year",
+    "fact": "Your funds cost about ₹5,337 a year more than the category median (≈₹93,658 over 10 years).",
+    "data": {
+     "weightedTER": 1.55,
+     "extraPerYear": 5337,
+     "extraOver10y": 93658,
+     "rows": [
+      {
+       "fund": "Apex Bluechip Fund",
+       "nj": false,
+       "ter": 1.72,
+       "median": 0.95,
+       "extraPerYear": 2772
+      },
+      {
+       "fund": "Zenith Value Fund",
+       "nj": false,
+       "ter": 2.21,
+       "median": 1,
+       "extraPerYear": 2565
+      },
+      {
+       "fund": "NJ Flexi Cap Fund",
+       "nj": true,
+       "ter": 0.62,
+       "median": 0.95,
+       "extraPerYear": 0
+      }
+     ]
+    }
+   },
+   {
+    "key": "overlap",
+    "title": "Overlap",
+    "severity": "good",
+    "penalty": 0,
+    "metric": 0,
+    "metricLabel": "highest overlap",
+    "fact": "Your funds hold different stocks, so you are genuinely diversified.",
+    "data": {
+     "pairs": []
+    }
+   },
+   {
+    "key": "performance",
+    "title": "Performance",
+    "severity": "high",
+    "penalty": 13.2,
+    "metric": 2,
+    "metricLabel": "holdings trailing benchmark",
+    "fact": "2 holdings have trailed the benchmark (worst: Infosys at -10% vs Nifty 50 TRI 12%).",
+    "data": {
+     "funds": [
+      {
+       "id": "apex-blue",
+       "fund": "Apex Bluechip Fund",
+       "nj": false,
+       "category": "Large Cap",
+       "type": "equity",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 10.9,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": -1.1,
+       "verdict": "in_line",
+       "value": 360000,
+       "invested": 300000,
+       "ownCagr": 6.3,
+       "missedGain": 61478
+      },
+      {
+       "id": "zenith-value",
+       "fund": "Zenith Value Fund",
+       "nj": false,
+       "category": "Value",
+       "type": "equity",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 2.1,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": -9.9,
+       "verdict": "trailing",
+       "value": 212000,
+       "invested": 200000,
+       "ownCagr": 2,
+       "missedGain": 68986
+      },
+      {
+       "id": "nj-flexi",
+       "fund": "NJ Flexi Cap Fund",
+       "nj": true,
+       "category": "Flexi Cap",
+       "type": "equity",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 17.6,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": 5.6,
+       "verdict": "beating",
+       "value": 215000,
+       "invested": 150000,
+       "ownCagr": 12.7,
+       "missedGain": 0
+      },
+      {
+       "id": "stock:Infosys",
+       "fund": "Infosys",
+       "nj": false,
+       "category": "Direct equity",
+       "type": "equity",
+       "kind": "stock",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": -10,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": -22,
+       "verdict": "trailing",
+       "value": 90000,
+       "invested": 100000,
+       "ownCagr": -19,
+       "missedGain": 15830
+      }
+     ],
+     "missedGain": 84816
+    }
+   },
+   {
+    "key": "allocation",
+    "title": "Allocation",
+    "severity": "good",
+    "penalty": 0,
+    "metric": 71,
+    "metricLabel": "equity share",
+    "fact": "Your 71% equity mix suits a goal 10 years away.",
+    "data": {
+     "equity": 71,
+     "debt": 29,
+     "recommendedEquity": 80,
+     "verdict": "ok"
+    }
+   },
+   {
+    "key": "goal",
+    "title": "Goal gap",
+    "severity": "good",
+    "penalty": 0,
+    "metric": 270,
+    "metricLabel": "of goal reached",
+    "fact": "At your current SIP you are on track to reach 270% of your my goal goal.",
+    "data": {
+     "goal": {
+      "name": "My goal",
+      "amount": 2000000,
+      "years": 10
+     },
+     "projected": 5398816,
+     "progress": 270,
+     "shortfall": 0,
+     "extraSipNeeded": 0,
+     "expectedReturn": 10.6
+    }
+   },
+   {
+    "key": "fixedIncome",
+    "title": "Fixed income",
+    "severity": "good",
+    "penalty": 0,
+    "metric": 0.1,
+    "metricLabel": "real return after tax & inflation",
+    "fact": "Your FDs and bonds beat inflation after tax, are well rated and mature in time for your goal.",
+    "data": {
+     "rows": [
+      {
+       "name": "SBI FD",
+       "kind": "fd",
+       "nj": false,
+       "value": 320000,
+       "rate": 6.5,
+       "postTax": 4.55,
+       "real": 0.05,
+       "rating": "Bank",
+       "maturity": 2,
+       "issuer": "SBI FD",
+       "lowRating": false,
+       "beyondGoal": false
+      }
+     ],
+     "taxSlab": 30,
+     "inflation": 4.5,
+     "dicgcLimit": 500000,
+     "belowInflation": [],
+     "lowRated": [],
+     "uninsured": [],
+     "beyondGoal": [],
+     "referenceAsOf": "2026-12-01"
+    }
+   },
+   {
+    "key": "concentration",
+    "title": "Stocks & IPOs",
+    "severity": "low",
+    "penalty": 1.5,
+    "metric": 8,
+    "metricLabel": "in direct stocks & IPOs",
+    "fact": "Infosys also sits inside your funds.",
+    "data": {
+     "bigOnes": [],
+     "ipoShare": 0,
+     "ipoLosers": [],
+     "doubled": [
+      {
+       "name": "Infosys",
+       "funds": [
+        "Apex Bluechip Fund",
+        "NJ Flexi Cap Fund"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "key": "tax",
+    "title": "Tax X-Ray",
+    "severity": "low",
+    "penalty": 0,
+    "metric": 16875,
+    "metricLabel": "tax you could save",
+    "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax; selling Infosys at a loss offsets gains and saves about ₹1,250; switching to the suggested NJ schemes costs no tax, as the gains fit within the ₹1.25 L exemption.",
+    "data": {
+     "regime": "new",
+     "slab": 30,
+     "ltcg": 137000,
+     "stcg": 0,
+     "losses": 10000,
+     "lossHoldings": [
+      {
+       "name": "Infosys",
+       "loss": 10000
+      }
+     ],
+     "harvest": 125000,
+     "harvestSave": 15625,
+     "lossSave": 1250,
+     "used80C": null,
+     "gap80C": 0,
+     "save80C": 0,
+     "switchRows": [
+      {
+       "name": "Apex Bluechip Fund",
+       "to": "NJ Flexi Cap Fund",
+       "gain": 60000,
+       "long": true,
+       "uplift": 24120
+      },
+      {
+       "name": "Zenith Value Fund",
+       "to": "NJ Flexi Cap Fund",
+       "gain": 12000,
+       "long": true,
+       "uplift": 32860
+      },
+      {
+       "name": "Infosys",
+       "to": "NJ Flexi Cap Fund",
+       "gain": -10000,
+       "long": false,
+       "uplift": 24840
+      }
+     ],
+     "switchTax": 0,
+     "switchUpliftPerYear": 81820,
+     "paybackMonths": 0,
+     "totalSave": 16875,
+     "rules": {
+      "ltcgRate": 12.5,
+      "stcgRate": 20,
+      "ltcgExemption": 125000,
+      "equityLongYears": 1,
+      "sec80C": 150000,
+      "asOf": "2026-12-01",
+      "source": "Income Tax Department: capital gains on listed equity and equity mutual funds"
+     }
+    }
+   }
+  ],
+  "actions": [
+   {
+    "key": "performance",
+    "title": "Replace 2 lagging funds",
+    "detail": "Together they are about ₹84,816 behind what the benchmark would have earned."
+   },
+   {
+    "key": "cost",
+    "title": "Cut ₹5,337/yr in excess fees",
+    "detail": "Move high-cost schemes to lower-cost alternatives in the same category."
+   },
+   {
+    "key": "concentration",
+    "title": "Cut your IPO exposure",
+    "detail": "Infosys also sits inside your funds."
+   }
+  ],
+  "njSuggestions": [
+   {
+    "kind": "mf",
+    "replace": "Apex Bluechip Fund",
+    "replaceCagr3": 10.9,
+    "with": "nj-flexi",
+    "withName": "NJ Flexi Cap Fund",
+    "withCagr3": 17.6,
+    "withTer": 0.62,
+    "upliftPct": 6.7,
+    "fromVal": "10.9%",
+    "toVal": "17.6%",
+    "uplift": "+6.7% a year",
+    "metricName": "3-year return",
+    "reason": "high cost"
+   },
+   {
+    "kind": "mf",
+    "replace": "Zenith Value Fund",
+    "replaceCagr3": 2.1,
+    "with": "nj-flexi",
+    "withName": "NJ Flexi Cap Fund",
+    "withCagr3": 17.6,
+    "withTer": 0.62,
+    "upliftPct": 15.5,
+    "fromVal": "2.1%",
+    "toVal": "17.6%",
+    "uplift": "+15.5% a year",
+    "metricName": "3-year return",
+    "reason": "trailing benchmark"
+   },
+   {
+    "kind": "stock",
+    "replace": "Infosys",
+    "replaceCagr3": -10,
+    "with": "nj-flexi",
+    "withName": "NJ Flexi Cap Fund",
+    "withCagr3": 17.6,
+    "withTer": 0.62,
+    "upliftPct": 27.6,
+    "fromVal": "-10%",
+    "toVal": "17.6%",
+    "uplift": "+27.6% a year",
+    "metricName": "return a year",
+    "reason": "trailing the Nifty 50"
+   }
+  ],
+  "njUnderperformers": [],
+  "topNJ": [
+   {
+    "id": "nj-elss",
+    "name": "NJ ELSS Tax Saver Scheme",
+    "category": "ELSS",
+    "cagr3": 18.3,
+    "cagr5": 16.8,
+    "ter": 0.75,
+    "risk": "Very High"
+   },
+   {
+    "id": "nj-flexi",
+    "name": "NJ Flexi Cap Fund",
+    "category": "Flexi Cap",
+    "cagr3": 17.6,
+    "cagr5": 16.1,
+    "ter": 0.62,
+    "risk": "Very High"
+   },
+   {
+    "id": "nj-baf",
+    "name": "NJ Balanced Advantage Fund",
+    "category": "Balanced Advantage",
+    "cagr3": 13.4,
+    "cagr5": 12,
+    "ter": 0.58,
+    "risk": "Moderately High"
+   },
+   {
+    "id": "nj-arb",
+    "name": "NJ Arbitrage Fund",
+    "category": "Arbitrage",
+    "cagr3": 7.2,
+    "cagr5": 6.4,
+    "ter": 0.26,
+    "risk": "Low"
+   },
+   {
+    "id": "nj-overnight",
+    "name": "NJ Overnight Fund",
+    "category": "Overnight",
+    "cagr3": 6.5,
+    "cagr5": 5.4,
+    "ter": 0.08,
+    "risk": "Low"
+   }
+  ],
+  "holdings": [
+   {
+    "id": "apex-blue",
+    "kind": "mf",
+    "name": "Apex Bluechip Fund",
+    "amc": "Apex MF",
+    "nj": false,
+    "category": "Large Cap",
+    "value": 360000,
+    "invested": 300000,
+    "equity": 0.97
+   },
+   {
+    "id": "fd:SBI FD",
+    "kind": "fd",
+    "name": "SBI FD",
+    "amc": "",
+    "nj": false,
+    "category": "Bank FD",
+    "value": 320000,
+    "invested": 300000,
+    "equity": 0,
+    "rating": "Bank",
+    "rate": 6.5,
+    "maturity": 2
+   },
+   {
+    "id": "zenith-value",
+    "kind": "mf",
+    "name": "Zenith Value Fund",
+    "amc": "Zenith MF",
+    "nj": false,
+    "category": "Value",
+    "value": 212000,
+    "invested": 200000,
+    "equity": 0.95
+   },
+   {
+    "id": "nj-flexi",
+    "kind": "mf",
+    "name": "NJ Flexi Cap Fund",
+    "amc": "NJ Mutual Fund",
+    "nj": true,
+    "category": "Flexi Cap",
+    "value": 215000,
+    "invested": 150000,
+    "equity": 0.98
+   },
+   {
+    "id": "stock:Infosys",
+    "kind": "stock",
+    "name": "Infosys",
+    "amc": "",
+    "nj": false,
+    "category": "Direct equity",
+    "value": 90000,
+    "invested": 100000,
+    "equity": 1
+   }
+  ],
+  "benchmarks": {
+   "equity": {
+    "name": "Nifty 50 TRI",
+    "cagr3": 12
+   },
+   "hybrid": {
+    "name": "CRISIL Hybrid 50+50 Moderate",
+    "cagr3": 10
+   },
+   "debt": {
+    "name": "CRISIL Composite Bond",
+    "cagr3": 6.8
+   }
+  },
+  "data": {
+   "mode": "illustrative",
+   "asOf": null,
+   "benchmarkLive": false,
+   "liveFunds": [],
+   "illustrativeFunds": [
+    "Apex Bluechip Fund",
+    "Zenith Value Fund",
+    "NJ Flexi Cap Fund"
+   ],
+   "investorEntered": [
+    "SBI FD",
+    "Infosys"
+   ],
+   "referenceRates": {
+    "asOf": "2026-12-01",
+    "inflation": 4.5,
+    "taxSlab": 30,
+    "dicgcLimit": 500000,
+    "gsec10y": 6.4
+   },
+   "terSource": "category medians and scheme factsheets in config (update monthly)",
+   "sources": [
+    {
+     "name": "SEBI: mutual fund regulations and scheme categorisation",
+     "url": "https://www.sebi.gov.in/"
+    },
+    {
+     "name": "AMFI: NAVs, scheme data and investor education",
+     "url": "https://www.amfiindia.com/"
+    },
+    {
+     "name": "NSE Indices: Nifty 50 methodology and factsheet",
+     "url": "https://www.niftyindices.com/"
+    },
+    {
+     "name": "Scheme SID/KIM and monthly factsheets (expense ratios, holdings)",
+     "url": "https://www.amfiindia.com/"
+    },
+    {
+     "name": "RBI: policy rates, G-sec yields and inflation (CPI)",
+     "url": "https://www.rbi.org.in/"
+    },
+    {
+     "name": "DICGC: deposit insurance up to ₹5 lakh per bank",
+     "url": "https://www.dicgc.org.in/"
+    },
+    {
+     "name": "NSE / BSE: stock prices, IPO issue details",
+     "url": "https://www.nseindia.com/"
+    },
+    {
+     "name": "SEBI-registered credit rating agencies (CRISIL, ICRA, CARE)",
+     "url": "https://www.sebi.gov.in/"
+    },
+    {
+     "name": "Income Tax Department: capital gains rates and Section 80C",
+     "url": "https://www.incometax.gov.in/"
+    }
+   ]
+  }
+ }
+}

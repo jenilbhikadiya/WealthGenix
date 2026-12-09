@@ -1,0 +1,39 @@
+name: wealthgenix
+description: "NJ WealthGenix: AI portfolio health check for every investor. Flutter app for Android and iOS."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.6.0
+  file_picker: ^13.5.0
+  url_launcher: ^6.3.2
+  shared_preferences: ^2.5.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/i18n/
+    - assets/samples/
+  fonts:
+    - family: Sora
+      fonts:
+        - asset: assets/fonts/Sora.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
+    - family: NotoDeva
+      fonts:
+        - asset: assets/fonts/NotoSansDevanagari.ttf
+    - family: NotoGuj
+      fonts:
+        - asset: assets/fonts/NotoSansGujarati.ttf

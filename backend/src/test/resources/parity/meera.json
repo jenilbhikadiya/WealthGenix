@@ -1,0 +1,601 @@
+{
+ "input": {
+  "id": "meera",
+  "name": "Meera Nair",
+  "age": 38,
+  "city": "Bengaluru",
+  "avatar": "MN",
+  "tagline": "Mixed: one NJ fund plus 4 others.",
+  "goal": {
+   "name": "Child's education",
+   "amount": 12000000,
+   "years": 8
+  },
+  "sip": 30000,
+  "holdings": [
+   {
+    "fund": "nj-flexi",
+    "invested": 400000,
+    "value": 560000,
+    "years": 3
+   },
+   {
+    "fund": "vertex-mid",
+    "invested": 300000,
+    "value": 470000,
+    "years": 3
+   },
+   {
+    "fund": "atlas-infra",
+    "invested": 250000,
+    "value": 268000,
+    "years": 3
+   },
+   {
+    "fund": "crest-elss",
+    "invested": 150000,
+    "value": 186000,
+    "years": 3
+   },
+   {
+    "fund": "meridian-cb",
+    "invested": 300000,
+    "value": 352000,
+    "years": 3
+   }
+  ]
+ },
+ "analysis": {
+  "investor": {
+   "name": "Meera Nair",
+   "age": 38,
+   "city": "Bengaluru",
+   "goal": {
+    "name": "Child's education",
+    "amount": 12000000,
+    "years": 8
+   },
+   "sip": 30000,
+   "taxRegime": "new"
+  },
+  "family": null,
+  "status": "mixed",
+  "njShare": 31,
+  "totals": {
+   "value": 1836000,
+   "invested": 1400000,
+   "gain": 436000,
+   "gainPct": 31.1,
+   "funds": 5
+  },
+  "mix": [
+   {
+    "kind": "mf",
+    "label": "Mutual funds",
+    "value": 1836000,
+    "share": 100,
+    "njValue": 560000,
+    "count": 5
+   }
+  ],
+  "score": 82,
+  "grade": "Healthy",
+  "checks": [
+   {
+    "key": "cost",
+    "title": "Cost",
+    "severity": "medium",
+    "penalty": 5,
+    "metric": 9096,
+    "metricLabel": "extra cost per year",
+    "fact": "Your funds cost about ₹9,096 a year more than the category median (≈₹1.6 L over 10 years).",
+    "data": {
+     "weightedTER": 1.32,
+     "extraPerYear": 9096,
+     "extraOver10y": 159623,
+     "rows": [
+      {
+       "fund": "NJ Flexi Cap Fund",
+       "nj": true,
+       "ter": 0.62,
+       "median": 0.95,
+       "extraPerYear": 0
+      },
+      {
+       "fund": "Vertex Midcap Opportunities",
+       "nj": false,
+       "ter": 1.78,
+       "median": 1.05,
+       "extraPerYear": 3431
+      },
+      {
+       "fund": "Atlas Infrastructure Fund",
+       "nj": false,
+       "ter": 2.3,
+       "median": 1.2,
+       "extraPerYear": 2948
+      },
+      {
+       "fund": "Crest Tax Saver Fund",
+       "nj": false,
+       "ter": 1.95,
+       "median": 1,
+       "extraPerYear": 1767
+      },
+      {
+       "fund": "Meridian Corporate Bond Fund",
+       "nj": false,
+       "ter": 0.72,
+       "median": 0.45,
+       "extraPerYear": 950
+      }
+     ]
+    }
+   },
+   {
+    "key": "overlap",
+    "title": "Overlap",
+    "severity": "good",
+    "penalty": 0,
+    "metric": 0,
+    "metricLabel": "highest overlap",
+    "fact": "Your funds hold different stocks, so you are genuinely diversified.",
+    "data": {
+     "pairs": []
+    }
+   },
+   {
+    "key": "performance",
+    "title": "Performance",
+    "severity": "medium",
+    "penalty": 7.3,
+    "metric": 2,
+    "metricLabel": "funds trailing benchmark",
+    "fact": "2 funds have trailed the benchmark over 3 years (worst: Atlas Infrastructure Fund at 4.6% vs Nifty 50 TRI 12%).",
+    "data": {
+     "funds": [
+      {
+       "id": "nj-flexi",
+       "fund": "NJ Flexi Cap Fund",
+       "nj": true,
+       "category": "Flexi Cap",
+       "type": "equity",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 17.6,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": 5.6,
+       "verdict": "beating",
+       "value": 560000,
+       "invested": 400000,
+       "ownCagr": 11.9,
+       "missedGain": 1971
+      },
+      {
+       "id": "vertex-mid",
+       "fund": "Vertex Midcap Opportunities",
+       "nj": false,
+       "category": "Mid Cap",
+       "type": "equity",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 19.2,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": 7.2,
+       "verdict": "beating",
+       "value": 470000,
+       "invested": 300000,
+       "ownCagr": 16.1,
+       "missedGain": 0
+      },
+      {
+       "id": "atlas-infra",
+       "fund": "Atlas Infrastructure Fund",
+       "nj": false,
+       "category": "Thematic",
+       "type": "equity",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 4.6,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": -7.4,
+       "verdict": "trailing",
+       "value": 268000,
+       "invested": 250000,
+       "ownCagr": 2.3,
+       "missedGain": 83232
+      },
+      {
+       "id": "crest-elss",
+       "fund": "Crest Tax Saver Fund",
+       "nj": false,
+       "category": "ELSS",
+       "type": "equity",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 8.4,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": -3.6,
+       "verdict": "trailing",
+       "value": 186000,
+       "invested": 150000,
+       "ownCagr": 7.4,
+       "missedGain": 24739
+      },
+      {
+       "id": "meridian-cb",
+       "fund": "Meridian Corporate Bond Fund",
+       "nj": false,
+       "category": "Corporate Bond",
+       "type": "debt",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 6.1,
+       "benchmark": "CRISIL Composite Bond",
+       "benchmarkCagr3": 6.8,
+       "gap": -0.7,
+       "verdict": "in_line",
+       "value": 352000,
+       "invested": 300000,
+       "ownCagr": 5.5,
+       "missedGain": 13456
+      }
+     ],
+     "missedGain": 107971
+    }
+   },
+   {
+    "key": "allocation",
+    "title": "Allocation",
+    "severity": "good",
+    "penalty": 0,
+    "metric": 78,
+    "metricLabel": "equity share",
+    "fact": "Your 78% equity mix suits a goal 8 years away.",
+    "data": {
+     "equity": 78,
+     "debt": 22,
+     "recommendedEquity": 80,
+     "verdict": "ok"
+    }
+   },
+   {
+    "key": "goal",
+    "title": "Goal gap",
+    "severity": "medium",
+    "penalty": 5.3,
+    "metric": 73,
+    "metricLabel": "of goal reached",
+    "fact": "At your current SIP you reach about 73% of your child's education goal; adding about ₹20,700 a month closes the gap.",
+    "data": {
+     "goal": {
+      "name": "Child's education",
+      "amount": 12000000,
+      "years": 8
+     },
+     "projected": 8819191,
+     "progress": 73,
+     "shortfall": 3180809,
+     "extraSipNeeded": 20700,
+     "expectedReturn": 10.9
+    }
+   },
+   {
+    "key": "tax",
+    "title": "Tax X-Ray",
+    "severity": "low",
+    "penalty": 0,
+    "metric": 15625,
+    "metricLabel": "tax you could save",
+    "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax; switching to the suggested NJ schemes costs no tax, as the gains fit within the ₹1.25 L exemption.",
+    "data": {
+     "regime": "new",
+     "slab": 30,
+     "ltcg": 384000,
+     "stcg": 0,
+     "losses": 0,
+     "lossHoldings": [],
+     "harvest": 125000,
+     "harvestSave": 15625,
+     "lossSave": 0,
+     "used80C": null,
+     "gap80C": 0,
+     "save80C": 0,
+     "switchRows": [
+      {
+       "name": "Atlas Infrastructure Fund",
+       "to": "NJ Flexi Cap Fund",
+       "gain": 18000,
+       "long": true,
+       "uplift": 34840
+      },
+      {
+       "name": "Crest Tax Saver Fund",
+       "to": "NJ ELSS Tax Saver Scheme",
+       "gain": 36000,
+       "long": true,
+       "uplift": 18414
+      },
+      {
+       "name": "Meridian Corporate Bond Fund",
+       "to": "NJ Arbitrage Fund",
+       "gain": 52000,
+       "long": true,
+       "uplift": 3872.0000000000005
+      }
+     ],
+     "switchTax": 0,
+     "switchUpliftPerYear": 57126,
+     "paybackMonths": 0,
+     "totalSave": 15625,
+     "rules": {
+      "ltcgRate": 12.5,
+      "stcgRate": 20,
+      "ltcgExemption": 125000,
+      "equityLongYears": 1,
+      "sec80C": 150000,
+      "asOf": "2026-12-01",
+      "source": "Income Tax Department: capital gains on listed equity and equity mutual funds"
+     }
+    }
+   }
+  ],
+  "actions": [
+   {
+    "key": "performance",
+    "title": "Replace 2 lagging funds",
+    "detail": "Together they are about ₹1.08 L behind what the benchmark would have earned."
+   },
+   {
+    "key": "goal",
+    "title": "Add ₹20,700/month to your SIP",
+    "detail": "That closes the gap on your child's education goal."
+   },
+   {
+    "key": "cost",
+    "title": "Cut ₹9,096/yr in excess fees",
+    "detail": "Move high-cost schemes to lower-cost alternatives in the same category."
+   }
+  ],
+  "njSuggestions": [
+   {
+    "kind": "mf",
+    "replace": "Atlas Infrastructure Fund",
+    "replaceCagr3": 4.6,
+    "with": "nj-flexi",
+    "withName": "NJ Flexi Cap Fund",
+    "withCagr3": 17.6,
+    "withTer": 0.62,
+    "upliftPct": 13,
+    "fromVal": "4.6%",
+    "toVal": "17.6%",
+    "uplift": "+13% a year",
+    "metricName": "3-year return",
+    "reason": "trailing benchmark"
+   },
+   {
+    "kind": "mf",
+    "replace": "Crest Tax Saver Fund",
+    "replaceCagr3": 8.4,
+    "with": "nj-elss",
+    "withName": "NJ ELSS Tax Saver Scheme",
+    "withCagr3": 18.3,
+    "withTer": 0.75,
+    "upliftPct": 9.9,
+    "fromVal": "8.4%",
+    "toVal": "18.3%",
+    "uplift": "+9.9% a year",
+    "metricName": "3-year return",
+    "reason": "trailing benchmark"
+   },
+   {
+    "kind": "mf",
+    "replace": "Meridian Corporate Bond Fund",
+    "replaceCagr3": 6.1,
+    "with": "nj-arb",
+    "withName": "NJ Arbitrage Fund",
+    "withCagr3": 7.2,
+    "withTer": 0.26,
+    "upliftPct": 1.1,
+    "fromVal": "6.1%",
+    "toVal": "7.2%",
+    "uplift": "+1.1% a year",
+    "metricName": "3-year return",
+    "reason": "high cost"
+   }
+  ],
+  "njUnderperformers": [],
+  "topNJ": [
+   {
+    "id": "nj-elss",
+    "name": "NJ ELSS Tax Saver Scheme",
+    "category": "ELSS",
+    "cagr3": 18.3,
+    "cagr5": 16.8,
+    "ter": 0.75,
+    "risk": "Very High"
+   },
+   {
+    "id": "nj-flexi",
+    "name": "NJ Flexi Cap Fund",
+    "category": "Flexi Cap",
+    "cagr3": 17.6,
+    "cagr5": 16.1,
+    "ter": 0.62,
+    "risk": "Very High"
+   },
+   {
+    "id": "nj-baf",
+    "name": "NJ Balanced Advantage Fund",
+    "category": "Balanced Advantage",
+    "cagr3": 13.4,
+    "cagr5": 12,
+    "ter": 0.58,
+    "risk": "Moderately High"
+   },
+   {
+    "id": "nj-arb",
+    "name": "NJ Arbitrage Fund",
+    "category": "Arbitrage",
+    "cagr3": 7.2,
+    "cagr5": 6.4,
+    "ter": 0.26,
+    "risk": "Low"
+   },
+   {
+    "id": "nj-overnight",
+    "name": "NJ Overnight Fund",
+    "category": "Overnight",
+    "cagr3": 6.5,
+    "cagr5": 5.4,
+    "ter": 0.08,
+    "risk": "Low"
+   }
+  ],
+  "holdings": [
+   {
+    "id": "nj-flexi",
+    "kind": "mf",
+    "name": "NJ Flexi Cap Fund",
+    "amc": "NJ Mutual Fund",
+    "nj": true,
+    "category": "Flexi Cap",
+    "value": 560000,
+    "invested": 400000,
+    "equity": 0.98
+   },
+   {
+    "id": "vertex-mid",
+    "kind": "mf",
+    "name": "Vertex Midcap Opportunities",
+    "amc": "Vertex MF",
+    "nj": false,
+    "category": "Mid Cap",
+    "value": 470000,
+    "invested": 300000,
+    "equity": 0.96
+   },
+   {
+    "id": "atlas-infra",
+    "kind": "mf",
+    "name": "Atlas Infrastructure Fund",
+    "amc": "Atlas MF",
+    "nj": false,
+    "category": "Thematic",
+    "value": 268000,
+    "invested": 250000,
+    "equity": 0.97
+   },
+   {
+    "id": "crest-elss",
+    "kind": "mf",
+    "name": "Crest Tax Saver Fund",
+    "amc": "Crest MF",
+    "nj": false,
+    "category": "ELSS",
+    "value": 186000,
+    "invested": 150000,
+    "equity": 0.97
+   },
+   {
+    "id": "meridian-cb",
+    "kind": "mf",
+    "name": "Meridian Corporate Bond Fund",
+    "amc": "Meridian MF",
+    "nj": false,
+    "category": "Corporate Bond",
+    "value": 352000,
+    "invested": 300000,
+    "equity": 0
+   }
+  ],
+  "benchmarks": {
+   "equity": {
+    "name": "Nifty 50 TRI",
+    "cagr3": 12
+   },
+   "hybrid": {
+    "name": "CRISIL Hybrid 50+50 Moderate",
+    "cagr3": 10
+   },
+   "debt": {
+    "name": "CRISIL Composite Bond",
+    "cagr3": 6.8
+   }
+  },
+  "data": {
+   "mode": "illustrative",
+   "asOf": null,
+   "benchmarkLive": false,
+   "liveFunds": [],
+   "illustrativeFunds": [
+    "NJ Flexi Cap Fund",
+    "Vertex Midcap Opportunities",
+    "Atlas Infrastructure Fund",
+    "Crest Tax Saver Fund",
+    "Meridian Corporate Bond Fund"
+   ],
+   "investorEntered": [],
+   "referenceRates": {
+    "asOf": "2026-12-01",
+    "inflation": 4.5,
+    "taxSlab": 30,
+    "dicgcLimit": 500000,
+    "gsec10y": 6.4
+   },
+   "terSource": "category medians and scheme factsheets in config (update monthly)",
+   "sources": [
+    {
+     "name": "SEBI: mutual fund regulations and scheme categorisation",
+     "url": "https://www.sebi.gov.in/"
+    },
+    {
+     "name": "AMFI: NAVs, scheme data and investor education",
+     "url": "https://www.amfiindia.com/"
+    },
+    {
+     "name": "NSE Indices: Nifty 50 methodology and factsheet",
+     "url": "https://www.niftyindices.com/"
+    },
+    {
+     "name": "Scheme SID/KIM and monthly factsheets (expense ratios, holdings)",
+     "url": "https://www.amfiindia.com/"
+    },
+    {
+     "name": "RBI: policy rates, G-sec yields and inflation (CPI)",
+     "url": "https://www.rbi.org.in/"
+    },
+    {
+     "name": "DICGC: deposit insurance up to ₹5 lakh per bank",
+     "url": "https://www.dicgc.org.in/"
+    },
+    {
+     "name": "NSE / BSE: stock prices, IPO issue details",
+     "url": "https://www.nseindia.com/"
+    },
+    {
+     "name": "SEBI-registered credit rating agencies (CRISIL, ICRA, CARE)",
+     "url": "https://www.sebi.gov.in/"
+    },
+    {
+     "name": "Income Tax Department: capital gains rates and Section 80C",
+     "url": "https://www.incometax.gov.in/"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,660 @@
+{
+ "input": {
+  "id": "riya",
+  "name": "Riya Kapoor",
+  "age": 32,
+  "city": "Surat",
+  "avatar": "RK",
+  "tagline": "Not an NJ client. 5 funds across 3 apps.",
+  "goal": {
+   "name": "Home down payment",
+   "amount": 5000000,
+   "years": 3
+  },
+  "sip": 25000,
+  "holdings": [
+   {
+    "fund": "apex-blue",
+    "invested": 350000,
+    "value": 432000,
+    "years": 3
+   },
+   {
+    "fund": "horizon-lc",
+    "invested": 300000,
+    "value": 362000,
+    "years": 3
+   },
+   {
+    "fund": "summit-100",
+    "invested": 250000,
+    "value": 296000,
+    "years": 3
+   },
+   {
+    "fund": "zenith-value",
+    "invested": 200000,
+    "value": 211000,
+    "years": 3
+   },
+   {
+    "fund": "pinnacle-small",
+    "invested": 150000,
+    "value": 228000,
+    "years": 3
+   }
+  ]
+ },
+ "analysis": {
+  "investor": {
+   "name": "Riya Kapoor",
+   "age": 32,
+   "city": "Surat",
+   "goal": {
+    "name": "Home down payment",
+    "amount": 5000000,
+    "years": 3
+   },
+   "sip": 25000,
+   "taxRegime": "new"
+  },
+  "family": null,
+  "status": "non_nj",
+  "njShare": 0,
+  "totals": {
+   "value": 1529000,
+   "invested": 1250000,
+   "gain": 279000,
+   "gainPct": 22.3,
+   "funds": 5
+  },
+  "mix": [
+   {
+    "kind": "mf",
+    "label": "Mutual funds",
+    "value": 1529000,
+    "share": 100,
+    "njValue": 0,
+    "count": 5
+   }
+  ],
+  "score": 54,
+  "grade": "Needs attention",
+  "checks": [
+   {
+    "key": "cost",
+    "title": "Cost",
+    "severity": "medium",
+    "penalty": 9.1,
+    "metric": 13845,
+    "metricLabel": "extra cost per year",
+    "fact": "Your funds cost about ₹13,845 a year more than the category median (≈₹2.43 L over 10 years).",
+    "data": {
+     "weightedTER": 1.88,
+     "extraPerYear": 13845,
+     "extraOver10y": 242962,
+     "rows": [
+      {
+       "fund": "Apex Bluechip Fund",
+       "nj": false,
+       "ter": 1.72,
+       "median": 0.95,
+       "extraPerYear": 3326
+      },
+      {
+       "fund": "Horizon Large Cap Fund",
+       "nj": false,
+       "ter": 1.85,
+       "median": 0.95,
+       "extraPerYear": 3258
+      },
+      {
+       "fund": "Summit Top 100 Fund",
+       "nj": false,
+       "ter": 1.94,
+       "median": 0.95,
+       "extraPerYear": 2930
+      },
+      {
+       "fund": "Zenith Value Fund",
+       "nj": false,
+       "ter": 2.21,
+       "median": 1,
+       "extraPerYear": 2553
+      },
+      {
+       "fund": "Pinnacle Small Cap Fund",
+       "nj": false,
+       "ter": 1.88,
+       "median": 1.1,
+       "extraPerYear": 1778
+      }
+     ]
+    }
+   },
+   {
+    "key": "overlap",
+    "title": "Overlap",
+    "severity": "medium",
+    "penalty": 9.3,
+    "metric": 90,
+    "metricLabel": "highest overlap",
+    "fact": "3 of your 5 funds hold mostly the same stocks (up to 90% overlap).",
+    "data": {
+     "pairs": [
+      {
+       "a": "Apex Bluechip Fund",
+       "b": "Horizon Large Cap Fund",
+       "pct": 90,
+       "common": [
+        "HDFC Bank",
+        "ICICI Bank",
+        "Reliance",
+        "Infosys",
+        "TCS"
+       ]
+      },
+      {
+       "a": "Horizon Large Cap Fund",
+       "b": "Summit Top 100 Fund",
+       "pct": 90,
+       "common": [
+        "ICICI Bank",
+        "HDFC Bank",
+        "Reliance",
+        "Infosys",
+        "L&T"
+       ]
+      },
+      {
+       "a": "Apex Bluechip Fund",
+       "b": "Summit Top 100 Fund",
+       "pct": 80,
+       "common": [
+        "ICICI Bank",
+        "HDFC Bank",
+        "Reliance",
+        "Infosys",
+        "L&T"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "key": "performance",
+    "title": "Performance",
+    "severity": "high",
+    "penalty": 11.2,
+    "metric": 3,
+    "metricLabel": "funds trailing benchmark",
+    "fact": "3 funds have trailed the benchmark over 3 years (worst: Zenith Value Fund at 2.1% vs Nifty 50 TRI 12%).",
+    "data": {
+     "funds": [
+      {
+       "id": "apex-blue",
+       "fund": "Apex Bluechip Fund",
+       "nj": false,
+       "category": "Large Cap",
+       "type": "equity",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 10.9,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": -1.1,
+       "verdict": "in_line",
+       "value": 432000,
+       "invested": 350000,
+       "ownCagr": 7.3,
+       "missedGain": 59725
+      },
+      {
+       "id": "horizon-lc",
+       "fund": "Horizon Large Cap Fund",
+       "nj": false,
+       "category": "Large Cap",
+       "type": "equity",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 10.2,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": -1.8,
+       "verdict": "trailing",
+       "value": 362000,
+       "invested": 300000,
+       "ownCagr": 6.5,
+       "missedGain": 59478
+      },
+      {
+       "id": "summit-100",
+       "fund": "Summit Top 100 Fund",
+       "nj": false,
+       "category": "Large Cap",
+       "type": "equity",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 9.8,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": -2.2,
+       "verdict": "trailing",
+       "value": 296000,
+       "invested": 250000,
+       "ownCagr": 5.8,
+       "missedGain": 55232
+      },
+      {
+       "id": "zenith-value",
+       "fund": "Zenith Value Fund",
+       "nj": false,
+       "category": "Value",
+       "type": "equity",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 2.1,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": -9.9,
+       "verdict": "trailing",
+       "value": 211000,
+       "invested": 200000,
+       "ownCagr": 1.8,
+       "missedGain": 69986
+      },
+      {
+       "id": "pinnacle-small",
+       "fund": "Pinnacle Small Cap Fund",
+       "nj": false,
+       "category": "Small Cap",
+       "type": "equity",
+       "kind": "mf",
+       "live": false,
+       "asOf": null,
+       "stale": false,
+       "cagr3": 21.4,
+       "benchmark": "Nifty 50 TRI",
+       "benchmarkCagr3": 12,
+       "gap": 9.4,
+       "verdict": "beating",
+       "value": 228000,
+       "invested": 150000,
+       "ownCagr": 15,
+       "missedGain": 0
+      }
+     ],
+     "missedGain": 184696
+    }
+   },
+   {
+    "key": "allocation",
+    "title": "Allocation",
+    "severity": "medium",
+    "penalty": 9.8,
+    "metric": 96,
+    "metricLabel": "equity share",
+    "fact": "You are 96% in equity, but your goal is 3 years away (suggested: up to 35%).",
+    "data": {
+     "equity": 96,
+     "debt": 4,
+     "recommendedEquity": 35,
+     "verdict": "too_aggressive"
+    }
+   },
+   {
+    "key": "goal",
+    "title": "Goal gap",
+    "severity": "medium",
+    "penalty": 7.1,
+    "metric": 64,
+    "metricLabel": "of goal reached",
+    "fact": "At your current SIP you reach about 64% of your home down payment goal; adding about ₹41,000 a month closes the gap.",
+    "data": {
+     "goal": {
+      "name": "Home down payment",
+      "amount": 5000000,
+      "years": 3
+     },
+     "projected": 3221540,
+     "progress": 64,
+     "shortfall": 1778460,
+     "extraSipNeeded": 41000,
+     "expectedReturn": 11.8
+    }
+   },
+   {
+    "key": "tax",
+    "title": "Tax X-Ray",
+    "severity": "low",
+    "penalty": 0,
+    "metric": 15625,
+    "metricLabel": "tax you could save",
+    "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax; switching to the suggested NJ schemes costs about ₹9,500 in tax, earned back in about 1 month by the higher return.",
+    "data": {
+     "regime": "new",
+     "slab": 30,
+     "ltcg": 279000,
+     "stcg": 0,
+     "losses": 0,
+     "lossHoldings": [],
+     "harvest": 125000,
+     "harvestSave": 15625,
+     "lossSave": 0,
+     "used80C": null,
+     "gap80C": 0,
+     "save80C": 0,
+     "switchRows": [
+      {
+       "name": "Apex Bluechip Fund",
+       "to": "NJ Flexi Cap Fund",
+       "gain": 82000,
+       "long": true,
+       "uplift": 28944
+      },
+      {
+       "name": "Horizon Large Cap Fund",
+       "to": "NJ Flexi Cap Fund",
+       "gain": 62000,
+       "long": true,
+       "uplift": 26788
+      },
+      {
+       "name": "Summit Top 100 Fund",
+       "to": "NJ Flexi Cap Fund",
+       "gain": 46000,
+       "long": true,
+       "uplift": 23088
+      },
+      {
+       "name": "Zenith Value Fund",
+       "to": "NJ Flexi Cap Fund",
+       "gain": 11000,
+       "long": true,
+       "uplift": 32705
+      }
+     ],
+     "switchTax": 9500,
+     "switchUpliftPerYear": 111525,
+     "paybackMonths": 1,
+     "totalSave": 15625,
+     "rules": {
+      "ltcgRate": 12.5,
+      "stcgRate": 20,
+      "ltcgExemption": 125000,
+      "equityLongYears": 1,
+      "sec80C": 150000,
+      "asOf": "2026-12-01",
+      "source": "Income Tax Department: capital gains on listed equity and equity mutual funds"
+     }
+    }
+   }
+  ],
+  "actions": [
+   {
+    "key": "performance",
+    "title": "Replace 3 lagging funds",
+    "detail": "Together they are about ₹1.85 L behind what the benchmark would have earned."
+   },
+   {
+    "key": "allocation",
+    "title": "De-risk toward 35% equity",
+    "detail": "Rebalance so the portfolio matches when you need the money."
+   },
+   {
+    "key": "overlap",
+    "title": "Merge 3 look-alike funds",
+    "detail": "Hold one fund per style instead of several that own the same stocks."
+   }
+  ],
+  "njSuggestions": [
+   {
+    "kind": "mf",
+    "replace": "Apex Bluechip Fund",
+    "replaceCagr3": 10.9,
+    "with": "nj-flexi",
+    "withName": "NJ Flexi Cap Fund",
+    "withCagr3": 17.6,
+    "withTer": 0.62,
+    "upliftPct": 6.7,
+    "fromVal": "10.9%",
+    "toVal": "17.6%",
+    "uplift": "+6.7% a year",
+    "metricName": "3-year return",
+    "reason": "duplicate holdings"
+   },
+   {
+    "kind": "mf",
+    "replace": "Horizon Large Cap Fund",
+    "replaceCagr3": 10.2,
+    "with": "nj-flexi",
+    "withName": "NJ Flexi Cap Fund",
+    "withCagr3": 17.6,
+    "withTer": 0.62,
+    "upliftPct": 7.4,
+    "fromVal": "10.2%",
+    "toVal": "17.6%",
+    "uplift": "+7.4% a year",
+    "metricName": "3-year return",
+    "reason": "trailing benchmark"
+   },
+   {
+    "kind": "mf",
+    "replace": "Summit Top 100 Fund",
+    "replaceCagr3": 9.8,
+    "with": "nj-flexi",
+    "withName": "NJ Flexi Cap Fund",
+    "withCagr3": 17.6,
+    "withTer": 0.62,
+    "upliftPct": 7.8,
+    "fromVal": "9.8%",
+    "toVal": "17.6%",
+    "uplift": "+7.8% a year",
+    "metricName": "3-year return",
+    "reason": "trailing benchmark"
+   },
+   {
+    "kind": "mf",
+    "replace": "Zenith Value Fund",
+    "replaceCagr3": 2.1,
+    "with": "nj-flexi",
+    "withName": "NJ Flexi Cap Fund",
+    "withCagr3": 17.6,
+    "withTer": 0.62,
+    "upliftPct": 15.5,
+    "fromVal": "2.1%",
+    "toVal": "17.6%",
+    "uplift": "+15.5% a year",
+    "metricName": "3-year return",
+    "reason": "trailing benchmark"
+   }
+  ],
+  "njUnderperformers": [],
+  "topNJ": [
+   {
+    "id": "nj-elss",
+    "name": "NJ ELSS Tax Saver Scheme",
+    "category": "ELSS",
+    "cagr3": 18.3,
+    "cagr5": 16.8,
+    "ter": 0.75,
+    "risk": "Very High"
+   },
+   {
+    "id": "nj-flexi",
+    "name": "NJ Flexi Cap Fund",
+    "category": "Flexi Cap",
+    "cagr3": 17.6,
+    "cagr5": 16.1,
+    "ter": 0.62,
+    "risk": "Very High"
+   },
+   {
+    "id": "nj-baf",
+    "name": "NJ Balanced Advantage Fund",
+    "category": "Balanced Advantage",
+    "cagr3": 13.4,
+    "cagr5": 12,
+    "ter": 0.58,
+    "risk": "Moderately High"
+   },
+   {
+    "id": "nj-arb",
+    "name": "NJ Arbitrage Fund",
+    "category": "Arbitrage",
+    "cagr3": 7.2,
+    "cagr5": 6.4,
+    "ter": 0.26,
+    "risk": "Low"
+   },
+   {
+    "id": "nj-overnight",
+    "name": "NJ Overnight Fund",
+    "category": "Overnight",
+    "cagr3": 6.5,
+    "cagr5": 5.4,
+    "ter": 0.08,
+    "risk": "Low"
+   }
+  ],
+  "holdings": [
+   {
+    "id": "apex-blue",
+    "kind": "mf",
+    "name": "Apex Bluechip Fund",
+    "amc": "Apex MF",
+    "nj": false,
+    "category": "Large Cap",
+    "value": 432000,
+    "invested": 350000,
+    "equity": 0.97
+   },
+   {
+    "id": "horizon-lc",
+    "kind": "mf",
+    "name": "Horizon Large Cap Fund",
+    "amc": "Horizon MF",
+    "nj": false,
+    "category": "Large Cap",
+    "value": 362000,
+    "invested": 300000,
+    "equity": 0.96
+   },
+   {
+    "id": "summit-100",
+    "kind": "mf",
+    "name": "Summit Top 100 Fund",
+    "amc": "Summit MF",
+    "nj": false,
+    "category": "Large Cap",
+    "value": 296000,
+    "invested": 250000,
+    "equity": 0.97
+   },
+   {
+    "id": "zenith-value",
+    "kind": "mf",
+    "name": "Zenith Value Fund",
+    "amc": "Zenith MF",
+    "nj": false,
+    "category": "Value",
+    "value": 211000,
+    "invested": 200000,
+    "equity": 0.95
+   },
+   {
+    "id": "pinnacle-small",
+    "kind": "mf",
+    "name": "Pinnacle Small Cap Fund",
+    "amc": "Pinnacle MF",
+    "nj": false,
+    "category": "Small Cap",
+    "value": 228000,
+    "invested": 150000,
+    "equity": 0.95
+   }
+  ],
+  "benchmarks": {
+   "equity": {
+    "name": "Nifty 50 TRI",
+    "cagr3": 12
+   },
+   "hybrid": {
+    "name": "CRISIL Hybrid 50+50 Moderate",
+    "cagr3": 10
+   },
+   "debt": {
+    "name": "CRISIL Composite Bond",
+    "cagr3": 6.8
+   }
+  },
+  "data": {
+   "mode": "illustrative",
+   "asOf": null,
+   "benchmarkLive": false,
+   "liveFunds": [],
+   "illustrativeFunds": [
+    "Apex Bluechip Fund",
+    "Horizon Large Cap Fund",
+    "Summit Top 100 Fund",
+    "Zenith Value Fund",
+    "Pinnacle Small Cap Fund"
+   ],
+   "investorEntered": [],
+   "referenceRates": {
+    "asOf": "2026-12-01",
+    "inflation": 4.5,
+    "taxSlab": 30,
+    "dicgcLimit": 500000,
+    "gsec10y": 6.4
+   },
+   "terSource": "category medians and scheme factsheets in config (update monthly)",
+   "sources": [
+    {
+     "name": "SEBI: mutual fund regulations and scheme categorisation",
+     "url": "https://www.sebi.gov.in/"
+    },
+    {
+     "name": "AMFI: NAVs, scheme data and investor education",
+     "url": "https://www.amfiindia.com/"
+    },
+    {
+     "name": "NSE Indices: Nifty 50 methodology and factsheet",
+     "url": "https://www.niftyindices.com/"
+    },
+    {
+     "name": "Scheme SID/KIM and monthly factsheets (expense ratios, holdings)",
+     "url": "https://www.amfiindia.com/"
+    },
+    {
+     "name": "RBI: policy rates, G-sec yields and inflation (CPI)",
+     "url": "https://www.rbi.org.in/"
+    },
+    {
+     "name": "DICGC: deposit insurance up to ₹5 lakh per bank",
+     "url": "https://www.dicgc.org.in/"
+    },
+    {
+     "name": "NSE / BSE: stock prices, IPO issue details",
+     "url": "https://www.nseindia.com/"
+    },
+    {
+     "name": "SEBI-registered credit rating agencies (CRISIL, ICRA, CARE)",
+     "url": "https://www.sebi.gov.in/"
+    },
+    {
+     "name": "Income Tax Department: capital gains rates and Section 80C",
+     "url": "https://www.incometax.gov.in/"
+    }
+   ]
+  }
+ }
+}
