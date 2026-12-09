@@ -318,6 +318,7 @@ select option, select optgroup { background: var(--bg-2); color: var(--ink); }
 /* ---------- Scan overlay ---------- */
 .scan-overlay { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: var(--overlay); backdrop-filter: blur(16px); animation: fadeIn .4s; }
 .scan-overlay[hidden] { display: none; }
+.scan-slow { display: grid; justify-items: center; gap: 10px; color: var(--muted); font-size: 14px; animation: fadeIn .4s; }
 @keyframes fadeIn { from { opacity: 0; } }
 .scan-core { text-align: center; display: grid; justify-items: center; gap: 26px; width: min(440px, 90vw); }
 .rings { position: relative; width: 180px; height: 180px; display: grid; place-items: center; }
@@ -904,6 +905,14 @@ select option, select optgroup { background: var(--bg-2); color: var(--ink); }
 .chat-note { justify-self: center; font-size: 12px; color: var(--muted); padding: 4px 12px; border-radius: 999px; border: 1px dashed var(--line); }
 .msg.err { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border: 1px solid color-mix(in srgb, var(--bad) 45%, transparent); }
 .msg.err .retry { min-height: 34px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--bad); background: none; color: var(--bad); font: 600 13px var(--font-b); cursor: pointer; }
+/* Send turns into Stop while a reply is coming (js/chat.js syncButton). */
+.chat-send { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 76px; }
+.chat-send .ic-stop { display: none; width: 14px; height: 14px; fill: currentColor; }
+.chat-send.is-stop { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+.chat-send.is-stop:hover { border-color: var(--bad); color: var(--bad); }
+.chat-send.is-stop .ic-stop { display: block; }
+.msg .stopped-tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-size: 11px; vertical-align: middle; white-space: nowrap; }
+.chat-input input { min-width: 0; }
 .chat-chips .chip-cta, .msg-cta { border-color: var(--primary); color: var(--primary); font-weight: 600; }
 .msg-cta { justify-self: start; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--primary); background: rgba(45, 212, 191, .1); font: 600 13px var(--font-b); cursor: pointer; }
 .chat-input input { font-size: 16px; }

@@ -204,7 +204,10 @@
       files = await Promise.all(list.map(async fl => ({ name: fl.name, data: await fl.arrayBuffer() })));
       $("#casDropText").textContent = files.map(x => x.name).join(", "); drop.classList.add("has");
     };
-    file.onchange = () => take(file.files);
+    // Reset the picker after each choice, so choosing the same file again (say,
+    // after fixing its password) still fires a change.
+    file.onchange = async () => { await take(file.files); file.value = ""; };
+    $("#casPass").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); read(); } });
     ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
     ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
     drop.addEventListener("drop", e => take(e.dataTransfer.files));
@@ -252,8 +255,14 @@
           <small class="muted">${esc(h.source === "live" ? f("explained.by", { m: AI.status.model }) : t("Explained by WealthGenix AI (demo mode)"))} · ${t("Only the document type and the list of missing fields are sent to the AI. Your document's contents stay in this browser.")}</small>
         </div>`;
     }
+    let reading = false;
     async function read() {
       if (!files.length) return toast(t("Choose your statement PDF or .zip first"));
+      if (reading) return; // one read at a time (double clicks, Enter in the password box)
+      reading = true; $("#casRead").disabled = true;
+      try { await readNow(); } finally { reading = false; $("#casRead").disabled = false; }
+    }
+    async function readNow() {
       box.hidden = false; lastRes = null; box.innerHTML = `<p class="muted">${t("Checking each document in this browser…")}</p>`;
       let res;
       try {
@@ -403,35 +412,57 @@
 
   // ---------------------------------------------------------- scanning
   const STEPS = ["Reading holdings", "Checking costs vs category", "Measuring fund overlap", "Comparing returns with Nifty 50", "Testing allocation and goal", "Writing your AI report"];
-  async function scanAnimation(aiPromise) {
-    const ov = $("#scanOverlay"), list = $("#scanSteps"), bar = $("#scanBar");
+  const SLOW_AI_MS = 6000; // after this, offer to show the report without waiting for the model
+  async function scanAnimation(aiPromise, skip) {
+    const ov = $("#scanOverlay"), list = $("#scanSteps"), bar = $("#scanBar"), slow = $("#scanSlow");
     list.innerHTML = STEPS.map(s => `<li><i></i>${esc(t(s))}</li>`).join("");
     $("#scanTitle").textContent = t("Scanning portfolio…");
+    if (slow) { slow.hidden = true; L.apply(slow); }
     bar.style.width = "0"; ov.hidden = false; document.body.style.overflow = "hidden";
     const lis = $$("li", list), step = FAST ? 180 : 620;
-    for (let i = 0; i < lis.length; i++) {
-      lis[i].classList.add("on");
-      if (i === lis.length - 1) await aiPromise; // the AI step waits for the model
-      await wait(step);
-      lis[i].classList.remove("on"); lis[i].classList.add("done");
-      bar.style.width = ((i + 1) / lis.length) * 100 + "%";
+    try {
+      for (let i = 0; i < lis.length; i++) {
+        lis[i].classList.add("on");
+        if (i === lis.length - 1) { // the AI step waits for the model
+          const t0 = setTimeout(() => { if (slow) { slow.hidden = false; $("#scanSkip").focus({ preventScroll: true }); } }, SLOW_AI_MS);
+          if (slow) $("#scanSkip").onclick = () => { slow.hidden = true; skip(); };
+          await aiPromise.catch(() => {});
+          clearTimeout(t0); if (slow) slow.hidden = true;
+        }
+        await wait(step);
+        lis[i].classList.remove("on"); lis[i].classList.add("done");
+        bar.style.width = ((i + 1) / lis.length) * 100 + "%";
+      }
+      await wait(FAST ? 100 : 350);
+    } finally {
+      ov.hidden = true; document.body.style.overflow = "";
     }
-    await wait(FAST ? 100 : 350);
-    ov.hidden = true; document.body.style.overflow = "";
   }
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
+  let running = false; // one X-Ray at a time: double clicks and a second sample tap are ignored
   async function run(input) {
-    if (!input.holdings.length) return toast("Add at least one holding");
-    const analysis = E.analyse(input, CFG);
-    const aiPromise = AI.explain(analysis, L.lang);
-    await scanAnimation(aiPromise);
-    const ai = await aiPromise;
-    const partner = CFG.partners.find(p => p.city.toLowerCase() === String(input.city || "").toLowerCase()) || CFG.partners[0];
-    current = { input, analysis, ai, partner };
-    if (!USER) { bump("runs"); bump("aum", Math.round(analysis.totals.value * (1 - analysis.njShare / 100))); }
-    showReport(true);
-    render();
+    if (!input.holdings.length) return toast(t("Add at least one holding"));
+    if (running) return toast(t("An X-Ray is already running"));
+    running = true;
+    try {
+      const analysis = E.analyse(input, CFG);
+      // "Show my report now" stops waiting for the model; the offline writer fills in.
+      const stopAI = new AbortController();
+      const aiPromise = AI.explain(analysis, L.lang, { signal: stopAI.signal });
+      await scanAnimation(aiPromise, () => stopAI.abort());
+      const ai = await aiPromise;
+      const partner = CFG.partners.find(p => p.city.toLowerCase() === String(input.city || "").toLowerCase()) || CFG.partners[0];
+      current = { input, analysis, ai, partner };
+      if (!USER) { bump("runs"); bump("aum", Math.round(analysis.totals.value * (1 - analysis.njShare / 100))); }
+      showReport(true);
+      render();
+    } catch (e) {
+      console.error("[WealthGenix] X-Ray failed", e);
+      toast(t("Something went wrong. Please try again."));
+    } finally {
+      running = false;
+    }
   }
 
   // ---------------------------------------------------------- render report
@@ -628,11 +659,15 @@
         $("#leadForm").hidden = false; $("#leadDone").hidden = true;
         $("#leadSubmit [name=name]").value = current.analysis.investor.name;
         modal.hidden = false;
+        setTimeout(() => $("#leadSubmit [name=phone]").focus({ preventScroll: true }), 50);
       }
       if (e.target.closest("[data-close]") || e.target === modal) modal.hidden = true;
     });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && !modal.hidden) modal.hidden = true; });
+    let sending = false;
     $("#leadSubmit").addEventListener("submit", async e => {
       e.preventDefault();
+      if (sending || !current) return;
       const fd = new FormData(e.target), a = current.analysis;
       const lead = {
         investor: fd.get("name"), phone: fd.get("phone"), slot: fd.get("slot"), partner: current.partner.name,
@@ -641,7 +676,14 @@
         opportunity: a.njSuggestions.map(s => `${s.replace} → ${s.withName}`),
       };
       try { localStorage.setItem("xray_leads", JSON.stringify([...(JSON.parse(localStorage.getItem("xray_leads") || "[]")), lead])); } catch (_) {}
-      fetch("api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lead) }).catch(() => {});
+      const post = AI.timedFetch("api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lead) }, 12000);
+      if (USER) {
+        // Real users: only say "Call booked" once the server has the request.
+        const btn = $("#leadSubmit button"); sending = true; btn.disabled = true;
+        const ok = await post.then(r => r.ok, () => false);
+        sending = false; btn.disabled = false;
+        if (!ok) return toast(t("Could not save your request. Check your connection and try again."));
+      } else post.catch(() => {}); // the NJ demo also works offline
       $("#leadDoneText").textContent = f(USER ? "lead.done.user" : "lead.done", { n: current.partner.name, s: t(lead.slot) });
       if ($("#leadCard")) $("#leadCard").innerHTML = `
         <div class="row"><b>${esc(lead.investor)}</b><span>${a.investor.age ? f("n.yrs", { n: a.investor.age }) + " · " : ""}${esc(a.investor.city || "")}</span></div>
@@ -683,8 +725,8 @@
       $$(".h-row select[name=kind] option").forEach(o => { o.textContent = t(KINDS[o.value]); });
       if (current) {
         toast(t("Rewriting your report in the new language…"));
-        const want = L.lang, ai = await AI.explain(current.analysis, want);
-        if (want !== L.lang || !current) return; // a newer switch is already rewriting
+        const want = L.lang, cur = current, ai = await AI.explain(cur.analysis, want);
+        if (want !== L.lang || current !== cur) return; // a newer switch or a new X-Ray took over
         current.ai = ai;
         render({ noScroll: true });
       }
