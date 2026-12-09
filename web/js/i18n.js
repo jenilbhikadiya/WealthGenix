@@ -362,6 +362,20 @@
     ["How do my funds compare to Nifty 50?", "मेरे फंड Nifty 50 के मुकाबले कैसे हैं?", "મારા ફંડ Nifty 50 સામે કેવા છે?"],
     ["How can I save tax?", "मैं टैक्स कैसे बचाऊँ?", "હું ટેક્સ કેવી રીતે બચાવું?"],
     ["Am I on track for my goal?", "क्या मैं अपने लक्ष्य की राह पर हूँ?", "શું હું મારા લક્ષ્યના માર્ગે છું?"],
+    // robot mascot + chat sheet
+    ["Need help? Ask me!", "मदद चाहिए? मुझसे पूछें!", "મદદ જોઈએ? મને પૂછો!"],
+    ["Dismiss", "हटाएँ", "બંધ કરો"],
+    ["Open AI assistant", "AI सहायक खोलें", "AI સહાયક ખોલો"],
+    ["Clear chat", "चैट साफ़ करें", "ચેટ સાફ કરો"],
+    ["Close chat", "चैट बंद करें", "ચેટ બંધ કરો"],
+    ["How can I start investing?", "मैं निवेश कैसे शुरू करूँ?", "હું રોકાણ કેવી રીતે શરૂ કરું?"],
+    ["Explain mutual funds", "म्यूचुअल फंड समझाइए", "મ્યુચ્યુઅલ ફંડ સમજાવો"],
+    ["Review my portfolio", "मेरे पोर्टफोलियो की समीक्षा करें", "મારા પોર્ટફોલિયોની સમીક્ષા કરો"],
+    ["Couldn't reach the AI. Check your connection and try again.", "AI तक नहीं पहुँच सके। कनेक्शन जाँचें और फिर कोशिश करें।", "AI સુધી પહોંચી શક્યા નહીં. કનેક્શન તપાસો અને ફરી પ્રયાસ કરો."],
+    ["Retry", "फिर कोशिश करें", "ફરી પ્રયાસ કરો"],
+    ["You're offline. Answers will work again when you're back online.", "आप ऑफ़लाइन हैं। इंटरनेट लौटते ही जवाब फिर मिलने लगेंगे।", "તમે ઑફલાઇન છો. ઇન્ટરનેટ પાછું આવતાં જ જવાબો ફરી મળશે."],
+    ["Ask about investing, funds or your X-Ray…", "निवेश, फंड या अपने X-Ray के बारे में पूछें…", "રોકાણ, ફંડ કે તમારા X-Ray વિશે પૂછો…"],
+    ["WealthGenix is thinking…", "WealthGenix सोच रहा है…", "WealthGenix વિચારે છે…"],
     ["Data and sources", "डेटा और स्रोत", "ડેટા અને સ્ત્રોત"],
     ["SEBI: mutual fund regulations and scheme categorisation", "SEBI: म्यूचुअल फंड नियम और स्कीम श्रेणियाँ", "SEBI: મ્યુચ્યુઅલ ફંડ નિયમો અને સ્કીમ શ્રેણીઓ"],
     ["AMFI: NAVs, scheme data and investor education", "AMFI: NAV, स्कीम डेटा और निवेशक शिक्षा", "AMFI: NAV, સ્કીમ ડેટા અને રોકાણકાર શિક્ષણ"],
@@ -484,6 +498,17 @@
 
   // ---------------------------------------------------------------- templates
   Object.assign(I.TPL, {
+    // chat before any X-Ray (demo mode), robot mascot sheet
+    "gen.hi": ["Hi! I'm WealthGenix, your AI money buddy. Ask me about investing, or run a free X-Ray and I'll explain your own portfolio.", "नमस्ते! मैं WealthGenix हूँ, आपका AI मनी साथी। निवेश के बारे में कुछ भी पूछें, या मुफ़्त X-Ray चलाएँ और मैं आपका अपना पोर्टफोलियो समझाऊँगा।", "નમસ્તે! હું WealthGenix છું, તમારો AI મની સાથી. રોકાણ વિશે કંઈ પણ પૂછો, અથવા મફત X-Ray ચલાવો અને હું તમારો પોતાનો પોર્ટફોલિયો સમજાવીશ."],
+    "chat.loaded": ["Now looking at {n}'s X-Ray", "अब {n} का X-Ray देख रहे हैं", "હવે {n}નો X-Ray જોઈ રહ્યા છીએ"],
+    "gen.start": ["A simple way to start: keep about 6 months of expenses as an emergency fund, then start a monthly SIP in a diversified equity fund for goals 5 or more years away, and use debt funds or FDs for nearer goals. Many schemes accept SIPs from ₹500 in the NJ E-Wealth app, and an NJ partner can help match funds to your goals.", "शुरुआत का आसान तरीका: लगभग 6 महीने के खर्च जितना इमरजेंसी फंड रखें, फिर 5 या ज़्यादा साल दूर के लक्ष्यों के लिए किसी डाइवर्सिफ़ाइड इक्विटी फंड में मासिक SIP शुरू करें, और नज़दीकी लक्ष्यों के लिए डेट फंड या FD चुनें। NJ E-Wealth ऐप में कई स्कीमों में ₹500 से SIP शुरू हो जाती है, और NJ पार्टनर आपके लक्ष्यों के हिसाब से फंड चुनने में मदद करेंगे।", "શરૂઆતની સરળ રીત: આશરે 6 મહિનાના ખર્ચ જેટલું ઇમરજન્સી ફંડ રાખો, પછી 5 કે વધુ વર્ષ દૂરના લક્ષ્યો માટે કોઈ ડાઇવર્સિફાઇડ ઇક્વિટી ફંડમાં માસિક SIP શરૂ કરો, અને નજીકના લક્ષ્યો માટે ડેટ ફંડ કે FD પસંદ કરો. NJ E-Wealth એપમાં ઘણી સ્કીમમાં ₹500થી SIP શરૂ થાય છે, અને NJ પાર્ટનર તમારા લક્ષ્યો પ્રમાણે ફંડ પસંદ કરવામાં મદદ કરશે."],
+    "gen.mf": ["A mutual fund pools money from many investors, and a professional manager invests it in shares, bonds or both. You own units, and their price (the NAV) moves with the market. Equity funds suit goals 5 or more years away, debt funds suit shorter ones. Check the expense ratio: lower costs leave more of the return with you.", "म्यूचुअल फंड कई निवेशकों का पैसा इकट्ठा करता है, और एक पेशेवर फंड मैनेजर उसे शेयरों, बॉन्ड या दोनों में लगाता है। आपके पास यूनिट होती हैं, जिनकी कीमत (NAV) बाज़ार के साथ बदलती है। 5 या ज़्यादा साल दूर के लक्ष्यों के लिए इक्विटी फंड और छोटे लक्ष्यों के लिए डेट फंड ठीक रहते हैं। खर्च अनुपात (expense ratio) देखें: लागत कम हो तो रिटर्न का ज़्यादा हिस्सा आपके पास रहता है।", "મ્યુચ્યુઅલ ફંડ ઘણા રોકાણકારોના પૈસા ભેગા કરે છે, અને એક વ્યાવસાયિક ફંડ મેનેજર તેને શેર, બોન્ડ કે બંનેમાં રોકે છે. તમારી પાસે યુનિટ હોય છે, જેની કિંમત (NAV) બજાર સાથે બદલાય છે. 5 કે વધુ વર્ષ દૂરના લક્ષ્યો માટે ઇક્વિટી ફંડ અને ટૂંકા લક્ષ્યો માટે ડેટ ફંડ યોગ્ય છે. ખર્ચ ગુણોત્તર (expense ratio) જુઓ: ખર્ચ ઓછો હોય તો રિટર્નનો વધુ ભાગ તમારી પાસે રહે છે."],
+    "gen.review": ["I can review it once you run a free X-Ray. Upload your CAS statement, connect through an Account Aggregator, or type your holdings. It takes about 30 seconds, and then I can answer questions about your own costs, returns and goals.", "मुफ़्त X-Ray चलाते ही मैं इसकी समीक्षा कर सकता हूँ। अपना CAS स्टेटमेंट अपलोड करें, अकाउंट एग्रीगेटर से जोड़ें, या अपने निवेश टाइप करें। इसमें लगभग 30 सेकंड लगते हैं, फिर मैं आपकी लागत, रिटर्न और लक्ष्यों के सवालों के जवाब दे सकता हूँ।", "મફત X-Ray ચલાવતાં જ હું તેની સમીક્ષા કરી શકું. તમારું CAS સ્ટેટમેન્ટ અપલોડ કરો, એકાઉન્ટ એગ્રિગેટરથી જોડો, અથવા તમારાં રોકાણ ટાઇપ કરો. તેમાં આશરે 30 સેકન્ડ લાગે છે, પછી હું તમારા ખર્ચ, રિટર્ન અને લક્ષ્યો વિશેના પ્રશ્નોના જવાબ આપી શકું."],
+    "gen.sip": ["A SIP (systematic investment plan) invests a fixed amount in a fund every month. You buy more units when prices are low and fewer when they are high, and the habit compounds over time. You can start, pause or step up a SIP in the NJ E-Wealth app.", "SIP (सिस्टमैटिक इन्वेस्टमेंट प्लान) हर महीने एक तय रकम किसी फंड में लगाता है। कीमतें कम हों तो ज़्यादा यूनिट मिलती हैं और ज़्यादा हों तो कम, और समय के साथ यह आदत चक्रवृद्धि से बढ़ती है। NJ E-Wealth ऐप में आप SIP शुरू, रोक या बढ़ा सकते हैं।", "SIP (સિસ્ટમેટિક ઇન્વેસ્ટમેન્ટ પ્લાન) દર મહિને એક નક્કી રકમ કોઈ ફંડમાં રોકે છે. કિંમત ઓછી હોય ત્યારે વધુ યુનિટ મળે અને વધુ હોય ત્યારે ઓછા, અને સમય સાથે આ ટેવ ચક્રવૃદ્ધિથી વધે છે. NJ E-Wealth એપમાં તમે SIP શરૂ, બંધ કે વધારી શકો છો."],
+    "gen.tax": ["ELSS funds can be claimed under Section 80C in the old tax regime and have a 3-year lock-in. Run a free X-Ray to see tax ideas for your own holdings, such as gains you could book tax-free this year. An NJ partner can help with the timing.", "ELSS फंड पर पुरानी टैक्स व्यवस्था में धारा 80C के तहत छूट मिलती है, और इनमें 3 साल का लॉक-इन होता है। अपने निवेश के लिए टैक्स सुझाव देखने के लिए मुफ़्त X-Ray चलाएँ, जैसे इस साल कितना मुनाफ़ा टैक्स-फ्री बुक कर सकते हैं। NJ पार्टनर सही समय तय करने में मदद करेंगे।", "ELSS ફંડ પર જૂની ટેક્સ વ્યવસ્થામાં કલમ 80C હેઠળ છૂટ મળે છે, અને તેમાં 3 વર્ષનો લૉક-ઇન હોય છે. તમારાં રોકાણ માટે ટેક્સ સૂચનો જોવા મફત X-Ray ચલાવો, જેમ કે આ વર્ષે કેટલો નફો ટેક્સ-ફ્રી બુક કરી શકો. NJ પાર્ટનર સાચો સમય નક્કી કરવામાં મદદ કરશે."],
+    "gen.risk": ["Match risk to time: money you need within 2 to 3 years belongs in FDs, AAA-rated bonds or debt funds, and money for goals 5 or more years away can sit in equity funds. Spreading across fund styles and issuers lowers risk. An X-Ray checks whether your current mix fits your goal.", "जोखिम को समय से मिलाएँ: 2 से 3 साल में चाहिए पैसा FD, AAA-रेटेड बॉन्ड या डेट फंड में रखें, और 5 या ज़्यादा साल दूर के लक्ष्यों का पैसा इक्विटी फंड में रह सकता है। अलग-अलग फंड स्टाइल और जारीकर्ताओं में बाँटने से जोखिम घटता है। X-Ray जाँचता है कि आपका मौजूदा मिश्रण आपके लक्ष्य के लिए सही है या नहीं।", "જોખમને સમય સાથે મેળવો: 2 થી 3 વર્ષમાં જોઈતા પૈસા FD, AAA-રેટેડ બોન્ડ કે ડેટ ફંડમાં રાખો, અને 5 કે વધુ વર્ષ દૂરના લક્ષ્યોના પૈસા ઇક્વિટી ફંડમાં રહી શકે. અલગ-અલગ ફંડ સ્ટાઇલ અને જારીકર્તાઓમાં વહેંચવાથી જોખમ ઘટે છે. X-Ray તપાસે છે કે તમારું હાલનું મિશ્રણ તમારા લક્ષ્ય માટે યોગ્ય છે કે નહીં."],
+    "gen.nj": ["NJ partners are AMFI-registered mutual fund distributors who review your plan with you for free. You can buy any scheme, start SIPs, apply to IPOs and buy bonds in the NJ E-Wealth app. Run a free X-Ray first and your partner gets your report before the call.", "NJ पार्टनर AMFI-रजिस्टर्ड म्यूचुअल फंड डिस्ट्रीब्यूटर हैं, जो आपकी योजना मुफ़्त में आपके साथ देखते हैं। NJ E-Wealth ऐप में आप कोई भी स्कीम खरीद सकते हैं, SIP शुरू कर सकते हैं, IPO के लिए आवेदन और बॉन्ड खरीद सकते हैं। पहले मुफ़्त X-Ray चलाएँ, ताकि कॉल से पहले आपके पार्टनर के पास आपकी रिपोर्ट हो।", "NJ પાર્ટનર AMFI-રજિસ્ટર્ડ મ્યુચ્યુઅલ ફંડ ડિસ્ટ્રિબ્યુટર છે, જે તમારી યોજના મફતમાં તમારી સાથે જુએ છે. NJ E-Wealth એપમાં તમે કોઈ પણ સ્કીમ ખરીદી, SIP શરૂ, IPO માટે અરજી અને બોન્ડ ખરીદી શકો છો. પહેલાં મફત X-Ray ચલાવો, જેથી કૉલ પહેલાં તમારા પાર્ટનર પાસે તમારો રિપોર્ટ હોય."],
+    "gen.default": ["I can explain investing basics, list top schemes by return, or review your own portfolio once you run a free X-Ray. Try “Explain mutual funds” or “Top 5 flexi cap funds”.", "मैं निवेश की बुनियादी बातें समझा सकता हूँ, रिटर्न के हिसाब से टॉप स्कीमें बता सकता हूँ, या मुफ़्त X-Ray चलाने के बाद आपके पोर्टफोलियो की समीक्षा कर सकता हूँ। “म्यूचुअल फंड समझाइए” या “टॉप 5 फ़्लेक्सी कैप फंड” पूछकर देखें।", "હું રોકાણની મૂળભૂત વાતો સમજાવી શકું, રિટર્ન પ્રમાણે ટોપ સ્કીમ બતાવી શકું, અથવા મફત X-Ray ચલાવ્યા પછી તમારા પોર્ટફોલિયોની સમીક્ષા કરી શકું. “મ્યુચ્યુઅલ ફંડ સમજાવો” કે “ટોપ 5 ફ્લેક્સી કેપ ફંડ” પૂછી જુઓ."],
     "hero.title": ['See what your portfolio is <span class="grad">hiding.</span>', 'देखिए आपका पोर्टफोलियो क्या <span class="grad">छिपा रहा है।</span>', 'જુઓ તમારો પોર્ટફોલિયો શું <span class="grad">છુપાવે છે.</span>'],
     "n.holdings": ["{n} holdings", "{n} निवेश", "{n} રોકાણ"],
     "n.years": ["{n}y", "{n} साल", "{n} વર્ષ"],
@@ -846,16 +871,17 @@
     cDefault: (s, a) => `તમારો સ્કોર ${s}/100 છે. પહેલો સુધારો: ${a}. ખર્ચ, ઓવરલેપ, Nifty 50 સાથે સરખામણી, ફાળવણી, ટેક્સ કે લક્ષ્ય વિશે પૂછો.`,
   };
 
+  function rankText(W, rq, h) {
+    const AI = window.XRayAI, r = AI.rankFunds(rq), d = r.live && window.XRayData ? window.XRayData.fmtDate(r.asOf) : r.asOf;
+    return W.cRank(r.list.length, r.cat ? h.t(r.cat) : "", r.period, r.total, W.cRankSrc(r.src, d)) + "\n"
+      + r.list.map((f, i) => `${i + 1}. ${f.name}${f.nj ? " (NJ)" : ""}: ${f.ret}%`).join("\n") + "\n" + W.cRankBuy;
+  }
   function makeChat(W, writer) {
     return function (a, q, h) {
       const s = (q || "").toLowerCase(), w = writer(a, h), c = Object.fromEntries(a.checks.map(x => [x.key, x])), best = a.topNJ[0];
       const has = re => re.test(s);
       const AI = window.XRayAI, rq = AI && (AI.rankQuery(q) || (has(/suggest|recommend|which fund|which scheme|कौन-सा फंड|कौन सी स्कीम|सुझा|કયું ફંડ|કઈ સ્કીમ|સૂચવ/) && AI.rankQuery(q, true)));
-      if (rq) {
-        const r = AI.rankFunds(rq), d = r.live && window.XRayData ? window.XRayData.fmtDate(r.asOf) : r.asOf;
-        return W.cRank(r.list.length, r.cat ? h.t(r.cat) : "", r.period, r.total, W.cRankSrc(r.src, d)) + "\n"
-          + r.list.map((f, i) => `${i + 1}. ${f.name}${f.nj ? " (NJ)" : ""}: ${f.ret}%`).join("\n") + "\n" + W.cRankBuy;
-      }
+      if (rq) return rankText(W, rq, h);
       if (has(/overlap|same stock|duplicate|ओवरलैप|एक जैसे|ઓવરલેપ|સરખા/)) return w.facts.overlap + " " + W.cTailOverlap;
       if (has(/cost|fee|expense|लागत|फीस|खर्च|ખર્ચ|ફી/)) return w.facts.cost + " " + W.cTailCost(best.name, best.ter);
       if (has(/tax|80c|elss|टैक्स|કર|ટેક્સ/) && c.tax) return w.facts.tax + " " + W.cTailTax;
@@ -871,4 +897,5 @@
   }
   I.NARR.hi = makeWriter(HI); I.NARR.gu = makeWriter(GU);
   I.NARR.hiChat = makeChat(HI, I.NARR.hi); I.NARR.guChat = makeChat(GU, I.NARR.gu);
+  I.NARR.hiRank = (rq, h) => rankText(HI, rq, h); I.NARR.guRank = (rq, h) => rankText(GU, rq, h);
 })(window.I18N);
