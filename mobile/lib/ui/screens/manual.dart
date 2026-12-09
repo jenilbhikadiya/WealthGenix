@@ -73,7 +73,7 @@ class _ManualScreenState extends State<ManualScreen> {
         TextField(controller: c, keyboardType: num ? TextInputType.number : TextInputType.text, decoration: InputDecoration(labelText: t(label), hintText: hint == null ? null : t(hint)));
     return Scaffold(
       appBar: AppBar(title: Text(t('Enter my holdings'))),
-      body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 120), children: [
+      body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         Glass(child: Column(children: [
           field(name, 'Your name', hint: 'e.g. Riya'),
           const SizedBox(height: 12),

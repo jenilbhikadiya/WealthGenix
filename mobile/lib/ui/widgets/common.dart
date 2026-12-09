@@ -4,7 +4,8 @@ import 'package:flutter/services.dart';
 import '../../core/format.dart';
 import '../theme.dart';
 
-/// Frosted card used across the app.
+/// The app's card: a flat Material 3 surface. Tonal in dark mode, white with
+/// a hairline outline in light mode. No glass, no glow.
 class Glass extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -12,63 +13,100 @@ class Glass extends StatelessWidget {
   final Color? border;
   final double radius;
   final Gradient? gradient;
-  const Glass({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.tint, this.border, this.radius = 22, this.gradient});
+  final VoidCallback? onTap;
+  const Glass({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.tint, this.border, this.radius = 20, this.gradient, this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: gradient == null ? (tint ?? (p.dark ? const Color(0xC80D1A31) : Colors.white)) : null,
-        gradient: gradient,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: border ?? p.line),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: p.dark ? .28 : .06), blurRadius: 30, offset: const Offset(0, 14))],
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radius),
+      side: border != null ? BorderSide(color: border!) : (p.dark || gradient != null ? BorderSide.none : BorderSide(color: p.line)),
+    );
+    final body = Padding(padding: padding, child: child);
+    return Material(
+      color: gradient != null ? Colors.transparent : (tint ?? p.card),
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: Ink(
+        decoration: gradient != null ? BoxDecoration(gradient: gradient) : null,
+        child: onTap == null ? body : InkWell(onTap: () { HapticFeedback.selectionClick(); onTap!(); }, child: body),
       ),
-      child: child,
     );
   }
 }
 
-/// Slowly drifting colour blobs behind every screen.
-class AuroraBackground extends StatefulWidget {
+/// Plain themed background (the website's drifting colour blobs are gone:
+/// native apps keep the canvas quiet and let the content carry colour).
+class AuroraBackground extends StatelessWidget {
   final Widget child;
   const AuroraBackground({super.key, required this.child});
   @override
-  State<AuroraBackground> createState() => _AuroraBackgroundState();
+  Widget build(BuildContext context) => ColoredBox(color: Palette.of(context).bg, child: child);
 }
 
-class _AuroraBackgroundState extends State<AuroraBackground> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 18))..repeat();
+/// Tonal rounded-square icon, the leading element of list rows and tiles.
+class IconBox extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final double size;
+  const IconBox(this.icon, {super.key, required this.color, this.size = 40});
   @override
-  void dispose() { _c.dispose(); super.dispose(); }
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: color.withValues(alpha: Palette.of(context).dark ? .16 : .12), borderRadius: BorderRadius.circular(size * .32)),
+        child: Icon(icon, size: size * .52, color: color),
+      );
+}
+
+/// A card holding list rows separated by inset dividers, like a native settings group.
+class GroupCard extends StatelessWidget {
+  final List<Widget> children;
+  final double inset;
+  const GroupCard({super.key, required this.children, this.inset = 72});
+  @override
+  Widget build(BuildContext context) => Glass(
+        padding: EdgeInsets.zero,
+        child: Column(children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) Divider(indent: inset, endIndent: 0, height: 1),
+            children[i],
+          ],
+        ]),
+      );
+}
+
+/// One navigation row: tonal icon, title, subtitle and a chevron.
+class NavRow extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  const NavRow({super.key, required this.icon, required this.color, required this.title, this.subtitle, this.trailing, this.onTap});
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final op = p.dark ? .30 : .14;
-    return Stack(children: [
-      Positioned.fill(child: ColoredBox(color: p.bg)),
-      Positioned.fill(
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (_, __) {
-            final a = _c.value * 2 * math.pi;
-            Widget blob(Color c, double x, double y, double r) => Align(
-                  alignment: Alignment(x, y),
-                  child: Container(width: r, height: r, decoration: BoxDecoration(shape: BoxShape.circle,
-                      gradient: RadialGradient(colors: [c.withValues(alpha: op), c.withValues(alpha: 0)]))),
-                );
-            return Stack(children: [
-              blob(p.primary, -1.1 + .25 * math.sin(a), -1.0 + .15 * math.cos(a), 420),
-              blob(p.primary2, 1.2 + .2 * math.cos(a), -.2 + .2 * math.sin(a), 380),
-              blob(p.violet, -.6 + .3 * math.cos(a + 1), 1.1 + .1 * math.sin(a), 360),
-            ]);
-          },
+    return InkWell(
+      onTap: onTap == null ? null : () { HapticFeedback.selectionClick(); onTap!(); },
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 72),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+          child: Row(children: [
+            IconBox(icon, color: color),
+            const SizedBox(width: 16),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(title, style: ts(15.5, w: FontWeight.w600, c: p.ink)),
+              if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(subtitle!, style: ts(13, c: p.muted, h: 1.35))),
+            ])),
+            trailing ?? Icon(Icons.chevron_right_rounded, color: p.muted),
+          ]),
         ),
       ),
-      widget.child,
-    ]);
+    );
   }
 }
 
@@ -183,7 +221,8 @@ class ScoreGauge extends StatelessWidget {
   final num score;
   final String grade;
   final double size;
-  const ScoreGauge({super.key, required this.score, required this.grade, this.size = 210});
+  final bool showGrade;
+  const ScoreGauge({super.key, required this.score, required this.grade, this.size = 210, this.showGrade = true});
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
@@ -200,15 +239,15 @@ class ScoreGauge extends StatelessWidget {
           child: Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               SizedBox(height: size * .06),
-              Text(v.round().toString(), style: ts(size * .3, w: FontWeight.w800, c: p.ink, head: true, h: 1)),
+              Text(v.round().toString(), style: ts(size * .29, w: FontWeight.w700, c: p.ink, head: true, h: 1)),
               Text('/100', style: ts(14, c: p.muted)),
-              const SizedBox(height: 8),
-              AnimatedOpacity(
+              if (showGrade) const SizedBox(height: 8),
+              if (showGrade) AnimatedOpacity(
                 opacity: v > score * .8 ? 1 : 0,
                 duration: const Duration(milliseconds: 400),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                  decoration: BoxDecoration(color: color.withValues(alpha: .14), borderRadius: BorderRadius.circular(30)),
+                  decoration: BoxDecoration(color: color.withValues(alpha: .14), borderRadius: BorderRadius.circular(8)),
                   child: Text(grade, style: ts(13, w: FontWeight.w700, c: color)),
                 ),
               ),
@@ -230,15 +269,12 @@ class _GaugePainter extends CustomPainter {
     final c = s.center(Offset.zero), r = s.width * .42;
     const start = math.pi * .75, sweep = math.pi * 1.5;
     final rect = Rect.fromCircle(center: c, radius: r);
-    final bg = Paint()..style = PaintingStyle.stroke..strokeWidth = 16..strokeCap = StrokeCap.round..color = p.surface2;
+    final bg = Paint()..style = PaintingStyle.stroke..strokeWidth = 14..strokeCap = StrokeCap.round..color = p.surface2;
     canvas.drawArc(rect, start, sweep, false, bg);
-    final glow = Paint()..style = PaintingStyle.stroke..strokeWidth = 22..strokeCap = StrokeCap.round
-      ..color = color.withValues(alpha: .25)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10);
-    canvas.drawArc(rect, start, sweep * f, false, glow);
-    final fg = Paint()..style = PaintingStyle.stroke..strokeWidth = 16..strokeCap = StrokeCap.round
+    final fg = Paint()..style = PaintingStyle.stroke..strokeWidth = 14..strokeCap = StrokeCap.round
       ..shader = SweepGradient(startAngle: start, endAngle: start + sweep, colors: [color.withValues(alpha: .7), color], transform: const GradientRotation(0)).createShader(rect);
     canvas.drawArc(rect, start, sweep * f, false, fg);
-    final tick = Paint()..color = p.muted.withValues(alpha: .45)..strokeWidth = 1.5;
+    final tick = Paint()..color = p.muted.withValues(alpha: .3)..strokeWidth = 1.2;
     for (var i = 0; i <= 20; i++) {
       final ang = start + sweep * i / 20, r1 = r - 18, r2 = r - (i % 5 == 0 ? 28 : 23);
       canvas.drawLine(c + Offset(math.cos(ang), math.sin(ang)) * r1, c + Offset(math.cos(ang), math.sin(ang)) * r2, tick);
@@ -340,13 +376,13 @@ class Tag extends StatelessWidget {
   const Tag(this.text, {super.key, required this.color, this.solid = false});
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-        decoration: BoxDecoration(color: solid ? color : color.withValues(alpha: .14), borderRadius: BorderRadius.circular(30)),
-        child: Text(text, style: ts(11.5, w: FontWeight.w700, c: solid ? Colors.black : color, ls: .3)),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(color: solid ? color : color.withValues(alpha: Palette.of(context).dark ? .16 : .11), borderRadius: BorderRadius.circular(8)),
+        child: Text(text, style: ts(11.5, w: FontWeight.w700, c: solid ? Colors.black : color, ls: .2)),
       );
 }
 
-/// Section heading.
+/// Section heading above a group of cards.
 class SectionTitle extends StatelessWidget {
   final String title;
   final String? sub;
@@ -356,12 +392,12 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 26, 2, 12),
+      padding: const EdgeInsets.fromLTRB(4, 28, 4, 12),
       child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: ts(20, w: FontWeight.w700, c: p.ink, head: true)),
-            if (sub != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(sub!, style: ts(12.5, c: p.muted))),
+            Text(title, style: ts(18, w: FontWeight.w700, c: p.ink)),
+            if (sub != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub!, style: ts(13, c: p.muted))),
           ]),
         ),
         ?trailing,
@@ -370,7 +406,8 @@ class SectionTitle extends StatelessWidget {
   }
 }
 
-/// Gradient pill button for the main call to action.
+/// The main call to action: a full Material 3 filled button (stadium shape).
+/// [gold] switches it to the NJ accent colour.
 class GradientButton extends StatelessWidget {
   final String label;
   final IconData? icon;
@@ -381,25 +418,17 @@ class GradientButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return Pressable(
-      onTap: busy ? null : onTap,
-      child: Container(
-        height: 54,
-        padding: const EdgeInsets.symmetric(horizontal: 22),
-        decoration: BoxDecoration(
-          gradient: gold ? p.goldGrad : p.brand,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [BoxShadow(color: (gold ? p.accent : p.primary).withValues(alpha: .35), blurRadius: 24, offset: const Offset(0, 10))],
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-          if (busy)
-            const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Color(0xFF02141A)))
-          else ...[
-            Flexible(child: Text(label, overflow: TextOverflow.ellipsis, style: ts(15.5, w: FontWeight.w700, c: const Color(0xFF02141A)))),
-            if (icon != null) ...[const SizedBox(width: 8), Icon(icon, size: 20, color: const Color(0xFF02141A))],
-          ],
-        ]),
-      ),
+    final bg = gold ? p.accent : p.primary;
+    final fg = gold ? (p.dark ? const Color(0xFF2A1A00) : Colors.white) : p.onPrimary;
+    return FilledButton(
+      onPressed: busy || onTap == null ? (busy ? () {} : null) : () { HapticFeedback.lightImpact(); onTap!(); },
+      style: FilledButton.styleFrom(backgroundColor: bg, foregroundColor: fg, minimumSize: const Size(64, 54)),
+      child: busy
+          ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: fg))
+          : Row(mainAxisSize: MainAxisSize.min, children: [
+              Flexible(child: Text(label, overflow: TextOverflow.ellipsis, style: ts(15.5, w: FontWeight.w700, c: fg))),
+              if (icon != null) ...[const SizedBox(width: 8), Icon(icon, size: 20, color: fg)],
+            ]),
     );
   }
 }
@@ -409,6 +438,9 @@ void toast(BuildContext context, String msg) {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(msg), duration: const Duration(milliseconds: 2600)));
 }
+
+/// Clears the bottom navigation bar, the system gesture area and a floating button.
+double bottomGap(BuildContext context, {bool fab = false}) => MediaQuery.paddingOf(context).bottom + (fab ? 96 : 24);
 
 /// Avatar with initials on a brand gradient.
 class Avatar extends StatelessWidget {
@@ -423,9 +455,9 @@ class Avatar extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(gradient: gradient ?? LinearGradient(colors: [p.primary, p.accent], begin: Alignment.topLeft, end: Alignment.bottomRight),
-          borderRadius: BorderRadius.circular(size * .3)),
-      child: Text(text, style: ts(size * .34, w: FontWeight.w800, c: const Color(0xFF02141A))),
+      decoration: BoxDecoration(gradient: gradient ?? LinearGradient(colors: [p.primary, p.primary2], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          shape: BoxShape.circle),
+      child: Text(text, style: ts(size * .36, w: FontWeight.w700, c: Colors.white)),
     );
   }
 }

@@ -8,6 +8,7 @@ import '../../core/i18n.dart';
 import '../../core/state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/robot.dart';
 import 'chat.dart';
 import 'lead.dart';
 
@@ -24,8 +25,8 @@ class ReportTab extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(32),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.monitor_heart_outlined, size: 64, color: p.primary),
-              const SizedBox(height: 16),
+              const Robot(size: 96),
+              const SizedBox(height: 20),
               Text(t('No X-Ray yet'), style: ts(22, w: FontWeight.w700, c: p.ink, head: true)),
               const SizedBox(height: 8),
               Text(t('Run a free X-Ray or tap a sample investor on the Home tab.'), textAlign: TextAlign.center, style: ts(14, c: p.muted)),
@@ -73,8 +74,64 @@ class ReportView extends StatefulWidget {
 
 class _ReportViewState extends State<ReportView> {
   final _compact = ValueNotifier(false);
+  final _section = ValueNotifier(0);
+  final _scroll = ScrollController();
+  final _keys = List.generate(5, (_) => GlobalKey());
+  bool _jumping = false;
+
+  static const _sections = ['Overview', 'Findings', 'Holdings', 'Plan', 'Partner'];
+
   @override
-  void dispose() { _compact.dispose(); super.dispose(); }
+  void dispose() { _compact.dispose(); _section.dispose(); _scroll.dispose(); super.dispose(); }
+
+  /// Highlights the chip of the section under the pinned bars.
+  void _spy() {
+    if (_jumping) return;
+    final top = MediaQuery.paddingOf(context).top + kToolbarHeight + 64;
+    // Anchors that scrolled far away are no longer built, so work from the
+    // ones that are: the last one above the line wins; if none is above it,
+    // we are in the section before the first visible anchor.
+    int? above, firstBelow;
+    for (var i = 0; i < _keys.length; i++) {
+      final box = _keys[i].currentContext?.findRenderObject() as RenderBox?;
+      if (box == null || !box.attached) continue;
+      if (box.localToGlobal(Offset.zero).dy <= top + 8) {
+        above = i;
+      } else {
+        firstBelow ??= i;
+      }
+    }
+    var cur = above ?? (firstBelow != null ? (firstBelow - 1).clamp(0, _keys.length - 1) : _section.value);
+    if (_scroll.hasClients && _scroll.position.extentAfter < 40) cur = _keys.length - 1;
+    _section.value = cur;
+  }
+
+  Future<void> _jump(int i) async {
+    final line = MediaQuery.paddingOf(context).top + kToolbarHeight + 56;
+    _section.value = i;
+    _jumping = true;
+    // Sections far from the screen are not built yet (the list is lazy), so
+    // step towards the target a screen at a time until its anchor exists.
+    for (var n = 0; n < 30 && _keys[i].currentContext == null && _scroll.hasClients; n++) {
+      final pos = _scroll.position;
+      int? firstBuilt;
+      for (var k = 0; k < _keys.length; k++) { if (_keys[k].currentContext != null) { firstBuilt = k; break; } }
+      final down = firstBuilt == null || i > firstBuilt;
+      final to = (pos.pixels + (down ? 1 : -1) * pos.viewportDimension * .9).clamp(pos.minScrollExtent, pos.maxScrollExtent);
+      if (to == pos.pixels) break;
+      _scroll.jumpTo(to);
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    final c = _keys[i].currentContext;
+    final box = c != null && c.mounted ? c.findRenderObject() as RenderBox? : null;
+    if (box != null && box.attached && _scroll.hasClients) {
+      // Land the section heading just under the pinned app bar and chip row.
+      final pos = _scroll.position;
+      final to = (pos.pixels + box.localToGlobal(Offset.zero).dy - line + (i == 0 ? -8 : 4)).clamp(pos.minScrollExtent, pos.maxScrollExtent);
+      await _scroll.animateTo(to, duration: const Duration(milliseconds: 450), curve: Curves.easeInOutCubic);
+    }
+    _jumping = false;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -84,37 +141,51 @@ class _ReportViewState extends State<ReportView> {
     final a = report.analysis, ai = report.ai;
     final checks = (a['checks'] as List).cast<Map<String, dynamic>>();
     final canPop = widget.standalone;
+    Widget anchor(int i) => SizedBox(key: _keys[i], height: 0);
     return Stack(children: [
       NotificationListener<ScrollUpdateNotification>(
         onNotification: (n) {
-          if (n.depth == 0 && (n.scrollDelta ?? 0).abs() > 2) _compact.value = n.scrollDelta! > 0 && n.metrics.pixels > 80;
+          if (n.depth == 0) {
+            if ((n.scrollDelta ?? 0).abs() > 2) _compact.value = n.scrollDelta! > 0 && n.metrics.pixels > 80;
+            _spy();
+          }
           return false;
         },
-        child: CustomScrollView(slivers: [
+        child: CustomScrollView(controller: _scroll, slivers: [
         SliverAppBar(
           pinned: true,
           automaticallyImplyLeading: canPop,
-          backgroundColor: p.bg.withValues(alpha: .92),
           title: Text(t(a['family'] != null ? 'Family X-Ray report' : 'X-Ray report')),
           actions: [
             if (isNj) IconButton(tooltip: t('Business lens'), onPressed: () => s.setLens(!s.lens),
-                icon: Icon(s.lens ? Icons.visibility_rounded : Icons.visibility_off_rounded, color: s.lens ? p.accent : p.muted)),
-            IconButton(tooltip: t('New X-Ray'), onPressed: () { s.goTab(0); if (canPop) Navigator.pop(context); }, icon: const Icon(Icons.add_circle_outline_rounded)),
+                isSelected: s.lens,
+                icon: const Icon(Icons.visibility_off_outlined), selectedIcon: Icon(Icons.visibility_rounded, color: p.accent)),
+            IconButton(tooltip: t('New X-Ray'), onPressed: () { s.goTab(0); if (canPop) Navigator.pop(context); }, icon: const Icon(Icons.add_rounded)),
           ],
         ),
+        SliverPersistentHeader(pinned: true, delegate: _ChipBar(
+          labels: [for (final l in _sections) t(l)],
+          selected: _section,
+          onTap: _jump,
+          bg: p.bg,
+          line: p.line,
+        )),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 140),
+          padding: EdgeInsets.fromLTRB(16, 8, 16, bottomGap(context, fab: true)),
           sliver: SliverList.list(children: [
-            Reveal(child: _Header(report: report)),
-            const SizedBox(height: 14),
-            Reveal(delayMs: 100, child: _ScoreCard(report: report)),
+            anchor(0),
+            Reveal(dy: 12, child: _ScoreCard(report: report)),
             const SizedBox(height: 12),
-            Reveal(delayMs: 200, child: _Kpis(a: a)),
+            Reveal(delayMs: 120, dy: 12, child: _AiSummary(report: report)),
             const SizedBox(height: 12),
-            Reveal(delayMs: 300, child: _NjBanner(report: report)),
-            if (isNj && s.lens) Padding(padding: const EdgeInsets.only(top: 12), child: Reveal(delayMs: 350, child: _BusinessLens(report: report))),
+            Reveal(delayMs: 220, dy: 12, child: _NjBanner(report: report)),
+            if (isNj && s.lens) Padding(padding: const EdgeInsets.only(top: 12), child: Reveal(delayMs: 260, child: _BusinessLens(report: report))),
+            anchor(1),
             SectionTitle(t('Findings'), sub: t('Tap a finding for the AI explanation')),
-            for (var i = 0; i < checks.length; i++) Padding(padding: const EdgeInsets.only(bottom: 10), child: Reveal(delayMs: 400 + i * 80, child: _Finding(check: checks[i], ai: ai, initiallyOpen: i == 0))),
+            GroupCard(inset: 16, children: [
+              for (var i = 0; i < checks.length; i++) _Finding(check: checks[i], ai: ai, initiallyOpen: i == 0),
+            ]),
+            anchor(2),
             if ((a['mix'] as List).length > 1) ...[SectionTitle(t('Your portfolio mix')), _Mix(a: a)],
             if (a['family'] != null) ...[SectionTitle(t('Family view'), sub: t('one household score, member by member')), _Family(a: a)],
             SectionTitle(t('Your holdings vs benchmark'), sub: t('% a year: 3-year for funds, since purchase for stocks and IPOs')),
@@ -123,11 +194,13 @@ class _ReportViewState extends State<ReportView> {
             _Alloc(report: report),
             SectionTitle(t('Goal progress')),
             _Goal(report: report),
+            anchor(3),
             SectionTitle(t('Your top 3 actions')),
             _Actions(ai: ai),
             SectionTitle(t('What-if simulator'), sub: t('move the sliders: the score and goal update live')),
             _WhatIf(report: report),
             _Switches(report: report),
+            anchor(4),
             SectionTitle(t(a['status'] == 'nj_client' ? 'Your NJ partner' : 'Recommended NJ partner')),
             _Partner(report: report),
             SectionTitle(t('Data and sources')),
@@ -137,23 +210,14 @@ class _ReportViewState extends State<ReportView> {
       ])),
       Positioned(
         right: 16,
-        bottom: canPop ? 24 : 96,
+        bottom: 16 + (canPop ? MediaQuery.paddingOf(context).bottom : 0),
         child: ValueListenableBuilder<bool>(
           valueListenable: _compact,
-          builder: (context, compact, _) => FloatingActionButton.extended(
-            heroTag: 'chat',
-            tooltip: t('Ask WealthGenix'),
-            onPressed: () => showChat(context, report),
-            backgroundColor: p.primary,
-            foregroundColor: const Color(0xFF02141A),
-            isExtended: !compact,
-            extendedIconLabelSpacing: compact ? 0 : 8,
-            extendedPadding: compact ? const EdgeInsets.all(16) : null,
-            icon: const Icon(Icons.auto_awesome_rounded),
-            label: AnimatedSize(
-              duration: const Duration(milliseconds: 220),
-              child: compact ? const SizedBox.shrink() : Text(t('Ask WealthGenix'), style: ts(14.5, w: FontWeight.w700, c: const Color(0xFF02141A))),
-            ),
+          builder: (context, compact, _) => RobotFab(
+            label: t('Ask WealthGenix'),
+            hint: t('Need help? Ask me!'),
+            compact: compact,
+            onTap: () => showChat(context, report),
           ),
         ),
       ),
@@ -161,9 +225,44 @@ class _ReportViewState extends State<ReportView> {
   }
 }
 
-class _Header extends StatelessWidget {
+/// Pinned row of section chips under the app bar; follows the scroll.
+class _ChipBar extends SliverPersistentHeaderDelegate {
+  final List<String> labels;
+  final ValueNotifier<int> selected;
+  final ValueChanged<int> onTap;
+  final Color bg, line;
+  _ChipBar({required this.labels, required this.selected, required this.onTap, required this.bg, required this.line});
+  @override
+  double get minExtent => 56;
+  @override
+  double get maxExtent => 56;
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => Container(
+        decoration: BoxDecoration(color: bg, border: Border(bottom: BorderSide(color: overlapsContent || shrinkOffset > 0 ? line : Colors.transparent))),
+        child: ValueListenableBuilder<int>(
+          valueListenable: selected,
+          builder: (context, sel, _) => ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            itemCount: labels.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (_, i) => ChoiceChip(
+              label: Text(labels[i]),
+              selected: sel == i,
+              showCheckmark: false,
+              onSelected: (_) => onTap(i),
+            ),
+          ),
+        ),
+      );
+  @override
+  bool shouldRebuild(_ChipBar o) => o.labels.join() != labels.join() || o.bg != bg;
+}
+
+/// Who the X-Ray is for, the gauge and the four headline numbers, in one card.
+class _ScoreCard extends StatelessWidget {
   final Report report;
-  const _Header({required this.report});
+  const _ScoreCard({required this.report});
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
@@ -171,96 +270,100 @@ class _Header extends StatelessWidget {
     final status = a['status'];
     final color = status == 'nj_client' ? p.ok : status == 'mixed' ? p.primary2 : p.accent;
     final d = (a['data'] as Map?) ?? {};
-    return Row(children: [
-      Avatar((report.input['avatar'] ?? initials('${inv['name']}')).toString(), size: 54),
-      const SizedBox(width: 12),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${inv['name']}${inv['age'] != null ? ', ${inv['age']}' : ''}', style: ts(21, w: FontWeight.w800, c: p.ink, head: true)),
-        const SizedBox(height: 4),
-        Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          Tag(status == 'nj_client' ? '✓ ${t('NJ client')}' : status == 'mixed' ? tf('pct.withnj', {'n': jsNum(a['njShare'])}) : t('Not an NJ client'), color: color),
-          Tag(d['mode'] == 'live' ? tf('live.data', {'d': d['asOf']}) : t('Illustrative data'), color: d['mode'] == 'live' ? p.ok : p.muted),
-          if ((inv['city'] ?? '').toString().isNotEmpty) Text(inv['city'], style: ts(12.5, c: p.muted)),
-        ]),
-      ])),
-    ]);
-  }
-}
-
-class _ScoreCard extends StatelessWidget {
-  final Report report;
-  const _ScoreCard({required this.report});
-  @override
-  Widget build(BuildContext context) {
-    final p = Palette.of(context);
-    final s = AppScope.of(context);
-    final a = report.analysis, ai = report.ai;
-    return Glass(
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
-      child: Column(children: [
-        ScoreGauge(score: a['score'] as num, grade: t(a['grade'] as String)),
-        Text(t('Wealth Health Score').toUpperCase(), style: ts(12, w: FontWeight.w700, c: p.muted, ls: 1.6)),
-        const SizedBox(height: 16),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(color: p.primary.withValues(alpha: .12), borderRadius: BorderRadius.circular(30), border: Border.all(color: p.primary.withValues(alpha: .35))),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.auto_awesome_rounded, size: 14, color: p.primary),
-              const SizedBox(width: 6),
-              Text(t('AI summary').toUpperCase(), style: ts(11, w: FontWeight.w700, c: p.primary, ls: 1.2)),
-            ]),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Align(alignment: Alignment.centerLeft, child: TypeText(ai['headline'] ?? '', style: ts(20, w: FontWeight.w700, c: p.ink, head: true, h: 1.3))),
-        const SizedBox(height: 10),
-        Reveal(delayMs: 1200, dy: 8, child: Text(ai['summary'] ?? '', style: ts(14.5, c: p.muted, h: 1.5))),
-        if (ai['data_note'] != null) Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Align(alignment: Alignment.centerLeft, child: Text(ai['data_note'], style: ts(12, c: p.muted.withValues(alpha: .8)))),
-        ),
-        if (isNj) const SizedBox(height: 10),
-        if (isNj) Align(
-          alignment: Alignment.centerLeft,
-          child: Text(ai['source'] == 'live' ? tf('explained.by', {'m': ai['model'] ?? s.aiModel}) : t('Explained by WealthGenix AI (demo mode)'),
-              style: ts(11.5, c: p.muted)),
-        ),
-      ]),
-    );
-  }
-}
-
-class _Kpis extends StatelessWidget {
-  final Map<String, dynamic> a;
-  const _Kpis({required this.a});
-  @override
-  Widget build(BuildContext context) {
-    final p = Palette.of(context);
     final tot = a['totals'] as Map;
     final gain = tot['gain'] as num;
-    final items = [
+    final kpis = [
       ('Portfolio value', rupees(tot['value']), p.ink),
       ('Total gain', '${gain >= 0 ? '+' : '-'}${rupees(gain.abs())}', gain >= 0 ? p.ok : p.bad),
       (a['family'] != null ? 'Members' : 'Holdings', a['family'] != null ? '${(a['family'] as List).length}' : jsNum(tot['funds']), p.ink),
       ('With NJ', '${jsNum(a['njShare'])}%', (a['njShare'] as num) >= 50 ? p.ok : p.ink),
     ];
-    return GridView.count(
-      crossAxisCount: 2, shrinkWrap: true, padding: EdgeInsets.zero, physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 2.2,
-      children: [
-        for (final (l, v, c) in items)
-          Glass(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            radius: 18,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(t(l), style: ts(12, c: p.muted)),
+    Widget kpi(int i) => Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(t(kpis[i].$1), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(12.5, c: p.muted)),
               const SizedBox(height: 4),
-              FittedBox(fit: BoxFit.scaleDown, child: Text(v, style: ts(20, w: FontWeight.w800, c: c, head: true))),
+              FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(kpis[i].$2, style: ts(19, w: FontWeight.w700, c: kpis[i].$3))),
             ]),
           ),
-      ],
+        );
+    return Glass(
+      padding: EdgeInsets.zero,
+      child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: Row(children: [
+            Avatar((report.input['avatar'] ?? initials('${inv['name']}')).toString(), size: 44),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${inv['name']}${inv['age'] != null ? ', ${inv['age']}' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(17, w: FontWeight.w700, c: p.ink)),
+              const SizedBox(height: 4),
+              Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Tag(status == 'nj_client' ? t('NJ client') : status == 'mixed' ? tf('pct.withnj', {'n': jsNum(a['njShare'])}) : t('Not an NJ client'), color: color),
+                Tag(d['mode'] == 'live' ? tf('live.data', {'d': d['asOf']}) : t('Illustrative data'), color: d['mode'] == 'live' ? p.ok : p.muted),
+              ]),
+            ])),
+          ]),
+        ),
+        const SizedBox(height: 8),
+        ScoreGauge(score: a['score'] as num, grade: t(a['grade'] as String), size: 188, showGrade: false),
+        Transform.translate(
+          offset: const Offset(0, -18),
+          child: Column(children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              decoration: BoxDecoration(color: p.scoreColor(a['score'] as num).withValues(alpha: .15), borderRadius: BorderRadius.circular(8)),
+              child: Text(t(a['grade'] as String), style: ts(13.5, w: FontWeight.w700, c: p.scoreColor(a['score'] as num))),
+            ),
+            const SizedBox(height: 6),
+            Text(t('Wealth Health Score'), style: ts(13, w: FontWeight.w600, c: p.muted)),
+          ]),
+        ),
+        const Divider(height: 1),
+        IntrinsicHeight(child: Row(children: [kpi(0), VerticalDivider(width: 1, color: p.line), kpi(1)])),
+        const Divider(height: 1),
+        IntrinsicHeight(child: Row(children: [kpi(2), VerticalDivider(width: 1, color: p.line), kpi(3)])),
+      ]),
+    );
+  }
+}
+
+/// The AI's headline and summary, signed by the robot.
+class _AiSummary extends StatelessWidget {
+  final Report report;
+  const _AiSummary({required this.report});
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final s = AppScope.of(context);
+    final ai = report.ai;
+    return Glass(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(
+            width: 36, height: 36, alignment: Alignment.center,
+            decoration: BoxDecoration(color: p.primaryContainer, shape: BoxShape.circle),
+            child: const Robot(size: 30, float: false),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Text(t('AI summary'), style: ts(14, w: FontWeight.w700, c: p.primary))),
+        ]),
+        const SizedBox(height: 12),
+        TypeText(ai['headline'] ?? '', style: ts(18, w: FontWeight.w700, c: p.ink, h: 1.35)),
+        const SizedBox(height: 8),
+        Reveal(delayMs: 1000, dy: 6, child: Text(ai['summary'] ?? '', style: ts(14.5, c: p.muted, h: 1.5))),
+        if (ai['data_note'] != null) Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Text(ai['data_note'], style: ts(12, c: p.muted.withValues(alpha: .85))),
+        ),
+        if (isNj) Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(ai['source'] == 'live' ? tf('explained.by', {'m': ai['model'] ?? s.aiModel}) : t('Explained by WealthGenix AI (demo mode)'),
+              style: ts(11.5, c: p.muted)),
+        ),
+      ]),
     );
   }
 }
@@ -275,11 +378,11 @@ class _NjBanner extends StatelessWidget {
     final status = report.analysis['status'];
     final nj = status == 'nj_client';
     return Glass(
-      tint: (nj ? p.ok : p.accent).withValues(alpha: .09),
-      border: (nj ? p.ok : p.accent).withValues(alpha: .4),
+      tint: Color.alphaBlend((nj ? p.ok : p.accent).withValues(alpha: p.dark ? .10 : .07), p.card),
+      border: (nj ? p.ok : p.accent).withValues(alpha: .3),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(nj ? '🏆' : '💡', style: const TextStyle(fontSize: 26)),
+          IconBox(nj ? Icons.emoji_events_outlined : Icons.lightbulb_outline_rounded, color: nj ? p.ok : p.accent),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(t(nj ? 'Great choice. Your money is with NJ.' : status == 'mixed' ? 'Your NJ fund is working. The rest can do better.' : 'There is a better way to grow this money.'),
@@ -289,8 +392,8 @@ class _NjBanner extends StatelessWidget {
           ])),
         ]),
         const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerRight,
+        SizedBox(
+          width: double.infinity,
           child: nj
               ? OutlinedButton(onPressed: () => showLead(context, report), child: Text(t('Book a review')))
               : GradientButton(t('Get NJ E-Wealth app'), gold: true, icon: Icons.open_in_new_rounded, onTap: () => openUrl(appLink(s.boot?['appLinks']))),
@@ -373,48 +476,49 @@ class _FindingState extends State<_Finding> {
         : key == 'fixedIncome' ? '${metric > 0 ? '+' : ''}${jsNum(metric)}%' : '${jsNum(metric)}%';
     final fact = (widget.ai['facts'] as Map?)?[key] ?? c['fact'];
     final insight = (widget.ai['insights'] as Map?)?[key];
-    return Pressable(
+    return InkWell(
       onTap: () => setState(() => open = !open),
-      child: Container(
-        decoration: BoxDecoration(
-          color: p.dark ? const Color(0xC80D1A31) : Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border(left: BorderSide(color: color, width: 4), top: BorderSide(color: p.line), right: BorderSide(color: p.line), bottom: BorderSide(color: p.line)),
-        ),
-        padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Container(width: 36, height: 36, decoration: BoxDecoration(color: color.withValues(alpha: .14), borderRadius: BorderRadius.circular(11)),
-                child: Icon(_checkIcons[key] ?? Icons.check, size: 19, color: color)),
-            const SizedBox(width: 10),
-            Expanded(child: Text(t(c['title'] as String), style: ts(16, w: FontWeight.w700, c: p.ink, head: true))),
-            Tag(t(_sevLabel[sev]!).toUpperCase(), color: color),
+            IconBox(_checkIcons[key] ?? Icons.check, color: color, size: 40),
+            const SizedBox(width: 14),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(t(c['title'] as String), style: ts(15.5, w: FontWeight.w600, c: p.ink)),
+              const SizedBox(height: 2),
+              Text.rich(TextSpan(children: [
+                TextSpan(text: mText, style: ts(14, w: FontWeight.w700, c: color)),
+                TextSpan(text: '  ${t(c['metricLabel'] as String)}', style: ts(12.5, c: p.muted)),
+              ]), maxLines: 2, overflow: TextOverflow.ellipsis),
+            ])),
+            const SizedBox(width: 8),
+            Tag(t(_sevLabel[sev]!), color: color),
             AnimatedRotation(turns: open ? .5 : 0, duration: const Duration(milliseconds: 250), child: Icon(Icons.expand_more_rounded, color: p.muted)),
           ]),
-          const SizedBox(height: 10),
-          Wrap(crossAxisAlignment: WrapCrossAlignment.end, spacing: 8, children: [
-            key == 'cost' || key == 'tax'
-                ? CountUp(value: metric, style: ts(28, w: FontWeight.w800, c: color, head: true), format: (v) => rupees(v))
-                : Text(mText, style: ts(28, w: FontWeight.w800, c: color, head: true)),
-            Padding(padding: const EdgeInsets.only(bottom: 5), child: Text(t(c['metricLabel'] as String), style: ts(12.5, c: p.muted))),
-          ]),
-          const SizedBox(height: 6),
-          Text('$fact', style: ts(13.5, c: p.ink, h: 1.45)),
-          AnimatedCrossFade(
-            duration: const Duration(milliseconds: 280),
-            crossFadeState: open && insight != null ? CrossFadeState.showSecond : CrossFadeState.showFirst,
-            firstChild: const SizedBox(width: double.infinity),
-            secondChild: Container(
-              width: double.infinity,
-              margin: const EdgeInsets.only(top: 10),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: p.primary.withValues(alpha: .08), borderRadius: BorderRadius.circular(14)),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(Icons.auto_awesome_rounded, size: 16, color: p.primary),
-                const SizedBox(width: 8),
-                Expanded(child: Text('${insight ?? ''}', style: ts(13.5, c: p.ink, h: 1.45))),
-              ]),
-            ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: !open
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.only(left: 54, top: 10, right: 4),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('$fact', style: ts(14, c: p.ink, h: 1.45)),
+                      if (insight != null) Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(top: 10),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(color: p.primaryContainer.withValues(alpha: p.dark ? .6 : 1), borderRadius: BorderRadius.circular(14)),
+                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Icon(Icons.auto_awesome_rounded, size: 16, color: p.onPrimaryContainer),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text('$insight', style: ts(13.5, c: p.onPrimaryContainer, h: 1.45))),
+                        ]),
+                      ),
+                    ]),
+                  ),
           ),
         ]),
       ),
@@ -584,26 +688,20 @@ class _Actions extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final actions = ((ai['actions'] as List?) ?? []).take(3).toList();
-    return Column(children: [
+    return GroupCard(inset: 64, children: [
       for (var i = 0; i < actions.length; i++)
         Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Reveal(
-            delayMs: i * 120,
-            child: Glass(
-              padding: const EdgeInsets.all(14),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Container(width: 32, height: 32, alignment: Alignment.center, decoration: BoxDecoration(gradient: p.brand, borderRadius: BorderRadius.circular(10)),
-                    child: Text('${i + 1}', style: ts(14, w: FontWeight.w800, c: const Color(0xFF02141A)))),
-                const SizedBox(width: 12),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(actions[i]['title'] ?? '', style: ts(15, w: FontWeight.w700, c: p.ink)),
-                  const SizedBox(height: 3),
-                  Text(actions[i]['why'] ?? '', style: ts(13, c: p.muted, h: 1.4)),
-                ])),
-              ]),
-            ),
-          ),
+          padding: const EdgeInsets.all(16),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(width: 32, height: 32, alignment: Alignment.center, decoration: BoxDecoration(color: p.primaryContainer, shape: BoxShape.circle),
+                child: Text('${i + 1}', style: ts(14, w: FontWeight.w700, c: p.onPrimaryContainer))),
+            const SizedBox(width: 16),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(actions[i]['title'] ?? '', style: ts(15, w: FontWeight.w600, c: p.ink, h: 1.35)),
+              const SizedBox(height: 4),
+              Text(actions[i]['why'] ?? '', style: ts(13, c: p.muted, h: 1.4)),
+            ])),
+          ]),
         ),
     ]);
   }
@@ -819,11 +917,9 @@ class _Partner extends StatelessWidget {
     final pt = report.partner;
     final first = (pt['name'] as String).split(' ').first;
     return Glass(
-      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-          colors: p.dark ? [const Color(0xF0123049), const Color(0xF00B1730)] : [Colors.white, const Color(0xFFE8F4F8)]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Avatar(initials(pt['name'] as String), size: 54, gradient: p.brand),
+          Avatar(initials(pt['name'] as String), size: 52, gradient: p.brand),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(pt['name'] as String, style: ts(17, w: FontWeight.w800, c: p.ink, head: true)),
@@ -832,10 +928,14 @@ class _Partner extends StatelessWidget {
           ])),
         ]),
         const SizedBox(height: 14),
-        Row(children: [
-          for (final (v, l) in [('★ ${pt['rating']}', 'rating'), ('${pt['clients']}+', 'families'), ('${pt['years']} ${t('yrs')}', 'experience')])
-            Expanded(child: Column(children: [Text(v, style: ts(16, w: FontWeight.w800, c: p.ink)), Text(t(l), style: ts(11.5, c: p.muted))])),
-        ]),
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(color: p.cardHigh, borderRadius: BorderRadius.circular(14)),
+          child: Row(children: [
+            for (final (v, l) in [('★ ${pt['rating']}', 'rating'), ('${pt['clients']}+', 'families'), ('${pt['years']} ${t('yrs')}', 'experience')])
+              Expanded(child: Column(children: [Text(v, style: ts(16, w: FontWeight.w700, c: p.ink)), Text(t(l), style: ts(11.5, c: p.muted))])),
+          ]),
+        ),
         const SizedBox(height: 12),
         Text(report.ai['partner_pitch'] ?? '', style: ts(13.5, c: p.muted, h: 1.45)),
         const SizedBox(height: 14),
