@@ -105,21 +105,29 @@ class AppState extends ChangeNotifier {
   void setLens(bool v) { lens = isNj && v; notifyListeners(); }
   void goTab(int i) { tab = i; notifyListeners(); }
 
+  /// Set by the scan screen's "Show my report now": the next run asks the
+  /// backend for the offline writer's text instead of waiting for the model.
+  bool quickAi = false;
+  int _run = 0; // only the newest run may replace the report
+
+  Report _take(int my, Map<String, dynamic> r, [List<dynamic> funds = const []]) {
+    final rep = Report((r['input'] as Map).cast<String, dynamic>(), (r['analysis'] as Map).cast<String, dynamic>(),
+        (r['ai'] as Map).cast<String, dynamic>(), (r['partner'] as Map).cast<String, dynamic>(), funds);
+    if (my == _run) { report = rep; notifyListeners(); } // a slower, older run must not overwrite a newer one
+    return rep;
+  }
+
   /// Run an X-Ray on the backend.
   Future<Report> runXray({Map<String, dynamic>? input, String? sampleId, List<dynamic> funds = const []}) async {
-    final r = await api.xray(input: input, sampleId: sampleId, lang: lang, demo: demo, funds: funds);
-    report = Report((r['input'] as Map).cast<String, dynamic>(), (r['analysis'] as Map).cast<String, dynamic>(),
-        (r['ai'] as Map).cast<String, dynamic>(), (r['partner'] as Map).cast<String, dynamic>(), funds);
-    notifyListeners();
-    return report!;
+    final my = ++_run, quick = quickAi;
+    quickAi = false;
+    return _take(my, await api.xray(input: input, sampleId: sampleId, lang: lang, demo: demo, funds: funds, quickAi: quick), funds);
   }
 
   Future<Report> runFamily(List<Map<String, dynamic>> members) async {
-    final r = await api.family(members, lang: lang, demo: demo);
-    report = Report((r['input'] as Map).cast<String, dynamic>(), (r['analysis'] as Map).cast<String, dynamic>(),
-        (r['ai'] as Map).cast<String, dynamic>(), (r['partner'] as Map).cast<String, dynamic>());
-    notifyListeners();
-    return report!;
+    final my = ++_run, quick = quickAi;
+    quickAi = false;
+    return _take(my, await api.family(members, lang: lang, demo: demo, quickAi: quick));
   }
 
   /// Rewrite the current report in the chosen language.

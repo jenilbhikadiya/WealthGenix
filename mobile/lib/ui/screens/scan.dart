@@ -1,13 +1,27 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../core/api.dart';
 import '../../core/i18n.dart';
 import '../../core/state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'report.dart';
 
+bool _scanning = false; // one X-Ray at a time: a double tap must not open two scans
+
 /// Runs an X-Ray behind the scanning animation, then opens the report.
 Future<void> runAndShow(BuildContext context, Future<Report> Function() job) async {
+  if (_scanning) return;
+  _scanning = true;
+  try {
+    await _runAndShow(context, job);
+  } finally {
+    _scanning = false;
+  }
+}
+
+Future<void> _runAndShow(BuildContext context, Future<Report> Function() job) async {
   final nav = Navigator.of(context);
   final state = AppScope.read(context);
   final ok = await nav.push<bool>(PageRouteBuilder(
@@ -34,6 +48,8 @@ class _ScanScreenState extends State<ScanScreen> with TickerProviderStateMixin {
   late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(seconds: 3))..repeat();
   int _step = 0;
   String? _error;
+  bool _slow = false; // the model is slow: offer the report without it
+  int _attempt = 0;
 
   @override
   void initState() {
@@ -41,23 +57,29 @@ class _ScanScreenState extends State<ScanScreen> with TickerProviderStateMixin {
     _go();
   }
 
-  Future<void> _go() async {
-    setState(() { _error = null; _step = 0; });
+  Future<void> _go({bool quick = false}) async {
+    final my = ++_attempt;
+    setState(() { _error = null; _step = 0; _slow = false; });
+    if (quick) AppScope.read(context).quickAi = true;
     final fut = widget.job();
+    fut.then((_) {}, onError: (_) {}); // handled below; stops an early failure being reported as uncaught
+    final slowTimer = Timer(const Duration(seconds: 8), () { if (mounted && my == _attempt) setState(() => _slow = true); });
     try {
       for (var i = 0; i < steps.length; i++) {
-        if (!mounted) return;
+        if (!mounted || my != _attempt) return;
         setState(() => _step = i);
         if (i == steps.length - 1) await fut;
-        await Future.delayed(const Duration(milliseconds: 520));
+        await Future.delayed(Duration(milliseconds: quick ? 120 : 520));
       }
       await fut;
-      if (!mounted) return;
-      setState(() => _step = steps.length);
+      if (!mounted || my != _attempt) return;
+      setState(() { _step = steps.length; _slow = false; });
       await Future.delayed(const Duration(milliseconds: 250));
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted && my == _attempt) Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted && my == _attempt) setState(() { _error = t(friendlyError(e)); _slow = false; });
+    } finally {
+      slowTimer.cancel();
     }
   }
 
@@ -123,6 +145,12 @@ class _ScanScreenState extends State<ScanScreen> with TickerProviderStateMixin {
                     ClipRRect(borderRadius: BorderRadius.circular(8), child: AnimatedBar(fraction: _step / steps.length, color: p.primary, height: 6, gradient: p.brand)),
                   ]),
                 ),
+              if (_error == null && _slow) ...[
+                const SizedBox(height: 18),
+                Text(t('The AI is taking longer than usual.'), textAlign: TextAlign.center, style: ts(14, c: p.muted)),
+                const SizedBox(height: 8),
+                OutlinedButton(onPressed: () => _go(quick: true), child: Text(t('Show my report now'))),
+              ],
               const Spacer(flex: 2),
             ]),
           ),

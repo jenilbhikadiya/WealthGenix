@@ -46,8 +46,15 @@ public class XrayService {
     }
 
     public Map<String, Object> run(Map<String, Object> input, Map<String, Object> cfg, String lang, boolean explain) {
+        return run(input, cfg, lang, explain, false);
+    }
+
+    /** quickAi: write the report with the offline writer instead of waiting for the model
+     *  (the app's "Show my report now" when the model is slow). */
+    public Map<String, Object> run(Map<String, Object> input, Map<String, Object> cfg, String lang, boolean explain, boolean quickAi) {
         Map<String, Object> a = analyse(input, cfg);
-        Map<String, Object> out = obj("analysis", a, "ai", explain ? ai.explain(a, lang) : null, "partner", partner(cfg, String.valueOf(input.get("city"))));
+        Map<String, Object> text = !explain ? null : quickAi ? ai.offline(a, lang) : ai.explain(a, lang);
+        Map<String, Object> out = obj("analysis", a, "ai", text, "partner", partner(cfg, String.valueOf(input.get("city"))));
         if (explain) leads.countRun(d(map(a.get("totals")).get("value"), 0) * (1 - d(a.get("njShare"), 0) / 100));
         return out;
     }
@@ -67,6 +74,10 @@ public class XrayService {
     /** Family X-Ray (port of initFamily in web/js/app.js): one household report plus each member's score. */
     @SuppressWarnings("unchecked")
     public Map<String, Object> family(List<Map<String, Object>> members, Map<String, Object> cfg, String lang) {
+        return family(members, cfg, lang, false);
+    }
+
+    public Map<String, Object> family(List<Map<String, Object>> members, Map<String, Object> cfg, String lang, boolean quickAi) {
         Set<String> seen = new HashSet<>();
         List<Map<String, Object>> people = new ArrayList<>();
         for (Map<String, Object> m : members) {
@@ -96,7 +107,7 @@ public class XrayService {
         String surname = parts[parts.length - 1];
         Map<String, Object> input = obj("id", "family", "name", narrator.f("family.name", Narrator.lang(lang), Map.of("s", surname)), "age", hi.get("age"), "city", hi.get("city"), "avatar", "👪",
                 "goal", hi.get("goal"), "sip", sip, "taxSlab", hi.get("taxSlab"), "taxRegime", hi.get("taxRegime"), "holdings", holdings, "family", family);
-        Map<String, Object> out = run(input, cfg, lang, true);
+        Map<String, Object> out = run(input, cfg, lang, true, quickAi);
         out.put("input", input);
         return out;
     }

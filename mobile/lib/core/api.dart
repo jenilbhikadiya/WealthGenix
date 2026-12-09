@@ -1,6 +1,15 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:http/http.dart' as http;
+
+/// A short, human message for any error from a backend call.
+String friendlyError(Object e) {
+  if (e is ApiException) return e.message;
+  if (e is TimeoutException) return 'The server is taking too long. Check your connection and try again.';
+  if (e is http.ClientException) return 'Could not reach the WealthGenix server. Check your connection and try again.';
+  return 'Something went wrong. Please try again.';
+}
 
 class ApiException implements Exception {
   final String message;
@@ -26,20 +35,30 @@ class Api {
   Future<Map<String, dynamic>> get(String path, [Map<String, String>? q]) async =>
       _decode(await http.get(_u(path, q)).timeout(const Duration(seconds: 30)));
 
-  Future<Map<String, dynamic>> post(String path, Map<String, dynamic> body, {Duration timeout = const Duration(seconds: 90)}) async =>
-      _decode(await http.post(_u(path), headers: {'Content-Type': 'application/json'}, body: jsonEncode(body)).timeout(timeout));
+  /// [client]: pass your own http.Client to be able to cancel the call;
+  /// closing it aborts the request (the chat's Stop button does this).
+  Future<Map<String, dynamic>> post(String path, Map<String, dynamic> body, {Duration timeout = const Duration(seconds: 90), http.Client? client}) async {
+    final c = client ?? http.Client();
+    try {
+      return _decode(await c.post(_u(path), headers: {'Content-Type': 'application/json'}, body: jsonEncode(body)).timeout(timeout));
+    } finally {
+      if (client == null) c.close();
+    }
+  }
 
   Future<Map<String, dynamic>> health() => get('/health');
   Future<Map<String, dynamic>> bootstrap(bool demo) => get('/bootstrap', {'demo': '$demo'});
 
-  Future<Map<String, dynamic>> xray({Map<String, dynamic>? input, String? sampleId, required String lang, bool demo = true, bool explain = true, List<dynamic>? funds}) =>
-      post('/xray', {'input': ?input, 'sampleId': ?sampleId, 'lang': lang, 'demo': demo, 'explain': explain, 'funds': ?funds});
+  /// quickAi: skip the model and get the offline writer's text at once
+  /// (the scan's "Show my report now" when the model is slow).
+  Future<Map<String, dynamic>> xray({Map<String, dynamic>? input, String? sampleId, required String lang, bool demo = true, bool explain = true, bool quickAi = false, List<dynamic>? funds}) =>
+      post('/xray', {'input': ?input, 'sampleId': ?sampleId, 'lang': lang, 'demo': demo, 'explain': explain, 'quickAi': quickAi, 'funds': ?funds});
 
-  Future<Map<String, dynamic>> family(List<Map<String, dynamic>> members, {required String lang, bool demo = true}) =>
-      post('/xray/family', {'members': members, 'lang': lang, 'demo': demo});
+  Future<Map<String, dynamic>> family(List<Map<String, dynamic>> members, {required String lang, bool demo = true, bool quickAi = false}) =>
+      post('/xray/family', {'members': members, 'lang': lang, 'demo': demo, 'quickAi': quickAi});
 
-  Future<Map<String, dynamic>> chat(Map<String, dynamic> analysis, List<Map<String, String>> messages, String lang) =>
-      post('/chat', {'analysis': analysis, 'messages': messages, 'lang': lang});
+  Future<Map<String, dynamic>> chat(Map<String, dynamic> analysis, List<Map<String, String>> messages, String lang, {http.Client? client}) =>
+      post('/chat', {'analysis': analysis, 'messages': messages, 'lang': lang}, timeout: const Duration(seconds: 75), client: client);
 
   Future<Map<String, dynamic>> upload(List<(String, Uint8List)> files, {String password = '', required String lang, bool demo = true}) async {
     final req = http.MultipartRequest('POST', _u('/statements'))
