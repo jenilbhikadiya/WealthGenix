@@ -736,6 +736,9 @@
     cNoFi: "इस X-Ray में कोई FD या बॉन्ड नहीं है। उनका असली रिटर्न और सुरक्षा जाँचने के लिए फ़ॉर्म में जोड़ें।",
     cTailConc: "आप उसी NJ E-Wealth ऐप में IPO के लिए आवेदन और NJ स्कीमों में निवेश कर सकते हैं।",
     cTailTax: "आपके NJ पार्टनर 31 मार्च से पहले बिक्री का सही समय तय कर सकते हैं।",
+    cRank: (n, c, p, k, src) => `${p} साल के रिटर्न के हिसाब से टॉप ${n} ${c ? c + " " : ""}म्यूचुअल फंड स्कीमें (WealthGenix की ${k} स्कीमों में से, ${src}):`,
+    cRankSrc: (src, d) => src === "live" ? `AMFI NAV, ${d} तक` : src === "mixed" ? `AMFI NAV, ${d} तक; बाकी के लिए उदाहरण डेटा` : "उदाहरण के लिए डेमो डेटा",
+    cRankBuy: "पिछला रिटर्न भविष्य की गारंटी नहीं है। इनमें से कोई भी स्कीम खरीदने के लिए NJ E-Wealth ऐप का इस्तेमाल करें, और NJ पार्टनर बताएँगे कि आपके लक्ष्य और जोखिम के लिए कौन-सी सही है।",
     cNJ: l => `आपके X-Ray के हिसाब से इन स्कीमों पर बात की जा सकती है: ${l}। आप NJ E-Wealth ऐप से निवेश कर सकते हैं, और NJ पार्टनर बताएँगे कि आपके लिए क्या ठीक है।`,
     cScore: (s, g, d) => `आपका वेल्थ हेल्थ स्कोर ${s}/100 (${g}) है। सबसे बड़ा असर ${d} का है।`,
     cDefault: (s, a) => `आपका स्कोर ${s}/100 है। सबसे पहला सुधार: ${a}। लागत, ओवरलैप, Nifty 50 से तुलना, आवंटन, टैक्स या लक्ष्य के बारे में पूछें।`,
@@ -835,6 +838,9 @@
     cNoFi: "આ X-Rayમાં કોઈ FD કે બોન્ડ નથી. તેનું સાચું રિટર્ન અને સુરક્ષા તપાસવા ફોર્મમાં ઉમેરો.",
     cTailConc: "તમે એ જ NJ E-Wealth ઍપમાં IPO માટે અરજી અને NJ સ્કીમમાં રોકાણ કરી શકો છો.",
     cTailTax: "તમારા NJ પાર્ટનર 31 માર્ચ પહેલાં વેચાણનો યોગ્ય સમય નક્કી કરી શકે.",
+    cRank: (n, c, p, k, src) => `${p} વર્ષના રિટર્ન મુજબ ટોપ ${n} ${c ? c + " " : ""}મ્યુચ્યુઅલ ફંડ સ્કીમ (WealthGenix ની ${k} સ્કીમમાંથી, ${src}):`,
+    cRankSrc: (src, d) => src === "live" ? `AMFI NAV, ${d} સુધી` : src === "mixed" ? `AMFI NAV, ${d} સુધી; બાકી માટે ઉદાહરણ ડેટા` : "ઉદાહરણ માટે ડેમો ડેટા",
+    cRankBuy: "ભૂતકાળનું રિટર્ન ભવિષ્યની ગેરંટી નથી. આમાંથી કોઈ પણ સ્કીમ ખરીદવા NJ E-Wealth ઍપનો ઉપયોગ કરો, અને NJ પાર્ટનર કહેશે કે તમારા લક્ષ્ય અને જોખમ માટે કઈ યોગ્ય છે.",
     cNJ: l => `તમારા X-Ray મુજબ આ સ્કીમ પર વાત થઈ શકે: ${l}. તમે NJ E-Wealth ઍપથી રોકાણ કરી શકો છો, અને NJ પાર્ટનર કહેશે કે તમારા માટે શું યોગ્ય છે.`,
     cScore: (s, g, d) => `તમારો વેલ્થ હેલ્થ સ્કોર ${s}/100 (${g}) છે. સૌથી મોટી અસર ${d}ની છે.`,
     cDefault: (s, a) => `તમારો સ્કોર ${s}/100 છે. પહેલો સુધારો: ${a}. ખર્ચ, ઓવરલેપ, Nifty 50 સાથે સરખામણી, ફાળવણી, ટેક્સ કે લક્ષ્ય વિશે પૂછો.`,
@@ -844,6 +850,12 @@
     return function (a, q, h) {
       const s = (q || "").toLowerCase(), w = writer(a, h), c = Object.fromEntries(a.checks.map(x => [x.key, x])), best = a.topNJ[0];
       const has = re => re.test(s);
+      const AI = window.XRayAI, rq = AI && (AI.rankQuery(q) || (has(/suggest|recommend|which fund|which scheme|कौन-सा फंड|कौन सी स्कीम|सुझा|કયું ફંડ|કઈ સ્કીમ|સૂચવ/) && AI.rankQuery(q, true)));
+      if (rq) {
+        const r = AI.rankFunds(rq), d = r.live && window.XRayData ? window.XRayData.fmtDate(r.asOf) : r.asOf;
+        return W.cRank(r.list.length, r.cat ? h.t(r.cat) : "", r.period, r.total, W.cRankSrc(r.src, d)) + "\n"
+          + r.list.map((f, i) => `${i + 1}. ${f.name}${f.nj ? " (NJ)" : ""}: ${f.ret}%`).join("\n") + "\n" + W.cRankBuy;
+      }
       if (has(/overlap|same stock|duplicate|ओवरलैप|एक जैसे|ઓવરલેપ|સરખા/)) return w.facts.overlap + " " + W.cTailOverlap;
       if (has(/cost|fee|expense|लागत|फीस|खर्च|ખર્ચ|ફી/)) return w.facts.cost + " " + W.cTailCost(best.name, best.ter);
       if (has(/tax|80c|elss|टैक्स|કર|ટેક્સ/) && c.tax) return w.facts.tax + " " + W.cTailTax;

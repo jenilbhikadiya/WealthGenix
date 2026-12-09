@@ -35,6 +35,30 @@
 
   // Remember each node's English so switching back is exact.
   const orig = new WeakMap(), origAttr = new WeakMap();
+  // Text first seen while Hindi/Gujarati is on may already be translated (the
+  // app renders with t()/f()). Map it back to English, or switching back to
+  // English would keep the old language.
+  let REV = null, REVTPL = null;
+  const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  function toEn(s) {
+    const k = clean(String(s)); if (!k) return s;
+    if (!REV) {
+      REV = new Map(); REVTPL = [];
+      for (const [en, tr] of Object.entries(I.DICT)) tr.forEach(x => { if (x && x !== en && !REV.has(clean(x))) REV.set(clean(x), en); });
+      for (const e of Object.values(I.TPL)) [e[1], e[2]].forEach(x => {
+        if (!x || x === e[0] || !/\{\w+\}/.test(x) || /</.test(x)) return;
+        const keys = []; const re = new RegExp("^" + esc(clean(x)).replace(/\\\{(\w+)\\\}/g, (_, n) => { keys.push(n); return "(.+?)"; }) + "$");
+        REVTPL.push([re, keys, e[0]]);
+      });
+    }
+    if (REV.has(k)) return s.replace(s.trim(), REV.get(k));
+    for (const [re, keys, en] of REVTPL) {
+      const m = re.exec(k); if (!m) continue;
+      const v = {}; keys.forEach((n, i) => { v[n] = m[i + 1]; });
+      return s.replace(s.trim(), en.replace(/\{(\w+)\}/g, (_, n) => v[n] ?? ""));
+    }
+    return s;
+  }
   function apply(scope) {
     scope = scope || document.body;
     const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
@@ -42,7 +66,7 @@
     });
     const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
     nodes.forEach(n => {
-      if (!orig.has(n)) orig.set(n, n.nodeValue);
+      if (!orig.has(n)) orig.set(n, lang === "en" ? n.nodeValue : toEn(n.nodeValue));
       const en = orig.get(n), core = en.trim();
       const out = lang === "en" ? core : t(core);
       const next = en.replace(core, out);
@@ -53,7 +77,7 @@
       let o = origAttr.get(el); if (!o) { o = {}; origAttr.set(el, o); }
       ATTRS.forEach(a => {
         const v = el.getAttribute(a); if (v == null) return;
-        if (!(a in o)) o[a] = v;
+        if (!(a in o)) o[a] = lang === "en" ? v : toEn(v);
         const next = lang === "en" ? o[a] : t(o[a]);
         if (v !== next) el.setAttribute(a, next);
       });
@@ -68,6 +92,7 @@
 
   function set(l) {
     if (!LANGS.includes(l)) return;
+    if (lang !== "en" && l !== lang) apply(document.body); // record the English of text drawn since the last switch
     lang = l;
     try { localStorage.setItem("xray_lang", l); } catch (_) {}
     document.documentElement.setAttribute("lang", l);

@@ -32,6 +32,7 @@
         if (!f || s.cagr3 == null) continue;
         f.illustrativeCagr3 = f.cagr3;
         f.cagr3 = s.cagr3; if (s.cagr5 != null) f.cagr5 = s.cagr5;
+        if (s.cagr1 != null) { f.cagr1 = s.cagr1; f.cagr1Live = true; }
         f.asOf = s.navDate; f.liveName = s.name; f.isLive = true; f.stale = s.stale;
         n++;
       }
@@ -68,7 +69,7 @@
     const f = {
       id, name: s.name, amc: s.fundHouse || "", nj: !!s.nj, category: s.category, type: TYPE(s.category),
       equity: EQUITY_SHARE[s.category] ?? .9, ter: CFG.categoryTER[s.category] ?? 1, terKnown: false,
-      cagr3: s.cagr3 ?? s.cagr1 ?? 0, cagr5: s.cagr5, risk: "", top: [], isLive: true, asOf: s.navDate, stale: s.stale, amfiCode: code,
+      cagr1: s.cagr1, cagr3: s.cagr3 ?? s.cagr1 ?? 0, cagr5: s.cagr5, risk: "", top: [], isLive: true, asOf: s.navDate, stale: s.stale, amfiCode: code,
     };
     CFG.funds.push(f);
     return f;
