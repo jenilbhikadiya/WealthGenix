@@ -4,6 +4,7 @@ import '../../core/i18n.dart';
 import '../../core/state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/robot.dart';
 import 'report.dart';
 
 /// Runs an X-Ray behind the scanning animation, then opens the report.
@@ -16,7 +17,9 @@ Future<void> runAndShow(BuildContext context, Future<Report> Function() job) asy
     pageBuilder: (_, __, ___) => ScanScreen(job: job),
     transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
   ));
-  if (ok == true && context.mounted) {
+  // The launching widget may be gone by now (Home swaps its hero card for the
+  // new report card), so only the navigator and state captured above are used.
+  if (ok == true && nav.mounted) {
     state.goTab(1);
     nav.popUntil((r) => r.isFirst);
   }
@@ -80,7 +83,7 @@ class _ScanScreenState extends State<ScanScreen> with TickerProviderStateMixin {
                 child: AnimatedBuilder(
                   animation: _spin,
                   builder: (_, __) => CustomPaint(painter: _ScanPainter(_spin.value, p), child: Center(
-                    child: Icon(Icons.document_scanner_rounded, size: 54, color: p.primary),
+                    child: Robot(size: 76, mood: _error != null ? RobotMood.error : RobotMood.thinking),
                   )),
                 ),
               ),
