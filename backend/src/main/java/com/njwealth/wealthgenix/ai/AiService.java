@@ -249,6 +249,11 @@ public class AiService {
         return mapper.readValue(m.find() ? m.group() : text, new TypeReference<Map<String, Object>>() {});
     }
 
+    /** The report text from the offline writer only (no model call). */
+    public Map<String, Object> offline(Map<String, Object> analysis, String lang) {
+        return narrator.write(analysis, Narrator.lang(lang));
+    }
+
     /** The AI report: offline writer as the base, overlaid with the model's answer when it works. */
     @SuppressWarnings("unchecked")
     public Map<String, Object> explain(Map<String, Object> analysis, String lang) {

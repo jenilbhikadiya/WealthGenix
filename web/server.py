@@ -18,8 +18,12 @@ import argparse
 import json
 import marketdata
 import os
+import queue
 import re
+import select
+import socket
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -48,7 +52,7 @@ BASE_URL = os.environ.get("XRAY_LLM_BASE_URL", "").rstrip("/")
 API_KEY = os.environ.get("XRAY_LLM_API_KEY", "")
 MODEL = os.environ.get("XRAY_LLM_MODEL", "qwen")
 AGENT_FILE = ROOT / os.environ.get("XRAY_AGENT_FILE", "agent/agent.md")
-TIMEOUT = float(os.environ.get("XRAY_LLM_TIMEOUT", "60"))
+TIMEOUT = float(os.environ.get("XRAY_LLM_TIMEOUT", "60"))  # seconds of silence from the model before giving up
 TEMPERATURE = float(os.environ.get("XRAY_LLM_TEMPERATURE", "0.4"))
 PORT = int(os.environ.get("PORT", "8080"))
 LEADS_FILE = ROOT / "leads.jsonl"
@@ -184,6 +188,66 @@ def compact(analysis: dict) -> dict:
     return a
 
 
+class Upstream:
+    """One call to the model that another thread can cancel. When the visitor
+    presses Stop or closes the page, the handler calls cancel(), which shuts
+    the socket to the model, so the model server sees the disconnect and stops
+    generating (vLLM, Ollama and TGI all abort a request whose client left)."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.conns = []
+        self.cancelled = False
+
+    def track(self, conn):
+        with self.lock:
+            self.conns.append(conn)
+            if self.cancelled:
+                self._kill(conn)
+
+    def cancel(self):
+        with self.lock:
+            self.cancelled = True
+            for c in self.conns:
+                self._kill(c)
+
+    @staticmethod
+    def _kill(conn):
+        sock = getattr(conn, "sock", None)
+        if sock is not None:
+            try:
+                sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+        try:
+            conn.close()
+        except Exception:
+            pass
+
+    def opener(self):
+        up = self
+
+        class Tracked:
+            def do_open(self, http_class, req, **kw):
+                def make(*a, **k):
+                    conn = http_class(*a, **k)
+                    up.track(conn)
+                    return conn
+                return super().do_open(make, req, **kw)
+
+        class HTTP(Tracked, urllib.request.HTTPHandler):
+            pass
+
+        class HTTPS(Tracked, urllib.request.HTTPSHandler):
+            pass
+
+        return urllib.request.build_opener(HTTP(), HTTPS())
+
+
+class Cancelled(Exception):
+    """The visitor left (Stop, Clear, closed the tab) before the answer came."""
+
+
 # ---------------------------------------------------------------------------
 # Chat question type. A GENERAL question ("what is an expense ratio?") gets a
 # general answer with no portfolio data in the prompt at all. A PORTFOLIO
@@ -260,7 +324,8 @@ def tag_last_user(history, scope):
     return out
 
 
-def llm(messages, max_tokens=900, json_mode=False):
+def llm(messages, max_tokens=900, json_mode=False, up=None):
+    up = up or Upstream()
     body = {"model": MODEL, "messages": messages, "temperature": TEMPERATURE, "max_tokens": max_tokens}
     if json_mode:
         body["response_format"] = {"type": "json_object"}
@@ -271,19 +336,19 @@ def llm(messages, max_tokens=900, json_mode=False):
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+        with up.opener().open(req, timeout=TIMEOUT) as r:
             data = json.loads(r.read())
     except urllib.error.HTTPError as e:
         # Some servers reject response_format; retry once without it.
-        if json_mode and e.code in (400, 422):
-            return llm(messages, max_tokens, json_mode=False)
+        if json_mode and e.code in (400, 422) and not up.cancelled:
+            return llm(messages, max_tokens, json_mode=False, up=up)
         raise
     text = data["choices"][0]["message"]["content"] or ""
     # Qwen3 "thinking" models may prepend <think>...</think>.
     return re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
 
 
-def llm_stream(messages, max_tokens=300):
+def llm_stream(messages, max_tokens=300, up=None):
     """OpenAI-compatible streaming call. Opens the connection now (so errors
     surface before we answer the browser) and returns a generator of text
     pieces with any Qwen <think>...</think> block removed."""
@@ -295,7 +360,7 @@ def llm_stream(messages, max_tokens=300):
                  **({"Authorization": f"Bearer {API_KEY}"} if API_KEY else {})},
         method="POST",
     )
-    resp = urllib.request.urlopen(req, timeout=TIMEOUT)
+    resp = (up or Upstream()).opener().open(req, timeout=TIMEOUT)
 
     def deltas():
         with resp:
@@ -376,11 +441,83 @@ class Handler(SimpleHTTPRequestHandler):
         length = int(self.headers.get("Content-Length") or 0)
         return json.loads(self.rfile.read(length) or b"{}")
 
+    def client_gone(self):
+        """True once the browser has closed the connection (Stop, Clear, a
+        newer question, or the tab was closed). The request body has been read,
+        so a readable socket here can only mean the other side hung up."""
+        try:
+            ready, _, _ = select.select([self.connection], [], [], 0)
+            if not ready:
+                return False
+            return self.connection.recv(1, socket.MSG_PEEK) == b""
+        except (BlockingIOError, InterruptedError):
+            return False
+        except (OSError, ValueError):
+            return True
+
+    def model_events(self, work):
+        """Run work(up, emit) on a worker thread and yield what it emits. While
+        waiting for the model, keep checking whether the browser is still
+        there; if it left, cancel the upstream call and raise Cancelled."""
+        events, up = queue.Queue(), Upstream()
+
+        def run():
+            try:
+                work(up, lambda kind, value=None: events.put((kind, value)))
+                events.put(("end", None))
+            except Exception as e:  # noqa: BLE001 - handed to the request thread
+                events.put(("error", e))
+
+        threading.Thread(target=run, daemon=True, name="model-call").start()
+        try:
+            while True:
+                try:
+                    kind, value = events.get(timeout=0.25)
+                except queue.Empty:
+                    if self.client_gone():
+                        raise Cancelled()
+                    continue
+                if kind == "error":
+                    if up.cancelled:
+                        raise Cancelled()
+                    raise value
+                yield kind, value
+                if kind == "end":
+                    return
+        finally:
+            # Covers Stop, a broken pipe while writing, and errors: whatever
+            # ended this request, the model stops working on it.
+            up.cancel()
+
+    def ask_model(self, messages, **kw):
+        """Blocking model call that is dropped as soon as the browser leaves."""
+        def work(up, emit):
+            emit("text", llm(messages, up=up, **kw))
+        for kind, value in self.model_events(work):
+            if kind == "text":
+                return value
+        raise RuntimeError("no answer from the model")
+
     def stream_chat(self, messages):
         """Stream the model's answer to the browser as plain text, piece by
-        piece. The browser never sees the model URL or key."""
+        piece. The browser never sees the model URL or key. If the visitor
+        presses Stop the upstream call is cancelled, so the model stops too."""
+        def work(up, emit):
+            pieces = llm_stream(messages, max_tokens=300, up=up)
+            emit("open")  # connected: errors before this become a 502
+            for piece in pieces:
+                if up.cancelled:
+                    return
+                emit("text", piece)
+
+        events = self.model_events(work)
         try:
-            upstream = llm_stream(messages, max_tokens=300)
+            for kind, _ in events:
+                if kind in ("open", "end"):
+                    break
+        except Cancelled:
+            self.log_message("chat stopped by the visitor before the model answered")
+            return
         except Exception as e:
             self.log_message("AI stream error: %r", e)
             return self.send_json(502, {"error": str(e)})
@@ -390,13 +527,16 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("X-Accel-Buffering", "no")
         self.end_headers()  # HTTP/1.0: the body ends when the connection closes
         try:
-            for piece in upstream:
-                self.wfile.write(piece.encode("utf-8"))
-                self.wfile.flush()
-        except (BrokenPipeError, ConnectionResetError):
-            pass  # the visitor closed the chat or cleared it
+            for kind, piece in events:
+                if kind == "text":
+                    self.wfile.write(piece.encode("utf-8"))
+                    self.wfile.flush()
+        except (Cancelled, BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            self.log_message("chat stopped by the visitor; model call cancelled")
         except Exception as e:
             self.log_message("AI stream broke: %r", e)
+        finally:
+            events.close()  # runs model_events' finally: cancels the upstream call
 
     def do_GET(self):
         if self.path.split("?")[0] == "/api/health":
@@ -470,7 +610,7 @@ class Handler(SimpleHTTPRequestHandler):
         analysis = compact(body.get("analysis"))
         try:
             if path == "/api/xray":
-                text = llm([
+                text = self.ask_model([
                     {"role": "system", "content": agent_prompt()},
                     {"role": "user", "content": "Portfolio analysis from the X-Ray rules engine:\n"
                         + json.dumps(analysis, ensure_ascii=False) + "\n\n" + XRAY_FORMAT + lang_note(body.get("lang", "en"))},
@@ -480,7 +620,7 @@ class Handler(SimpleHTTPRequestHandler):
             if path == "/api/doccheck":
                 docs = [{k: d.get(k) for k in ("name", "kind", "found", "missing")}
                         for d in body.get("docs", []) if isinstance(d, dict)][:20]
-                text = llm([
+                text = self.ask_model([
                     {"role": "system", "content": agent_prompt()},
                     {"role": "user", "content": DOC_FORMAT + "\n\nRejected documents:\n"
                         + json.dumps(docs, ensure_ascii=False) + lang_note(body.get("lang", "en"), chat=True)},
@@ -509,8 +649,11 @@ class Handler(SimpleHTTPRequestHandler):
                 ]
                 if body.get("stream"):
                     return self.stream_chat(messages)
-                text = llm(messages, max_tokens=300)
+                text = self.ask_model(messages, max_tokens=300)
                 return self.send_json(200, {"reply": text, "model": MODEL})
+        except Cancelled:
+            self.log_message("%s: the visitor left, model call cancelled", path)
+            return
         except Exception as e:  # network error, bad JSON from the model, ...
             self.log_message("AI error: %r", e)
             return self.send_json(502, {"error": str(e)})

@@ -8,6 +8,8 @@
   "use strict";
   const CFG = root.XRAY_CONFIG;
   const OFFLINE = root.XRayAI && root.XRayAI.FORCE_OFFLINE;
+  // The server fetches AMFI/mfapi on our behalf; never let a slow feed hold up the page.
+  const get = (url, init, ms) => (root.XRayAI ? root.XRayAI.timedFetch(url, init, ms) : fetch(url, init));
 
   CFG.dataStatus = { mode: "illustrative", asOf: null, sources: CFG.referenceSources.slice(), live: 0 };
 
@@ -20,10 +22,10 @@
     if (OFFLINE) return CFG.dataStatus;
     const wanted = CFG.funds.filter(f => f.live).map(f => ({ id: f.id, query: f.live }));
     try {
-      const r = await fetch("api/market", {
+      const r = await get("api/market", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ funds: wanted, benchmark: CFG.benchmarkLive }),
-      });
+      }, 20000);
       if (!r.ok) throw new Error("HTTP " + r.status);
       const m = await r.json();
       let n = 0;
@@ -53,7 +55,7 @@
 
   // Look up any real scheme and register it as a fund the engine can analyse.
   async function search(q) {
-    const r = await fetch("api/funds/search?q=" + encodeURIComponent(q));
+    const r = await get("api/funds/search?q=" + encodeURIComponent(q), {}, 15000);
     if (!r.ok) throw new Error("search unavailable");
     return (await r.json()).results || [];
   }
@@ -63,7 +65,7 @@
     const id = "amfi-" + code;
     const have = CFG.funds.find(f => f.id === id);
     if (have) return have;
-    const r = await fetch("api/funds/" + code);
+    const r = await get("api/funds/" + code, {}, 25000);
     if (!r.ok) throw new Error("scheme unavailable");
     const s = await r.json();
     const f = {

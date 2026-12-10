@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../core/api.dart';
 import '../../core/flavor.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
@@ -50,12 +51,13 @@ class _UploadScreenState extends State<UploadScreen> {
   Future<void> _read({String? sample}) async {
     if (sample == null && files.isEmpty) return toast(context, t('Choose your statement PDF or .zip first'));
     final s = AppScope.read(context);
+    if (busy) return; // one read at a time
     setState(() { busy = true; res = null; });
     try {
       final r = sample != null ? await s.api.sampleUpload(sample, s.lang, s.demo) : await s.api.upload(files, password: _pass.text.trim(), lang: s.lang, demo: s.demo);
-      setState(() => res = r);
+      if (mounted) setState(() => res = r);
     } catch (e) {
-      if (mounted) toast(context, e.toString());
+      if (mounted) toast(context, t(friendlyError(e)));
     }
     if (mounted) setState(() => busy = false);
   }

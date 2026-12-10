@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/flavor.dart';
 import '../../core/format.dart';
+import '../../core/api.dart';
 import '../../core/i18n.dart';
 import '../../core/state.dart';
 import '../theme.dart';
@@ -43,15 +44,17 @@ class _LeadState extends State<_Lead> {
       'opportunity': (a['njSuggestions'] as List).map((x) => '${x['replace']} → ${x['withName']}').toList(),
       'source': 'mobile', 'lang': s.lang,
     };
+    if (busy) return; // a second tap must not book twice
     setState(() => busy = true);
     try {
       await s.api.lead(lead);
       widget.report.leadBooked = true;
       s.touch();
-      setState(() { done = lead; busy = false; });
+      if (mounted) setState(() { done = lead; busy = false; });
     } catch (e) {
+      if (!mounted) return;
       setState(() => busy = false);
-      if (mounted) toast(context, e.toString());
+      toast(context, t(friendlyError(e)));
     }
   }
 

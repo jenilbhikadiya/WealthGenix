@@ -390,7 +390,7 @@
         <div class="chat-offline" id="chatOffline" role="status" hidden>You're offline. Answers will work again when you're back online.</div>
         <div class="chat-log" id="chatLog" role="log" aria-live="polite"></div>
         <div class="chat-chips" id="chatChips"></div>
-        <form class="chat-input" id="chatForm"><input id="chatInput" placeholder="Ask about investing, funds or your X-Ray…" aria-label="Ask about investing, funds or your X-Ray…" autocomplete="off" /><button type="submit" class="btn btn-primary btn-sm">Send</button></form>
+        <form class="chat-input" id="chatForm"><input id="chatInput" placeholder="Ask about investing, funds or your X-Ray…" aria-label="Ask about investing, funds or your X-Ray…" autocomplete="off" maxlength="500" enterkeyhint="send" /><button type="submit" class="btn btn-primary btn-sm chat-send" id="chatSend" aria-label="Send" title="Send"><svg class="ic-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span class="lbl">Send</span></button></form>
       </div>
 
       <div class="sources glass" id="sources"></div>
@@ -514,6 +514,7 @@
       <h3 id="scanTitle">Scanning portfolio…</h3>
       <ul class="scan-steps" id="scanSteps"></ul>
       <div class="scan-progress"><i id="scanBar"></i></div>
+      <div class="scan-slow" id="scanSlow" role="status" hidden><span>The AI is taking longer than usual.</span><button type="button" class="btn btn-ghost btn-sm" id="scanSkip">Show my report now</button></div>
     </div>
   </div>
 

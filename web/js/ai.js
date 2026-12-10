@@ -14,10 +14,32 @@
 
   let status = { live: false, model: null, checked: false };
 
+  // Time limits (ms). A slow self-hosted model must never freeze the page: the
+  // report and the document check fall back to the offline writer, and the
+  // chat shows "taking too long" with Retry (the visitor can also press Stop).
+  const LIMIT = { health: 6000, report: 45000, doc: 25000, chatFirst: 90000, chatIdle: 45000 };
+
+  const timeoutError = () => { const e = new Error("The AI took too long to answer"); e.name = "TimeoutError"; e.timeout = true; return e; };
+  const abortError = () => { const e = new Error("Stopped"); e.name = "AbortError"; return e; };
+
+  // fetch() that gives up after ms, or when opts.signal aborts (Stop / Skip).
+  // Aborting also closes the connection, and the server then cancels its
+  // call to the model.
+  function timedFetch(url, init = {}, ms = 15000) {
+    const ctrl = new AbortController(), outer = init.signal;
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, ms);
+    const onAbort = () => ctrl.abort();
+    if (outer) { if (outer.aborted) ctrl.abort(); else outer.addEventListener("abort", onAbort, { once: true }); }
+    return fetch(url, { ...init, signal: ctrl.signal })
+      .catch(e => { throw timedOut ? timeoutError() : (outer && outer.aborted ? abortError() : e); })
+      .finally(() => { clearTimeout(timer); if (outer) outer.removeEventListener("abort", onAbort); });
+  }
+
   async function health() {
     if (FORCE_OFFLINE) { status = { live: false, model: null, checked: true }; return status; }
     try {
-      const r = await fetch("api/health", { cache: "no-store" });
+      const r = await timedFetch("api/health", { cache: "no-store" }, LIMIT.health);
       const j = await r.json();
       status = { live: !!j.ai, model: j.model || null, checked: true };
     } catch (e) { status = { live: false, model: null, checked: true }; }
@@ -27,14 +49,16 @@
   // lang: "en" | "hi" | "gu". The live model writes in that language; the
   // offline writer uses the localized templates in i18n.js.
   const local = (a, lang) => (lang && lang !== "en" && root.I18N ? root.I18N.writer(a, lang) : offline(a));
-  async function explain(analysis, lang = "en") {
+  // opts.signal: abort to stop waiting for the model (the scan's "Show my
+  // report now" button); the offline writer's text is used instead.
+  async function explain(analysis, lang = "en", opts = {}) {
     const base = local(analysis, lang);
-    if (status.live) {
+    if (status.live && !(opts.signal && opts.signal.aborted)) {
       try {
-        const r = await fetch("api/xray", {
-          method: "POST", headers: { "Content-Type": "application/json" },
+        const r = await timedFetch("api/xray", {
+          method: "POST", headers: { "Content-Type": "application/json" }, signal: opts.signal,
           body: JSON.stringify({ analysis, lang }),
-        });
+        }, LIMIT.report);
         if (r.ok) {
           const j = await r.json();
           if (j && j.ai && j.ai.headline) return { ...base, ...j.ai, insights: { ...base.insights, ...(j.ai.insights || {}) }, facts: { ...(base.facts || {}), ...(j.ai.facts || {}) }, source: "live", lang };
@@ -90,10 +114,10 @@
     if (rq) return rankAnswer(rq, lang);
     if (status.live) {
       try {
-        const r = await fetch("api/chat", {
+        const r = await timedFetch("api/chat", {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ analysis, messages, lang }),
-        });
+        }, LIMIT.chatFirst);
         if (r.ok) { const j = await r.json(); if (j.reply) return j.reply; }
       } catch (e) { console.warn("[X-Ray] live chat failed", e); }
     }
@@ -104,43 +128,67 @@
   // Streaming chat for the Ask WealthGenix sheet. analysis may be null (no
   // X-Ray run yet): the model then answers general questions. onToken gets
   // each piece of text as it arrives. Throws when the live model cannot be
-  // reached, so the chat can show its error state with Retry. In demo mode
-  // the offline writer's answer is streamed out locally.
+  // reached or goes quiet for too long (error.timeout), so the chat can show
+  // its error state with Retry. Aborting opts.signal (the Stop button) ends
+  // the stream at once with an AbortError, and the server cancels the model
+  // call. In demo mode the offline writer's answer is streamed out locally.
   async function chatStream(analysis, messages, lang = "en", onToken = () => {}, opts = {}) {
+    const outer = opts.signal;
+    if (outer && outer.aborted) throw abortError();
     // "Top funds" questions are answered from live AMFI data for the whole
     // Indian market, in every mode, so the numbers are real and exact.
     const rq = rankIntent(messages);
     if (rq) { const text = await rankAnswer(rq, lang); await localStream(text, onToken, opts); return text; }
     if (status.live) {
       if (navigator.onLine === false) { const e = new Error("offline"); e.offline = true; throw e; }
-      const r = await fetch("api/chat", {
-        method: "POST", headers: { "Content-Type": "application/json" }, signal: opts.signal,
-        body: JSON.stringify({ analysis, messages, lang, stream: true }),
-      });
-      if (!r.ok) throw new Error("AI error " + r.status);
-      let text = "";
-      if (r.body && r.body.getReader && /text\/plain/.test(r.headers.get("Content-Type") || "")) {
-        const reader = r.body.getReader(), dec = new TextDecoder();
-        for (;;) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          const piece = dec.decode(value, { stream: true });
-          if (piece) { text += piece; onToken(piece); }
+      // Watchdog: the model must start answering within chatFirst, then never
+      // go silent for longer than chatIdle. (A Qwen "thinking" phase is hidden
+      // by the server, so it counts as waiting for the first word.)
+      const ctrl = new AbortController();
+      let timedOut = false, timer = 0, gotText = false;
+      const arm = ms => { clearTimeout(timer); timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, ms); };
+      const onAbort = () => ctrl.abort();
+      if (outer) outer.addEventListener("abort", onAbort, { once: true });
+      arm(LIMIT.chatFirst);
+      const fail = e => (timedOut ? timeoutError() : outer && outer.aborted ? abortError() : e);
+      try {
+        const r = await fetch("api/chat", {
+          method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl.signal,
+          body: JSON.stringify({ analysis, messages, lang, stream: true }),
+        }).catch(e => { throw fail(e); });
+        if (!r.ok) { const e = new Error("AI error " + r.status); e.status = r.status; throw e; }
+        let text = "";
+        if (r.body && r.body.getReader && /text\/plain/.test(r.headers.get("Content-Type") || "")) {
+          const reader = r.body.getReader(), dec = new TextDecoder();
+          for (;;) {
+            const { value, done } = await reader.read().catch(e => { throw fail(e); });
+            if (done) break;
+            const piece = dec.decode(value, { stream: true });
+            if (piece) { text += piece; if (piece.trim()) gotText = true; onToken(piece); }
+            arm(gotText ? LIMIT.chatIdle : LIMIT.chatFirst);
+          }
+          const tail = dec.decode();
+          if (tail) { text += tail; onToken(tail); }
+        } else {
+          const j = await r.json().catch(e => { throw fail(e); }); text = j.reply || ""; if (text) onToken(text);
         }
-      } else {
-        const j = await r.json(); text = j.reply || ""; if (text) onToken(text);
+        if (!text.trim()) throw new Error("empty reply");
+        return text;
+      } finally {
+        clearTimeout(timer);
+        if (outer) outer.removeEventListener("abort", onAbort);
       }
-      if (!text.trim()) throw new Error("empty reply");
-      return text;
     }
     const text = offlineAnswer(analysis, messages, lang);
     await localStream(text, onToken, opts);
+    if (outer && outer.aborted) throw abortError();
     return text;
   }
   // Release the offline answer a few words at a time, like a live stream.
   async function localStream(text, onToken, opts) {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     await new Promise(r => setTimeout(r, reduced ? 200 : 650)); // "thinking"
+    if (opts.signal && opts.signal.aborted) return;
     if (reduced) return onToken(text);
     const parts = text.match(/\S+\s*/g) || [text];
     for (let i = 0; i < parts.length; i += 2) {
@@ -213,10 +261,10 @@
     const base = docHelpOffline(docs, lang);
     if (status.live && docs.length) {
       try {
-        const r = await fetch("api/doccheck", {
+        const r = await timedFetch("api/doccheck", {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ docs: docs.map(d => ({ name: d.name, kind: d.kind, found: d.found || [], missing: d.missing || [] })), lang }),
-        });
+        }, LIMIT.doc);
         if (r.ok) {
           const j = await r.json();
           if (j && j.ai && j.ai.message) return { ...base, ...j.ai, needs: (j.ai.needs || []).length ? j.ai.needs : base.needs, upload: (j.ai.upload || []).length ? j.ai.upload : base.upload, source: "live" };
@@ -443,5 +491,5 @@
     return `Your score is ${a.score}/100. The top fix is: ${a.actions[0] ? a.actions[0].title : "keep doing what you are doing"}. Ask me about costs, overlap, returns vs Nifty 50, allocation or your goal.`;
   }
 
-  root.XRayAI = { health, explain, chat, chatStream, generalTopic, questionScope, isPersonal, offline, docHelp, docHelpOffline, rankQuery, rankFunds, rankIntent, rankAnswer, get status() { return status; }, FORCE_OFFLINE };
+  root.XRayAI = { health, explain, chat, chatStream, timedFetch, LIMIT, generalTopic, questionScope, isPersonal, offline, docHelp, docHelpOffline, rankQuery, rankFunds, rankIntent, rankAnswer, get status() { return status; }, FORCE_OFFLINE };
 })(window);

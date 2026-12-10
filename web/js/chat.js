@@ -14,13 +14,29 @@
 
   // ---------------------------------------------------------- service
   class ChatService {
-    constructor(ai) { this.ai = ai; this.history = []; this.analysis = null; this.ctrl = null; }
+    constructor(ai) { this.ai = ai; this.history = []; this.analysis = null; this.pending = null; }
     setAnalysis(a) { this.analysis = a || null; }
+    get busy() { return !!this.pending; }
     clear() { this.abort(); this.history = []; }
-    abort() { if (this.ctrl) this.ctrl.abort(); this.ctrl = null; }
-    // Adds the question to the history and streams the answer. On failure the
-    // question stays in the history so retry() can ask again.
+    // Drop the reply in progress without keeping any of it (Clear chat).
+    abort() { if (this.pending) this.pending.ctrl.abort(); this.pending = null; }
+    // Stop button: cancel the reply in progress. What had arrived so far is
+    // kept as the answer, so a follow-up question still has its context; if
+    // nothing had arrived, the unanswered question is dropped from the context.
+    stop() {
+      const p = this.pending;
+      if (!p) return "";
+      this.abort();
+      const partial = p.text.trim();
+      if (partial) this.history.push({ role: "assistant", content: partial });
+      else if (this.history.length && this.history[this.history.length - 1].role === "user") this.history.pop();
+      return partial;
+    }
+    // Adds the question to the history and streams the answer. A reply still
+    // in progress is stopped first, so a new question always goes through. On
+    // failure the question stays in the history so retry() can ask again.
     async send(text, onToken) {
+      this.stop();
       // A question that failed and was not retried is dropped from the context.
       if (this.history.length && this.history[this.history.length - 1].role === "user") this.history.pop();
       this.history.push({ role: "user", content: text });
@@ -28,18 +44,26 @@
     }
     async retry(onToken) {
       this.abort();
-      const ctrl = this.ctrl = new AbortController();
-      const reply = await this.ai.chatStream(this.analysis, this.history.slice(-12), L() ? L().lang : "en", onToken, { signal: ctrl.signal });
-      if (ctrl.signal.aborted) return null;
-      this.history.push({ role: "assistant", content: reply });
-      this.ctrl = null;
-      return reply;
+      const p = this.pending = { ctrl: new AbortController(), text: "" };
+      const tok = piece => { if (this.pending === p) { p.text += piece; onToken(piece); } };
+      try {
+        const reply = await this.ai.chatStream(this.analysis, this.history.slice(-12), L() ? L().lang : "en", tok, { signal: p.ctrl.signal });
+        if (this.pending !== p) return null; // stopped, cleared or replaced meanwhile
+        this.history.push({ role: "assistant", content: reply });
+        return reply;
+      } catch (e) {
+        if (this.pending !== p) return null;
+        throw e;
+      } finally {
+        if (this.pending === p) this.pending = null;
+      }
     }
   }
 
   // ---------------------------------------------------------- UI
   const R = () => root.Mascot;
-  let svc, chat, home, sheet, panel, log, chips, input, sendBtn, banner, busy = false, origin = null, opts = {};
+  let svc, chat, home, sheet, panel, log, chips, input, sendBtn, sendLabel, banner, origin = null, opts = {};
+  let busy = false, seq = 0, live = null; // live: the reply on screen right now ({ wait, m })
 
   function el(tag, cls, text) { const d = document.createElement(tag); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; }
   function scrollEnd() { log.scrollTop = log.scrollHeight; }
@@ -72,25 +96,65 @@
     else addMsg("bot", f("gen.hi"));
   }
 
+  // While a reply is coming, the send button turns into Stop. Typing a new
+  // question turns it back into Send: sending then stops the current reply
+  // and asks the new question (Enter does the same).
+  function syncButton() {
+    const stopMode = busy && !input.value.trim();
+    sendBtn.classList.toggle("is-stop", stopMode);
+    sendBtn.type = stopMode ? "button" : "submit";
+    sendLabel.textContent = t(stopMode ? "Stop" : "Send");
+    sendBtn.setAttribute("aria-label", t(stopMode ? "Stop generating" : "Send"));
+    sendBtn.title = t(stopMode ? "Stop generating" : "Send");
+    chat.classList.toggle("is-busy", busy);
+    log.setAttribute("aria-busy", busy ? "true" : "false");
+  }
+  function setBusy(on) { busy = on; syncButton(); }
+
+  // Ends the reply on screen: keeps what had arrived and marks it as stopped.
+  function stopReply() {
+    if (!busy) return;
+    seq++; // the ask() in progress must not touch the UI any more
+    const cur = live; live = null;
+    svc.stop();
+    if (cur) {
+      cur.wait.remove();
+      if (cur.m && cur.m.textContent.trim()) {
+        cur.m.textContent = cur.m.textContent.trim();
+        cur.m.removeAttribute("aria-busy");
+        cur.m.appendChild(el("span", "stopped-tag", t("Stopped")));
+      } else {
+        if (cur.m) cur.m.remove();
+        addNote(t("Stopped"));
+      }
+    }
+    R().setState("idle");
+    setBusy(false);
+  }
+
   async function ask(q, isRetry) {
     q = (q || "").trim();
-    if (!q || busy) return;
-    busy = true; sendBtn.disabled = true;
+    if (!q) return;
+    if (busy) stopReply(); // a new question while a reply is coming: stop it, then ask
+    const my = ++seq;
+    setBusy(true);
     log.querySelectorAll(".msg.err").forEach(x => x.remove()); // only the latest question can be retried
     if (!isRetry) addMsg("me", q);
     const wait = typing();
+    const cur = live = { wait, m: null };
     R().setState("thinking");
-    let m = null;
+    const mine = () => my === seq;
     const onToken = piece => {
-      if (!m) { wait.remove(); m = addMsg("bot", ""); m.setAttribute("aria-busy", "true"); R().setState("talking"); }
-      m.textContent += piece; scrollEnd();
+      if (!mine()) return;
+      if (!cur.m) { wait.remove(); cur.m = addMsg("bot", ""); cur.m.setAttribute("aria-busy", "true"); R().setState("talking"); }
+      cur.m.textContent += piece; scrollEnd();
     };
     try {
       const reply = await (isRetry ? svc.retry(onToken) : svc.send(q, onToken));
-      if (reply == null) return; // cleared meanwhile
-      if (!m) onToken(reply);
-      m.textContent = m.textContent.trim();
-      m.removeAttribute("aria-busy");
+      if (reply == null || !mine()) return; // stopped, cleared or replaced meanwhile
+      if (!cur.m) onToken(reply);
+      cur.m.textContent = cur.m.textContent.trim();
+      cur.m.removeAttribute("aria-busy");
       R().setState("happy");
       // Before an X-Ray, a portfolio question gets a button to start one.
       if (!svc.analysis && root.XRayAI.generalTopic(q) === "review") {
@@ -98,23 +162,27 @@
         log.appendChild(b); scrollEnd();
       }
     } catch (e) {
-      if (e && e.name === "AbortError") return;
+      if (!mine() || (e && e.name === "AbortError")) return;
       console.warn("[WealthGenix] chat failed", e);
-      wait.remove(); if (m) m.remove();
+      wait.remove();
+      if (cur.m) cur.m.remove();
       R().setState("error");
       const err = el("div", "msg bot err");
-      err.appendChild(el("span", "", t(e && e.offline ? "You're offline. Answers will work again when you're back online." : "Couldn't reach the AI. Check your connection and try again.")));
+      const why = e && e.offline ? "You're offline. Answers will work again when you're back online."
+        : e && e.timeout ? "WealthGenix is taking too long to answer. Try again in a moment."
+        : "Couldn't reach the AI. Check your connection and try again.";
+      err.appendChild(el("span", "", t(why)));
       const rb = el("button", "retry", t("Retry")); rb.type = "button";
       rb.onclick = () => { err.remove(); ask(q, true); };
       err.appendChild(rb); log.appendChild(err); scrollEnd();
     } finally {
-      busy = false; sendBtn.disabled = false;
-      wait.remove();
+      if (mine()) { live = null; wait.remove(); setBusy(false); }
     }
   }
 
   function clearChat() {
-    svc.clear(); busy = false; sendBtn.disabled = false;
+    seq++; live = null;
+    svc.clear(); setBusy(false);
     log.innerHTML = ""; R().setState("idle");
     greet();
   }
@@ -192,7 +260,8 @@
     opts = o;
     svc = new ChatService(root.XRayAI);
     chat = $("#chat"); log = $("#chatLog"); chips = $("#chatChips"); input = $("#chatInput");
-    sendBtn = $("#chatForm button[type=submit]") || $("#chatForm button");
+    sendBtn = $("#chatSend") || $("#chatForm button");
+    sendLabel = $(".lbl", sendBtn) || sendBtn;
     banner = $("#chatOffline");
     sheet = $("#chatSheet"); panel = $("#sheetPanel");
     home = document.createComment("chat home");
@@ -200,23 +269,30 @@
     // Robot avatar in the chat header.
     const bot = $(".chat-head .bot", chat); bot.innerHTML = ""; bot.appendChild(R().create("robot-avatar"));
 
-    $("#chatForm").addEventListener("submit", e => { e.preventDefault(); const v = input.value; input.value = ""; ask(v); });
+    $("#chatForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const v = input.value.trim();
+      if (!v) { if (busy) stopReply(); return; }
+      input.value = ""; ask(v);
+    });
+    // In Stop mode the button is type=button, so the click does not submit.
+    sendBtn.addEventListener("click", () => { if (sendBtn.classList.contains("is-stop")) { stopReply(); input.focus({ preventScroll: true }); } });
     chat.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return;
       if (b.dataset.action === "scan") return goScan();
       if (b.parentElement === chips) ask(b.textContent);
     });
-    input.addEventListener("input", () => R().listen());
+    input.addEventListener("input", () => { R().listen(); syncButton(); });
     bot.addEventListener("click", () => { if (!busy) R().poke(); });
     $("#chatClear").addEventListener("click", clearChat);
     $("#chatClose").addEventListener("click", close);
     sheet.addEventListener("click", e => { if (e.target.hasAttribute("data-sheet-close")) close(); });
     addEventListener("online", updateOnline); addEventListener("offline", updateOnline);
     // Language switch: refresh the general chips (report chips are redrawn by the app).
-    addEventListener("xray:lang", () => { if (!svc.analysis) setChips(generalChips()); });
+    addEventListener("xray:lang", () => { if (!svc.analysis) setChips(generalChips()); syncButton(); });
 
     $("#chatModel").textContent = t("AI analyst · demo mode");
-    greet(); setChips(generalChips());
+    greet(); setChips(generalChips()); syncButton();
   }
   function refreshStatus() {
     const s = root.XRayAI.status;
@@ -225,5 +301,5 @@
   }
 
   root.ChatService = ChatService;
-  root.ChatUI = { init, open, close, setReport, ask, clear: clearChat, refreshStatus, get service() { return svc; } };
+  root.ChatUI = { init, open, close, setReport, ask, stop: stopReply, clear: clearChat, refreshStatus, get busy() { return busy; }, get service() { return svc; } };
 })(window);

@@ -200,6 +200,14 @@
    "माफ़ करें, AI एनालिस्ट से जुड़ नहीं पाए। फिर कोशिश करें।",
    "માફ કરશો, AI એનાલિસ્ટ સાથે જોડાઈ શક્યા નહીં. ફરી પ્રયાસ કરો."
   ],
+  "The server is taking too long. Check your connection and try again.": [
+   "सर्वर बहुत समय ले रहा है। कनेक्शन जाँचें और फिर कोशिश करें।",
+   "સર્વર બહુ સમય લે છે. કનેક્શન તપાસો અને ફરી પ્રયાસ કરો."
+  ],
+  "Could not reach the WealthGenix server. Check your connection and try again.": [
+   "WealthGenix सर्वर तक नहीं पहुँच सके। कनेक्शन जाँचें और फिर कोशिश करें।",
+   "WealthGenix સર્વર સુધી પહોંચી શક્યા નહીં. કનેક્શન તપાસો અને ફરી પ્રયાસ કરો."
+  ],
   "Statements are read in memory on NJ servers and never stored. Only the document type and missing fields go to the AI.": [
    "स्टेटमेंट NJ सर्वर पर सिर्फ़ मेमोरी में पढ़े जाते हैं और कभी सेव नहीं होते। AI को सिर्फ़ दस्तावेज़ का प्रकार और छूटी जानकारी जाती है।",
    "સ્ટેટમેન્ટ NJ સર્વર પર ફક્ત મેમરીમાં વંચાય છે અને ક્યારેય સેવ થતા નથી. AIને ફક્ત દસ્તાવેજનો પ્રકાર અને ખૂટતી માહિતી જાય છે."

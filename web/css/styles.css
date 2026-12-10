@@ -318,6 +318,7 @@ select option, select optgroup { background: var(--bg-2); color: var(--ink); }
 /* ---------- Scan overlay ---------- */
 .scan-overlay { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: var(--overlay); backdrop-filter: blur(16px); animation: fadeIn .4s; }
 .scan-overlay[hidden] { display: none; }
+.scan-slow { display: grid; justify-items: center; gap: 10px; color: var(--muted); font-size: 14px; animation: fadeIn .4s; }
 @keyframes fadeIn { from { opacity: 0; } }
 .scan-core { text-align: center; display: grid; justify-items: center; gap: 26px; width: min(440px, 90vw); }
 .rings { position: relative; width: 180px; height: 180px; display: grid; place-items: center; }
@@ -349,7 +350,7 @@ select option, select optgroup { background: var(--bg-2); color: var(--ink); }
 .status-badge.nj { color: var(--ok); background: rgba(52,211,153,.12); border: 1px solid rgba(52,211,153,.3); }
 .status-badge.mixed { color: var(--primary-2); background: rgba(34,184,240,.12); border: 1px solid rgba(34,184,240,.3); }
 .status-badge.non { color: var(--warn); background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.3); }
-.report-tools { display: flex; gap: 10px; align-items: center; }
+.report-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; min-width: 0; max-width: 100%; }
 .ai-source { font-size: 12px; color: var(--muted); }
 .hero-report { display: grid; grid-template-columns: 340px 1fr; gap: 20px; }
 .score-card { padding: 28px; display: grid; justify-items: center; align-content: center; gap: 10px; }
@@ -904,6 +905,14 @@ select option, select optgroup { background: var(--bg-2); color: var(--ink); }
 .chat-note { justify-self: center; font-size: 12px; color: var(--muted); padding: 4px 12px; border-radius: 999px; border: 1px dashed var(--line); }
 .msg.err { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border: 1px solid color-mix(in srgb, var(--bad) 45%, transparent); }
 .msg.err .retry { min-height: 34px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--bad); background: none; color: var(--bad); font: 600 13px var(--font-b); cursor: pointer; }
+/* Send turns into Stop while a reply is coming (js/chat.js syncButton). */
+.chat-send { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 76px; }
+.chat-send .ic-stop { display: none; width: 14px; height: 14px; fill: currentColor; }
+.chat-send.is-stop { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+.chat-send.is-stop:hover { border-color: var(--bad); color: var(--bad); }
+.chat-send.is-stop .ic-stop { display: block; }
+.msg .stopped-tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-size: 11px; vertical-align: middle; white-space: nowrap; }
+.chat-input input { min-width: 0; }
 .chat-chips .chip-cta, .msg-cta { border-color: var(--primary); color: var(--primary); font-weight: 600; }
 .msg-cta { justify-self: start; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--primary); background: rgba(45, 212, 191, .1); font: 600 13px var(--font-b); cursor: pointer; }
 .chat-input input { font-size: 16px; }
@@ -998,6 +1007,17 @@ html[data-flavor="user"] .nj-only { display: none !important; }
    step aside until they start a new X-Ray. */
 body.report-mode main > :not(#report) { display: none !important; }
 
+/* Small phones: the nav (logo + theme + language + Run free X-Ray) was wider
+   than the screen and cut the button off. Tighten it, and below 380px keep
+   only the logo mark. */
+@media (max-width: 440px) {
+  .nav { gap: 8px; padding: 6px 6px 6px 10px; }
+  .nav-right { gap: 6px; }
+  .nav .theme-btn { width: 34px; height: 34px; }
+  .nav .btn-sm { padding: 8px 12px; font-size: 12px; }
+  .logo { gap: 8px; } .logo-text { font-size: 15px; }
+}
+@media (max-width: 379px) { .logo-text { display: none; } }
 /* Rule checks (js/rulebook.js results) */
 .rules-card { margin-top: 18px; padding: 0; overflow: hidden; }
 .rules-card summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; padding: 18px 22px; font-weight: 700; }

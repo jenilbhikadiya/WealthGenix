@@ -77,24 +77,25 @@ public class XrayController {
                 "ai", obj("live", ai.live(), "model", ai.model()));
     }
 
-    /** Run an X-Ray. Body: { input, lang?, demo?, explain?, funds? } or { sampleId, ... }. */
+    /** Run an X-Ray. Body: { input, lang?, demo?, explain?, quickAi?, funds? } or { sampleId, ... }.
+     *  quickAi: true skips the model and uses the offline writer (when the model is slow). */
     @PostMapping("/xray")
     @SuppressWarnings("unchecked")
     public Map<String, Object> xray(@RequestBody Map<String, Object> body) {
         Map<String, Object> input = body.get("sampleId") != null ? config.sample(String.valueOf(body.get("sampleId"))) : map(body.get("input"));
         if (input == null) throw new XrayService.BadRequest("input or sampleId is required");
         Map<String, Object> cfg = xray.cfg(demo(body), (List<Map<String, Object>>) (List<?>) arr(body.get("funds")));
-        Map<String, Object> out = xray.run(input, cfg, lang(body), !Boolean.FALSE.equals(body.get("explain")));
+        Map<String, Object> out = xray.run(input, cfg, lang(body), !Boolean.FALSE.equals(body.get("explain")), Boolean.TRUE.equals(body.get("quickAi")));
         out.put("input", input);
         return out;
     }
 
-    /** Family X-Ray. Body: { members: [{ sampleId | input, relation }], lang?, demo? }. */
+    /** Family X-Ray. Body: { members: [{ sampleId | input, relation }], lang?, demo?, quickAi? }. */
     @PostMapping("/xray/family")
     @SuppressWarnings("unchecked")
     public Map<String, Object> family(@RequestBody Map<String, Object> body) {
         List<Map<String, Object>> members = (List<Map<String, Object>>) (List<?>) arr(body.get("members"));
-        return xray.family(members, xray.cfg(demo(body), (List<Map<String, Object>>) (List<?>) arr(body.get("funds"))), lang(body));
+        return xray.family(members, xray.cfg(demo(body), (List<Map<String, Object>>) (List<?>) arr(body.get("funds"))), lang(body), Boolean.TRUE.equals(body.get("quickAi")));
     }
 
     /** Chat with the AI analyst about an analysis. Body: { analysis, messages: [{role, content}], lang? }. */
