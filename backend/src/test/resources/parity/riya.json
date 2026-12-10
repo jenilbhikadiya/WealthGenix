@@ -656,5 +656,337 @@
     }
    ]
   }
+ },
+ "rules": {
+  "version": "2026-12-09",
+  "total": 129,
+  "triggered": [
+   {
+    "id": "OVL-01",
+    "category": "Diversification",
+    "check": "overlap",
+    "severity": "high",
+    "title": "Two funds hold almost the same stocks",
+    "finding": "Apex Bluechip Fund and Horizon Large Cap Fund share 90% of their top holdings (HDFC Bank, ICICI Bank, Reliance). Horizon Large Cap Fund and Summit Top 100 Fund share 90% of their top holdings (ICICI Bank, HDFC Bank, Reliance). Apex Bluechip Fund and Summit Top 100 Fund share 80% of their top holdings (ICICI Bank, HDFC Bank, Reliance).",
+    "meaning": "When two funds own the same companies you are not diversified: you pay two fees for one portfolio, and if those stocks fall both funds fall together, so your risk is higher than it looks.",
+    "action": "Keep the stronger of the two and move the other into a fund with a different style.",
+    "matches": 3
+   },
+   {
+    "id": "OVL-04",
+    "category": "Diversification",
+    "check": "overlap",
+    "severity": "high",
+    "title": "Three or more look-alike funds",
+    "finding": "3 of your funds hold mostly the same stocks (up to 90% overlap).",
+    "meaning": "Owning several look-alike funds gives a feeling of diversification without the real thing, and multiplies fees.",
+    "action": "Hold one fund per investing style instead of several that own the same companies.",
+    "matches": 1
+   },
+   {
+    "id": "CON-13",
+    "category": "Concentration",
+    "check": "allocation",
+    "severity": "high",
+    "title": "Mostly very high risk, goal is near",
+    "finding": "100% of your money is in 'Very High' risk funds or direct stocks, and your goal is 3 years away.",
+    "meaning": "SEBI's riskometer rates these at the highest level. With little time left there may be no time to recover from a fall.",
+    "action": "Move money you need within 3 to 5 years to lower-risk options step by step.",
+    "matches": 1
+   },
+   {
+    "id": "CST-01",
+    "category": "Cost",
+    "check": "cost",
+    "severity": "high",
+    "title": "A fund costs far more than its category",
+    "finding": "Zenith Value Fund charges 2.21% a year, 1.21% above the Value median of 1%.",
+    "meaning": "The expense ratio is taken from your money every year whether the fund does well or not, and it compounds over time.",
+    "action": "Compare it with lower-cost funds in the same category.",
+    "matches": 1
+   },
+   {
+    "id": "CST-10",
+    "category": "Cost",
+    "check": "performance",
+    "severity": "high",
+    "title": "Paying more and getting less",
+    "finding": "Horizon Large Cap Fund charges 0.9% more than its category and trails its benchmark by 1.8 points a year. Summit Top 100 Fund charges 0.99% more than its category and trails its benchmark by 2.2 points a year. Zenith Value Fund charges 1.21% more than its category and trails its benchmark by 9.9 points a year.",
+    "meaning": "A higher fee is only worth it if the fund earns it back. This one has not.",
+    "action": "This is the first fund to review.",
+    "matches": 3
+   },
+   {
+    "id": "PRF-01",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "high",
+    "title": "A fund trails its benchmark badly",
+    "finding": "Zenith Value Fund returned 2.1% a year over 3 years against 12% for the Nifty 50 TRI.",
+    "meaning": "A gap this big over 3 years is not bad luck in one quarter; the same money in the index would be worth much more today.",
+    "action": "Review this fund first; an NJ partner can compare it with stronger options.",
+    "matches": 1
+   },
+   {
+    "id": "PRF-06",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "high",
+    "title": "Most of your money lags its benchmark",
+    "finding": "56.8% of your money is in holdings that trail their benchmark.",
+    "meaning": "When most of the portfolio lags, the gap to the market compounds every year.",
+    "action": "Start with the biggest laggards.",
+    "matches": 1
+   },
+   {
+    "id": "PRF-07",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "high",
+    "title": "Large amount lost to underperformance",
+    "finding": "Your lagging holdings are about ₹1.85 L behind what the benchmark earned on the same money.",
+    "meaning": "That is money the plain index would have made for you.",
+    "action": "Replace the holdings that trail the most.",
+    "matches": 1
+   },
+   {
+    "id": "ALC-01",
+    "category": "Allocation",
+    "check": "allocation",
+    "severity": "high",
+    "title": "Far too much equity for your timeline",
+    "finding": "You are 96% in equity, but for a goal 3 years away we suggest up to 35%.",
+    "meaning": "Equity can fall 30% or more in a bad year. Close to the goal there may be no time to recover, so the goal could be missed just when you need the money.",
+    "action": "Move money step by step from equity into debt as the goal comes closer.",
+    "matches": 1
+   },
+   {
+    "id": "OVL-05",
+    "category": "Diversification",
+    "check": "overlap",
+    "severity": "medium",
+    "title": "Too many large cap funds",
+    "finding": "You hold 3 large cap funds (71.3% of your money).",
+    "meaning": "SEBI requires large cap funds to keep at least 80% in India's top 100 companies, so several of them end up owning the same stocks.",
+    "action": "One large cap fund or a low-cost Nifty 50 index fund usually covers this space.",
+    "matches": 1
+   },
+   {
+    "id": "CST-02",
+    "category": "Cost",
+    "check": "cost",
+    "severity": "medium",
+    "title": "A fund costs more than its category",
+    "finding": "Apex Bluechip Fund charges 1.72% a year, 0.77% above the Large Cap median of 0.95%. Horizon Large Cap Fund charges 1.85% a year, 0.9% above the Large Cap median of 0.95%. Summit Top 100 Fund charges 1.94% a year, 0.99% above the Large Cap median of 0.95%. (+1 more)",
+    "meaning": "Half a percent a year sounds small but takes a visible bite out of returns over 10 years.",
+    "action": "Check whether the fund's results justify the higher fee.",
+    "matches": 4
+   },
+   {
+    "id": "CST-05",
+    "category": "Cost",
+    "check": "cost",
+    "severity": "medium",
+    "title": "You overpay in fees every year",
+    "finding": "You pay about ₹13,845 a year more than category medians (about ₹2.43 L over 10 years).",
+    "meaning": "Avoidable fees add up quietly over the years.",
+    "action": "Review the costliest schemes first.",
+    "matches": 1
+   },
+   {
+    "id": "CST-06",
+    "category": "Cost",
+    "check": "cost",
+    "severity": "medium",
+    "title": "High average expense ratio",
+    "finding": "Your average expense ratio is 1.88% a year.",
+    "meaning": "On a 12% return, a 1.5% fee takes about an eighth of your yearly gain.",
+    "action": "Bring the average down by replacing the costliest funds.",
+    "matches": 1
+   },
+   {
+    "id": "CST-11",
+    "category": "Cost",
+    "check": "cost",
+    "severity": "medium",
+    "title": "Fees took a quarter or more of the return",
+    "finding": "Zenith Value Fund's 2.21% fee took about 51% of what it earned before costs over 3 years.",
+    "meaning": "When returns are low, a high fee takes a large part of the little the fund earns, and you bear all the risk.",
+    "action": "Review this fund's cost and results together.",
+    "matches": 1
+   },
+   {
+    "id": "PRF-02",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "medium",
+    "title": "A fund trails its benchmark",
+    "finding": "Horizon Large Cap Fund returned 10.2% a year over 3 years against 12% for the Nifty 50 TRI. Summit Top 100 Fund returned 9.8% a year over 3 years against 12% for the Nifty 50 TRI.",
+    "meaning": "Active funds charge more than index funds, so they need to beat the index to be worth it.",
+    "action": "Give it a time limit; if the gap persists, consider a switch.",
+    "matches": 2
+   },
+   {
+    "id": "PRF-05",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "medium",
+    "title": "Equity fund earning less than a deposit",
+    "finding": "Zenith Value Fund has returned only 2.1% a year over 3 years.",
+    "meaning": "You took equity risk but earned less than a bank FD would have paid.",
+    "action": "Review whether this fund still deserves your money.",
+    "matches": 1
+   },
+   {
+    "id": "GOL-02",
+    "category": "Goal",
+    "check": "goal",
+    "severity": "medium",
+    "title": "Behind on the goal",
+    "finding": "On the current path you reach about 64% of your ₹50 L home down payment goal.",
+    "meaning": "A real but fixable gap.",
+    "action": "About ₹41,000 more a month closes it.",
+    "matches": 1
+   },
+   {
+    "id": "GOL-05",
+    "category": "Goal",
+    "check": "goal",
+    "severity": "medium",
+    "title": "The SIP needs to more than double",
+    "finding": "You would need ₹41,000 more a month on top of your ₹25,000 SIP.",
+    "meaning": "A gap this big is hard to close with SIP alone.",
+    "action": "Combine a SIP increase with a longer timeline or a smaller goal.",
+    "matches": 1
+   },
+   {
+    "id": "TAX-01",
+    "category": "Tax",
+    "check": "tax",
+    "severity": "medium",
+    "title": "Tax-free gains to book this year",
+    "finding": "You can book about ₹1.25 L of long-term gains tax-free this year, saving about ₹15,625 of future tax.",
+    "meaning": "Long-term equity gains up to ₹1.25 lakh a year are tax-free; unused room does not carry forward.",
+    "action": "Sell and buy back before 31 March; an NJ partner can time it.",
+    "matches": 1
+   },
+   {
+    "id": "OVL-09",
+    "category": "Diversification",
+    "check": "overlap",
+    "severity": "low",
+    "title": "One stock sits inside many of your funds",
+    "finding": "HDFC Bank is a top-10 holding in 3 of your funds (Apex Bluechip Fund, Horizon Large Cap Fund, Summit Top 100 Fund). ICICI Bank is a top-10 holding in 3 of your funds (Apex Bluechip Fund, Horizon Large Cap Fund, Summit Top 100 Fund). Reliance is a top-10 holding in 3 of your funds (Apex Bluechip Fund, Horizon Large Cap Fund, Summit Top 100 Fund). (+5 more)",
+    "meaning": "Even with different fund names, your money depends heavily on the same company. If it falls, several funds fall with it.",
+    "action": "Look at your total exposure to this company before adding more funds.",
+    "matches": 8
+   },
+   {
+    "id": "PRF-03",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "low",
+    "title": "Active fund that only matches the index",
+    "finding": "Apex Bluechip Fund roughly matches its benchmark but charges 1.72% a year.",
+    "meaning": "If an active fund only matches the index, a low-cost index fund would give the same result for less.",
+    "action": "Compare it with an index fund for this part of your money.",
+    "matches": 1
+   },
+   {
+    "id": "PRF-04",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "low",
+    "title": "Recent slowdown",
+    "finding": "Zenith Value Fund returned -3.2% over the last year (3-year: 2.1% a year).",
+    "meaning": "One bad year is normal for equity, but it is worth checking whether the fund's approach or manager has changed.",
+    "action": "Look at it again in 6 months before deciding.",
+    "matches": 1
+   },
+   {
+    "id": "ALC-08",
+    "category": "Allocation",
+    "check": "allocation",
+    "severity": "low",
+    "title": "Equity well above the age guide",
+    "finding": "Your equity share (96%) is well above the common '100 minus age' guide.",
+    "meaning": "This rule of thumb is rough, but a big gap means more risk than most people your age take.",
+    "action": "Make sure you could live with a 30% fall in the equity part.",
+    "matches": 1
+   },
+   {
+    "id": "LIQ-01",
+    "category": "Liquidity",
+    "check": "general",
+    "severity": "info",
+    "title": "No emergency money visible",
+    "finding": "We do not see a liquid fund, overnight fund or bank FD in this X-Ray.",
+    "meaning": "Keep about 6 months of expenses somewhere you can reach in a day, so an emergency never forces you to sell investments at a bad time. You may already hold this in a bank account.",
+    "action": "If you do not have one, build an emergency fund first.",
+    "matches": 1
+   },
+   {
+    "id": "TAX-04",
+    "category": "Tax",
+    "check": "tax",
+    "severity": "info",
+    "title": "Switching pays back quickly",
+    "finding": "Switching to the suggested options costs about ₹9,500 in tax, earned back within 1 month(s).",
+    "meaning": "A one-time tax cost can be worth it when the new option earns more every year.",
+    "action": "Discuss the timing with your partner.",
+    "matches": 1
+   },
+   {
+    "id": "NJ-01",
+    "category": "NJ",
+    "check": "general",
+    "severity": "info",
+    "title": "No one sees the whole portfolio",
+    "finding": "Your 5 holdings are spread across platforms with no single advisor.",
+    "meaning": "When nobody sees the whole picture, overlap, cost leaks and goal gaps go unnoticed.",
+    "action": "A free review with an NJ partner looks at everything together.",
+    "matches": 1
+   },
+   {
+    "id": "NJ-03",
+    "category": "NJ",
+    "check": "general",
+    "severity": "info",
+    "title": "Many fund houses",
+    "finding": "Your funds are spread across 5 fund houses.",
+    "meaning": "Many accounts and statements make it easy to lose track.",
+    "action": "One consolidated view, such as NJ E-Wealth, makes reviews easier.",
+    "matches": 1
+   },
+   {
+    "id": "DAT-01",
+    "category": "Data",
+    "check": "general",
+    "severity": "info",
+    "title": "Illustrative figures",
+    "finding": "Some figures in this X-Ray are illustrative, not live market data.",
+    "meaning": "Treat the numbers as an example of what the X-Ray finds.",
+    "action": "Run the X-Ray with live data for exact figures.",
+    "matches": 1
+   },
+   {
+    "id": "GOOD-06",
+    "category": "Strength",
+    "check": "performance",
+    "severity": "good",
+    "title": "A fund is beating its benchmark",
+    "finding": "Pinnacle Small Cap Fund returned 21.4% a year over 3 years, 9.4 points ahead of the Nifty 50 TRI.",
+    "meaning": "A strong performer worth keeping.",
+    "action": "Keep it, and review yearly.",
+    "matches": 1
+   }
+  ],
+  "counts": {
+   "high": 9,
+   "medium": 10,
+   "low": 4,
+   "info": 5,
+   "good": 1
+  }
  }
 }

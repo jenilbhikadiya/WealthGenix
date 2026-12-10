@@ -68,21 +68,62 @@
     return { ...base, source: "offline", lang };
   }
 
+  // ------------------------------------------------------------------------
+  // Question type. GENERAL ("what is an expense ratio?") gets a general answer
+  // with no portfolio talk; PORTFOLIO ("is my portfolio diversified?") gets
+  // general knowledge plus the investor's X-Ray. Same rules as
+  // question_scope() in server.py and AiService.questionScope() in the backend.
+  const PERSONAL = new RegExp([
+    "\\b(my|mine|our|ours|myself)\\b",
+    "\\b(should|shall|must|would) i (buy|sell|keep|hold|invest|switch|redeem|stop|continue|add|exit|move|increase|reduce|start|put|change|worry)\\b",
+    "\\bam i\\b", "\\bdo i (have|hold|own)\\b", "\\bdid i\\b", "\\bcan i afford\\b",
+    "\\bi (have|hold|own|invested|bought)\\b", "\\bi'?ve (invested|bought|got)\\b", "\\bi'?m (invested|holding)\\b",
+    "\\b(for|suit|suits|suitable for|right for|good for) me\\b",
+    "\\bx-?ray\\b", "\\bscore\\b", "\\breport\\b", "\\b(this|the) portfolio\\b", "\\bholdings?\\b",
+    "मेरा|मेरे|मेरी|मुझे|मैंने|हमारा|हमारे|हमारी|क्या मैं|मेरे लिए|पोर्टफोलियो",
+    "મારું|મારા|મારી|મને|મેં|અમારું|અમારા|અમારી|શું હું|મારા માટે|પોર્ટફોલિયો",
+  ].join("|"), "i");
+  const FOLLOW_UP = /^\s*(and|also|what about|how about|why|then|so|ok|okay|और|तो|क्यों|અને|તો|કેમ)(\s|$|[?,.!])/i;
+  function isPersonal(q, analysis) {
+    const s = String(q || "").toLowerCase();
+    if (PERSONAL.test(s)) return true;
+    return ((analysis && analysis.holdings) || []).some(h => {
+      const key = String(h.name || "").toLowerCase().split(/\s+/).filter(Boolean).slice(0, 2).join(" ");
+      return key.length >= 6 && s.includes(key);
+    });
+  }
+  function questionScope(messages, analysis) {
+    const users = (messages || []).filter(m => m.role === "user").map(m => String(m.content || ""));
+    if (!users.length || !analysis) return "general";
+    const q = users[users.length - 1];
+    if (isPersonal(q, analysis)) return "portfolio";
+    if (users.length > 1 && (q.trim().split(/\s+/).length <= 5 || FOLLOW_UP.test(q)))
+      return isPersonal(users[users.length - 2], analysis) ? "portfolio" : "general";
+    return "general";
+  }
+  // Offline answer when no model is reachable: general questions never get
+  // portfolio numbers, even after an X-Ray.
+  function offlineAnswer(analysis, messages, lang) {
+    const q = messages[messages.length - 1].content;
+    if (!analysis || questionScope(messages, analysis) === "general") return generalChat(q, lang);
+    return lang !== "en" && root.I18N ? root.I18N.chat(analysis, q, lang) : offlineChat(analysis, q);
+  }
+
   async function chat(analysis, messages, lang = "en") {
+    const rq = rankIntent(messages);
+    if (rq) return rankAnswer(rq, lang);
     if (status.live) {
       try {
         const r = await timedFetch("api/chat", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ analysis, messages, lang, universe: universe() }),
+          body: JSON.stringify({ analysis, messages, lang }),
         }, LIMIT.chatFirst);
         if (r.ok) { const j = await r.json(); if (j.reply) return j.reply; }
       } catch (e) { console.warn("[X-Ray] live chat failed", e); }
     }
-    const q = messages[messages.length - 1].content;
-    return lang !== "en" && root.I18N ? root.I18N.chat(analysis, q, lang) : offlineChat(analysis, q);
+    return offlineAnswer(analysis, messages, lang);
   }
 
-  const universe = () => root.XRAY_CONFIG.funds.filter(f => !f.fromCas).map(f => ({ name: f.name, amc: f.amc, category: f.category, nj: !!f.nj, cagr1: f.cagr1 ?? null, cagr3: f.cagr3, cagr5: f.cagr5 ?? null, ter: f.ter }));
 
   // Streaming chat for the Ask WealthGenix sheet. analysis may be null (no
   // X-Ray run yet): the model then answers general questions. onToken gets
@@ -94,6 +135,10 @@
   async function chatStream(analysis, messages, lang = "en", onToken = () => {}, opts = {}) {
     const outer = opts.signal;
     if (outer && outer.aborted) throw abortError();
+    // "Top funds" questions are answered from live AMFI data for the whole
+    // Indian market, in every mode, so the numbers are real and exact.
+    const rq = rankIntent(messages);
+    if (rq) { const text = await rankAnswer(rq, lang); await localStream(text, onToken, opts); return text; }
     if (status.live) {
       if (navigator.onLine === false) { const e = new Error("offline"); e.offline = true; throw e; }
       // Watchdog: the model must start answering within chatFirst, then never
@@ -109,7 +154,7 @@
       try {
         const r = await fetch("api/chat", {
           method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl.signal,
-          body: JSON.stringify({ analysis, messages, lang, stream: true, universe: universe() }),
+          body: JSON.stringify({ analysis, messages, lang, stream: true }),
         }).catch(e => { throw fail(e); });
         if (!r.ok) { const e = new Error("AI error " + r.status); e.status = r.status; throw e; }
         let text = "";
@@ -134,8 +179,7 @@
         if (outer) outer.removeEventListener("abort", onAbort);
       }
     }
-    const q = messages[messages.length - 1].content;
-    const text = analysis ? (lang !== "en" && root.I18N ? root.I18N.chat(analysis, q, lang) : offlineChat(analysis, q)) : generalChat(q, lang);
+    const text = offlineAnswer(analysis, messages, lang);
     await localStream(text, onToken, opts);
     if (outer && outer.aborted) throw abortError();
     return text;
@@ -358,6 +402,75 @@
       + "Past returns do not guarantee future returns. To buy any of these, use the NJ E-Wealth app, and an NJ partner can check which ones fit your goal and risk.";
   }
 
+  // Follow-ups such as "in India", "all funds" or "for 5 years" re-use the
+  // last ranking question with the new detail.
+  const SUGGEST = /which fund|which scheme|suggest|recommend|good fund|कौन-सा फंड|कौन सी स्कीम|सुझा|કયું ફંડ|કઈ સ્કીમ|સૂચવ/i;
+  const FOLLOW = /india|inida|indian|overall|whole|entire|all (the )?(funds|schemes|market)|market|actual|real|भारत|सभी|पूरे|ભારત|બધા|આખા/i;
+  function rankIntent(messages) {
+    const users = (messages || []).filter(m => m.role === "user").map(m => m.content || "");
+    const q = users[users.length - 1] || "";
+    const own = rankQuery(q) || (SUGGEST.test(q) && rankQuery(q, true));
+    if (own) return own;
+    const prev = users.slice(0, -1).reverse().map(x => rankQuery(x) || (SUGGEST.test(x) && rankQuery(x, true))).find(Boolean);
+    if (!prev || q.split(/\s+/).length > 8) return null;
+    const mod = rankQuery(q, true);
+    const s = q.toLowerCase();
+    const hasPeriod = /\b(1|one|3|three|5|five)[ -]?(years?|yrs?|y)\b|last year|साल|વર્ષ/.test(s), hasN = /\b(top|best)?\s*\d{1,2}\b/.test(s) && !hasPeriod;
+    if (!FOLLOW.test(q) && !mod.cat && !hasPeriod && !hasN) return null;
+    return { n: hasN ? mod.n : prev.n, period: hasPeriod ? mod.period : prev.period, cat: mod.cat || prev.cat };
+  }
+
+  // Live ranking of every Indian scheme (server: /api/funds/top, AMFI data).
+  async function liveRank(rq) {
+    if (FORCE_OFFLINE) return null;
+    try {
+      const u = `api/funds/top?period=${rq.period}&n=${rq.n}${rq.cat ? "&category=" + encodeURIComponent(rq.cat) : ""}`;
+      const r = await fetch(u);
+      if (!r.ok) return null;
+      const j = await r.json();
+      if (j.state === "ready") return { ...j, cat: rq.cat, src: "market" };
+      if (j.state === "building") return { warming: true, done: j.done || 0, total: j.total || 0 };
+    } catch (_) { /* server without market data */ }
+    return null;
+  }
+  const RANK_TXT = {
+    en: {
+      head: (k, c, p, t, d) => `Top ${k} ${c ? c + " " : ""}mutual funds in India by ${p}-year return (Direct Plan, Growth; ranked from ${t} schemes, AMFI NAVs as of ${d}):`,
+      tail: "Past returns do not guarantee future returns. You can buy any of these in the NJ E-Wealth app, and an NJ partner can check which ones fit your goal and risk.",
+      warm: (x, t) => `I'm loading today's returns for every mutual fund in India from AMFI${t ? ` (${x} of ${t} schemes so far)` : ""}. Ask again in a minute for the full ranking. You can buy any scheme in the NJ E-Wealth app.`,
+      none: c => `I couldn't find ${c ? c + " " : ""}schemes with enough history for that period. Try another period, or ask an NJ partner. You can buy any scheme in the NJ E-Wealth app.`,
+      sample: "Live market data isn't reachable from this server right now, so this list uses the WealthGenix sample schemes, not the whole Indian market.",
+    },
+    hi: {
+      head: (k, c, p, t, d) => `${p} साल के रिटर्न के हिसाब से भारत के टॉप ${k} ${c ? c + " " : ""}म्यूचुअल फंड (डायरेक्ट प्लान, ग्रोथ; ${t} स्कीमों में से, AMFI NAV ${d} तक):`,
+      tail: "पिछला रिटर्न भविष्य की गारंटी नहीं है। इनमें से कोई भी स्कीम NJ E-Wealth ऐप में खरीदें, और NJ पार्टनर बताएँगे कि आपके लक्ष्य और जोखिम के लिए कौन-सी सही है।",
+      warm: (x, t) => `मैं AMFI से भारत के हर म्यूचुअल फंड का आज का रिटर्न लोड कर रहा हूँ${t ? ` (अब तक ${t} में से ${x} स्कीम)` : ""}। पूरी रैंकिंग के लिए एक मिनट बाद फिर पूछें। आप कोई भी स्कीम NJ E-Wealth ऐप में खरीद सकते हैं।`,
+      none: c => `उस अवधि के लिए पर्याप्त इतिहास वाली ${c ? c + " " : ""}स्कीमें नहीं मिलीं। दूसरी अवधि आज़माएँ या NJ पार्टनर से पूछें।`,
+      sample: "इस सर्वर से अभी लाइव बाज़ार डेटा नहीं मिल रहा, इसलिए यह सूची WealthGenix की सैंपल स्कीमों से है, पूरे भारतीय बाज़ार से नहीं।",
+    },
+    gu: {
+      head: (k, c, p, t, d) => `${p} વર્ષના રિટર્ન મુજબ ભારતના ટોપ ${k} ${c ? c + " " : ""}મ્યુચ્યુઅલ ફંડ (ડાયરેક્ટ પ્લાન, ગ્રોથ; ${t} સ્કીમમાંથી, AMFI NAV ${d} સુધી):`,
+      tail: "ભૂતકાળનું રિટર્ન ભવિષ્યની ગેરંટી નથી. આમાંથી કોઈ પણ સ્કીમ NJ E-Wealth ઍપમાં ખરીદો, અને NJ પાર્ટનર કહેશે કે તમારા લક્ષ્ય અને જોખમ માટે કઈ યોગ્ય છે.",
+      warm: (x, t) => `હું AMFI પરથી ભારતના દરેક મ્યુચ્યુઅલ ફંડનું આજનું રિટર્ન લોડ કરી રહ્યો છું${t ? ` (અત્યાર સુધી ${t}માંથી ${x} સ્કીમ)` : ""}. આખી રેન્કિંગ માટે એક મિનિટ પછી ફરી પૂછો. તમે કોઈ પણ સ્કીમ NJ E-Wealth ઍપમાં ખરીદી શકો છો.`,
+      none: c => `એ સમયગાળા માટે પૂરતા ઇતિહાસવાળી ${c ? c + " " : ""}સ્કીમ મળી નથી. બીજો સમયગાળો અજમાવો કે NJ પાર્ટનરને પૂછો.`,
+      sample: "આ સર્વર પરથી હમણાં લાઇવ બજાર ડેટા મળતો નથી, એટલે આ યાદી WealthGenix ની સેમ્પલ સ્કીમમાંથી છે, આખા ભારતીય બજારમાંથી નહીં.",
+    },
+  };
+  async function rankAnswer(rq, lang = "en") {
+    const T = RANK_TXT[lang] || RANK_TXT.en, L = root.I18N;
+    const r = await liveRank(rq);
+    if (r && r.warming) return T.warm(r.done, r.total);
+    if (r && r.list) {
+      if (!r.list.length) return T.none(rq.cat);
+      const d = root.XRayData && r.asOf ? root.XRayData.fmtDate(r.asOf) : r.asOf;
+      return T.head(r.list.length, rq.cat || "", r.period, r.total, d) + "\n"
+        + r.list.map((f, i) => `${i + 1}. ${f.name}${f.nj ? " (NJ)" : ""} (${f.category}): ${f.ret}%`).join("\n") + "\n" + T.tail;
+    }
+    // No market data (opened as a file, or the server can't reach AMFI): say so, then the sample list.
+    const sample = lang !== "en" && L && L.rank ? L.rank(rq, lang) : rankReply(rankFunds(rq));
+    return T.sample + "\n" + sample;
+  }
+
   function offlineChat(a, q) {
     const rq = rankQuery(q);
     if (rq) return rankReply(rankFunds(rq));
@@ -378,5 +491,5 @@
     return `Your score is ${a.score}/100. The top fix is: ${a.actions[0] ? a.actions[0].title : "keep doing what you are doing"}. Ask me about costs, overlap, returns vs Nifty 50, allocation or your goal.`;
   }
 
-  root.XRayAI = { health, explain, chat, chatStream, timedFetch, LIMIT, generalTopic, offline, docHelp, docHelpOffline, rankQuery, rankFunds, get status() { return status; }, FORCE_OFFLINE };
+  root.XRayAI = { health, explain, chat, chatStream, timedFetch, LIMIT, generalTopic, questionScope, isPersonal, offline, docHelp, docHelpOffline, rankQuery, rankFunds, rankIntent, rankAnswer, get status() { return status; }, FORCE_OFFLINE };
 })(window);

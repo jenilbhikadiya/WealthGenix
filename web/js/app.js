@@ -453,6 +453,8 @@
     running = true;
     try {
       const analysis = E.analyse(input, CFG);
+      // Run the rulebook (js/rulebook.js): the AI explains the rules that fired.
+      if (window.XRayRules) analysis.rules = window.XRayRules.evaluate(analysis, CFG);
       // "Show my report now" stops waiting for the model; the offline writer fills in.
       const stopAI = new AbortController();
       const aiPromise = AI.explain(analysis, L.lang, { signal: stopAI.signal });
@@ -541,6 +543,21 @@
         <p class="ai">${esc(ai.insights[c.key] || "")}</p>
       </article>`;
     }).join("");
+
+    // rule checks: every rule that fired, grouped by severity
+    const rs = a.rules;
+    $("#rulesCard").hidden = !rs || !rs.triggered;
+    if (rs && rs.triggered) {
+      const issues = rs.triggered.filter(r => r.severity !== "good" && r.severity !== "info");
+      $("#rulesTitle").textContent = f("rules.title", { n: rs.total });
+      $("#rulesSub").textContent = f("rules.sub", { n: issues.length, g: rs.counts.good || 0 });
+      const groups = [["high", "High impact"], ["medium", "Worth fixing"], ["low", "Minor"], ["info", "Notes"], ["good", "Going well"]];
+      $("#rulesList").innerHTML = groups.map(([sev, label]) => {
+        const list = rs.triggered.filter(r => r.severity === sev);
+        return list.length ? `<h5 class="sev-${sev}">${t(label)} <small>${list.length}</small></h5><ul>${list.map(r =>
+          `<li class="sev-${sev}"><b>${esc(r.title)}</b><p>${esc(r.finding)}</p>${sev !== "good" ? `<p class="why">${esc(r.meaning)}</p><p class="act">→ ${esc(r.action)}</p>` : ""}<code>${esc(r.id)}</code></li>`).join("")}</ul>` : "";
+      }).join("");
+    }
 
     // portfolio mix by asset type
     const MIXC = { mf: "var(--primary)", stock: "var(--primary-2)", ipo: "#a78bfa", bond: "var(--accent)", fd: "#fb7185", gold: "#facc15" };

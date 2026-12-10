@@ -823,5 +823,293 @@
     }
    ]
   }
+ },
+ "rules": {
+  "version": "2026-12-09",
+  "total": 129,
+  "triggered": [
+   {
+    "id": "CON-04",
+    "category": "Concentration",
+    "check": "concentration",
+    "severity": "high",
+    "title": "One stock is over 20% of your money",
+    "finding": "HDFC Bank alone is 20.2% of your portfolio.",
+    "meaning": "A single company can fall 30 to 50% on one piece of bad news. At this size that would hurt your whole plan.",
+    "action": "Bring a single stock below 10% of the portfolio over time, keeping tax in mind.",
+    "matches": 1
+   },
+   {
+    "id": "FIX-01",
+    "category": "Fixed income",
+    "check": "fixedIncome",
+    "severity": "high",
+    "title": "A large FD or bond loses to inflation",
+    "finding": "Big Bank FD pays 6.25%, only 4.38% after 30% tax, below 4.5% inflation; it is 23.5% of your money.",
+    "meaning": "After tax and inflation this money is quietly shrinking in what it can buy.",
+    "action": "Look at tax-efficient options such as arbitrage funds, or higher-rated instruments that beat inflation after tax.",
+    "matches": 1
+   },
+   {
+    "id": "FIX-03",
+    "category": "Fixed income",
+    "check": "fixedIncome",
+    "severity": "high",
+    "title": "Low-rated bond or FD",
+    "finding": "Coastal Infra 10.5% bond is rated BBB.",
+    "meaning": "BBB is the lowest investment grade; a high interest rate here is payment for a real risk of default.",
+    "action": "Consider moving to AAA-rated or government-backed options.",
+    "matches": 1
+   },
+   {
+    "id": "CON-07",
+    "category": "Concentration",
+    "check": "concentration",
+    "severity": "medium",
+    "title": "A few stocks carry a big weight",
+    "finding": "1 directly held stock(s) make up 20.2% of your portfolio.",
+    "meaning": "With only a few companies, one company's bad year is your bad year.",
+    "action": "Spread this money across more companies, or through a diversified fund.",
+    "matches": 1
+   },
+   {
+    "id": "CST-02",
+    "category": "Cost",
+    "check": "cost",
+    "severity": "medium",
+    "title": "A fund costs more than its category",
+    "finding": "Apex Bluechip Fund charges 1.72% a year, 0.77% above the Large Cap median of 0.95%.",
+    "meaning": "Half a percent a year sounds small but takes a visible bite out of returns over 10 years.",
+    "action": "Check whether the fund's results justify the higher fee.",
+    "matches": 1
+   },
+   {
+    "id": "CST-06",
+    "category": "Cost",
+    "check": "cost",
+    "severity": "medium",
+    "title": "High average expense ratio",
+    "finding": "Your average expense ratio is 1.72% a year.",
+    "meaning": "On a 12% return, a 1.5% fee takes about an eighth of your yearly gain.",
+    "action": "Bring the average down by replacing the costliest funds.",
+    "matches": 1
+   },
+   {
+    "id": "PRF-08",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "medium",
+    "title": "Money lost to underperformance",
+    "finding": "Your lagging holdings are about ₹50,000 behind what the benchmark earned on the same money.",
+    "meaning": "Underperformance is a real cost even when the fund shows a gain.",
+    "action": "Review the laggards at your next check-up.",
+    "matches": 1
+   },
+   {
+    "id": "GOL-02",
+    "category": "Goal",
+    "check": "goal",
+    "severity": "medium",
+    "title": "Behind on the goal",
+    "finding": "On the current path you reach about 71% of your ₹1.5 Cr retirement corpus goal.",
+    "meaning": "A real but fixable gap.",
+    "action": "About ₹44,700 more a month closes it.",
+    "matches": 1
+   },
+   {
+    "id": "GOL-05",
+    "category": "Goal",
+    "check": "goal",
+    "severity": "medium",
+    "title": "The SIP needs to more than double",
+    "finding": "You would need ₹44,700 more a month on top of your ₹40,000 SIP.",
+    "meaning": "A gap this big is hard to close with SIP alone.",
+    "action": "Combine a SIP increase with a longer timeline or a smaller goal.",
+    "matches": 1
+   },
+   {
+    "id": "FIX-04",
+    "category": "Fixed income",
+    "check": "fixedIncome",
+    "severity": "medium",
+    "title": "A-rated corporate deposit or bond",
+    "finding": "Sunrise Finance FD is rated A.",
+    "meaning": "A-rated issuers carry noticeably more default risk than AAA, and corporate FDs are not covered by DICGC insurance.",
+    "action": "Keep A-rated exposure small and spread across issuers.",
+    "matches": 1
+   },
+   {
+    "id": "FIX-07",
+    "category": "Fixed income",
+    "check": "fixedIncome",
+    "severity": "medium",
+    "title": "Deposits above the insurance limit",
+    "finding": "You have ₹9.56 L in Big Bank FDs, ₹4.56 L above the ₹5 L DICGC cover.",
+    "meaning": "DICGC insures deposits only up to ₹5 lakh per depositor per bank, including interest.",
+    "action": "Spread deposits across banks, or into AAA-rated options.",
+    "matches": 1
+   },
+   {
+    "id": "FIX-08",
+    "category": "Fixed income",
+    "check": "fixedIncome",
+    "severity": "medium",
+    "title": "Matures after the goal",
+    "finding": "Coastal Infra 10.5% bond matures in 9 years, after your goal in 6 years.",
+    "meaning": "You may have to sell early at an uncertain price, or break the FD with a penalty, just when you need the money.",
+    "action": "Match maturities to the goal date when you next renew or buy.",
+    "matches": 1
+   },
+   {
+    "id": "FIX-09",
+    "category": "Fixed income",
+    "check": "fixedIncome",
+    "severity": "medium",
+    "title": "Unusually high interest rate",
+    "finding": "Coastal Infra 10.5% bond pays 10.5%, well above government bond yields.",
+    "meaning": "In debt, an unusually high rate almost always means higher risk.",
+    "action": "Check the rating and the issuer's finances before adding more.",
+    "matches": 1
+   },
+   {
+    "id": "STK-01",
+    "category": "Stocks & IPOs",
+    "check": "concentration",
+    "severity": "medium",
+    "title": "IPO below issue price",
+    "finding": "Zentra Foods IPO is 21.3% below what you paid.",
+    "meaning": "Many IPOs trade below their issue price after listing; listing gains are not a strategy.",
+    "action": "Judge it as you would any stock: would you buy it today at this price?",
+    "matches": 1
+   },
+   {
+    "id": "TAX-01",
+    "category": "Tax",
+    "check": "tax",
+    "severity": "medium",
+    "title": "Tax-free gains to book this year",
+    "finding": "You can book about ₹1.25 L of long-term gains tax-free this year, saving about ₹15,625 of future tax.",
+    "meaning": "Long-term equity gains up to ₹1.25 lakh a year are tax-free; unused room does not carry forward.",
+    "action": "Sell and buy back before 31 March; an NJ partner can time it.",
+    "matches": 1
+   },
+   {
+    "id": "OVL-10",
+    "category": "Diversification",
+    "check": "concentration",
+    "severity": "low",
+    "title": "A stock you own directly is also inside your funds",
+    "finding": "You own HDFC Bank directly and also through Apex Bluechip Fund.",
+    "meaning": "Your real exposure to this company is bigger than the share you see in your demat account.",
+    "action": "Count the fund exposure too when you decide how much of this stock to hold.",
+    "matches": 1
+   },
+   {
+    "id": "PRF-03",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "low",
+    "title": "Active fund that only matches the index",
+    "finding": "Apex Bluechip Fund roughly matches its benchmark but charges 1.72% a year.",
+    "meaning": "If an active fund only matches the index, a low-cost index fund would give the same result for less.",
+    "action": "Compare it with an index fund for this part of your money.",
+    "matches": 1
+   },
+   {
+    "id": "GOL-08",
+    "category": "Goal",
+    "check": "goal",
+    "severity": "low",
+    "title": "No yearly SIP step-up",
+    "finding": "Your SIP of ₹40,000 a month is short of the goal over 6 years.",
+    "meaning": "Raising a SIP by 10% each year, in line with income, closes many goal gaps without a big jump today.",
+    "action": "Set up a yearly SIP step-up.",
+    "matches": 1
+   },
+   {
+    "id": "FIX-10",
+    "category": "Fixed income",
+    "check": "tax",
+    "severity": "low",
+    "title": "FD interest taxed at a high slab",
+    "finding": "46.7% of your money earns interest taxed at your 30% slab.",
+    "meaning": "FD and bond interest is taxed every year at your slab, which cuts the real return sharply.",
+    "action": "Ask about tax-efficient options such as arbitrage funds for part of it.",
+    "matches": 1
+   },
+   {
+    "id": "STK-06",
+    "category": "Stocks & IPOs",
+    "check": "concentration",
+    "severity": "low",
+    "title": "Mostly self-picked stocks",
+    "finding": "Direct stocks and IPOs are 27.9% of your money, mutual funds only 15%.",
+    "meaning": "A self-picked portfolio depends on your own research and time.",
+    "action": "A core of diversified funds lowers that dependence.",
+    "matches": 1
+   },
+   {
+    "id": "GLD-03",
+    "category": "Gold",
+    "check": "general",
+    "severity": "low",
+    "title": "Physical gold",
+    "finding": "You hold Physical gold (10.3% of your portfolio).",
+    "meaning": "Physical gold carries making charges, purity questions and storage risk.",
+    "action": "Gold ETFs or gold funds give the same price exposure without those costs.",
+    "matches": 1
+   },
+   {
+    "id": "TAX-02",
+    "category": "Tax",
+    "check": "tax",
+    "severity": "low",
+    "title": "Losses that can cut tax",
+    "finding": "Booking your losses could save about ₹4,000 of tax on other gains.",
+    "meaning": "Capital losses can be set off against gains, and unused losses carry forward for 8 years if you file on time.",
+    "action": "Review it with your partner before 31 March.",
+    "matches": 1
+   },
+   {
+    "id": "FIX-12",
+    "category": "Fixed income",
+    "check": "fixedIncome",
+    "severity": "info",
+    "title": "Corporate FDs are not insured",
+    "finding": "You hold 1 corporate FD(s).",
+    "meaning": "Corporate FDs are not covered by DICGC deposit insurance; their safety depends on the issuer's rating.",
+    "action": "Prefer AAA-rated issuers.",
+    "matches": 1
+   },
+   {
+    "id": "NJ-01",
+    "category": "NJ",
+    "check": "general",
+    "severity": "info",
+    "title": "No one sees the whole portfolio",
+    "finding": "Your 8 holdings are spread across platforms with no single advisor.",
+    "meaning": "When nobody sees the whole picture, overlap, cost leaks and goal gaps go unnoticed.",
+    "action": "A free review with an NJ partner looks at everything together.",
+    "matches": 1
+   },
+   {
+    "id": "DAT-01",
+    "category": "Data",
+    "check": "general",
+    "severity": "info",
+    "title": "Illustrative figures",
+    "finding": "Some figures in this X-Ray are illustrative, not live market data.",
+    "meaning": "Treat the numbers as an example of what the X-Ray finds.",
+    "action": "Run the X-Ray with live data for exact figures.",
+    "matches": 1
+   }
+  ],
+  "counts": {
+   "high": 3,
+   "medium": 12,
+   "low": 7,
+   "info": 3,
+   "good": 0
+  }
  }
 }

@@ -25,7 +25,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
     final total = members.fold<double>(0, (a, m) => a + toD(samples.where((x) => x['id'] == m['sampleId']).firstOrNull?['value']));
     return Scaffold(
       appBar: AppBar(title: Text(t('Family X-Ray'))),
-      body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 120), children: [
+      body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         Glass(
           child: Row(children: [
             const Text('👪', style: TextStyle(fontSize: 34)),

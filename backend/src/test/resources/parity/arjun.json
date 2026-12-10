@@ -511,5 +511,205 @@
     }
    ]
   }
+ },
+ "rules": {
+  "version": "2026-12-09",
+  "total": 129,
+  "triggered": [
+   {
+    "id": "OVL-01",
+    "category": "Diversification",
+    "check": "overlap",
+    "severity": "high",
+    "title": "Two funds hold almost the same stocks",
+    "finding": "NJ Flexi Cap Fund and NJ ELSS Tax Saver Scheme share 80% of their top holdings (HDFC Bank, Infosys, TCS).",
+    "meaning": "When two funds own the same companies you are not diversified: you pay two fees for one portfolio, and if those stocks fall both funds fall together, so your risk is higher than it looks.",
+    "action": "Keep the stronger of the two and move the other into a fund with a different style.",
+    "matches": 1
+   },
+   {
+    "id": "OVL-04",
+    "category": "Diversification",
+    "check": "overlap",
+    "severity": "high",
+    "title": "Three or more look-alike funds",
+    "finding": "3 of your funds hold mostly the same stocks (up to 80% overlap).",
+    "meaning": "Owning several look-alike funds gives a feeling of diversification without the real thing, and multiplies fees.",
+    "action": "Hold one fund per investing style instead of several that own the same companies.",
+    "matches": 1
+   },
+   {
+    "id": "OVL-02",
+    "category": "Diversification",
+    "check": "overlap",
+    "severity": "medium",
+    "title": "Two funds overlap heavily",
+    "finding": "NJ Flexi Cap Fund and NJ Balanced Advantage Fund share 60% of their top holdings (Infosys, TCS, HUL).",
+    "meaning": "A large shared core means a fall in those stocks hits you twice, and part of what you pay for the second fund buys nothing new.",
+    "action": "Check whether both funds are needed, or replace one with a different style.",
+    "matches": 1
+   },
+   {
+    "id": "TAX-01",
+    "category": "Tax",
+    "check": "tax",
+    "severity": "medium",
+    "title": "Tax-free gains to book this year",
+    "finding": "You can book about ₹1.25 L of long-term gains tax-free this year, saving about ₹15,625 of future tax.",
+    "meaning": "Long-term equity gains up to ₹1.25 lakh a year are tax-free; unused room does not carry forward.",
+    "action": "Sell and buy back before 31 March; an NJ partner can time it.",
+    "matches": 1
+   },
+   {
+    "id": "OVL-03",
+    "category": "Diversification",
+    "check": "overlap",
+    "severity": "low",
+    "title": "Some overlap between two funds",
+    "finding": "NJ ELSS Tax Saver Scheme and NJ Balanced Advantage Fund share 50% of their top holdings (Infosys, TCS, ITC).",
+    "meaning": "Some overlap is normal, but at this level the two funds behave more alike than their names suggest.",
+    "action": "Watch this pair when you next review the portfolio.",
+    "matches": 1
+   },
+   {
+    "id": "OVL-09",
+    "category": "Diversification",
+    "check": "overlap",
+    "severity": "low",
+    "title": "One stock sits inside many of your funds",
+    "finding": "Infosys is a top-10 holding in 3 of your funds (NJ Flexi Cap Fund, NJ ELSS Tax Saver Scheme, NJ Balanced Advantage Fund). TCS is a top-10 holding in 3 of your funds (NJ Flexi Cap Fund, NJ ELSS Tax Saver Scheme, NJ Balanced Advantage Fund). ITC is a top-10 holding in 3 of your funds (NJ Flexi Cap Fund, NJ ELSS Tax Saver Scheme, NJ Balanced Advantage Fund). (+2 more)",
+    "meaning": "Even with different fund names, your money depends heavily on the same company. If it falls, several funds fall with it.",
+    "action": "Look at your total exposure to this company before adding more funds.",
+    "matches": 5
+   },
+   {
+    "id": "CON-03",
+    "category": "Concentration",
+    "check": "general",
+    "severity": "low",
+    "title": "Most fund money with one fund house",
+    "finding": "100% of your mutual fund money is with NJ Mutual Fund.",
+    "meaning": "Your money is safe with any SEBI-regulated fund house (it is held by a separate trustee and custodian). The risk is style: one investment team's approach drives most of your returns.",
+    "action": "That is fine if you trust the team; review it once a year with your partner.",
+    "matches": 1
+   },
+   {
+    "id": "PLN-03",
+    "category": "Plan type",
+    "check": "tax",
+    "severity": "low",
+    "title": "ELSS under the new tax regime",
+    "finding": "You hold ELSS funds (17.4% of your money) under the new tax regime.",
+    "meaning": "The 80C deduction does not apply in the new regime, but the 3-year lock-in on each instalment still does.",
+    "action": "New SIPs can go to a regular equity fund without a lock-in, unless you plan to move to the old regime.",
+    "matches": 1
+   },
+   {
+    "id": "DAT-01",
+    "category": "Data",
+    "check": "general",
+    "severity": "info",
+    "title": "Illustrative figures",
+    "finding": "Some figures in this X-Ray are illustrative, not live market data.",
+    "meaning": "Treat the numbers as an example of what the X-Ray finds.",
+    "action": "Run the X-Ray with live data for exact figures.",
+    "matches": 1
+   },
+   {
+    "id": "GOOD-01",
+    "category": "Strength",
+    "check": "cost",
+    "severity": "good",
+    "title": "Costs are lean",
+    "finding": "Your fund costs are at or below category medians (average 0.59%).",
+    "meaning": "More of your returns stay with you.",
+    "action": "Keep it that way when you add funds.",
+    "matches": 1
+   },
+   {
+    "id": "GOOD-03",
+    "category": "Strength",
+    "check": "performance",
+    "severity": "good",
+    "title": "Every holding keeps pace",
+    "finding": "Every fund is keeping pace with or beating its benchmark.",
+    "meaning": "Your choices have been earning their keep.",
+    "action": "Review once a year to keep it so.",
+    "matches": 1
+   },
+   {
+    "id": "GOOD-04",
+    "category": "Strength",
+    "check": "allocation",
+    "severity": "good",
+    "title": "Risk matches the goal",
+    "finding": "Your 77% equity mix suits a goal 15 years away.",
+    "meaning": "Your risk is in line with your timeline.",
+    "action": "Rebalance yearly to keep it there.",
+    "matches": 1
+   },
+   {
+    "id": "GOOD-05",
+    "category": "Strength",
+    "check": "goal",
+    "severity": "good",
+    "title": "On track for the goal",
+    "finding": "You are on track to reach 152% of your retirement corpus goal.",
+    "meaning": "Your SIP and current portfolio are enough at expected returns.",
+    "action": "Keep the SIP going.",
+    "matches": 1
+   },
+   {
+    "id": "GOOD-06",
+    "category": "Strength",
+    "check": "performance",
+    "severity": "good",
+    "title": "A fund is beating its benchmark",
+    "finding": "NJ Flexi Cap Fund returned 17.6% a year over 3 years, 5.6 points ahead of the Nifty 50 TRI. NJ ELSS Tax Saver Scheme returned 18.3% a year over 3 years, 6.3 points ahead of the Nifty 50 TRI. NJ Balanced Advantage Fund returned 13.4% a year over 3 years, 3.4 points ahead of the CRISIL Hybrid 50+50 Moderate.",
+    "meaning": "A strong performer worth keeping.",
+    "action": "Keep it, and review yearly.",
+    "matches": 3
+   },
+   {
+    "id": "GOOD-07",
+    "category": "Strength",
+    "check": "general",
+    "severity": "good",
+    "title": "Money with NJ",
+    "finding": "Your money is with NJ.",
+    "meaning": "Your NJ partner sees the whole picture and can keep the plan on track.",
+    "action": "Book your yearly review.",
+    "matches": 1
+   },
+   {
+    "id": "GOOD-08",
+    "category": "Strength",
+    "check": "goal",
+    "severity": "good",
+    "title": "Disciplined SIP",
+    "finding": "Your SIP of ₹60,000 a month keeps you close to your goal.",
+    "meaning": "Regular investing is the habit that matters most.",
+    "action": "Step it up 10% a year.",
+    "matches": 1
+   },
+   {
+    "id": "GOOD-10",
+    "category": "Strength",
+    "check": "performance",
+    "severity": "good",
+    "title": "Healthy overall gain",
+    "finding": "Your portfolio is up 38.8% on what you invested.",
+    "meaning": "Your money has grown well.",
+    "action": "Protect it by matching risk to the goal.",
+    "matches": 1
+   }
+  ],
+  "counts": {
+   "high": 2,
+   "medium": 2,
+   "low": 4,
+   "info": 1,
+   "good": 8
+  }
  }
 }

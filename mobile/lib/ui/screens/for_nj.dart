@@ -47,9 +47,9 @@ class _ForNjScreenState extends State<ForNjScreen> {
     return RefreshIndicator(
       onRefresh: _load,
       child: CustomScrollView(slivers: [
-        SliverSafeArea(bottom: false, sliver: SliverAppBar(title: Text(t('For NJ leadership')), floating: true)),
+        SliverAppBar.large(title: Text(t('For NJ leadership')), pinned: true),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
           sliver: SliverList.list(children: [
             Text('${t('Built to convert.')} ${t('Openly.')}', style: ts(26, w: FontWeight.w800, c: p.ink, head: true)),
             const SizedBox(height: 6),

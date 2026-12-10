@@ -17,16 +17,18 @@ class Shell extends StatelessWidget {
     final pages = [const HomeScreen(), const ReportTab(), if (isNj) const ForNjScreen(), const SettingsScreen()];
     final tab = s.tab.clamp(0, pages.length - 1);
     return Scaffold(
-      extendBody: true,
       body: AuroraBackground(
         child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 350),
+          duration: const Duration(milliseconds: 300),
           switchInCurve: Curves.easeOutCubic,
-          transitionBuilder: (c, a) => FadeTransition(opacity: a, child: SlideTransition(position: Tween(begin: const Offset(0, .02), end: Offset.zero).animate(a), child: c)),
+          switchOutCurve: Curves.easeInCubic,
+          // Material 3 "fade through" between top-level destinations.
+          transitionBuilder: (c, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: .985, end: 1.0).animate(a), child: c)),
           child: KeyedSubtree(key: ValueKey('$tab-${s.lang}'), child: pages[tab]),
         ),
       ),
       bottomNavigationBar: NavigationBar(
+        animationDuration: const Duration(milliseconds: 400),
         selectedIndex: tab,
         onDestinationSelected: s.goTab,
         destinations: [

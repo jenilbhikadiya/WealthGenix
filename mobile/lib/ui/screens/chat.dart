@@ -8,6 +8,7 @@ import '../../core/i18n.dart';
 import '../../core/state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/robot.dart';
 
 /// "Ask WealthGenix": chat with the AI analyst about this report.
 void showChat(BuildContext context, Report report) => showModalBottomSheet(
@@ -133,11 +134,11 @@ class _ChatState extends State<_Chat> {
         Padding(
           padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
           child: Row(children: [
-            Container(width: 40, height: 40, decoration: BoxDecoration(gradient: p.brand, borderRadius: BorderRadius.circular(13)),
-                child: const Icon(Icons.auto_awesome_rounded, color: Color(0xFF02141A))),
-            const SizedBox(width: 10),
+            Container(width: 48, height: 48, alignment: Alignment.center, decoration: BoxDecoration(color: p.primaryContainer, shape: BoxShape.circle),
+                child: Robot(size: 40, mood: _busy ? RobotMood.thinking : RobotMood.idle)),
+            const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t('Ask WealthGenix'), style: ts(17, w: FontWeight.w800, c: p.ink, head: true)),
+              Text(t('Ask WealthGenix'), style: ts(18, w: FontWeight.w700, c: p.ink)),
               Text(isNj ? (s.aiLive ? tf('powered.by', {'m': s.aiModel}) : t('AI analyst · demo mode')) : t('AI analyst'), style: ts(12, c: p.muted)),
             ])),
           ]),
@@ -168,11 +169,15 @@ class _ChatState extends State<_Chat> {
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
             child: Row(children: [
               Expanded(child: TextField(controller: _ctl, textInputAction: TextInputAction.send, onSubmitted: _ask,
-                  decoration: InputDecoration(hintText: t('Ask about your costs, returns, goal…')))),
+                  decoration: InputDecoration(hintText: t('Ask about your costs, returns, goal…'),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide(color: p.line)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide(color: p.line)),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide(color: p.primary, width: 2)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15)))),
               const SizedBox(width: 8),
               // While an answer is coming the button is Stop; typing a new question makes it Send again.
               IconButton.filled(onPressed: _stopMode ? _stop : () => _ask(_ctl.text), icon: Icon(_stopMode ? Icons.stop_rounded : Icons.send_rounded), tooltip: t(_stopMode ? 'Stop generating' : 'Send'),
-                  style: IconButton.styleFrom(backgroundColor: p.primary, foregroundColor: const Color(0xFF02141A), minimumSize: const Size(50, 50))),
+                  style: IconButton.styleFrom(backgroundColor: p.primary, foregroundColor: p.onPrimary, minimumSize: const Size(52, 52))),
             ]),
           ),
         ),
@@ -189,7 +194,7 @@ class _Bubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final style = ts(14, c: me ? const Color(0xFF02141A) : p.ink, h: 1.45);
+    final style = ts(14.5, c: me ? p.onPrimary : p.ink, h: 1.45);
     return Align(
       alignment: me ? Alignment.centerRight : Alignment.centerLeft,
       child: Reveal(
@@ -199,8 +204,7 @@ class _Bubble extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            gradient: me ? p.brand : null,
-            color: me ? null : p.surface2,
+            color: me ? p.primary : p.cardHigh,
             borderRadius: BorderRadius.only(topLeft: const Radius.circular(18), topRight: const Radius.circular(18),
                 bottomLeft: Radius.circular(me ? 18 : 4), bottomRight: Radius.circular(me ? 4 : 18)),
           ),
@@ -269,7 +273,7 @@ class _TypingState extends State<_Typing> with SingleTickerProviderStateMixin {
       alignment: Alignment.centerLeft,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(color: p.surface2, borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: p.cardHigh, borderRadius: BorderRadius.circular(18)),
         child: AnimatedBuilder(
           animation: _c,
           builder: (_, __) => Row(mainAxisSize: MainAxisSize.min, children: [
