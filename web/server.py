@@ -74,7 +74,11 @@ def flavor_js(flavor: str) -> str:
 GUARDRAILS = """
 ---
 ## Output contract (added by the X-Ray server)
-- Use ONLY numbers present in the analysis JSON. Do not invent figures, funds or holdings.
+- About the investor's own portfolio, use ONLY numbers present in the analysis JSON. Do not invent figures, funds or holdings.
+- General questions about Indian mutual funds (categories, how SIPs work, well-known schemes and fund houses) may be
+  answered from your general knowledge of the Indian market. Quote a scheme's return only from the live AMFI market
+  data below; otherwise say the investor can ask "top funds by 1-year return" for live figures. Never say you only
+  know a handful of schemes.
 - Never guarantee returns. You provide insights, not investment advice.
 - Cite only sources listed in analysis.data.sources, with their as-of date. You cannot browse the web.
 - If analysis.data.mode is "illustrative", say the figures are illustrative.
@@ -133,6 +137,18 @@ def agent_prompt() -> str:
     except FileNotFoundError:
         text = "You are WealthGenix, an AI portfolio analyst for NJ Wealth."
     return text + GUARDRAILS + f"\nToday's date: {date.today().isoformat()}.\n"
+
+
+def market_context() -> str:
+    """Live AMFI top schemes for the chat model, when the ranking is ready."""
+    parts = []
+    for period in (1, 3):
+        r = marketdata.top(period, 10)
+        if r.get("state") == "ready" and r.get("list"):
+            rows = "; ".join(f"{x['name']} ({x['category']}{', NJ' if x['nj'] else ''}) {x['ret']}%" for x in r["list"])
+            parts.append(f"Top 10 active equity/hybrid schemes in India by {period}-year return, Direct Growth, "
+                         f"AMFI NAVs as of {r['asOf']}, from {r['total']} schemes: {rows}.")
+    return ("\nLive market data (AMFI):\n" + "\n".join(parts)) if parts else ""
 
 
 def compact(analysis: dict) -> dict:
@@ -285,6 +301,15 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(200, {"ai": bool(BASE_URL), "model": MODEL if BASE_URL else None,
                                         "agent": AGENT_FILE.name})
         path = self.path.split("?")[0]
+        if path == "/api/funds/top":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            try:
+                period = int(qs.get("period", ["3"])[0])
+                n = int(qs.get("n", ["10"])[0])
+            except ValueError:
+                period, n = 3, 10
+            cat = (qs.get("category", [""])[0] or "").strip() or None
+            return self.send_json(200, marketdata.top(period, n, cat))
         if path == "/api/funds/search":
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("q", [""])[0].strip()
             if len(q) < 3:
@@ -298,7 +323,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(200, marketdata.scheme(int(path.rsplit("/", 1)[1])))
             except Exception as e:
                 return self.send_json(502, {"error": str(e)})
-        blocked = ("/.env", "/leads", "/agent", "/server.py", "/marketdata.py", "/build.py", "/__pycache__", "/dist")
+        blocked = ("/.env", "/leads", "/agent", "/server.py", "/marketdata.py", "/build.py", "/__pycache__", "/dist", "/.cache")
         if path.startswith(blocked):
             return self.send_error(404)
         if path == "/js/flavor.js":
@@ -368,8 +393,7 @@ class Handler(SimpleHTTPRequestHandler):
                     "through an Account Aggregator, or type their holdings); it takes about 30 seconds.")
                 messages = [
                     {"role": "system", "content": agent_prompt() + context
-                        + "\nSchemes WealthGenix tracks (any AMC; cagr1/cagr3/cagr5 are % a year, null if unknown):\n"
-                        + json.dumps(body.get("universe") or [], ensure_ascii=False)
+                        + market_context()
                         + "\nAnswer in at most 80 words (a ranked list may run to 120). Plain text, no markdown." + lang_note(body.get("lang", "en"), chat=True)},
                     *history,
                 ]
@@ -397,4 +421,6 @@ if __name__ == "__main__":
     print(f"  flavor: {FLAVOR} ({'NJ presentation' if FLAVOR == 'nj' else 'real users'})")
     print(f"  model : {MODEL + ' @ ' + BASE_URL if BASE_URL else 'not configured (offline AI writer)'}")
     print(f"  agent : {AGENT_FILE}")
+    if os.environ.get("XRAY_TOP_WARM", "1") != "0":
+        marketdata.warm_top()  # ranks every Indian scheme in the background for "top funds" questions
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
