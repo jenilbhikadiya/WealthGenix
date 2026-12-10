@@ -44,6 +44,11 @@ own file and restart. The server appends a short output contract (use only
 the given numbers, no guaranteed returns) so the report always parses and
 stays compliant.
 
+### The rulebook and how the chat answers
+
+- **129 portfolio rules** live in `js/rulebook.js` (readable list with what fires for each sample investor: `agent/RULES.md`, regenerate with `node web/scripts/rules-doc.mjs`). `js/rules.js` runs them after every X-Ray; the report shows them under **Rule checks**, and the model receives the rules that fired as `analysis.rules` and only explains them. The backend runs the same file (`Rulebook.java`, synced by `node backend/scripts/sync-from-web.mjs`, checked by `RulebookParityTest`).
+- **General vs portfolio questions.** The server classifies every chat question. A general question ("what is an expense ratio?") is sent to the model *without* the portfolio, so it cannot answer from it. A portfolio question ("is my portfolio diversified?", "should I keep Zenith Value Fund?") gets general knowledge plus the X-Ray and the fired rules. The latest message is tagged `(Question type: GENERAL|PORTFOLIO)`, and `agent/agent.md` sections 9 to 12 tell the model what to do for each, with eight worked examples.
+
 ## Two flavors: NJ presentation and real users
 
 The same code builds two sites. Pick one with `XRAY_FLAVOR` in `.env` or with `--flavor`

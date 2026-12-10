@@ -1,5 +1,6 @@
 package com.njwealth.wealthgenix.ai;
 
+import com.njwealth.wealthgenix.engine.Rulebook;
 import com.njwealth.wealthgenix.narrative.Narrator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,7 +42,12 @@ public class AiService {
 
             ---
             ## Output contract (added by the X-Ray server)
-            - Use ONLY numbers present in the analysis JSON. Do not invent figures, funds or holdings.
+            - About the investor's own portfolio, use ONLY numbers present in the analysis JSON. Do not invent figures, funds or holdings.
+            - analysis.rules lists the rulebook rules that fired. Explain them; never add, drop or recompute a rule or its numbers.
+            - In chat, follow the "(Question type: ...)" tag on the latest message: GENERAL = no portfolio talk at all;
+              PORTFOLIO = general principle first, then the investor's own numbers.
+            - General questions about Indian mutual funds may be answered from general knowledge (agent section 12).
+              Never invent a scheme's return figure.
             - Never guarantee returns. You provide insights, not investment advice.
             - Cite only sources listed in analysis.data.sources, with their as-of date. You cannot browse the web.
             - If analysis.data.mode is "illustrative", say the figures are illustrative.
@@ -58,7 +64,9 @@ public class AiService {
               "partner_pitch": "one sentence inviting a call with the NJ partner",
               "data_note": "one short sentence on data freshness and source, e.g. 'Returns from AMFI NAVs as of 2 Dec 2026.'"
             }
-            Each insight is 1-2 plain-language sentences explaining that check's numbers.
+            Each insight is 1-2 plain-language sentences explaining that check's numbers. Base each insight on the first item in
+            analysis.rules.issues whose "check" matches that key (keep its numbers and names exactly); if none matches, use the
+            check's fact. Lead the headline and summary with the first high-severity issues. Never mention rule ids.
             If analysis.family is present, it is a household X-Ray: speak to the family, and mention the member scores where useful.""";
 
     static final String DOC_FORMAT = """
@@ -135,7 +143,88 @@ public class AiService {
     private static Map<String, Object> compact(Map<String, Object> analysis) {
         Map<String, Object> a = new LinkedHashMap<>(analysis);
         a.remove("benchmarks");
+        if (a.containsKey("rules")) a.put("rules", Rulebook.forModel(a.get("rules")));
         return a;
+    }
+
+    // ------------------------------------------------------------------ question type
+    // GENERAL ("what is an expense ratio?") gets a general answer with no
+    // portfolio data in the prompt; PORTFOLIO ("is my portfolio diversified?")
+    // gets general knowledge plus the X-Ray. Same rules as question_scope() in
+    // web/server.py and questionScope() in web/js/ai.js.
+    static final Pattern PERSONAL = Pattern.compile(String.join("|",
+            "\\b(my|mine|our|ours|myself)\\b",
+            "\\b(should|shall|must|would) i (buy|sell|keep|hold|invest|switch|redeem|stop|continue|add|exit|move|increase|reduce|start|put|change|worry)\\b",
+            "\\bam i\\b", "\\bdo i (have|hold|own)\\b", "\\bdid i\\b", "\\bcan i afford\\b",
+            "\\bi (have|hold|own|invested|bought)\\b", "\\bi'?ve (invested|bought|got)\\b", "\\bi'?m (invested|holding)\\b",
+            "\\b(for|suit|suits|suitable for|right for|good for) me\\b",
+            "\\bx-?ray\\b", "\\bscore\\b", "\\breport\\b", "\\b(this|the) portfolio\\b", "\\bholdings?\\b",
+            "मेरा|मेरे|मेरी|मुझे|मैंने|हमारा|हमारे|हमारी|क्या मैं|मेरे लिए|पोर्टफोलियो",
+            "મારું|મારા|મારી|મને|મેં|અમારું|અમારા|અમારી|શું હું|મારા માટે|પોર્ટફોલિયો"), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    static final Pattern FOLLOW_UP = Pattern.compile("^\\s*(and|also|what about|how about|why|then|so|ok|okay|और|तो|क्यों|અને|તો|કેમ)(\\s|$|[?,.!])",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+
+    static boolean isPersonal(String q, Map<String, Object> analysis) {
+        String s = q == null ? "" : q.toLowerCase(Locale.ROOT);
+        if (PERSONAL.matcher(s).find()) return true;
+        if (analysis == null) return false;
+        for (Object o : arr(analysis.get("holdings"))) {
+            Map<String, Object> h = map(o);
+            if (h == null) continue;
+            String[] w = String.valueOf(h.getOrDefault("name", "")).toLowerCase(Locale.ROOT).trim().split("\\s+");
+            String key = String.join(" ", Arrays.copyOfRange(w, 0, Math.min(2, w.length)));
+            if (key.length() >= 6 && s.contains(key)) return true;
+        }
+        return false;
+    }
+
+    /** "portfolio" or "general" for the latest user message. */
+    static String questionScope(List<Map<String, Object>> messages, Map<String, Object> analysis) {
+        List<String> users = new ArrayList<>();
+        for (Map<String, Object> m : messages) if ("user".equals(m.get("role"))) users.add(String.valueOf(m.getOrDefault("content", "")));
+        if (users.isEmpty() || analysis == null || analysis.isEmpty()) return "general";
+        String q = users.get(users.size() - 1);
+        if (isPersonal(q, analysis)) return "portfolio";
+        if (users.size() > 1 && (q.trim().split("\\s+").length <= 5 || FOLLOW_UP.matcher(q).find()))
+            return isPersonal(users.get(users.size() - 2), analysis) ? "portfolio" : "general";
+        return "general";
+    }
+
+    static final Map<String, String> SCOPE_NOTE = Map.of(
+            "general", "\nQUESTION TYPE: GENERAL. The latest question is about investing in general, not about this investor. "
+                    + "Answer it from general knowledge (agent section 12) like a teacher. Do NOT mention the investor's portfolio, "
+                    + "score, funds, holdings, goal, numbers, X-Ray or report, and do not say 'in your case'.",
+            "portfolio", "\nQUESTION TYPE: PORTFOLIO. The latest question is about the investor's own money. Answer in this order: "
+                    + "1) one sentence of the general principle, 2) what their X-Ray shows, using the matching item in "
+                    + "analysis.rules.issues (exact numbers and names), 3) what it means for their goal, 4) one next step "
+                    + "(the rule's action, an NJ option, or the free NJ partner call).");
+
+    /** Offline general answer topic (port of generalTopic in web/js/ai.js; templates gen.* in phrases.json). */
+    static String generalTopic(String q) {
+        String s = q == null ? "" : q.toLowerCase(Locale.ROOT);
+        String[][] topics = {
+                {"review", "review|my portfolio|my fund|my score|health|x-?ray|पोर्टफोलियो|मेरे फंड|પોર્ટફોલિયો|મારા ફંડ"},
+                {"sip", "\\bsip\\b|एसआईपी|એસઆઈપી|monthly"},
+                {"start", "start|begin|beginner|new to|शुरू|શરૂ"},
+                {"mf", "mutual fund|what is a fund|explain|म्यूचुअल|समझा|મ્યુચ્યુઅલ|સમજાવ"},
+                {"tax", "tax|80c|elss|टैक्स|ટેક્સ|કર"},
+                {"risk", "risk|safe|fd|deposit|bond|जोखिम|सुरक्षित|જોખમ|સુરક્ષિત"},
+                {"nj", "\\bnj\\b|partner|e-?wealth|app|पार्टनर|પાર્ટનર"}};
+        for (String[] t : topics) if (Pattern.compile(t[1]).matcher(s).find()) return t[0];
+        return "default";
+    }
+
+    /** Tag the latest user turn with its question type: small models follow an instruction next to the question best. */
+    static List<Map<String, Object>> tagLastUser(List<Map<String, Object>> history, String scope) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Map<String, Object> m : history) out.add(new LinkedHashMap<>(m));
+        for (int i = out.size() - 1; i >= 0; i--) {
+            if ("user".equals(out.get(i).get("role"))) {
+                out.get(i).put("content", out.get(i).getOrDefault("content", "") + "\n\n(Question type: " + scope.toUpperCase(Locale.ROOT) + ")");
+                break;
+            }
+        }
+        return out;
     }
 
     String llm(List<Map<String, Object>> messages, int maxTokens, boolean jsonMode) throws Exception {
@@ -198,16 +287,30 @@ public class AiService {
                 List<Map<String, Object>> history = messages.stream()
                         .filter(m -> "user".equals(m.get("role")) || "assistant".equals(m.get("role"))).toList();
                 history = history.subList(Math.max(0, history.size() - 10), history.size());
+                String scope = questionScope(history, analysis);
+                String context;
+                if ("portfolio".equals(scope)) context = "\nThe investor's X-Ray analysis:\n" + mapper.writeValueAsString(compact(analysis));
+                else if (analysis != null && !analysis.isEmpty()) context = ""; // general question: the portfolio is left out on purpose
+                else {
+                    String last = "";
+                    for (Map<String, Object> m : history) if ("user".equals(m.get("role"))) last = String.valueOf(m.getOrDefault("content", ""));
+                    context = "\nThe visitor has not run an X-Ray yet, so you have no portfolio data. Answer general investing questions simply."
+                            + (isPersonal(last, null) ? " They asked about their own portfolio: explain the idea in general, then invite them to run the free X-Ray "
+                            + "(upload a CAS statement, connect through an Account Aggregator, or type their holdings); it takes about 30 seconds." : "");
+                }
                 List<Map<String, Object>> all = new ArrayList<>();
-                all.add(obj("role", "system", "content", agentPrompt() + "\nThe investor's X-Ray analysis:\n"
-                        + mapper.writeValueAsString(compact(analysis)) + "\nAnswer in at most 80 words. Plain text, no markdown." + langNote(lang, true)));
-                all.addAll(history);
+                all.add(obj("role", "system", "content", agentPrompt() + context + SCOPE_NOTE.get(scope)
+                        + "\nAnswer in at most 80 words. Plain text, no markdown." + langNote(lang, true)));
+                all.addAll(tagLastUser(history, scope));
                 return obj("reply", llm(all, 300, false), "source", "live", "model", model);
             } catch (Exception e) {
                 log.warn("live chat failed: {}", e.toString());
             }
         }
         String q = messages.isEmpty() ? "" : String.valueOf(messages.get(messages.size() - 1).get("content"));
+        // General questions never get portfolio numbers, even offline.
+        if (analysis == null || analysis.isEmpty() || "general".equals(questionScope(messages, analysis)))
+            return obj("reply", narrator.f("gen." + generalTopic(q), lang, Map.of()), "source", "offline", "model", null);
         return obj("reply", narrator.chat(analysis, q, lang), "source", "offline", "model", null);
     }
 

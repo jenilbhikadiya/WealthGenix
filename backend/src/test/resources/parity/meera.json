@@ -597,5 +597,271 @@
     }
    ]
   }
+ },
+ "rules": {
+  "version": "2026-12-09",
+  "total": 129,
+  "triggered": [
+   {
+    "id": "CST-01",
+    "category": "Cost",
+    "check": "cost",
+    "severity": "high",
+    "title": "A fund costs far more than its category",
+    "finding": "Atlas Infrastructure Fund charges 2.3% a year, 1.1% above the Thematic median of 1.2%.",
+    "meaning": "The expense ratio is taken from your money every year whether the fund does well or not, and it compounds over time.",
+    "action": "Compare it with lower-cost funds in the same category.",
+    "matches": 1
+   },
+   {
+    "id": "CST-10",
+    "category": "Cost",
+    "check": "performance",
+    "severity": "high",
+    "title": "Paying more and getting less",
+    "finding": "Atlas Infrastructure Fund charges 1.1% more than its category and trails its benchmark by 7.4 points a year. Crest Tax Saver Fund charges 0.95% more than its category and trails its benchmark by 3.6 points a year.",
+    "meaning": "A higher fee is only worth it if the fund earns it back. This one has not.",
+    "action": "This is the first fund to review.",
+    "matches": 2
+   },
+   {
+    "id": "PRF-01",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "high",
+    "title": "A fund trails its benchmark badly",
+    "finding": "Atlas Infrastructure Fund returned 4.6% a year over 3 years against 12% for the Nifty 50 TRI.",
+    "meaning": "A gap this big over 3 years is not bad luck in one quarter; the same money in the index would be worth much more today.",
+    "action": "Review this fund first; an NJ partner can compare it with stronger options.",
+    "matches": 1
+   },
+   {
+    "id": "PRF-07",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "high",
+    "title": "Large amount lost to underperformance",
+    "finding": "Your lagging holdings are about ₹1.08 L behind what the benchmark earned on the same money.",
+    "meaning": "That is money the plain index would have made for you.",
+    "action": "Replace the holdings that trail the most.",
+    "matches": 1
+   },
+   {
+    "id": "CON-02",
+    "category": "Concentration",
+    "check": "concentration",
+    "severity": "medium",
+    "title": "A large share in one volatile fund",
+    "finding": "Vertex Midcap Opportunities (Mid Cap) is 25.6% of your whole portfolio.",
+    "meaning": "This style can swing much more than the market, so a big weight in one such fund makes your whole portfolio bumpier.",
+    "action": "Keep volatile styles as a smaller slice around a diversified core.",
+    "matches": 1
+   },
+   {
+    "id": "CON-09",
+    "category": "Concentration",
+    "check": "concentration",
+    "severity": "medium",
+    "title": "Noticeable bet on a theme",
+    "finding": "14.6% of your money is in sector or thematic funds.",
+    "meaning": "Theme funds are more volatile than diversified funds and depend on one sector doing well.",
+    "action": "Make sure this is a deliberate, long-term bet.",
+    "matches": 1
+   },
+   {
+    "id": "CST-02",
+    "category": "Cost",
+    "check": "cost",
+    "severity": "medium",
+    "title": "A fund costs more than its category",
+    "finding": "Vertex Midcap Opportunities charges 1.78% a year, 0.73% above the Mid Cap median of 1.05%. Crest Tax Saver Fund charges 1.95% a year, 0.95% above the ELSS median of 1%.",
+    "meaning": "Half a percent a year sounds small but takes a visible bite out of returns over 10 years.",
+    "action": "Check whether the fund's results justify the higher fee.",
+    "matches": 2
+   },
+   {
+    "id": "CST-11",
+    "category": "Cost",
+    "check": "cost",
+    "severity": "medium",
+    "title": "Fees took a quarter or more of the return",
+    "finding": "Atlas Infrastructure Fund's 2.3% fee took about 33% of what it earned before costs over 3 years.",
+    "meaning": "When returns are low, a high fee takes a large part of the little the fund earns, and you bear all the risk.",
+    "action": "Review this fund's cost and results together.",
+    "matches": 1
+   },
+   {
+    "id": "PRF-02",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "medium",
+    "title": "A fund trails its benchmark",
+    "finding": "Crest Tax Saver Fund returned 8.4% a year over 3 years against 12% for the Nifty 50 TRI.",
+    "meaning": "Active funds charge more than index funds, so they need to beat the index to be worth it.",
+    "action": "Give it a time limit; if the gap persists, consider a switch.",
+    "matches": 1
+   },
+   {
+    "id": "PRF-05",
+    "category": "Performance",
+    "check": "performance",
+    "severity": "medium",
+    "title": "Equity fund earning less than a deposit",
+    "finding": "Atlas Infrastructure Fund has returned only 4.6% a year over 3 years.",
+    "meaning": "You took equity risk but earned less than a bank FD would have paid.",
+    "action": "Review whether this fund still deserves your money.",
+    "matches": 1
+   },
+   {
+    "id": "GOL-02",
+    "category": "Goal",
+    "check": "goal",
+    "severity": "medium",
+    "title": "Behind on the goal",
+    "finding": "On the current path you reach about 73% of your ₹1.2 Cr child's education goal.",
+    "meaning": "A real but fixable gap.",
+    "action": "About ₹20,700 more a month closes it.",
+    "matches": 1
+   },
+   {
+    "id": "TAX-01",
+    "category": "Tax",
+    "check": "tax",
+    "severity": "medium",
+    "title": "Tax-free gains to book this year",
+    "finding": "You can book about ₹1.25 L of long-term gains tax-free this year, saving about ₹15,625 of future tax.",
+    "meaning": "Long-term equity gains up to ₹1.25 lakh a year are tax-free; unused room does not carry forward.",
+    "action": "Sell and buy back before 31 March; an NJ partner can time it.",
+    "matches": 1
+   },
+   {
+    "id": "CST-03",
+    "category": "Cost",
+    "check": "cost",
+    "severity": "low",
+    "title": "A fund is slightly above category cost",
+    "finding": "Meridian Corporate Bond Fund charges 0.72% a year against a Corporate Bond median of 0.45%.",
+    "meaning": "A small fee gap; worth knowing, not urgent.",
+    "action": "Keep an eye on it at your next review.",
+    "matches": 1
+   },
+   {
+    "id": "CST-09",
+    "category": "Cost",
+    "check": "cost",
+    "severity": "low",
+    "title": "Fees eat a big slice of a debt fund's return",
+    "finding": "Meridian Corporate Bond Fund's 0.72% fee takes about 11% of what it earned before costs.",
+    "meaning": "Debt returns are modest, so even a fee under 1% takes a large share of what you earn.",
+    "action": "Compare it with lower-cost funds in the same category.",
+    "matches": 1
+   },
+   {
+    "id": "PLN-03",
+    "category": "Plan type",
+    "check": "tax",
+    "severity": "low",
+    "title": "ELSS under the new tax regime",
+    "finding": "You hold ELSS funds (10.1% of your money) under the new tax regime.",
+    "meaning": "The 80C deduction does not apply in the new regime, but the 3-year lock-in on each instalment still does.",
+    "action": "New SIPs can go to a regular equity fund without a lock-in, unless you plan to move to the old regime.",
+    "matches": 1
+   },
+   {
+    "id": "GOL-08",
+    "category": "Goal",
+    "check": "goal",
+    "severity": "low",
+    "title": "No yearly SIP step-up",
+    "finding": "Your SIP of ₹30,000 a month is short of the goal over 8 years.",
+    "meaning": "Raising a SIP by 10% each year, in line with income, closes many goal gaps without a big jump today.",
+    "action": "Set up a yearly SIP step-up.",
+    "matches": 1
+   },
+   {
+    "id": "LIQ-01",
+    "category": "Liquidity",
+    "check": "general",
+    "severity": "info",
+    "title": "No emergency money visible",
+    "finding": "We do not see a liquid fund, overnight fund or bank FD in this X-Ray.",
+    "meaning": "Keep about 6 months of expenses somewhere you can reach in a day, so an emergency never forces you to sell investments at a bad time. You may already hold this in a bank account.",
+    "action": "If you do not have one, build an emergency fund first.",
+    "matches": 1
+   },
+   {
+    "id": "NJ-03",
+    "category": "NJ",
+    "check": "general",
+    "severity": "info",
+    "title": "Many fund houses",
+    "finding": "Your funds are spread across 5 fund houses.",
+    "meaning": "Many accounts and statements make it easy to lose track.",
+    "action": "One consolidated view, such as NJ E-Wealth, makes reviews easier.",
+    "matches": 1
+   },
+   {
+    "id": "DAT-01",
+    "category": "Data",
+    "check": "general",
+    "severity": "info",
+    "title": "Illustrative figures",
+    "finding": "Some figures in this X-Ray are illustrative, not live market data.",
+    "meaning": "Treat the numbers as an example of what the X-Ray finds.",
+    "action": "Run the X-Ray with live data for exact figures.",
+    "matches": 1
+   },
+   {
+    "id": "GOOD-02",
+    "category": "Strength",
+    "check": "overlap",
+    "severity": "good",
+    "title": "Genuinely diversified funds",
+    "finding": "Your funds hold different stocks.",
+    "meaning": "A fall in one stock or sector will not hit you several times over.",
+    "action": "Keep each new fund's role distinct.",
+    "matches": 1
+   },
+   {
+    "id": "GOOD-04",
+    "category": "Strength",
+    "check": "allocation",
+    "severity": "good",
+    "title": "Risk matches the goal",
+    "finding": "Your 78% equity mix suits a goal 8 years away.",
+    "meaning": "Your risk is in line with your timeline.",
+    "action": "Rebalance yearly to keep it there.",
+    "matches": 1
+   },
+   {
+    "id": "GOOD-06",
+    "category": "Strength",
+    "check": "performance",
+    "severity": "good",
+    "title": "A fund is beating its benchmark",
+    "finding": "NJ Flexi Cap Fund returned 17.6% a year over 3 years, 5.6 points ahead of the Nifty 50 TRI. Vertex Midcap Opportunities returned 19.2% a year over 3 years, 7.2 points ahead of the Nifty 50 TRI.",
+    "meaning": "A strong performer worth keeping.",
+    "action": "Keep it, and review yearly.",
+    "matches": 2
+   },
+   {
+    "id": "GOOD-10",
+    "category": "Strength",
+    "check": "performance",
+    "severity": "good",
+    "title": "Healthy overall gain",
+    "finding": "Your portfolio is up 31.1% on what you invested.",
+    "meaning": "Your money has grown well.",
+    "action": "Protect it by matching risk to the goal.",
+    "matches": 1
+   }
+  ],
+  "counts": {
+   "high": 4,
+   "medium": 8,
+   "low": 4,
+   "info": 3,
+   "good": 4
+  }
  }
 }

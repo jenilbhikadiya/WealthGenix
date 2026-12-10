@@ -3,6 +3,7 @@
 //   - web/js/i18n.js (DICT, TPL)   -> src/main/resources/i18n/phrases.json (also used by mobile/)
 //   - web/js/engine.js results     -> src/test/resources/parity/<sample>.json (engine parity fixtures)
 //   - web/agent/agent.md           -> src/main/resources/agent/agent.md
+//   - web/js/rulebook.js           -> src/main/resources/rulebook.json (+ expected rule results in the parity fixtures)
 // Run from the repo root:  node backend/scripts/sync-from-web.mjs
 import fs from "node:fs";
 import path from "node:path";
@@ -16,7 +17,7 @@ const ctx = { console, location: { search: "", protocol: "http:" }, URLSearchPar
   document: { addEventListener() {}, documentElement: { setAttribute() {} } }, CustomEvent: class {}, dispatchEvent() {} };
 ctx.window = ctx; ctx.globalThis = ctx;
 vm.createContext(ctx);
-for (const f of ["js/config.js", "js/engine.js", "js/i18n-core.js", "js/i18n.js"]) vm.runInContext(fs.readFileSync(web(f), "utf8"), ctx, { filename: f });
+for (const f of ["js/config.js", "js/engine.js", "js/rulebook.js", "js/rules.js", "js/i18n-core.js", "js/i18n.js"]) vm.runInContext(fs.readFileSync(web(f), "utf8"), ctx, { filename: f });
 
 const CFG = ctx.XRAY_CONFIG;
 fs.writeFileSync(out("backend/src/main/resources/xray-config.json"), JSON.stringify(CFG, null, 2) + "\n");
@@ -35,9 +36,21 @@ cases["riya-old-regime"] = { ...clone(CFG.samples[0]), taxRegime: "old", used80C
 cases["manual-mixed"] = { id: "manual", name: "Test Investor", age: 40, city: "Pune", goal: { name: "My goal", amount: 2000000, years: 10 }, sip: 10000, taxSlab: 30, taxRegime: "new",
   holdings: [{ fund: "apex-blue", invested: 300000, value: 360000, years: 3 }, { kind: "fd", name: "SBI FD", rating: "Bank", rate: 6.5, maturity: 2, invested: 300000, value: 320000, years: 1 },
     { fund: "zenith-value", invested: 200000, value: 212000, years: 3 }, { fund: "nj-flexi", invested: 150000, value: 215000, years: 3 }, { kind: "stock", name: "Infosys", invested: 100000, value: 90000, years: 0.5 }] };
+// Exercises many rulebook rules at once (small caps, themes, IPOs, unrated FD, physical gold, no SIP, near goal).
+cases["rules-stress"] = { id: "stress", name: "Stress Test", age: 62, city: "Surat", goal: { name: "Retirement", amount: 9000000, years: 2 }, sip: 0, taxSlab: 30, taxRegime: "old", used80C: 0,
+  holdings: [{ fund: "pinnacle-small", invested: 400000, value: 520000, years: 3 }, { fund: "atlas-infra", invested: 300000, value: 290000, years: 3 },
+    { fund: "orbit-n50", invested: 200000, value: 260000, years: 3 }, { fund: "crest-elss", invested: 100000, value: 112000, years: 3 },
+    { fund: "nj-elss", invested: 100000, value: 150000, years: 3 }, { fund: "vertex-mid", invested: 200000, value: 330000, years: 3 },
+    { kind: "stock", name: "Infosys", invested: 400000, value: 900000, years: 4 }, { kind: "stock", name: "Yes Bank", invested: 100000, value: 70000, years: 2 },
+    { kind: "ipo", name: "Alpha IPO", invested: 100000, value: 80000, years: 1 }, { kind: "ipo", name: "Beta IPO", invested: 100000, value: 140000, years: 1 },
+    { kind: "ipo", name: "Gamma IPO", invested: 100000, value: 90000, years: 0.5 },
+    { kind: "fd", name: "Quick Finance FD", issuer: "Quick Finance", rating: "Unrated", rate: 11, maturity: 5, invested: 200000, value: 210000, years: 1 },
+    { kind: "gold", name: "Gold coins", invested: 500000, value: 700000, years: 4 }] };
 for (const [id, input] of Object.entries(cases)) {
   const a = ctx.XRayEngine.analyse(clone(input), CFG);
-  fs.writeFileSync(out(`backend/src/test/resources/parity/${id}.json`), JSON.stringify({ input, analysis: a }, null, 1) + "\n");
+  const rules = ctx.XRayRules.evaluate(a, CFG);
+  fs.writeFileSync(out(`backend/src/test/resources/parity/${id}.json`), JSON.stringify({ input, analysis: a, rules }, null, 1) + "\n");
 }
 fs.copyFileSync(web("agent/agent.md"), out("backend/src/main/resources/agent/agent.md"));
-console.log("synced config, phrases, %d parity fixtures, agent.md", Object.keys(cases).length);
+fs.writeFileSync(out("backend/src/main/resources/rulebook.json"), JSON.stringify(ctx.XRAY_RULEBOOK, null, 1) + "\n");
+console.log("synced config, phrases, %d parity fixtures, agent.md, rulebook (%d rules)", Object.keys(cases).length, ctx.XRAY_RULEBOOK.rules.length);

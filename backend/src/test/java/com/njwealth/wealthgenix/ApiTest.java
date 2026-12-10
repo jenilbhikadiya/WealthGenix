@@ -50,6 +50,19 @@ class ApiTest {
         mvc.perform(post("/api/v1/chat").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"analysis\":" + analysis + ",\"messages\":[{\"role\":\"user\",\"content\":\"How do my funds compare to Nifty 50?\"}]}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.reply", containsString("Nifty")));
+        // A general question gets a general answer, never the investor's numbers.
+        mvc.perform(post("/api/v1/chat").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"analysis\":" + analysis + ",\"messages\":[{\"role\":\"user\",\"content\":\"What is a mutual fund?\"}]}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.reply", containsString("pools money")))
+                .andExpect(jsonPath("$.reply", not(containsString("54"))));
+    }
+
+    @Test
+    void xrayCarriesFiredRules() throws Exception {
+        mvc.perform(post("/api/v1/xray").contentType(MediaType.APPLICATION_JSON).content("{\"sampleId\":\"riya\",\"explain\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.analysis.rules.total").value(org.hamcrest.Matchers.greaterThan(100)))
+                .andExpect(jsonPath("$.analysis.rules.triggered[0].id").value("OVL-01"));
     }
 
     @Test

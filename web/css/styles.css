@@ -997,3 +997,22 @@ html[data-flavor="user"] .nj-only { display: none !important; }
    After an X-Ray the page becomes the investor's report: the landing sections
    step aside until they start a new X-Ray. */
 body.report-mode main > :not(#report) { display: none !important; }
+
+/* Rule checks (js/rulebook.js results) */
+.rules-card { margin-top: 18px; padding: 0; overflow: hidden; }
+.rules-card summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; padding: 18px 22px; font-weight: 700; }
+.rules-card summary::-webkit-details-marker { display: none; }
+.rules-card summary::after { content: "▾"; margin-left: auto; color: var(--muted); transition: transform .3s var(--ease); }
+.rules-card[open] summary::after { transform: rotate(180deg); }
+.rules-card summary small { color: var(--muted); font-weight: 500; }
+.rules-list { padding: 0 22px 20px; display: grid; gap: 6px; }
+.rules-list h5 { margin: 12px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--sc); }
+.rules-list h5 small { color: var(--muted); font-weight: 500; }
+.rules-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rules-list li { position: relative; padding: 10px 14px 10px 16px; border-radius: 12px; border: 1px solid var(--line); border-left: 3px solid var(--sc); background: rgba(var(--fg-rgb), .03); }
+.rules-list li b { display: block; font-size: 14px; }
+.rules-list li p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; }
+.rules-list li .why { color: var(--muted); }
+.rules-list li .act { color: var(--primary); }
+.rules-list li code { position: absolute; top: 10px; right: 12px; font-size: 10px; color: var(--muted); opacity: .7; }
+.sev-info { --sc: var(--muted); }
