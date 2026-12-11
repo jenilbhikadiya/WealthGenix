@@ -24,6 +24,8 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   let current = null; // { input, analysis, ai, partner }
+  const ROLE = window.NJRoles ? window.NJRoles.role : "general";
+  let EW = null; // E-Wealth session: { client, partner } from the mock NJ data API
 
   // ---------------------------------------------------------- app links
   // Android browser -> Play Store, iPhone/iPad -> App Store, desktop -> NJ E-Wealth web.
@@ -185,6 +187,7 @@
   const initials = name => name.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
   // The manual form's profile fields (+ its holdings unless others are given).
   function formInput(holdings, nameOverride) {
+    if (EW) return ewInput(holdings || $$(".h-row").map(readRow));
     const fd = new FormData($("#manualForm"));
     const name = (nameOverride || fd.get("name") || t("Investor")).toString().trim();
     return {
@@ -460,7 +463,7 @@
       const aiPromise = AI.explain(analysis, L.lang, { signal: stopAI.signal });
       await scanAnimation(aiPromise, () => stopAI.abort());
       const ai = await aiPromise;
-      const partner = CFG.partners.find(p => p.city.toLowerCase() === String(input.city || "").toLowerCase()) || CFG.partners[0];
+      const partner = EW ? EW.partner : CFG.partners.find(p => p.city.toLowerCase() === String(input.city || "").toLowerCase()) || CFG.partners[0];
       current = { input, analysis, ai, partner };
       if (!USER) { bump("runs"); bump("aum", Math.round(analysis.totals.value * (1 - analysis.njShare / 100))); }
       showReport(true);
@@ -668,7 +671,7 @@
   // Ask WealthGenix lives in js/chat.js (ChatService + the chat sheet); the
   // robot mascot (js/mascot.js) opens it from anywhere on the page.
   function initChat() {
-    window.ChatUI.init();
+    window.ChatUI.init(ROLE === "ewealth" ? { ai: window.NJRoles.ewealthAI(AI) } : {});
     window.Mascot.mount({ onOpen: from => window.ChatUI.open(from) });
     if (params.get("chat") === "1") window.ChatUI.open(window.Mascot.button);
   }
@@ -826,8 +829,75 @@
     clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 2800);
   }
 
+  // ---------------------------------------------------------- E-Wealth client role
+  // WealthGenix inside NJ E-Wealth: the client's NJ holdings come straight
+  // from NJ (mock API), so the X-Ray runs with no upload. Outside holdings can
+  // still be added from a CAS / MF Central statement or typed in.
+  function ewInput(extra = []) {
+    const base = structuredClone(EW.client.engineInput);
+    const have = new Set(base.holdings.filter(h => h.fund).map(h => h.fund));
+    const add = extra.filter(h => !(h.fund && have.has(h.fund))); // NJ already knows these
+    return { ...base, avatar: EW.client.profile.avatar, holdings: base.holdings.concat(add) };
+  }
+  async function initEwealth() {
+    let me;
+    try { me = await window.NJRoles.ensureSession(); } catch (e) { console.warn("[WealthGenix] E-Wealth session failed", e); }
+    const home = $("#ewHome");
+    if (!me || !me.client) {
+      home.hidden = false;
+      home.innerHTML = `<div class="ew-hello glass"><h2>${t("Open WealthGenix from NJ E-Wealth")}</h2><p class="muted">${t("Sign in to NJ E-Wealth and open WealthGenix there to see your NJ portfolio without uploading anything.")}</p></div>`;
+      return;
+    }
+    const c = me.client, p = me.partner, pr = c.profile, s = c.summary;
+    const known = CFG.partners.find(x => x.name === p.name) || {};
+    EW = { client: c, partner: { rating: 4.8, clients: 300, years: 8, phone: "+910000000000", whatsapp: "910000000000", ...known, ...p } };
+    const first = pr.name.split(" ")[0];
+    const sev = { high: "bad", medium: "warn", low: "", good: "ok" };
+    home.hidden = false;
+    home.innerHTML = `
+      <div class="ew-bar"><button type="button" class="ew-back" aria-label="Back to NJ E-Wealth" data-host="close">‹</button><b>NJ E-Wealth</b><span>WealthGenix</span><span class="mock-tag" title="Fictional demo data from the mock NJ data API">Mock NJ data</span></div>
+      <div class="ew-hello glass">
+        <small class="muted">${t("Synced from your NJ E-Wealth account")} · ${esc(f("as.of", { d: L.date(me.asOf) }))}</small>
+        <h2>${esc(`Hi ${first}, your NJ portfolio is ready for its X-Ray`)}</h2>
+        <p>${esc(`We read ${c.holdings.length} holdings worth ₹${fmt(s.totalValue)} straight from your NJ account. No statement upload needed.`)}</p>
+        <div class="ew-kpis">
+          <div><small>${t("Portfolio")}</small><b>₹${fmt(s.totalValue)}</b></div>
+          <div><small>${t("Monthly SIPs")}</small><b>₹${fmt(s.sipMonthly)}</b></div>
+          <div><small>${t("Held through NJ")}</small><b>${s.njShare}%</b></div>
+          <div><small>${t("Your NJ partner")}</small><b>${esc(p.name)}</b></div>
+        </div>
+        ${c.alerts.length ? `<ul class="ew-alerts">${c.alerts.slice(0, 4).map(a => `<li class="${sev[a.severity] || ""}"><b>${esc(a.title)}</b><span>${esc(a.detail)}</span></li>`).join("")}</ul>` : ""}
+        <div class="ew-btns">
+          <button class="btn btn-primary magnetic" type="button" id="ewRun">${t("See my X-Ray")}</button>
+          <button class="btn btn-ghost" type="button" id="ewOutside">${t("Add holdings from outside NJ")}</button>
+          <button class="btn btn-ghost" type="button" id="ewAsk">${t("Ask about my portfolio")}</button>
+        </div>
+        <p class="muted small">${t("Your NJ holdings are read directly from NJ with your E-Wealth login. Funds bought elsewhere appear only if you add a CAS or MF Central statement.")}</p>
+      </div>`;
+    $("#ewRun").onclick = () => run(ewInput());
+    $("#ewOutside").onclick = () => { showReport(false); const tab = $('.tab[data-tab="cas"]'); if (tab) tab.click(); $("#scan").scrollIntoView({ behavior: "smooth" }); };
+    $("#ewAsk").onclick = () => window.ChatUI.open(window.Mascot.button);
+    const nm = $("#manualForm [name=name]"); if (nm) nm.value = pr.name;
+    // The scan section becomes "add what NJ can't see": statement upload first.
+    $$("#scan .section-head h2").forEach(h2 => { h2.innerHTML = `${t("Add holdings from")} <span class="grad">${t("outside NJ")}</span>`; });
+    const cas = $('.tab[data-tab="cas"]'); if (cas) cas.click();
+    // Buttons that would leave for the app store go to the host app instead.
+    document.addEventListener("click", e => {
+      const host = e.target.closest("[data-host]");
+      if (host) { e.preventDefault(); window.NJHost.send(host.dataset.host); return; }
+      const a = e.target.closest("#switchGrid a, #njBanner a.btn-gold, [data-app]");
+      if (!a) return;
+      e.preventDefault();
+      const card = a.closest(".switch");
+      const scheme = card ? (card.querySelector(".side.new b") || {}).textContent : "";
+      window.NJHost.send(card && card.querySelector(".side.old") ? "switch" : "invest", { scheme });
+    }, true);
+    run(ewInput());
+  }
+
   // ---------------------------------------------------------- boot
   document.addEventListener("DOMContentLoaded", async () => {
+    if (window.NJRoles) window.NJRoles.mountSwitcher();
     wireStoreLinks();
     initLang(); initTabs(); initSamples(); initSampleClicks(); initManual(); initCAS(); initAA(); initFamily(); initWhatIf(); initChat(); initLead();
     if (!USER) initBusiness();
@@ -838,6 +908,8 @@
     await window.XRayData.load();
     const ds = CFG.dataStatus;
     if (ds.mode === "live") toast(f("live.loaded", { d: L.date(ds.asOf) }));
+    if (ROLE === "partner") return window.PartnerDesk && window.PartnerDesk.init({ toast });
+    if (ROLE === "ewealth") return initEwealth();
     const sid = demoParam("sample");
     if (sid && demoParam("autorun") === "1") {
       const s = CFG.samples.find(x => x.id === sid);

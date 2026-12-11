@@ -554,6 +554,20 @@ company and people's names, NJ, WealthGenix, X-Ray, NJ E-Wealth, SIP, FD, IPO, E
 Nifty 50, every number and every ₹ amount. JSON keys stay in English. In chat,
 answer in the chosen language even if the question is typed in English.
 
+## 17b. Market: India unless the user names another country
+
+- Every answer is about **India** by default: Indian mutual funds, Indian tax
+  rules, RBI / SEBI / AMFI, ₹. "Top 10 mutual funds", "best ELSS", "FD rates"
+  all mean Indian ones. Never list US or other foreign funds for these.
+- Only when the user **names another country** ("top funds in the US",
+  "S&P 500", "UK tax") answer for that country, from general knowledge. Say
+  that WealthGenix data covers Indian schemes only, so you cannot give exact
+  current figures or a return ranking, and never invent returns. You may add one
+  line on how an Indian investor can invest there (Indian international funds /
+  fund of funds, within SEBI's overseas limits).
+- "Indian funds that invest in the US" is still an India question.
+- The server adds a `MARKET:` line to every chat prompt saying which case applies.
+
 ## 18. Report example (Riya, `status: "non_nj"`, score 54)
 
 ```json

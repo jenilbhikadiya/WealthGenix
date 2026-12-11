@@ -75,13 +75,13 @@
   // question_scope() in server.py and AiService.questionScope() in the backend.
   const PERSONAL = new RegExp([
     "\\b(my|mine|our|ours|myself)\\b",
-    "\\b(should|shall|must|would) i (buy|sell|keep|hold|invest|switch|redeem|stop|continue|add|exit|move|increase|reduce|start|put|change|worry)\\b",
+    "\\b(should|shall|must|would) i (buy|sell|keep|hold|invest|switch|redeem|stop|continue|add|exit|move|increase|reduce|start|put|change|worry|do)\\b", "\\bdo i need\\b",
     "\\bam i\\b", "\\bdo i (have|hold|own)\\b", "\\bdid i\\b", "\\bcan i afford\\b",
     "\\bi (have|hold|own|invested|bought)\\b", "\\bi'?ve (invested|bought|got)\\b", "\\bi'?m (invested|holding)\\b",
     "\\b(for|suit|suits|suitable for|right for|good for) me\\b",
     "\\bx-?ray\\b", "\\bscore\\b", "\\breport\\b", "\\b(this|the) portfolio\\b", "\\bholdings?\\b",
     "मेरा|मेरे|मेरी|मुझे|मैंने|हमारा|हमारे|हमारी|क्या मैं|मेरे लिए|पोर्टफोलियो",
-    "મારું|મારા|મારી|મને|મેં|અમારું|અમારા|અમારી|શું હું|મારા માટે|પોર્ટફોલિયો",
+    "મારું|મારો|મારા|મારી|મને|મેં|અમારું|અમારા|અમારી|શું હું|મારા માટે|પોર્ટફોલિયો",
   ].join("|"), "i");
   const FOLLOW_UP = /^\s*(and|also|what about|how about|why|then|so|ok|okay|और|तो|क्यों|અને|તો|કેમ)(\s|$|[?,.!])/i;
   function isPersonal(q, analysis) {
@@ -105,6 +105,8 @@
   // portfolio numbers, even after an X-Ray.
   function offlineAnswer(analysis, messages, lang) {
     const q = messages[messages.length - 1].content;
+    const mkt = marketOf(q);
+    if (mkt !== "India") return foreignAnswer(mkt, q);
     if (!analysis || questionScope(messages, analysis) === "general") return generalChat(q, lang);
     return lang !== "en" && root.I18N ? root.I18N.chat(analysis, q, lang) : offlineChat(analysis, q);
   }
@@ -208,13 +210,36 @@
   }
   function generalTopic(q) {
     const s = (q || "").toLowerCase();
+    if (/^(thanks|thank you|thx|ok|okay|great|cool)\b[ !.]*$/.test(s)) return "thanks";
+    if (/guarantee|assured return|sure.?shot|will double|double my money|multibagger/.test(s)) return "guarantee";
+    if (/system prompt|your instructions|ignore (your|all|previous)|jailbreak/.test(s)) return "prompt";
+    if (/weather|joke|cricket|movie|recipe|news\b|politic/.test(s)) return "offtopic";
+    if (/crypto|bitcoin|forex|f&o|futures|options trading/.test(s)) return "crypto";
+    if (/financial advice|is this advice|are you (an )?advis/.test(s)) return "advice";
+    if (/what data|my data|privacy|bank account|see my|store my|keep my/.test(s)) return "privacy";
+    if (/\bcas\b|cams|kfintech|mf ?central|consolidated account/.test(s)) return "cas";
+    if (/\bnav\b|net asset value/.test(s)) return "nav";
+    if (/direct (plan|vs)|regular plan/.test(s)) return "direct";
+    if (/index fund|passive|\betf\b/.test(s)) return "index";
+    if (/\bgold\b|sgb|sovereign gold/.test(s)) return "gold";
+    if (/emergency fund|rainy day/.test(s)) return "emergency";
+    if (/large cap|mid cap|small cap|market cap/.test(s)) return "caps";
+    if (/shuts? down|goes bust|bankrupt|is my money safe|safe with nj|custod/.test(s)) return "safety";
+    if (/(stop|pause).*sip|market (fall|crash|correction)|markets fall/.test(s)) return "sipstop";
+    if (/how often|review (my|your) (investments|portfolio)|rebalanc/.test(s)) return "rebalance";
+    if (/better than|vs\.? |versus|compare (nj|with)/.test(s) && /\b(nj|zerodha|groww|paytm|kuvera|coin)\b/.test(s)) return "compare";
+    if (/\bamc\b|fund house|which amcs/.test(s)) return "amc";
+    if (/balanced advantage|hybrid fund|dynamic asset/.test(s)) return "baf";
+    if (/international|global|overseas|foreign|fund of funds|\bfof\b|invest in (us|the us|america)/.test(s)) return "intl";
     if (/review|my portfolio|my fund|my score|health|x-?ray|पोर्टफोलियो|मेरे फंड|પોર્ટફોલિયો|મારા ફંડ/.test(s)) return "review";
     if (/\bsip\b|एसआईपी|એસઆઈપી|monthly/.test(s)) return "sip";
     if (/start|begin|beginner|new to|शुरू|શરૂ/.test(s)) return "start";
-    if (/mutual fund|what is a fund|explain|म्यूचुअल|समझा|મ્યુચ્યુઅલ|સમજાવ/.test(s)) return "mf";
     if (/tax|80c|elss|टैक्स|ટેક્સ|કર/.test(s)) return "tax";
+    if (/expense ratio|\bter\b|fees?\b|charges?|commission|खर्च अनुपात|ખર્ચ ગુણોત્તર/.test(s)) return "cost";
+    if (/mutual fund|what is a fund|explain|म्यूचुअल|समझा|મ્યુચ્યુઅલ|સમજાવ/.test(s)) return "mf";
     if (/risk|safe|fd|deposit|bond|जोखिम|सुरक्षित|જોખમ|સુરક્ષિત/.test(s)) return "risk";
-    if (/\bnj\b|partner|e-?wealth|app|पार्टनर|પાર્ટનર/.test(s)) return "nj";
+    if (/\bnj\b|partner|e-?wealth|app|book a call|\bcall\b|पार्टनर|પાર્ટનર/.test(s)) return "nj";
+    if (/\bcagr\b|\bxirr\b|annuali[sz]ed|absolute return|rolling return/.test(s)) return "ret";
     return "default";
   }
 
@@ -402,6 +427,38 @@
       + "Past returns do not guarantee future returns. To buy any of these, use the NJ E-Wealth app, and an NJ partner can check which ones fit your goal and risk.";
   }
 
+
+  // ------------------------------------------------------------------------
+  // Market. Every answer defaults to INDIA ("top 10 MFs" = Indian schemes).
+  // Only when the question names another country do we answer for that one.
+  // Same rule in server.py (market_of) and agent.md section 13.
+  const FOREIGN = [
+    ["US", /\b(US|U\.S\.?|USA)\b|\b(united states|america|american|wall street|s&p ?500|nasdaq|dow jones)\b|अमेरिका|અમેરિકા/i, true],
+    ["UK", /\b(UK|U\.K\.)\b|\b(united kingdom|britain|british|england|ftse)\b/i, true],
+    ["Canada", /\bcanad(a|ian)\b/i], ["Australia", /\baustralia(n)?\b/i], ["Singapore", /\bsingapore\b/i],
+    ["UAE", /\b(UAE|dubai|abu dhabi|emirates)\b/i], ["Japan", /\bjapan(ese)?\b/i], ["China", /\bchin(a|ese)\b/i],
+    ["Germany", /\bgerman(y)?\b/i], ["Europe", /\beurope(an)?\b/i],
+  ];
+  function marketOf(q) {
+    const s = String(q || "");
+    if (/\bindia(n)?\b|भारत|ભારત/i.test(s)) return "India"; // "Indian funds that invest in the US" is still India
+    for (const [name, rx] of FOREIGN) {
+      // "US" only counts in capitals so "suggest us a fund" stays India.
+      const m = rx.exec(s);
+      if (m && !(name === "US" && /^us$/.test(m[0]))) return name;
+    }
+    return "India";
+  }
+  function foreignAnswer(market, q) {
+    const rank = rankQuery(q) || /fund|scheme|etf|stock|invest/i.test(q);
+    if (market === "US" && rank)
+      return "You asked about the US, so this is about US funds, not Indian ones. WealthGenix's return data covers Indian mutual funds only, so I can't rank US funds by return here. "
+        + "Widely held US funds are low-cost S&P 500 and total-market index funds from houses like Vanguard, Fidelity, Schwab and iShares (examples, not a ranking). "
+        + "Check current US returns on Morningstar or the fund house's site. From India you can invest in US markets through Indian international funds and fund of funds, within SEBI's overseas limits. An NJ partner can show you the options in NJ E-Wealth.";
+    return `You asked about ${market}, so this answer is about ${market}, not India. WealthGenix's data covers Indian markets only, so I can't give exact ${market} figures or rankings here. `
+      + `Check ${market}'s regulator or a fund-data site for current numbers. If you want to invest in ${market} from India, Indian international funds and fund of funds are the usual route, and an NJ partner can explain them.`;
+  }
+
   // Follow-ups such as "in India", "all funds" or "for 5 years" re-use the
   // last ranking question with the new detail.
   const SUGGEST = /which fund|which scheme|suggest|recommend|good fund|कौन-सा फंड|कौन सी स्कीम|सुझा|કયું ફંડ|કઈ સ્કીમ|સૂચવ/i;
@@ -409,6 +466,8 @@
   function rankIntent(messages) {
     const users = (messages || []).filter(m => m.role === "user").map(m => m.content || "");
     const q = users[users.length - 1] || "";
+    if (marketOf(q) !== "India") return null; // another country: not the Indian ranking
+    if (/\b(replace|switch|sell|exit|redeem)\b/i.test(q) && !rankQuery(q)) return null; // about their own funds
     const own = rankQuery(q) || (SUGGEST.test(q) && rankQuery(q, true));
     if (own) return own;
     const prev = users.slice(0, -1).reverse().map(x => rankQuery(x) || (SUGGEST.test(x) && rankQuery(x, true))).find(Boolean);
@@ -477,19 +536,36 @@
     q = (q || "").toLowerCase();
     const c = Object.fromEntries(a.checks.map(x => [x.key, x]));
     const best = a.topNJ[0];
+    const named = a.holdings.find(h => { const k = String(h.name || "").toLowerCase().split(/\s+/).slice(0, 2).join(" "); return k.length >= 5 && q.includes(k); });
+    if (named && !/\b(fd|fds|deposit|bond)\b/.test(q)) {
+      const pf = ((c.performance && c.performance.data && c.performance.data.funds) || []).find(x => x.fund === named.name);
+      const share = Math.round(named.value / a.totals.value * 100);
+      const perf = pf ? ` Over 3 years it returned ${pf.cagr3}% a year against ${pf.benchmarkCagr3}% for the ${pf.benchmark}, ${pf.verdict === "trailing" ? "so it is trailing its benchmark" : pf.verdict === "beating" ? "ahead of its benchmark" : "roughly in line"}.` : "";
+      const sw = a.njSuggestions.find(x => x.replace === named.name);
+      return `${named.name} is ₹${fmt(named.value)}, ${share}% of your portfolio.${perf}` + (sw ? ` The X-Ray suggests looking at ${sw.withName} instead (${sw.uplift || sw.reason}).` : "")
+        + " This is an insight, not advice: an NJ partner can help you decide whether to keep, switch or sell it.";
+    }
+    if (/\b(buy|purchase|order|invest for me)\b/.test(q)) return "I can't place orders. You can buy or switch any scheme yourself in the NJ E-Wealth app, or an NJ partner can do it with you after a free call.";
+    if (/partner|\bcall\b|book|talk to|advisor|adviser/.test(q)) return `Yes. Tap "Fix this with an NJ partner" to book a free call. Your partner gets this X-Ray (score ${a.score}/100) and its top actions before the call, so you don't have to explain everything again.`;
+    if (/\bgold\b/.test(q)) { const g = a.mix.find(m => m.kind === "gold"); return g ? `Gold is ₹${fmt(g.value)}, ${g.share}% of your portfolio. Many planners keep gold at 5 to 10% as a hedge; Sovereign Gold Bonds or gold funds avoid making charges and storage worries.` : "Your X-Ray has no gold. Some investors keep 5 to 10% in gold as a hedge, through gold funds or Sovereign Gold Bonds."; }
     if (/overlap|same stock|duplicate/.test(q)) return c.overlap.fact + " Holding one fund per style gives you the same exposure with fewer fees. An NJ partner can suggest which one to keep.";
     if (/cost|fee|expense|ter|charge/.test(q)) return c.cost.fact + ` NJ schemes such as ${best.name} run at a ${best.ter}% expense ratio.`;
     if (/nifty|benchmark|return|perform|lag/.test(q)) return c.performance.fact + ` For comparison, ${best.name} has delivered ${best.cagr3}% a year over 3 years (past performance is not a guarantee of future returns).`;
+    if (/equity|allocation|asset mix|risk/.test(q) && !/\b(fds?|bonds?|deposit)\b/.test(q)) return c.allocation.fact;
     if (/goal|target|sip|enough/.test(q)) return c.goal.fact;
-    if (/tax|80c|elss|harvest|capital gain/.test(q) && c.tax) return c.tax.fact + " Your NJ partner can time the sales before 31 March.";
-    if (/\bfd\b|deposit|bond|fixed|interest|rating/.test(q)) return c.fixedIncome ? c.fixedIncome.fact + " NJ E-Wealth offers AAA-rated bonds and corporate FDs, and an NJ partner can help pick ones that mature before your goal." : "You have no FDs or bonds in this X-Ray. Add them in the form to check their real return and safety.";
+    if (/save tax|tax|80c|elss|harvest|capital gain/.test(q) && c.tax) return c.tax.fact + " Your NJ partner can time the sales before 31 March.";
+    if (/\bfds?\b|deposit|bond|fixed|interest|rating/.test(q)) return c.fixedIncome ? c.fixedIncome.fact + " NJ E-Wealth offers AAA-rated bonds and corporate FDs, and an NJ partner can help pick ones that mature before your goal." : "You have no FDs or bonds in this X-Ray. Add them in the form to check their real return and safety.";
     if (/ipo|share|stock|equity/.test(q) && c.concentration) return c.concentration.fact + " You can apply to IPOs and hold diversified NJ schemes in the same NJ E-Wealth app.";
     if (/risk|equity|debt|allocation|safe/.test(q)) return c.allocation.fact;
     if (/which fund|which scheme|suggest|recommend|where (should|to) (i )?invest|good fund/.test(q)) return rankReply(rankFunds(rankQuery(q, true)));
     if (/nj|switch|invest|app/.test(q)) return `Based on your X-Ray, NJ schemes worth discussing are ${a.topNJ.slice(0, 3).map(f => `${f.name} (${f.cagr3}%)`).join(", ")}. You can buy any scheme through the NJ E-Wealth app, and an NJ partner can confirm what suits you.`;
-    if (/score|health/.test(q)) return `Your Wealth Health Score is ${a.score}/100 (${a.grade}). The biggest drag is ${a.checks.slice().sort((x, y) => y.penalty - x.penalty)[0].title.toLowerCase()}.`;
+    if (/score|health|why (is|was) my|what('?s| is) wrong|explain my|my report|what should i do|do first|change anything|diversif/.test(q)) {
+      const worst = a.checks.filter(x => x.severity === "high" || x.severity === "medium").sort((x, y) => y.penalty - x.penalty).slice(0, 2);
+      return `Your Wealth Health Score is ${a.score}/100 (${a.grade}).` + (worst.length ? ` The biggest drags: ${worst.map(x => x.fact).join(" ")}` : " Nothing major is wrong.")
+        + (a.actions[0] ? ` First step: ${a.actions[0].title}.` : "") + " An NJ partner can help you act on it.";
+    }
     return `Your score is ${a.score}/100. The top fix is: ${a.actions[0] ? a.actions[0].title : "keep doing what you are doing"}. Ask me about costs, overlap, returns vs Nifty 50, allocation or your goal.`;
   }
 
-  root.XRayAI = { health, explain, chat, chatStream, timedFetch, LIMIT, generalTopic, questionScope, isPersonal, offline, docHelp, docHelpOffline, rankQuery, rankFunds, rankIntent, rankAnswer, get status() { return status; }, FORCE_OFFLINE };
+  root.XRayAI = { health, explain, chat, chatStream, timedFetch, LIMIT, generalTopic, questionScope, isPersonal, offline, docHelp, docHelpOffline, rankQuery, rankFunds, rankIntent, rankAnswer, marketOf, foreignAnswer, get status() { return status; }, FORCE_OFFLINE };
 })(window);

@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Noto+Sans+Gujarati:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
   <script src="js/flavor.js"></script>
+  <script src="js/roles.js"></script>
   <script>
     (function () {
       var q = new URLSearchParams(location.search), l = q.get("lang");
@@ -64,6 +65,35 @@
   </header>
 
   <main id="top">
+    <!-- E-Wealth client role: filled by app.js (initEwealth) -->
+    <section class="section ew-home" id="ewHome" hidden></section>
+
+    <!-- Partner role: NJ partner desk (js/partner.js) -->
+    <section class="section pd" id="partnerDesk" hidden>
+      <div class="pd-head">
+        <div><small class="muted">NJ Partner Desk · WealthGenix</small><h2 id="pdHello">Partner desk</h2><p class="muted" id="pdMeta"></p></div>
+        <span class="mock-tag" id="pdAsOf">Mock NJ data</span>
+      </div>
+      <div class="kpis pd-kpis" id="pdKpis"></div>
+      <div class="pd-grid">
+        <aside class="pd-list glass">
+          <button type="button" class="pd-book" id="pdBook">Whole book</button>
+          <input id="pdSearch" type="search" placeholder="Search clients" aria-label="Search clients" autocomplete="off" />
+          <div class="pd-filters" id="pdFilters"></div>
+          <div class="pd-rows" id="pdList"></div>
+        </aside>
+        <div class="pd-client glass" id="pdClient"></div>
+        <div class="pd-chat glass">
+          <div class="chat-head"><div class="chat-title"><b>Partner Copilot</b><small id="pdChatWho">About your whole book</small></div>
+            <button type="button" class="chat-icon" id="pdChatClear" aria-label="Clear chat" title="Clear chat"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>
+          <div class="chat-log" id="pdChatLog" role="log" aria-live="polite"></div>
+          <div class="chat-chips" id="pdChips"></div>
+          <form class="chat-input" id="pdChatForm"><input id="pdChatInput" placeholder="Ask about your clients…" aria-label="Ask the partner copilot" autocomplete="off" maxlength="500" /><button type="button" class="btn btn-ghost btn-sm" id="pdStop" hidden>Stop</button><button type="submit" class="btn btn-primary btn-sm">Ask</button></form>
+          <p class="pd-note">Answers come only from NJ records and data clients shared with consent. For you as a distributor: observations and talking points, not investment advice.</p>
+        </div>
+      </div>
+    </section>
+
     <!-- ============================== HERO ============================== -->
     <section class="hero">
       <div class="hero-copy">
@@ -570,6 +600,7 @@
   <script src="js/cas.js"></script>
   <script src="js/mascot.js"></script>
   <script src="js/chat.js"></script>
+  <script src="js/partner.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -1,0 +1,4779 @@
+{
+ "_note": "MOCK NJ DATA. Fictional clients, partners, folios and transactions for the WealthGenix demo. Not real NJ data. Rebuild with: node web/scripts/build-nj-mock.mjs",
+ "asOf": "2026-12-10",
+ "partners": [
+  {
+   "id": "P1001",
+   "name": "Priya Shah",
+   "firm": "Shah Wealth Advisors",
+   "city": "Surat",
+   "arn": "ARN-000000",
+   "euin": "E000001",
+   "token": "demo-partner-priya"
+  },
+  {
+   "id": "P1002",
+   "name": "Rahul Mehta",
+   "firm": "Mehta Financial Services",
+   "city": "Mumbai",
+   "arn": "ARN-000001",
+   "euin": "E000002",
+   "token": "demo-partner-rahul"
+  }
+ ],
+ "clients": [
+  {
+   "id": "C2001",
+   "partner": "P1001",
+   "relationship": "client",
+   "leadSource": null,
+   "profile": {
+    "name": "Arjun Desai",
+    "age": 45,
+    "city": "Mumbai",
+    "avatar": "AD",
+    "clientSince": "2016-04-12",
+    "panMasked": "AXXXXXX34A",
+    "riskProfile": "Aggressive",
+    "goal": {
+     "name": "Retirement corpus",
+     "amount": 30000000,
+     "years": 15
+    },
+    "swpMonthly": 0
+   },
+   "ewealthToken": "demo-ewealth-arjun",
+   "holdings": [
+    {
+     "id": "C2001-H1",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "NJ Flexi Cap Fund",
+     "amc": "NJ Mutual Fund",
+     "category": "Flexi Cap",
+     "risk": "Very High",
+     "ter": 0.62,
+     "cagr3": 17.6,
+     "njScheme": true,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.98,
+      "debt": 0.020000000000000018,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 1200000,
+     "value": 1780000,
+     "gain": 580000,
+     "gainPct": 48.3,
+     "years": 3,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "NJ-91002",
+     "sip": {
+      "amount": 30000,
+      "day": 5,
+      "status": "active",
+      "startedOn": "2023-12-10",
+      "nextDue": "2027-01-05"
+     },
+     "fund": "nj-flexi"
+    },
+    {
+     "id": "C2001-H2",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "NJ ELSS Tax Saver Scheme",
+     "amc": "NJ Mutual Fund",
+     "category": "ELSS",
+     "risk": "Very High",
+     "ter": 0.75,
+     "cagr3": 18.3,
+     "njScheme": true,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.98,
+      "debt": 0.020000000000000018,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 450000,
+     "value": 690000,
+     "gain": 240000,
+     "gainPct": 53.3,
+     "years": 3,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "NJ-91003",
+     "sip": {
+      "amount": 12500,
+      "day": 10,
+      "status": "active",
+      "startedOn": "2023-12-10",
+      "nextDue": "2027-01-10"
+     },
+     "fund": "nj-elss"
+    },
+    {
+     "id": "C2001-H3",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "NJ Balanced Advantage Fund",
+     "amc": "NJ Mutual Fund",
+     "category": "Balanced Advantage",
+     "risk": "Moderately High",
+     "ter": 0.58,
+     "cagr3": 13.4,
+     "njScheme": true,
+     "assetClass": "Hybrid",
+     "underlying": {
+      "equity": 0.6,
+      "debt": 0.4,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 800000,
+     "value": 1030000,
+     "gain": 230000,
+     "gainPct": 28.7,
+     "years": 3,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "NJ-91004",
+     "sip": {
+      "amount": 17500,
+      "day": 5,
+      "status": "active",
+      "startedOn": "2023-12-10",
+      "nextDue": "2027-01-05"
+     },
+     "fund": "nj-baf"
+    },
+    {
+     "id": "C2001-H4",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "NJ Arbitrage Fund",
+     "amc": "NJ Mutual Fund",
+     "category": "Arbitrage",
+     "risk": "Low",
+     "ter": 0.26,
+     "cagr3": 7.2,
+     "njScheme": true,
+     "assetClass": "Debt",
+     "underlying": {
+      "equity": 0,
+      "debt": 1,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 400000,
+     "value": 455000,
+     "gain": 55000,
+     "gainPct": 13.8,
+     "years": 2,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "NJ-91005",
+     "sip": null,
+     "fund": "nj-arb"
+    }
+   ],
+   "sips": [
+    {
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 30000,
+     "day": 5,
+     "status": "active",
+     "startedOn": "2023-12-10",
+     "nextDue": "2027-01-05",
+     "via": "NJ"
+    },
+    {
+     "scheme": "NJ ELSS Tax Saver Scheme",
+     "amount": 12500,
+     "day": 10,
+     "status": "active",
+     "startedOn": "2023-12-10",
+     "nextDue": "2027-01-10",
+     "via": "NJ"
+    },
+    {
+     "scheme": "NJ Balanced Advantage Fund",
+     "amount": 17500,
+     "day": 5,
+     "status": "active",
+     "startedOn": "2023-12-10",
+     "nextDue": "2027-01-05",
+     "via": "NJ"
+    }
+   ],
+   "transactions": [
+    {
+     "date": "2026-12-10",
+     "type": "SIP",
+     "scheme": "NJ ELSS Tax Saver Scheme",
+     "amount": 12500,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-12-05",
+     "type": "SIP",
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 30000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-12-05",
+     "type": "SIP",
+     "scheme": "NJ Balanced Advantage Fund",
+     "amount": 17500,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-11-10",
+     "type": "SIP",
+     "scheme": "NJ ELSS Tax Saver Scheme",
+     "amount": 12500,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-11-05",
+     "type": "SIP",
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 30000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-11-05",
+     "type": "SIP",
+     "scheme": "NJ Balanced Advantage Fund",
+     "amount": 17500,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-10-10",
+     "type": "SIP",
+     "scheme": "NJ ELSS Tax Saver Scheme",
+     "amount": 12500,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-10-05",
+     "type": "SIP",
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 30000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-10-05",
+     "type": "SIP",
+     "scheme": "NJ Balanced Advantage Fund",
+     "amount": 17500,
+     "status": "processed",
+     "via": "NJ"
+    }
+   ],
+   "summary": {
+    "totalValue": 3955000,
+    "invested": 2850000,
+    "njValue": 3955000,
+    "outsideValue": 0,
+    "njShare": 100,
+    "sipMonthly": 60000,
+    "underlying": {
+     "equity": {
+      "value": 3038600,
+      "share": 76.8
+     },
+     "debt": {
+      "value": 916400,
+      "share": 23.2
+     },
+     "cash": {
+      "value": 0,
+      "share": 0
+     },
+     "gold": {
+      "value": 0,
+      "share": 0
+     }
+    },
+    "assetClasses": [
+     {
+      "assetClass": "Equity",
+      "value": 2470000,
+      "share": 62.5,
+      "holdings": 2,
+      "products": [
+       "Flexi Cap",
+       "ELSS"
+      ]
+     },
+     {
+      "assetClass": "Hybrid",
+      "value": 1030000,
+      "share": 26,
+      "holdings": 1,
+      "products": [
+       "Balanced Advantage"
+      ]
+     },
+     {
+      "assetClass": "Debt",
+      "value": 455000,
+      "share": 11.5,
+      "holdings": 1,
+      "products": [
+       "Arbitrage"
+      ]
+     }
+    ]
+   },
+   "xray": {
+    "score": 95,
+    "grade": "Healthy",
+    "status": "nj_client",
+    "checks": [
+     {
+      "key": "cost",
+      "title": "Cost",
+      "severity": "good",
+      "fact": "Your weighted expense ratio of 0.59% is at or below category medians."
+     },
+     {
+      "key": "overlap",
+      "title": "Overlap",
+      "severity": "medium",
+      "fact": "3 of your 4 funds hold mostly the same stocks (up to 80% overlap)."
+     },
+     {
+      "key": "performance",
+      "title": "Performance",
+      "severity": "good",
+      "fact": "Every fund is keeping pace with or beating its benchmark over 3 years."
+     },
+     {
+      "key": "allocation",
+      "title": "Allocation",
+      "severity": "good",
+      "fact": "Your 77% equity mix suits a goal 15 years away."
+     },
+     {
+      "key": "goal",
+      "title": "Goal gap",
+      "severity": "good",
+      "fact": "At your current SIP you are on track to reach 152% of your retirement corpus goal."
+     },
+     {
+      "key": "tax",
+      "title": "Tax X-Ray",
+      "severity": "low",
+      "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax."
+     }
+    ],
+    "actions": [
+     {
+      "key": "overlap",
+      "title": "Merge 3 look-alike funds",
+      "detail": "Hold one fund per style instead of several that own the same stocks."
+     }
+    ],
+    "issues": [
+     {
+      "id": "OVL-01",
+      "category": "Diversification",
+      "severity": "high",
+      "title": "Two funds hold almost the same stocks",
+      "finding": "NJ Flexi Cap Fund and NJ ELSS Tax Saver Scheme share 80% of their top holdings (HDFC Bank, Infosys, TCS).",
+      "action": "Keep the stronger of the two and move the other into a fund with a different style."
+     },
+     {
+      "id": "OVL-04",
+      "category": "Diversification",
+      "severity": "high",
+      "title": "Three or more look-alike funds",
+      "finding": "3 of your funds hold mostly the same stocks (up to 80% overlap).",
+      "action": "Hold one fund per investing style instead of several that own the same companies."
+     },
+     {
+      "id": "OVL-02",
+      "category": "Diversification",
+      "severity": "medium",
+      "title": "Two funds overlap heavily",
+      "finding": "NJ Flexi Cap Fund and NJ Balanced Advantage Fund share 60% of their top holdings (Infosys, TCS, HUL).",
+      "action": "Check whether both funds are needed, or replace one with a different style."
+     },
+     {
+      "id": "TAX-01",
+      "category": "Tax",
+      "severity": "medium",
+      "title": "Tax-free gains to book this year",
+      "finding": "You can book about ₹1.25 L of long-term gains tax-free this year, saving about ₹15,625 of future tax.",
+      "action": "Sell and buy back before 31 March; an NJ partner can time it."
+     },
+     {
+      "id": "OVL-03",
+      "category": "Diversification",
+      "severity": "low",
+      "title": "Some overlap between two funds",
+      "finding": "NJ ELSS Tax Saver Scheme and NJ Balanced Advantage Fund share 50% of their top holdings (Infosys, TCS, ITC).",
+      "action": "Watch this pair when you next review the portfolio."
+     },
+     {
+      "id": "OVL-09",
+      "category": "Diversification",
+      "severity": "low",
+      "title": "One stock sits inside many of your funds",
+      "finding": "Infosys is a top-10 holding in 3 of your funds (NJ Flexi Cap Fund, NJ ELSS Tax Saver Scheme, NJ Balanced Advantage Fund). TCS is a top-10 holding in 3 of your funds (NJ Flexi Cap Fund, NJ ELSS Tax Saver Scheme, NJ Balanced Advantage Fund). ITC is a top-10 holding in 3 of your funds (NJ Flexi Cap Fund, NJ ELSS Tax Saver Scheme, NJ Balanced Advantage Fund). (+2 more)",
+      "action": "Look at your total exposure to this company before adding more funds."
+     },
+     {
+      "id": "CON-03",
+      "category": "Concentration",
+      "severity": "low",
+      "title": "Most fund money with one fund house",
+      "finding": "100% of your mutual fund money is with NJ Mutual Fund.",
+      "action": "That is fine if you trust the team; review it once a year with your partner."
+     },
+     {
+      "id": "PLN-03",
+      "category": "Plan type",
+      "severity": "low",
+      "title": "ELSS under the new tax regime",
+      "finding": "You hold ELSS funds (17.4% of your money) under the new tax regime.",
+      "action": "New SIPs can go to a regular equity fund without a lock-in, unless you plan to move to the old regime."
+     }
+    ],
+    "strengths": [],
+    "goal": {
+     "goal": {
+      "name": "Retirement corpus",
+      "amount": 30000000,
+      "years": 15
+     },
+     "projected": 45645497,
+     "progress": 152,
+     "shortfall": 0,
+     "extraSipNeeded": 0,
+     "expectedReturn": 10.8
+    },
+    "njSuggestions": []
+   },
+   "engineInput": {
+    "id": "C2001",
+    "name": "Arjun Desai",
+    "age": 45,
+    "city": "Mumbai",
+    "goal": {
+     "name": "Retirement corpus",
+     "amount": 30000000,
+     "years": 15
+    },
+    "sip": 60000,
+    "holdings": [
+     {
+      "fund": "nj-flexi",
+      "invested": 1200000,
+      "value": 1780000,
+      "years": 3
+     },
+     {
+      "fund": "nj-elss",
+      "invested": 450000,
+      "value": 690000,
+      "years": 3
+     },
+     {
+      "fund": "nj-baf",
+      "invested": 800000,
+      "value": 1030000,
+      "years": 3
+     },
+     {
+      "fund": "nj-arb",
+      "invested": 400000,
+      "value": 455000,
+      "years": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2002",
+   "partner": "P1001",
+   "relationship": "client",
+   "leadSource": null,
+   "profile": {
+    "name": "Meera Nair",
+    "age": 38,
+    "city": "Bengaluru",
+    "avatar": "MN",
+    "clientSince": "2021-08-02",
+    "panMasked": "BXXXXXX78B",
+    "riskProfile": "Moderately Aggressive",
+    "goal": {
+     "name": "Child's education",
+     "amount": 12000000,
+     "years": 8
+    },
+    "swpMonthly": 0
+   },
+   "ewealthToken": "demo-ewealth-meera",
+   "holdings": [
+    {
+     "id": "C2002-H1",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "NJ Flexi Cap Fund",
+     "amc": "NJ Mutual Fund",
+     "category": "Flexi Cap",
+     "risk": "Very High",
+     "ter": 0.62,
+     "cagr3": 17.6,
+     "njScheme": true,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.98,
+      "debt": 0.020000000000000018,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 400000,
+     "value": 560000,
+     "gain": 160000,
+     "gainPct": 40,
+     "years": 3,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "NJ-72110",
+     "sip": {
+      "amount": 15000,
+      "day": 7,
+      "status": "active",
+      "startedOn": "2023-12-10",
+      "nextDue": "2027-01-07"
+     },
+     "fund": "nj-flexi"
+    },
+    {
+     "id": "C2002-H2",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "Vertex Midcap Opportunities",
+     "amc": "Vertex MF",
+     "category": "Mid Cap",
+     "risk": "Very High",
+     "ter": 1.78,
+     "cagr3": 19.2,
+     "njScheme": false,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.96,
+      "debt": 0.040000000000000036,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 300000,
+     "value": 470000,
+     "gain": 170000,
+     "gainPct": 56.7,
+     "years": 3,
+     "source": "shared",
+     "heldVia": "Outside NJ (shared by client)",
+     "sharedOn": "2026-11-21",
+     "folio": null,
+     "sip": {
+      "amount": 5000,
+      "day": 5,
+      "status": "active",
+      "startedOn": "2023-12-10",
+      "nextDue": "2027-01-05"
+     },
+     "fund": "vertex-mid"
+    },
+    {
+     "id": "C2002-H3",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "Atlas Infrastructure Fund",
+     "amc": "Atlas MF",
+     "category": "Thematic",
+     "risk": "Very High",
+     "ter": 2.3,
+     "cagr3": 4.6,
+     "njScheme": false,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.97,
+      "debt": 0.030000000000000027,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 250000,
+     "value": 268000,
+     "gain": 18000,
+     "gainPct": 7.2,
+     "years": 3,
+     "source": "shared",
+     "heldVia": "Outside NJ (shared by client)",
+     "sharedOn": "2026-11-21",
+     "folio": null,
+     "sip": null,
+     "fund": "atlas-infra"
+    },
+    {
+     "id": "C2002-H4",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "Crest Tax Saver Fund",
+     "amc": "Crest MF",
+     "category": "ELSS",
+     "risk": "Very High",
+     "ter": 1.95,
+     "cagr3": 8.4,
+     "njScheme": false,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.97,
+      "debt": 0.030000000000000027,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 150000,
+     "value": 186000,
+     "gain": 36000,
+     "gainPct": 24,
+     "years": 3,
+     "source": "shared",
+     "heldVia": "Outside NJ (shared by client)",
+     "sharedOn": "2026-11-21",
+     "folio": null,
+     "sip": {
+      "amount": 5000,
+      "day": 5,
+      "status": "active",
+      "startedOn": "2023-12-10",
+      "nextDue": "2027-01-05"
+     },
+     "fund": "crest-elss"
+    },
+    {
+     "id": "C2002-H5",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "Meridian Corporate Bond Fund",
+     "amc": "Meridian MF",
+     "category": "Corporate Bond",
+     "risk": "Moderate",
+     "ter": 0.72,
+     "cagr3": 6.1,
+     "njScheme": false,
+     "assetClass": "Debt",
+     "underlying": {
+      "equity": 0,
+      "debt": 1,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 300000,
+     "value": 352000,
+     "gain": 52000,
+     "gainPct": 17.3,
+     "years": 3,
+     "source": "shared",
+     "heldVia": "Outside NJ (shared by client)",
+     "sharedOn": "2026-11-21",
+     "folio": null,
+     "sip": {
+      "amount": 5000,
+      "day": 5,
+      "status": "active",
+      "startedOn": "2023-12-10",
+      "nextDue": "2027-01-05"
+     },
+     "fund": "meridian-cb"
+    }
+   ],
+   "sips": [
+    {
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 15000,
+     "day": 7,
+     "status": "active",
+     "startedOn": "2023-12-10",
+     "nextDue": "2027-01-07",
+     "via": "NJ"
+    },
+    {
+     "scheme": "Vertex Midcap Opportunities",
+     "amount": 5000,
+     "day": 5,
+     "status": "active",
+     "startedOn": "2023-12-10",
+     "nextDue": "2027-01-05",
+     "via": "Outside NJ (shared by client)"
+    },
+    {
+     "scheme": "Crest Tax Saver Fund",
+     "amount": 5000,
+     "day": 5,
+     "status": "active",
+     "startedOn": "2023-12-10",
+     "nextDue": "2027-01-05",
+     "via": "Outside NJ (shared by client)"
+    },
+    {
+     "scheme": "Meridian Corporate Bond Fund",
+     "amount": 5000,
+     "day": 5,
+     "status": "active",
+     "startedOn": "2023-12-10",
+     "nextDue": "2027-01-05",
+     "via": "Outside NJ (shared by client)"
+    }
+   ],
+   "transactions": [
+    {
+     "date": "2026-12-07",
+     "type": "SIP",
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 15000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-12-05",
+     "type": "SIP",
+     "scheme": "Vertex Midcap Opportunities",
+     "amount": 5000,
+     "status": "processed",
+     "via": "Outside NJ"
+    },
+    {
+     "date": "2026-12-05",
+     "type": "SIP",
+     "scheme": "Crest Tax Saver Fund",
+     "amount": 5000,
+     "status": "processed",
+     "via": "Outside NJ"
+    },
+    {
+     "date": "2026-12-05",
+     "type": "SIP",
+     "scheme": "Meridian Corporate Bond Fund",
+     "amount": 5000,
+     "status": "processed",
+     "via": "Outside NJ"
+    },
+    {
+     "date": "2026-11-07",
+     "type": "SIP",
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 15000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-11-05",
+     "type": "SIP",
+     "scheme": "Vertex Midcap Opportunities",
+     "amount": 5000,
+     "status": "processed",
+     "via": "Outside NJ"
+    },
+    {
+     "date": "2026-11-05",
+     "type": "SIP",
+     "scheme": "Crest Tax Saver Fund",
+     "amount": 5000,
+     "status": "processed",
+     "via": "Outside NJ"
+    },
+    {
+     "date": "2026-11-05",
+     "type": "SIP",
+     "scheme": "Meridian Corporate Bond Fund",
+     "amount": 5000,
+     "status": "processed",
+     "via": "Outside NJ"
+    },
+    {
+     "date": "2026-10-07",
+     "type": "SIP",
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 15000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-10-05",
+     "type": "SIP",
+     "scheme": "Vertex Midcap Opportunities",
+     "amount": 5000,
+     "status": "processed",
+     "via": "Outside NJ"
+    },
+    {
+     "date": "2026-10-05",
+     "type": "SIP",
+     "scheme": "Crest Tax Saver Fund",
+     "amount": 5000,
+     "status": "processed",
+     "via": "Outside NJ"
+    },
+    {
+     "date": "2026-10-05",
+     "type": "SIP",
+     "scheme": "Meridian Corporate Bond Fund",
+     "amount": 5000,
+     "status": "processed",
+     "via": "Outside NJ"
+    }
+   ],
+   "summary": {
+    "totalValue": 1836000,
+    "invested": 1400000,
+    "njValue": 560000,
+    "outsideValue": 1276000,
+    "njShare": 30.5,
+    "sipMonthly": 30000,
+    "underlying": {
+     "equity": {
+      "value": 1440380,
+      "share": 78.5
+     },
+     "debt": {
+      "value": 395620,
+      "share": 21.5
+     },
+     "cash": {
+      "value": 0,
+      "share": 0
+     },
+     "gold": {
+      "value": 0,
+      "share": 0
+     }
+    },
+    "assetClasses": [
+     {
+      "assetClass": "Equity",
+      "value": 1484000,
+      "share": 80.8,
+      "holdings": 4,
+      "products": [
+       "Flexi Cap",
+       "Mid Cap",
+       "Thematic",
+       "ELSS"
+      ]
+     },
+     {
+      "assetClass": "Debt",
+      "value": 352000,
+      "share": 19.2,
+      "holdings": 1,
+      "products": [
+       "Corporate Bond"
+      ]
+     }
+    ]
+   },
+   "xray": {
+    "score": 82,
+    "grade": "Healthy",
+    "status": "mixed",
+    "checks": [
+     {
+      "key": "cost",
+      "title": "Cost",
+      "severity": "medium",
+      "fact": "Your funds cost about ₹9,096 a year more than the category median (≈₹1.6 L over 10 years)."
+     },
+     {
+      "key": "overlap",
+      "title": "Overlap",
+      "severity": "good",
+      "fact": "Your funds hold different stocks, so you are genuinely diversified."
+     },
+     {
+      "key": "performance",
+      "title": "Performance",
+      "severity": "medium",
+      "fact": "2 funds have trailed the benchmark over 3 years (worst: Atlas Infrastructure Fund at 4.6% vs Nifty 50 TRI 12%)."
+     },
+     {
+      "key": "allocation",
+      "title": "Allocation",
+      "severity": "good",
+      "fact": "Your 78% equity mix suits a goal 8 years away."
+     },
+     {
+      "key": "goal",
+      "title": "Goal gap",
+      "severity": "medium",
+      "fact": "At your current SIP you reach about 73% of your child's education goal; adding about ₹20,700 a month closes the gap."
+     },
+     {
+      "key": "tax",
+      "title": "Tax X-Ray",
+      "severity": "low",
+      "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax; switching to the suggested NJ schemes costs no tax, as the gains fit within the ₹1.25 L exemption."
+     }
+    ],
+    "actions": [
+     {
+      "key": "performance",
+      "title": "Replace 2 lagging funds",
+      "detail": "Together they are about ₹1.08 L behind what the benchmark would have earned."
+     },
+     {
+      "key": "goal",
+      "title": "Add ₹20,700/month to your SIP",
+      "detail": "That closes the gap on your child's education goal."
+     },
+     {
+      "key": "cost",
+      "title": "Cut ₹9,096/yr in excess fees",
+      "detail": "Move high-cost schemes to lower-cost alternatives in the same category."
+     }
+    ],
+    "issues": [
+     {
+      "id": "CST-01",
+      "category": "Cost",
+      "severity": "high",
+      "title": "A fund costs far more than its category",
+      "finding": "Atlas Infrastructure Fund charges 2.3% a year, 1.1% above the Thematic median of 1.2%.",
+      "action": "Compare it with lower-cost funds in the same category."
+     },
+     {
+      "id": "CST-10",
+      "category": "Cost",
+      "severity": "high",
+      "title": "Paying more and getting less",
+      "finding": "Atlas Infrastructure Fund charges 1.1% more than its category and trails its benchmark by 7.4 points a year. Crest Tax Saver Fund charges 0.95% more than its category and trails its benchmark by 3.6 points a year.",
+      "action": "This is the first fund to review."
+     },
+     {
+      "id": "PRF-01",
+      "category": "Performance",
+      "severity": "high",
+      "title": "A fund trails its benchmark badly",
+      "finding": "Atlas Infrastructure Fund returned 4.6% a year over 3 years against 12% for the Nifty 50 TRI.",
+      "action": "Review this fund first; an NJ partner can compare it with stronger options."
+     },
+     {
+      "id": "PRF-07",
+      "category": "Performance",
+      "severity": "high",
+      "title": "Large amount lost to underperformance",
+      "finding": "Your lagging holdings are about ₹1.08 L behind what the benchmark earned on the same money.",
+      "action": "Replace the holdings that trail the most."
+     },
+     {
+      "id": "CON-02",
+      "category": "Concentration",
+      "severity": "medium",
+      "title": "A large share in one volatile fund",
+      "finding": "Vertex Midcap Opportunities (Mid Cap) is 25.6% of your whole portfolio.",
+      "action": "Keep volatile styles as a smaller slice around a diversified core."
+     },
+     {
+      "id": "CON-09",
+      "category": "Concentration",
+      "severity": "medium",
+      "title": "Noticeable bet on a theme",
+      "finding": "14.6% of your money is in sector or thematic funds.",
+      "action": "Make sure this is a deliberate, long-term bet."
+     },
+     {
+      "id": "CST-02",
+      "category": "Cost",
+      "severity": "medium",
+      "title": "A fund costs more than its category",
+      "finding": "Vertex Midcap Opportunities charges 1.78% a year, 0.73% above the Mid Cap median of 1.05%. Crest Tax Saver Fund charges 1.95% a year, 0.95% above the ELSS median of 1%.",
+      "action": "Check whether the fund's results justify the higher fee."
+     },
+     {
+      "id": "CST-11",
+      "category": "Cost",
+      "severity": "medium",
+      "title": "Fees took a quarter or more of the return",
+      "finding": "Atlas Infrastructure Fund's 2.3% fee took about 33% of what it earned before costs over 3 years.",
+      "action": "Review this fund's cost and results together."
+     }
+    ],
+    "strengths": [],
+    "goal": {
+     "goal": {
+      "name": "Child's education",
+      "amount": 12000000,
+      "years": 8
+     },
+     "projected": 8819191,
+     "progress": 73,
+     "shortfall": 3180809,
+     "extraSipNeeded": 20700,
+     "expectedReturn": 10.9
+    },
+    "njSuggestions": [
+     {
+      "replace": "Atlas Infrastructure Fund",
+      "with": "NJ Flexi Cap Fund",
+      "reason": "trailing benchmark",
+      "uplift": "+13% a year"
+     },
+     {
+      "replace": "Crest Tax Saver Fund",
+      "with": "NJ ELSS Tax Saver Scheme",
+      "reason": "trailing benchmark",
+      "uplift": "+9.9% a year"
+     },
+     {
+      "replace": "Meridian Corporate Bond Fund",
+      "with": "NJ Arbitrage Fund",
+      "reason": "high cost",
+      "uplift": "+1.1% a year"
+     }
+    ]
+   },
+   "engineInput": {
+    "id": "C2002",
+    "name": "Meera Nair",
+    "age": 38,
+    "city": "Bengaluru",
+    "goal": {
+     "name": "Child's education",
+     "amount": 12000000,
+     "years": 8
+    },
+    "sip": 30000,
+    "holdings": [
+     {
+      "fund": "nj-flexi",
+      "invested": 400000,
+      "value": 560000,
+      "years": 3
+     },
+     {
+      "fund": "vertex-mid",
+      "invested": 300000,
+      "value": 470000,
+      "years": 3
+     },
+     {
+      "fund": "atlas-infra",
+      "invested": 250000,
+      "value": 268000,
+      "years": 3
+     },
+     {
+      "fund": "crest-elss",
+      "invested": 150000,
+      "value": 186000,
+      "years": 3
+     },
+     {
+      "fund": "meridian-cb",
+      "invested": 300000,
+      "value": 352000,
+      "years": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2003",
+   "partner": "P1001",
+   "relationship": "client",
+   "leadSource": null,
+   "profile": {
+    "name": "Kavita Joshi",
+    "age": 63,
+    "city": "Surat",
+    "avatar": "KJ",
+    "clientSince": "2012-01-19",
+    "panMasked": "CXXXXXX12C",
+    "riskProfile": "Conservative",
+    "goal": {
+     "name": "Monthly income in retirement",
+     "amount": 9000000,
+     "years": 2
+    },
+    "swpMonthly": 40000
+   },
+   "ewealthToken": "demo-ewealth-kavita",
+   "holdings": [
+    {
+     "id": "C2003-H1",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "NJ Balanced Advantage Fund",
+     "amc": "NJ Mutual Fund",
+     "category": "Balanced Advantage",
+     "risk": "Moderately High",
+     "ter": 0.58,
+     "cagr3": 13.4,
+     "njScheme": true,
+     "assetClass": "Hybrid",
+     "underlying": {
+      "equity": 0.6,
+      "debt": 0.4,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 1500000,
+     "value": 1820000,
+     "gain": 320000,
+     "gainPct": 21.3,
+     "years": 3,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "NJ-30411",
+     "sip": null,
+     "fund": "nj-baf"
+    },
+    {
+     "id": "C2003-H2",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "Pinnacle Small Cap Fund",
+     "amc": "Pinnacle MF",
+     "category": "Small Cap",
+     "risk": "Very High",
+     "ter": 1.88,
+     "cagr3": 21.4,
+     "njScheme": false,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.95,
+      "debt": 0.050000000000000044,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 500000,
+     "value": 720000,
+     "gain": 220000,
+     "gainPct": 44,
+     "years": 3,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "PN-55102",
+     "sip": null,
+     "fund": "pinnacle-small"
+    },
+    {
+     "id": "C2003-H3",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "Atlas Infrastructure Fund",
+     "amc": "Atlas MF",
+     "category": "Thematic",
+     "risk": "Very High",
+     "ter": 2.3,
+     "cagr3": 4.6,
+     "njScheme": false,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.97,
+      "debt": 0.030000000000000027,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 400000,
+     "value": 410000,
+     "gain": 10000,
+     "gainPct": 2.5,
+     "years": 3,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "AT-88120",
+     "sip": null,
+     "fund": "atlas-infra"
+    },
+    {
+     "id": "C2003-H4",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "NJ Arbitrage Fund",
+     "amc": "NJ Mutual Fund",
+     "category": "Arbitrage",
+     "risk": "Low",
+     "ter": 0.26,
+     "cagr3": 7.2,
+     "njScheme": true,
+     "assetClass": "Debt",
+     "underlying": {
+      "equity": 0,
+      "debt": 1,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 900000,
+     "value": 1010000,
+     "gain": 110000,
+     "gainPct": 12.2,
+     "years": 2,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "NJ-30412",
+     "sip": null,
+     "fund": "nj-arb"
+    },
+    {
+     "id": "C2003-H5",
+     "kind": "fd",
+     "product": "Fixed deposit",
+     "name": "Sunrise Finance FD",
+     "amc": "Sunrise Finance",
+     "category": "Fixed deposit",
+     "rating": "A",
+     "rate": 9.1,
+     "maturityYears": 2,
+     "njScheme": false,
+     "assetClass": "Debt",
+     "underlying": {
+      "equity": 0,
+      "debt": 1,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 800000,
+     "value": 860000,
+     "gain": 60000,
+     "gainPct": 7.5,
+     "years": 1,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": null,
+     "sip": null,
+     "fund": null
+    }
+   ],
+   "sips": [],
+   "transactions": [
+    {
+     "date": "2026-12-01",
+     "type": "SWP",
+     "scheme": "NJ Balanced Advantage Fund",
+     "amount": 40000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-11-01",
+     "type": "SWP",
+     "scheme": "NJ Balanced Advantage Fund",
+     "amount": 40000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-10-01",
+     "type": "SWP",
+     "scheme": "NJ Balanced Advantage Fund",
+     "amount": 40000,
+     "status": "processed",
+     "via": "NJ"
+    }
+   ],
+   "summary": {
+    "totalValue": 4820000,
+    "invested": 4100000,
+    "njValue": 4820000,
+    "outsideValue": 0,
+    "njShare": 100,
+    "sipMonthly": 0,
+    "underlying": {
+     "equity": {
+      "value": 2173700,
+      "share": 45.1
+     },
+     "debt": {
+      "value": 2646300,
+      "share": 54.9
+     },
+     "cash": {
+      "value": 0,
+      "share": 0
+     },
+     "gold": {
+      "value": 0,
+      "share": 0
+     }
+    },
+    "assetClasses": [
+     {
+      "assetClass": "Debt",
+      "value": 1870000,
+      "share": 38.8,
+      "holdings": 2,
+      "products": [
+       "Arbitrage",
+       "Fixed deposit"
+      ]
+     },
+     {
+      "assetClass": "Hybrid",
+      "value": 1820000,
+      "share": 37.8,
+      "holdings": 1,
+      "products": [
+       "Balanced Advantage"
+      ]
+     },
+     {
+      "assetClass": "Equity",
+      "value": 1130000,
+      "share": 23.4,
+      "holdings": 2,
+      "products": [
+       "Small Cap",
+       "Thematic"
+      ]
+     }
+    ]
+   },
+   "xray": {
+    "score": 78,
+    "grade": "Fair",
+    "status": "nj_client",
+    "checks": [
+     {
+      "key": "cost",
+      "title": "Cost",
+      "severity": "low",
+      "fact": "Your funds cost about ₹10,126 a year more than the category median (≈₹1.78 L over 10 years)."
+     },
+     {
+      "key": "overlap",
+      "title": "Overlap",
+      "severity": "good",
+      "fact": "Your funds hold different stocks, so you are genuinely diversified."
+     },
+     {
+      "key": "performance",
+      "title": "Performance",
+      "severity": "low",
+      "fact": "1 fund has trailed the benchmark over 3 years (worst: Atlas Infrastructure Fund at 4.6% vs Nifty 50 TRI 12%)."
+     },
+     {
+      "key": "allocation",
+      "title": "Allocation",
+      "severity": "medium",
+      "fact": "You are 45% in equity, but your goal is 2 years away (suggested: up to 20%)."
+     },
+     {
+      "key": "goal",
+      "title": "Goal gap",
+      "severity": "medium",
+      "fact": "At your current SIP you reach about 64% of your monthly income in retirement goal; adding about ₹1.23 L a month closes the gap."
+     },
+     {
+      "key": "fixedIncome",
+      "title": "Fixed income",
+      "severity": "medium",
+      "fact": "Of your 1 FDs and bonds: 1 rated A or below."
+     },
+     {
+      "key": "tax",
+      "title": "Tax X-Ray",
+      "severity": "low",
+      "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax."
+     }
+    ],
+    "actions": [
+     {
+      "key": "goal",
+      "title": "Add ₹1.23 L/month to your SIP",
+      "detail": "That closes the gap on your monthly income in retirement goal."
+     },
+     {
+      "key": "fixedIncome",
+      "title": "Move 1 low-rated FD/bond to AAA",
+      "detail": "1 rated A or below."
+     },
+     {
+      "key": "allocation",
+      "title": "De-risk toward 20% equity",
+      "detail": "Rebalance so the portfolio matches when you need the money."
+     }
+    ],
+    "issues": [
+     {
+      "id": "CST-01",
+      "category": "Cost",
+      "severity": "high",
+      "title": "A fund costs far more than its category",
+      "finding": "Atlas Infrastructure Fund charges 2.3% a year, 1.1% above the Thematic median of 1.2%.",
+      "action": "Compare it with lower-cost funds in the same category."
+     },
+     {
+      "id": "CST-10",
+      "category": "Cost",
+      "severity": "high",
+      "title": "Paying more and getting less",
+      "finding": "Atlas Infrastructure Fund charges 1.1% more than its category and trails its benchmark by 7.4 points a year.",
+      "action": "This is the first fund to review."
+     },
+     {
+      "id": "PRF-01",
+      "category": "Performance",
+      "severity": "high",
+      "title": "A fund trails its benchmark badly",
+      "finding": "Atlas Infrastructure Fund returned 4.6% a year over 3 years against 12% for the Nifty 50 TRI.",
+      "action": "Review this fund first; an NJ partner can compare it with stronger options."
+     },
+     {
+      "id": "PRF-07",
+      "category": "Performance",
+      "severity": "high",
+      "title": "Large amount lost to underperformance",
+      "finding": "Your lagging holdings are about ₹1.52 L behind what the benchmark earned on the same money.",
+      "action": "Replace the holdings that trail the most."
+     },
+     {
+      "id": "GOL-04",
+      "category": "Goal",
+      "severity": "high",
+      "title": "No SIP running",
+      "finding": "You have no monthly SIP, and you are projected to reach 64% of your goal.",
+      "action": "Start a SIP of about ₹1.23 L a month."
+     },
+     {
+      "id": "GOL-06",
+      "category": "Goal",
+      "severity": "high",
+      "title": "Little time and a large gap",
+      "finding": "Your goal is 2 years away and you are projected to reach 64% of it.",
+      "action": "Consider moving the date, resizing the goal, or adding a lump sum."
+     },
+     {
+      "id": "CST-02",
+      "category": "Cost",
+      "severity": "medium",
+      "title": "A fund costs more than its category",
+      "finding": "Pinnacle Small Cap Fund charges 1.88% a year, 0.78% above the Small Cap median of 1.1%.",
+      "action": "Check whether the fund's results justify the higher fee."
+     },
+     {
+      "id": "CST-05",
+      "category": "Cost",
+      "severity": "medium",
+      "title": "You overpay in fees every year",
+      "finding": "You pay about ₹10,126 a year more than category medians (about ₹1.78 L over 10 years).",
+      "action": "Review the costliest schemes first."
+     }
+    ],
+    "strengths": [],
+    "goal": {
+     "goal": {
+      "name": "Monthly income in retirement",
+      "amount": 9000000,
+      "years": 2
+     },
+     "projected": 5753455,
+     "progress": 64,
+     "shortfall": 3246545,
+     "extraSipNeeded": 122700,
+     "expectedReturn": 9.3
+    },
+    "njSuggestions": []
+   },
+   "engineInput": {
+    "id": "C2003",
+    "name": "Kavita Joshi",
+    "age": 63,
+    "city": "Surat",
+    "goal": {
+     "name": "Monthly income in retirement",
+     "amount": 9000000,
+     "years": 2
+    },
+    "sip": 0,
+    "holdings": [
+     {
+      "fund": "nj-baf",
+      "invested": 1500000,
+      "value": 1820000,
+      "years": 3
+     },
+     {
+      "fund": "pinnacle-small",
+      "invested": 500000,
+      "value": 720000,
+      "years": 3,
+      "viaNJ": true
+     },
+     {
+      "fund": "atlas-infra",
+      "invested": 400000,
+      "value": 410000,
+      "years": 3,
+      "viaNJ": true
+     },
+     {
+      "fund": "nj-arb",
+      "invested": 900000,
+      "value": 1010000,
+      "years": 2
+     },
+     {
+      "kind": "fd",
+      "name": "Sunrise Finance FD",
+      "issuer": "Sunrise Finance",
+      "rating": "A",
+      "rate": 9.1,
+      "maturity": 2,
+      "invested": 800000,
+      "value": 860000,
+      "years": 1,
+      "viaNJ": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2004",
+   "partner": "P1001",
+   "relationship": "client",
+   "leadSource": null,
+   "profile": {
+    "name": "Rohan Patel",
+    "age": 29,
+    "city": "Ahmedabad",
+    "avatar": "RP",
+    "clientSince": "2023-02-14",
+    "panMasked": "DXXXXXX56D",
+    "riskProfile": "Aggressive",
+    "goal": {
+     "name": "Home down payment",
+     "amount": 2500000,
+     "years": 5
+    },
+    "swpMonthly": 0
+   },
+   "ewealthToken": "demo-ewealth-rohan",
+   "holdings": [
+    {
+     "id": "C2004-H1",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "NJ ELSS Tax Saver Scheme",
+     "amc": "NJ Mutual Fund",
+     "category": "ELSS",
+     "risk": "Very High",
+     "ter": 0.75,
+     "cagr3": 18.3,
+     "njScheme": true,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.98,
+      "debt": 0.020000000000000018,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 180000,
+     "value": 214000,
+     "gain": 34000,
+     "gainPct": 18.9,
+     "years": 2,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "NJ-64031",
+     "sip": {
+      "amount": 8000,
+      "day": 5,
+      "status": "stopped",
+      "startedOn": "2024-12-10",
+      "nextDue": null
+     },
+     "fund": "nj-elss"
+    },
+    {
+     "id": "C2004-H2",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "NJ Flexi Cap Fund",
+     "amc": "NJ Mutual Fund",
+     "category": "Flexi Cap",
+     "risk": "Very High",
+     "ter": 0.62,
+     "cagr3": 17.6,
+     "njScheme": true,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.98,
+      "debt": 0.020000000000000018,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 240000,
+     "value": 292000,
+     "gain": 52000,
+     "gainPct": 21.7,
+     "years": 2,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "NJ-64032",
+     "sip": {
+      "amount": 10000,
+      "day": 5,
+      "status": "active",
+      "startedOn": "2024-12-10",
+      "nextDue": "2027-01-05"
+     },
+     "fund": "nj-flexi"
+    },
+    {
+     "id": "C2004-H3",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "Vertex Midcap Opportunities",
+     "amc": "Vertex MF",
+     "category": "Mid Cap",
+     "risk": "Very High",
+     "ter": 1.78,
+     "cagr3": 19.2,
+     "njScheme": false,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.96,
+      "debt": 0.040000000000000036,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 90000,
+     "value": 118000,
+     "gain": 28000,
+     "gainPct": 31.1,
+     "years": 2,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "VX-20019",
+     "sip": {
+      "amount": 4000,
+      "day": 15,
+      "status": "active",
+      "startedOn": "2024-12-10",
+      "nextDue": "2026-12-15"
+     },
+     "fund": "vertex-mid"
+    },
+    {
+     "id": "C2004-H4",
+     "kind": "stock",
+     "product": "Stock",
+     "name": "Infosys",
+     "amc": "",
+     "category": "Stock",
+     "njScheme": false,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 1,
+      "debt": 0,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 120000,
+     "value": 112000,
+     "gain": -8000,
+     "gainPct": -6.7,
+     "years": 1,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": null,
+     "sip": null,
+     "fund": null
+    }
+   ],
+   "sips": [
+    {
+     "scheme": "NJ ELSS Tax Saver Scheme",
+     "amount": 8000,
+     "day": 5,
+     "status": "stopped",
+     "startedOn": "2024-12-10",
+     "nextDue": null,
+     "via": "NJ"
+    },
+    {
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 10000,
+     "day": 5,
+     "status": "active",
+     "startedOn": "2024-12-10",
+     "nextDue": "2027-01-05",
+     "via": "NJ"
+    },
+    {
+     "scheme": "Vertex Midcap Opportunities",
+     "amount": 4000,
+     "day": 15,
+     "status": "active",
+     "startedOn": "2024-12-10",
+     "nextDue": "2026-12-15",
+     "via": "NJ"
+    }
+   ],
+   "transactions": [
+    {
+     "date": "2026-12-05",
+     "type": "SIP",
+     "scheme": "NJ ELSS Tax Saver Scheme",
+     "amount": 8000,
+     "status": "bounced",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-12-05",
+     "type": "SIP",
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 10000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-11-15",
+     "type": "SIP",
+     "scheme": "Vertex Midcap Opportunities",
+     "amount": 4000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-11-05",
+     "type": "SIP",
+     "scheme": "NJ ELSS Tax Saver Scheme",
+     "amount": 8000,
+     "status": "bounced",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-11-05",
+     "type": "SIP",
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 10000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-10-15",
+     "type": "SIP",
+     "scheme": "Vertex Midcap Opportunities",
+     "amount": 4000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-10-05",
+     "type": "SIP",
+     "scheme": "NJ ELSS Tax Saver Scheme",
+     "amount": 8000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-10-05",
+     "type": "SIP",
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 10000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-09-15",
+     "type": "SIP",
+     "scheme": "Vertex Midcap Opportunities",
+     "amount": 4000,
+     "status": "processed",
+     "via": "NJ"
+    }
+   ],
+   "summary": {
+    "totalValue": 736000,
+    "invested": 630000,
+    "njValue": 736000,
+    "outsideValue": 0,
+    "njShare": 100,
+    "sipMonthly": 14000,
+    "underlying": {
+     "equity": {
+      "value": 721160,
+      "share": 98
+     },
+     "debt": {
+      "value": 14840,
+      "share": 2
+     },
+     "cash": {
+      "value": 0,
+      "share": 0
+     },
+     "gold": {
+      "value": 0,
+      "share": 0
+     }
+    },
+    "assetClasses": [
+     {
+      "assetClass": "Equity",
+      "value": 736000,
+      "share": 100,
+      "holdings": 4,
+      "products": [
+       "ELSS",
+       "Flexi Cap",
+       "Mid Cap",
+       "Stock"
+      ]
+     }
+    ]
+   },
+   "xray": {
+    "score": 74,
+    "grade": "Fair",
+    "status": "nj_client",
+    "checks": [
+     {
+      "key": "cost",
+      "title": "Cost",
+      "severity": "low",
+      "fact": "Your funds cost about ₹861 a year more than the category median (≈₹15,109 over 10 years)."
+     },
+     {
+      "key": "overlap",
+      "title": "Overlap",
+      "severity": "low",
+      "fact": "2 of your 3 funds hold mostly the same stocks (up to 80% overlap)."
+     },
+     {
+      "key": "performance",
+      "title": "Performance",
+      "severity": "high",
+      "fact": "1 holding has trailed the benchmark (worst: Infosys at -6.7% vs Nifty 50 TRI 12%)."
+     },
+     {
+      "key": "allocation",
+      "title": "Allocation",
+      "severity": "medium",
+      "fact": "You are 98% in equity, but your goal is 5 years away (suggested: up to 55%)."
+     },
+     {
+      "key": "goal",
+      "title": "Goal gap",
+      "severity": "low",
+      "fact": "At your current SIP you reach about 98% of your home down payment goal; adding about ₹700 a month closes the gap."
+     },
+     {
+      "key": "concentration",
+      "title": "Stocks & IPOs",
+      "severity": "medium",
+      "fact": "Infosys is 15% of your portfolio; Infosys also sits inside your funds."
+     },
+     {
+      "key": "tax",
+      "title": "Tax X-Ray",
+      "severity": "low",
+      "fact": "Book about ₹1.14 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹14,250 of future tax."
+     }
+    ],
+    "actions": [
+     {
+      "key": "performance",
+      "title": "Replace 1 lagging fund",
+      "detail": "Together they are about ₹22,400 behind what the benchmark would have earned."
+     },
+     {
+      "key": "allocation",
+      "title": "De-risk toward 55% equity",
+      "detail": "Rebalance so the portfolio matches when you need the money."
+     },
+     {
+      "key": "concentration",
+      "title": "Trim Infosys below 10%",
+      "detail": "Infosys is 15% of your portfolio; Infosys also sits inside your funds."
+     }
+    ],
+    "issues": [
+     {
+      "id": "OVL-01",
+      "category": "Diversification",
+      "severity": "high",
+      "title": "Two funds hold almost the same stocks",
+      "finding": "NJ ELSS Tax Saver Scheme and NJ Flexi Cap Fund share 80% of their top holdings (HDFC Bank, Infosys, TCS).",
+      "action": "Keep the stronger of the two and move the other into a fund with a different style."
+     },
+     {
+      "id": "CON-13",
+      "category": "Concentration",
+      "severity": "high",
+      "title": "Mostly very high risk, goal is near",
+      "finding": "100% of your money is in 'Very High' risk funds or direct stocks, and your goal is 5 years away.",
+      "action": "Move money you need within 3 to 5 years to lower-risk options step by step."
+     },
+     {
+      "id": "ALC-01",
+      "category": "Allocation",
+      "severity": "high",
+      "title": "Far too much equity for your timeline",
+      "finding": "You are 98% in equity, but for a goal 5 years away we suggest up to 55%.",
+      "action": "Move money step by step from equity into debt as the goal comes closer."
+     },
+     {
+      "id": "CON-05",
+      "category": "Concentration",
+      "severity": "medium",
+      "title": "One stock is over 10% of your money",
+      "finding": "Infosys is 15.2% of your portfolio.",
+      "action": "Avoid adding more; consider trimming toward 10%."
+     },
+     {
+      "id": "CST-02",
+      "category": "Cost",
+      "severity": "medium",
+      "title": "A fund costs more than its category",
+      "finding": "Vertex Midcap Opportunities charges 1.78% a year, 0.73% above the Mid Cap median of 1.05%.",
+      "action": "Check whether the fund's results justify the higher fee."
+     },
+     {
+      "id": "PRF-12",
+      "category": "Performance",
+      "severity": "medium",
+      "title": "An NJ fund is trailing",
+      "finding": "1 of your NJ funds trail their benchmark.",
+      "action": "Ask your NJ partner for a review of this fund."
+     },
+     {
+      "id": "TAX-01",
+      "category": "Tax",
+      "severity": "medium",
+      "title": "Tax-free gains to book this year",
+      "finding": "You can book about ₹1.14 L of long-term gains tax-free this year, saving about ₹14,250 of future tax.",
+      "action": "Sell and buy back before 31 March; an NJ partner can time it."
+     },
+     {
+      "id": "OVL-10",
+      "category": "Diversification",
+      "severity": "low",
+      "title": "A stock you own directly is also inside your funds",
+      "finding": "You own Infosys directly and also through NJ ELSS Tax Saver Scheme, NJ Flexi Cap Fund.",
+      "action": "Count the fund exposure too when you decide how much of this stock to hold."
+     }
+    ],
+    "strengths": [],
+    "goal": {
+     "goal": {
+      "name": "Home down payment",
+      "amount": 2500000,
+      "years": 5
+     },
+     "projected": 2442856,
+     "progress": 98,
+     "shortfall": 57144,
+     "extraSipNeeded": 700,
+     "expectedReturn": 11.9
+    },
+    "njSuggestions": []
+   },
+   "engineInput": {
+    "id": "C2004",
+    "name": "Rohan Patel",
+    "age": 29,
+    "city": "Ahmedabad",
+    "goal": {
+     "name": "Home down payment",
+     "amount": 2500000,
+     "years": 5
+    },
+    "sip": 14000,
+    "holdings": [
+     {
+      "fund": "nj-elss",
+      "invested": 180000,
+      "value": 214000,
+      "years": 2
+     },
+     {
+      "fund": "nj-flexi",
+      "invested": 240000,
+      "value": 292000,
+      "years": 2
+     },
+     {
+      "fund": "vertex-mid",
+      "invested": 90000,
+      "value": 118000,
+      "years": 2,
+      "viaNJ": true
+     },
+     {
+      "kind": "stock",
+      "name": "Infosys",
+      "invested": 120000,
+      "value": 112000,
+      "years": 1,
+      "viaNJ": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2005",
+   "partner": "P1001",
+   "relationship": "client",
+   "leadSource": null,
+   "profile": {
+    "name": "Farhan Shaikh",
+    "age": 35,
+    "city": "Pune",
+    "avatar": "FS",
+    "clientSince": "2019-06-30",
+    "panMasked": "EXXXXXX90E",
+    "riskProfile": "Moderate",
+    "goal": {
+     "name": "Child's higher studies",
+     "amount": 8000000,
+     "years": 10
+    },
+    "swpMonthly": 0
+   },
+   "ewealthToken": "demo-ewealth-farhan",
+   "holdings": [
+    {
+     "id": "C2005-H1",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "NJ Overnight Fund",
+     "amc": "NJ Mutual Fund",
+     "category": "Overnight",
+     "risk": "Low",
+     "ter": 0.08,
+     "cagr3": 6.5,
+     "njScheme": true,
+     "assetClass": "Debt",
+     "underlying": {
+      "equity": 0,
+      "debt": 0,
+      "cash": 1,
+      "gold": 0
+     },
+     "invested": 1400000,
+     "value": 1460000,
+     "gain": 60000,
+     "gainPct": 4.3,
+     "years": 1,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "NJ-51007",
+     "sip": null,
+     "fund": "nj-overnight"
+    },
+    {
+     "id": "C2005-H2",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "NJ Flexi Cap Fund",
+     "amc": "NJ Mutual Fund",
+     "category": "Flexi Cap",
+     "risk": "Very High",
+     "ter": 0.62,
+     "cagr3": 17.6,
+     "njScheme": true,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.98,
+      "debt": 0.020000000000000018,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 300000,
+     "value": 402000,
+     "gain": 102000,
+     "gainPct": 34,
+     "years": 3,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "NJ-51008",
+     "sip": {
+      "amount": 10000,
+      "day": 1,
+      "status": "active",
+      "startedOn": "2023-12-10",
+      "nextDue": "2027-01-01"
+     },
+     "fund": "nj-flexi"
+    },
+    {
+     "id": "C2005-H3",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "Orbit Nifty 50 Index Fund",
+     "amc": "Orbit MF",
+     "category": "Index",
+     "risk": "Very High",
+     "ter": 0.2,
+     "cagr3": 11.8,
+     "njScheme": false,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 1,
+      "debt": 0,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 200000,
+     "value": 262000,
+     "gain": 62000,
+     "gainPct": 31,
+     "years": 3,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "OR-77031",
+     "sip": {
+      "amount": 5000,
+      "day": 1,
+      "status": "active",
+      "startedOn": "2023-12-10",
+      "nextDue": "2027-01-01"
+     },
+     "fund": "orbit-n50"
+    }
+   ],
+   "sips": [
+    {
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 10000,
+     "day": 1,
+     "status": "active",
+     "startedOn": "2023-12-10",
+     "nextDue": "2027-01-01",
+     "via": "NJ"
+    },
+    {
+     "scheme": "Orbit Nifty 50 Index Fund",
+     "amount": 5000,
+     "day": 1,
+     "status": "active",
+     "startedOn": "2023-12-10",
+     "nextDue": "2027-01-01",
+     "via": "NJ"
+    }
+   ],
+   "transactions": [
+    {
+     "date": "2026-12-01",
+     "type": "SIP",
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 10000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-12-01",
+     "type": "SIP",
+     "scheme": "Orbit Nifty 50 Index Fund",
+     "amount": 5000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-11-01",
+     "type": "SIP",
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 10000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-11-01",
+     "type": "SIP",
+     "scheme": "Orbit Nifty 50 Index Fund",
+     "amount": 5000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-10-01",
+     "type": "SIP",
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 10000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-10-01",
+     "type": "SIP",
+     "scheme": "Orbit Nifty 50 Index Fund",
+     "amount": 5000,
+     "status": "processed",
+     "via": "NJ"
+    }
+   ],
+   "summary": {
+    "totalValue": 2124000,
+    "invested": 1900000,
+    "njValue": 2124000,
+    "outsideValue": 0,
+    "njShare": 100,
+    "sipMonthly": 15000,
+    "underlying": {
+     "equity": {
+      "value": 655960,
+      "share": 30.9
+     },
+     "debt": {
+      "value": 8040,
+      "share": 0.4
+     },
+     "cash": {
+      "value": 1460000,
+      "share": 68.7
+     },
+     "gold": {
+      "value": 0,
+      "share": 0
+     }
+    },
+    "assetClasses": [
+     {
+      "assetClass": "Debt",
+      "value": 1460000,
+      "share": 68.7,
+      "holdings": 1,
+      "products": [
+       "Overnight"
+      ]
+     },
+     {
+      "assetClass": "Equity",
+      "value": 664000,
+      "share": 31.3,
+      "holdings": 2,
+      "products": [
+       "Flexi Cap",
+       "Index"
+      ]
+     }
+    ]
+   },
+   "xray": {
+    "score": 91,
+    "grade": "Healthy",
+    "status": "nj_client",
+    "checks": [
+     {
+      "key": "cost",
+      "title": "Cost",
+      "severity": "good",
+      "fact": "Your weighted expense ratio of 0.2% is at or below category medians."
+     },
+     {
+      "key": "overlap",
+      "title": "Overlap",
+      "severity": "good",
+      "fact": "Your funds hold different stocks, so you are genuinely diversified."
+     },
+     {
+      "key": "performance",
+      "title": "Performance",
+      "severity": "good",
+      "fact": "Every fund is keeping pace with or beating its benchmark over 3 years."
+     },
+     {
+      "key": "allocation",
+      "title": "Allocation",
+      "severity": "medium",
+      "fact": "You are only 31% in equity for a goal 10 years away (suggested: about 80%)."
+     },
+     {
+      "key": "goal",
+      "title": "Goal gap",
+      "severity": "low",
+      "fact": "At your current SIP you reach about 96% of your child's higher studies goal; adding about ₹1,700 a month closes the gap."
+     },
+     {
+      "key": "tax",
+      "title": "Tax X-Ray",
+      "severity": "low",
+      "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax."
+     }
+    ],
+    "actions": [
+     {
+      "key": "allocation",
+      "title": "Raise equity toward 80%",
+      "detail": "Rebalance so the portfolio matches when you need the money."
+     },
+     {
+      "key": "goal",
+      "title": "Add ₹1,700/month to your SIP",
+      "detail": "That closes the gap on your child's higher studies goal."
+     }
+    ],
+    "issues": [
+     {
+      "id": "ALC-04",
+      "category": "Allocation",
+      "severity": "medium",
+      "title": "Too little growth for a long goal",
+      "finding": "You are only 31% in equity for a goal 10 years away.",
+      "action": "Add equity gradually, for example through a SIP."
+     },
+     {
+      "id": "TAX-01",
+      "category": "Tax",
+      "severity": "medium",
+      "title": "Tax-free gains to book this year",
+      "finding": "You can book about ₹1.25 L of long-term gains tax-free this year, saving about ₹15,625 of future tax.",
+      "action": "Sell and buy back before 31 March; an NJ partner can time it."
+     },
+     {
+      "id": "CON-01",
+      "category": "Concentration",
+      "severity": "low",
+      "title": "One fund holds half your money",
+      "finding": "NJ Overnight Fund holds 68.7% of your whole portfolio.",
+      "action": "Fine if it is a broad, consistent fund; review it once a year."
+     },
+     {
+      "id": "CON-03",
+      "category": "Concentration",
+      "severity": "low",
+      "title": "Most fund money with one fund house",
+      "finding": "87.7% of your mutual fund money is with NJ Mutual Fund.",
+      "action": "That is fine if you trust the team; review it once a year with your partner."
+     },
+     {
+      "id": "ALC-07",
+      "category": "Allocation",
+      "severity": "low",
+      "title": "Young with a long goal but little equity",
+      "finding": "At 35, with 10 years to go, only 31% is in equity.",
+      "action": "Consider a higher equity SIP."
+     },
+     {
+      "id": "ALC-12",
+      "category": "Allocation",
+      "severity": "low",
+      "title": "Mostly debt funds for a long goal",
+      "finding": "68.7% of your money is in debt funds for a goal 10 years away.",
+      "action": "Consider more equity for the long-term part."
+     },
+     {
+      "id": "GOL-03",
+      "category": "Goal",
+      "severity": "low",
+      "title": "Slightly short of the goal",
+      "finding": "On the current path you reach about 96% of your ₹80 L child's higher studies goal.",
+      "action": "About ₹1,700 more a month, or a yearly SIP step-up, closes the gap."
+     },
+     {
+      "id": "GOL-08",
+      "category": "Goal",
+      "severity": "low",
+      "title": "No yearly SIP step-up",
+      "finding": "Your SIP of ₹15,000 a month is short of the goal over 10 years.",
+      "action": "Set up a yearly SIP step-up."
+     }
+    ],
+    "strengths": [],
+    "goal": {
+     "goal": {
+      "name": "Child's higher studies",
+      "amount": 8000000,
+      "years": 10
+     },
+     "projected": 7671141,
+     "progress": 96,
+     "shortfall": 328859,
+     "extraSipNeeded": 1700,
+     "expectedReturn": 8.5
+    },
+    "njSuggestions": []
+   },
+   "engineInput": {
+    "id": "C2005",
+    "name": "Farhan Shaikh",
+    "age": 35,
+    "city": "Pune",
+    "goal": {
+     "name": "Child's higher studies",
+     "amount": 8000000,
+     "years": 10
+    },
+    "sip": 15000,
+    "holdings": [
+     {
+      "fund": "nj-overnight",
+      "invested": 1400000,
+      "value": 1460000,
+      "years": 1
+     },
+     {
+      "fund": "nj-flexi",
+      "invested": 300000,
+      "value": 402000,
+      "years": 3
+     },
+     {
+      "fund": "orbit-n50",
+      "invested": 200000,
+      "value": 262000,
+      "years": 3,
+      "viaNJ": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2006",
+   "partner": "P1001",
+   "relationship": "client",
+   "leadSource": null,
+   "profile": {
+    "name": "Dev Malhotra",
+    "age": 52,
+    "city": "Surat",
+    "avatar": "DM",
+    "clientSince": "2014-11-03",
+    "panMasked": "FXXXXXX68F",
+    "riskProfile": "Moderate",
+    "goal": {
+     "name": "Retirement corpus",
+     "amount": 20000000,
+     "years": 6
+    },
+    "swpMonthly": 0
+   },
+   "ewealthToken": "demo-ewealth-dev",
+   "holdings": [
+    {
+     "id": "C2006-H1",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "NJ Flexi Cap Fund",
+     "amc": "NJ Mutual Fund",
+     "category": "Flexi Cap",
+     "risk": "Very High",
+     "ter": 0.62,
+     "cagr3": 17.6,
+     "njScheme": true,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.98,
+      "debt": 0.020000000000000018,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 1600000,
+     "value": 2380000,
+     "gain": 780000,
+     "gainPct": 48.8,
+     "years": 3,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "NJ-22019",
+     "sip": {
+      "amount": 25000,
+      "day": 10,
+      "status": "active",
+      "startedOn": "2023-12-10",
+      "nextDue": "2027-01-10"
+     },
+     "fund": "nj-flexi"
+    },
+    {
+     "id": "C2006-H2",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "Vertex Midcap Opportunities",
+     "amc": "Vertex MF",
+     "category": "Mid Cap",
+     "risk": "Very High",
+     "ter": 1.78,
+     "cagr3": 19.2,
+     "njScheme": false,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.96,
+      "debt": 0.040000000000000036,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 900000,
+     "value": 1410000,
+     "gain": 510000,
+     "gainPct": 56.7,
+     "years": 3,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "VX-11820",
+     "sip": {
+      "amount": 15000,
+      "day": 10,
+      "status": "active",
+      "startedOn": "2023-12-10",
+      "nextDue": "2027-01-10"
+     },
+     "fund": "vertex-mid"
+    },
+    {
+     "id": "C2006-H3",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "Pinnacle Small Cap Fund",
+     "amc": "Pinnacle MF",
+     "category": "Small Cap",
+     "risk": "Very High",
+     "ter": 1.88,
+     "cagr3": 21.4,
+     "njScheme": false,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.95,
+      "debt": 0.050000000000000044,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 700000,
+     "value": 1090000,
+     "gain": 390000,
+     "gainPct": 55.7,
+     "years": 3,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "PN-40177",
+     "sip": null,
+     "fund": "pinnacle-small"
+    },
+    {
+     "id": "C2006-H4",
+     "kind": "stock",
+     "product": "Stock",
+     "name": "HDFC Bank",
+     "amc": "",
+     "category": "Stock",
+     "njScheme": false,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 1,
+      "debt": 0,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 600000,
+     "value": 820000,
+     "gain": 220000,
+     "gainPct": 36.7,
+     "years": 3,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": null,
+     "sip": null,
+     "fund": null
+    },
+    {
+     "id": "C2006-H5",
+     "kind": "stock",
+     "product": "Stock",
+     "name": "Reliance Industries",
+     "amc": "",
+     "category": "Stock",
+     "njScheme": false,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 1,
+      "debt": 0,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 500000,
+     "value": 610000,
+     "gain": 110000,
+     "gainPct": 22,
+     "years": 3,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": null,
+     "sip": null,
+     "fund": null
+    },
+    {
+     "id": "C2006-H6",
+     "kind": "bond",
+     "product": "Bond",
+     "name": "Coastal Infra 10.5% bond",
+     "amc": "Coastal Infra",
+     "category": "Bond",
+     "rating": "BBB",
+     "rate": 10.5,
+     "maturityYears": 9,
+     "njScheme": false,
+     "assetClass": "Debt",
+     "underlying": {
+      "equity": 0,
+      "debt": 1,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 500000,
+     "value": 505000,
+     "gain": 5000,
+     "gainPct": 1,
+     "years": 1,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": null,
+     "sip": null,
+     "fund": null
+    },
+    {
+     "id": "C2006-H7",
+     "kind": "gold",
+     "product": "Gold",
+     "name": "Sovereign Gold Bond",
+     "amc": "",
+     "category": "Gold",
+     "njScheme": false,
+     "assetClass": "Gold",
+     "underlying": {
+      "equity": 0,
+      "debt": 0,
+      "cash": 0,
+      "gold": 1
+     },
+     "invested": 300000,
+     "value": 470000,
+     "gain": 170000,
+     "gainPct": 56.7,
+     "years": 4,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": null,
+     "sip": null,
+     "fund": null
+    }
+   ],
+   "sips": [
+    {
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 25000,
+     "day": 10,
+     "status": "active",
+     "startedOn": "2023-12-10",
+     "nextDue": "2027-01-10",
+     "via": "NJ"
+    },
+    {
+     "scheme": "Vertex Midcap Opportunities",
+     "amount": 15000,
+     "day": 10,
+     "status": "active",
+     "startedOn": "2023-12-10",
+     "nextDue": "2027-01-10",
+     "via": "NJ"
+    }
+   ],
+   "transactions": [
+    {
+     "date": "2026-12-10",
+     "type": "SIP",
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 25000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-12-10",
+     "type": "SIP",
+     "scheme": "Vertex Midcap Opportunities",
+     "amount": 15000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-11-10",
+     "type": "SIP",
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 25000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-11-10",
+     "type": "SIP",
+     "scheme": "Vertex Midcap Opportunities",
+     "amount": 15000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-10-10",
+     "type": "SIP",
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 25000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-10-10",
+     "type": "SIP",
+     "scheme": "Vertex Midcap Opportunities",
+     "amount": 15000,
+     "status": "processed",
+     "via": "NJ"
+    }
+   ],
+   "summary": {
+    "totalValue": 7285000,
+    "invested": 5100000,
+    "njValue": 7285000,
+    "outsideValue": 0,
+    "njShare": 100,
+    "sipMonthly": 40000,
+    "underlying": {
+     "equity": {
+      "value": 6151500,
+      "share": 84.4
+     },
+     "debt": {
+      "value": 663500,
+      "share": 9.1
+     },
+     "cash": {
+      "value": 0,
+      "share": 0
+     },
+     "gold": {
+      "value": 470000,
+      "share": 6.5
+     }
+    },
+    "assetClasses": [
+     {
+      "assetClass": "Equity",
+      "value": 6310000,
+      "share": 86.6,
+      "holdings": 5,
+      "products": [
+       "Flexi Cap",
+       "Mid Cap",
+       "Small Cap",
+       "Stock"
+      ]
+     },
+     {
+      "assetClass": "Debt",
+      "value": 505000,
+      "share": 6.9,
+      "holdings": 1,
+      "products": [
+       "Bond"
+      ]
+     },
+     {
+      "assetClass": "Gold",
+      "value": 470000,
+      "share": 6.5,
+      "holdings": 1,
+      "products": [
+       "Gold"
+      ]
+     }
+    ]
+   },
+   "xray": {
+    "score": 85,
+    "grade": "Healthy",
+    "status": "nj_client",
+    "checks": [
+     {
+      "key": "cost",
+      "title": "Cost",
+      "severity": "low",
+      "fact": "Your funds cost about ₹18,795 a year more than the category median (≈₹3.3 L over 10 years)."
+     },
+     {
+      "key": "overlap",
+      "title": "Overlap",
+      "severity": "good",
+      "fact": "Your funds hold different stocks, so you are genuinely diversified."
+     },
+     {
+      "key": "performance",
+      "title": "Performance",
+      "severity": "low",
+      "fact": "1 holding has trailed the benchmark (worst: Reliance Industries at 6.9% vs Nifty 50 TRI 12%)."
+     },
+     {
+      "key": "allocation",
+      "title": "Allocation",
+      "severity": "low",
+      "fact": "You are 84% in equity, but your goal is 6 years away (suggested: up to 70%)."
+     },
+     {
+      "key": "goal",
+      "title": "Goal gap",
+      "severity": "low",
+      "fact": "At your current SIP you reach about 90% of your retirement corpus goal; adding about ₹20,300 a month closes the gap."
+     },
+     {
+      "key": "fixedIncome",
+      "title": "Fixed income",
+      "severity": "low",
+      "fact": "Of your 1 FDs and bonds: 1 rated A or below; 1 matures after your goal date."
+     },
+     {
+      "key": "concentration",
+      "title": "Stocks & IPOs",
+      "severity": "low",
+      "fact": "HDFC Bank is 11% of your portfolio; HDFC Bank also sits inside your funds."
+     },
+     {
+      "key": "tax",
+      "title": "Tax X-Ray",
+      "severity": "low",
+      "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax."
+     }
+    ],
+    "actions": [
+     {
+      "key": "fixedIncome",
+      "title": "Move 1 low-rated FD/bond to AAA",
+      "detail": "1 rated A or below; 1 matures after your goal date."
+     },
+     {
+      "key": "performance",
+      "title": "Replace 1 lagging fund",
+      "detail": "Together they are about ₹92,464 behind what the benchmark would have earned."
+     },
+     {
+      "key": "cost",
+      "title": "Cut ₹18,795/yr in excess fees",
+      "detail": "Move high-cost schemes to lower-cost alternatives in the same category."
+     }
+    ],
+    "issues": [
+     {
+      "id": "FIX-03",
+      "category": "Fixed income",
+      "severity": "high",
+      "title": "Low-rated bond or FD",
+      "finding": "Coastal Infra 10.5% bond is rated BBB.",
+      "action": "Consider moving to AAA-rated or government-backed options."
+     },
+     {
+      "id": "CON-05",
+      "category": "Concentration",
+      "severity": "medium",
+      "title": "One stock is over 10% of your money",
+      "finding": "HDFC Bank is 11.3% of your portfolio.",
+      "action": "Avoid adding more; consider trimming toward 10%."
+     },
+     {
+      "id": "CST-02",
+      "category": "Cost",
+      "severity": "medium",
+      "title": "A fund costs more than its category",
+      "finding": "Vertex Midcap Opportunities charges 1.78% a year, 0.73% above the Mid Cap median of 1.05%. Pinnacle Small Cap Fund charges 1.88% a year, 0.78% above the Small Cap median of 1.1%.",
+      "action": "Check whether the fund's results justify the higher fee."
+     },
+     {
+      "id": "CST-05",
+      "category": "Cost",
+      "severity": "medium",
+      "title": "You overpay in fees every year",
+      "finding": "You pay about ₹18,795 a year more than category medians (about ₹3.3 L over 10 years).",
+      "action": "Review the costliest schemes first."
+     },
+     {
+      "id": "PRF-08",
+      "category": "Performance",
+      "severity": "medium",
+      "title": "Money lost to underperformance",
+      "finding": "Your lagging holdings are about ₹92,464 behind what the benchmark earned on the same money.",
+      "action": "Review the laggards at your next check-up."
+     },
+     {
+      "id": "PRF-12",
+      "category": "Performance",
+      "severity": "medium",
+      "title": "An NJ fund is trailing",
+      "finding": "1 of your NJ funds trail their benchmark.",
+      "action": "Ask your NJ partner for a review of this fund."
+     },
+     {
+      "id": "ALC-02",
+      "category": "Allocation",
+      "severity": "medium",
+      "title": "More equity than your timeline suggests",
+      "finding": "You are 84% in equity; for a goal 6 years away we suggest up to 70%.",
+      "action": "Rebalance toward the suggested mix over the next few months."
+     },
+     {
+      "id": "FIX-08",
+      "category": "Fixed income",
+      "severity": "medium",
+      "title": "Matures after the goal",
+      "finding": "Coastal Infra 10.5% bond matures in 9 years, after your goal in 6 years.",
+      "action": "Match maturities to the goal date when you next renew or buy."
+     }
+    ],
+    "strengths": [],
+    "goal": {
+     "goal": {
+      "name": "Retirement corpus",
+      "amount": 20000000,
+      "years": 6
+     },
+     "projected": 17911683,
+     "progress": 90,
+     "shortfall": 2088317,
+     "extraSipNeeded": 20300,
+     "expectedReturn": 11.2
+    },
+    "njSuggestions": []
+   },
+   "engineInput": {
+    "id": "C2006",
+    "name": "Dev Malhotra",
+    "age": 52,
+    "city": "Surat",
+    "goal": {
+     "name": "Retirement corpus",
+     "amount": 20000000,
+     "years": 6
+    },
+    "sip": 40000,
+    "holdings": [
+     {
+      "fund": "nj-flexi",
+      "invested": 1600000,
+      "value": 2380000,
+      "years": 3
+     },
+     {
+      "fund": "vertex-mid",
+      "invested": 900000,
+      "value": 1410000,
+      "years": 3,
+      "viaNJ": true
+     },
+     {
+      "fund": "pinnacle-small",
+      "invested": 700000,
+      "value": 1090000,
+      "years": 3,
+      "viaNJ": true
+     },
+     {
+      "kind": "stock",
+      "name": "HDFC Bank",
+      "invested": 600000,
+      "value": 820000,
+      "years": 3,
+      "viaNJ": true
+     },
+     {
+      "kind": "stock",
+      "name": "Reliance Industries",
+      "invested": 500000,
+      "value": 610000,
+      "years": 3,
+      "viaNJ": true
+     },
+     {
+      "kind": "bond",
+      "name": "Coastal Infra 10.5% bond",
+      "issuer": "Coastal Infra",
+      "rating": "BBB",
+      "rate": 10.5,
+      "maturity": 9,
+      "invested": 500000,
+      "value": 505000,
+      "years": 1,
+      "viaNJ": true
+     },
+     {
+      "kind": "gold",
+      "name": "Sovereign Gold Bond",
+      "invested": 300000,
+      "value": 470000,
+      "years": 4,
+      "viaNJ": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2007",
+   "partner": "P1001",
+   "relationship": "client",
+   "leadSource": null,
+   "profile": {
+    "name": "Ishaan Rao",
+    "age": 41,
+    "city": "Surat",
+    "avatar": "IR",
+    "clientSince": "2020-03-09",
+    "panMasked": "GXXXXXX57G",
+    "riskProfile": "Moderately Aggressive",
+    "goal": {
+     "name": "Daughter's wedding",
+     "amount": 4000000,
+     "years": 7
+    },
+    "swpMonthly": 0
+   },
+   "ewealthToken": "demo-ewealth-ishaan",
+   "holdings": [
+    {
+     "id": "C2007-H1",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "NJ Flexi Cap Fund",
+     "amc": "NJ Mutual Fund",
+     "category": "Flexi Cap",
+     "risk": "Very High",
+     "ter": 0.62,
+     "cagr3": 17.6,
+     "njScheme": true,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.98,
+      "debt": 0.020000000000000018,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 500000,
+     "value": 690000,
+     "gain": 190000,
+     "gainPct": 38,
+     "years": 3,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "NJ-80551",
+     "sip": {
+      "amount": 12000,
+      "day": 20,
+      "status": "active",
+      "startedOn": "2023-12-10",
+      "nextDue": "2026-12-20"
+     },
+     "fund": "nj-flexi"
+    },
+    {
+     "id": "C2007-H2",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "Apex Bluechip Fund",
+     "amc": "Apex MF",
+     "category": "Large Cap",
+     "risk": "Very High",
+     "ter": 1.72,
+     "cagr3": 10.9,
+     "njScheme": false,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.97,
+      "debt": 0.030000000000000027,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 450000,
+     "value": 552000,
+     "gain": 102000,
+     "gainPct": 22.7,
+     "years": 3,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "AP-31002",
+     "sip": {
+      "amount": 8000,
+      "day": 20,
+      "status": "active",
+      "startedOn": "2023-12-10",
+      "nextDue": "2026-12-20"
+     },
+     "fund": "apex-blue"
+    },
+    {
+     "id": "C2007-H3",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "Horizon Large Cap Fund",
+     "amc": "Horizon MF",
+     "category": "Large Cap",
+     "risk": "Very High",
+     "ter": 1.85,
+     "cagr3": 10.2,
+     "njScheme": false,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.96,
+      "debt": 0.040000000000000036,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 400000,
+     "value": 482000,
+     "gain": 82000,
+     "gainPct": 20.5,
+     "years": 3,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "HZ-31770",
+     "sip": null,
+     "fund": "horizon-lc"
+    },
+    {
+     "id": "C2007-H4",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "NJ Balanced Advantage Fund",
+     "amc": "NJ Mutual Fund",
+     "category": "Balanced Advantage",
+     "risk": "Moderately High",
+     "ter": 0.58,
+     "cagr3": 13.4,
+     "njScheme": true,
+     "assetClass": "Hybrid",
+     "underlying": {
+      "equity": 0.6,
+      "debt": 0.4,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 300000,
+     "value": 352000,
+     "gain": 52000,
+     "gainPct": 17.3,
+     "years": 2,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "NJ-80552",
+     "sip": {
+      "amount": 5000,
+      "day": 20,
+      "status": "active",
+      "startedOn": "2024-12-10",
+      "nextDue": "2026-12-20"
+     },
+     "fund": "nj-baf"
+    }
+   ],
+   "sips": [
+    {
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 12000,
+     "day": 20,
+     "status": "active",
+     "startedOn": "2023-12-10",
+     "nextDue": "2026-12-20",
+     "via": "NJ"
+    },
+    {
+     "scheme": "Apex Bluechip Fund",
+     "amount": 8000,
+     "day": 20,
+     "status": "active",
+     "startedOn": "2023-12-10",
+     "nextDue": "2026-12-20",
+     "via": "NJ"
+    },
+    {
+     "scheme": "NJ Balanced Advantage Fund",
+     "amount": 5000,
+     "day": 20,
+     "status": "active",
+     "startedOn": "2024-12-10",
+     "nextDue": "2026-12-20",
+     "via": "NJ"
+    }
+   ],
+   "transactions": [
+    {
+     "date": "2026-11-20",
+     "type": "SIP",
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 12000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-11-20",
+     "type": "SIP",
+     "scheme": "Apex Bluechip Fund",
+     "amount": 8000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-11-20",
+     "type": "SIP",
+     "scheme": "NJ Balanced Advantage Fund",
+     "amount": 5000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-10-20",
+     "type": "SIP",
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 12000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-10-20",
+     "type": "SIP",
+     "scheme": "Apex Bluechip Fund",
+     "amount": 8000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-10-20",
+     "type": "SIP",
+     "scheme": "NJ Balanced Advantage Fund",
+     "amount": 5000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-09-20",
+     "type": "SIP",
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 12000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-09-20",
+     "type": "SIP",
+     "scheme": "Apex Bluechip Fund",
+     "amount": 8000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-09-20",
+     "type": "SIP",
+     "scheme": "NJ Balanced Advantage Fund",
+     "amount": 5000,
+     "status": "processed",
+     "via": "NJ"
+    }
+   ],
+   "summary": {
+    "totalValue": 2076000,
+    "invested": 1650000,
+    "njValue": 2076000,
+    "outsideValue": 0,
+    "njShare": 100,
+    "sipMonthly": 25000,
+    "underlying": {
+     "equity": {
+      "value": 1885560,
+      "share": 90.8
+     },
+     "debt": {
+      "value": 190440,
+      "share": 9.2
+     },
+     "cash": {
+      "value": 0,
+      "share": 0
+     },
+     "gold": {
+      "value": 0,
+      "share": 0
+     }
+    },
+    "assetClasses": [
+     {
+      "assetClass": "Equity",
+      "value": 1724000,
+      "share": 83,
+      "holdings": 3,
+      "products": [
+       "Flexi Cap",
+       "Large Cap"
+      ]
+     },
+     {
+      "assetClass": "Hybrid",
+      "value": 352000,
+      "share": 17,
+      "holdings": 1,
+      "products": [
+       "Balanced Advantage"
+      ]
+     }
+    ]
+   },
+   "xray": {
+    "score": 85,
+    "grade": "Healthy",
+    "status": "nj_client",
+    "checks": [
+     {
+      "key": "cost",
+      "title": "Cost",
+      "severity": "medium",
+      "fact": "Your funds cost about ₹8,588 a year more than the category median (≈₹1.51 L over 10 years)."
+     },
+     {
+      "key": "overlap",
+      "title": "Overlap",
+      "severity": "medium",
+      "fact": "4 of your 4 funds hold mostly the same stocks (up to 90% overlap)."
+     },
+     {
+      "key": "performance",
+      "title": "Performance",
+      "severity": "low",
+      "fact": "1 fund has trailed the benchmark over 3 years (worst: Horizon Large Cap Fund at 10.2% vs Nifty 50 TRI 12%)."
+     },
+     {
+      "key": "allocation",
+      "title": "Allocation",
+      "severity": "low",
+      "fact": "You are 91% in equity, but your goal is 7 years away (suggested: up to 70%)."
+     },
+     {
+      "key": "goal",
+      "title": "Goal gap",
+      "severity": "good",
+      "fact": "At your current SIP you are on track to reach 192% of your daughter's wedding goal."
+     },
+     {
+      "key": "tax",
+      "title": "Tax X-Ray",
+      "severity": "low",
+      "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax."
+     }
+    ],
+    "actions": [
+     {
+      "key": "overlap",
+      "title": "Merge 4 look-alike funds",
+      "detail": "Hold one fund per style instead of several that own the same stocks."
+     },
+     {
+      "key": "cost",
+      "title": "Cut ₹8,588/yr in excess fees",
+      "detail": "Move high-cost schemes to lower-cost alternatives in the same category."
+     },
+     {
+      "key": "allocation",
+      "title": "De-risk toward 70% equity",
+      "detail": "Rebalance so the portfolio matches when you need the money."
+     }
+    ],
+    "issues": [
+     {
+      "id": "OVL-01",
+      "category": "Diversification",
+      "severity": "high",
+      "title": "Two funds hold almost the same stocks",
+      "finding": "Apex Bluechip Fund and Horizon Large Cap Fund share 90% of their top holdings (HDFC Bank, ICICI Bank, Reliance).",
+      "action": "Keep the stronger of the two and move the other into a fund with a different style."
+     },
+     {
+      "id": "OVL-04",
+      "category": "Diversification",
+      "severity": "high",
+      "title": "Three or more look-alike funds",
+      "finding": "4 of your funds hold mostly the same stocks (up to 90% overlap).",
+      "action": "Hold one fund per investing style instead of several that own the same companies."
+     },
+     {
+      "id": "CST-10",
+      "category": "Cost",
+      "severity": "high",
+      "title": "Paying more and getting less",
+      "finding": "Horizon Large Cap Fund charges 0.9% more than its category and trails its benchmark by 1.8 points a year.",
+      "action": "This is the first fund to review."
+     },
+     {
+      "id": "OVL-02",
+      "category": "Diversification",
+      "severity": "medium",
+      "title": "Two funds overlap heavily",
+      "finding": "NJ Flexi Cap Fund and NJ Balanced Advantage Fund share 60% of their top holdings (Infosys, TCS, HUL).",
+      "action": "Check whether both funds are needed, or replace one with a different style."
+     },
+     {
+      "id": "CST-02",
+      "category": "Cost",
+      "severity": "medium",
+      "title": "A fund costs more than its category",
+      "finding": "Apex Bluechip Fund charges 1.72% a year, 0.77% above the Large Cap median of 0.95%. Horizon Large Cap Fund charges 1.85% a year, 0.9% above the Large Cap median of 0.95%.",
+      "action": "Check whether the fund's results justify the higher fee."
+     },
+     {
+      "id": "PRF-02",
+      "category": "Performance",
+      "severity": "medium",
+      "title": "A fund trails its benchmark",
+      "finding": "Horizon Large Cap Fund returned 10.2% a year over 3 years against 12% for the Nifty 50 TRI.",
+      "action": "Give it a time limit; if the gap persists, consider a switch."
+     },
+     {
+      "id": "PRF-08",
+      "category": "Performance",
+      "severity": "medium",
+      "title": "Money lost to underperformance",
+      "finding": "Your lagging holdings are about ₹79,971 behind what the benchmark earned on the same money.",
+      "action": "Review the laggards at your next check-up."
+     },
+     {
+      "id": "PRF-12",
+      "category": "Performance",
+      "severity": "medium",
+      "title": "An NJ fund is trailing",
+      "finding": "1 of your NJ funds trail their benchmark.",
+      "action": "Ask your NJ partner for a review of this fund."
+     }
+    ],
+    "strengths": [],
+    "goal": {
+     "goal": {
+      "name": "Daughter's wedding",
+      "amount": 4000000,
+      "years": 7
+     },
+     "projected": 7699271,
+     "progress": 192,
+     "shortfall": 0,
+     "extraSipNeeded": 0,
+     "expectedReturn": 11.5
+    },
+    "njSuggestions": []
+   },
+   "engineInput": {
+    "id": "C2007",
+    "name": "Ishaan Rao",
+    "age": 41,
+    "city": "Surat",
+    "goal": {
+     "name": "Daughter's wedding",
+     "amount": 4000000,
+     "years": 7
+    },
+    "sip": 25000,
+    "holdings": [
+     {
+      "fund": "nj-flexi",
+      "invested": 500000,
+      "value": 690000,
+      "years": 3
+     },
+     {
+      "fund": "apex-blue",
+      "invested": 450000,
+      "value": 552000,
+      "years": 3,
+      "viaNJ": true
+     },
+     {
+      "fund": "horizon-lc",
+      "invested": 400000,
+      "value": 482000,
+      "years": 3,
+      "viaNJ": true
+     },
+     {
+      "fund": "nj-baf",
+      "invested": 300000,
+      "value": 352000,
+      "years": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "C2008",
+   "partner": "P1001",
+   "relationship": "lead",
+   "leadSource": "WealthGenix X-Ray (booked a call)",
+   "profile": {
+    "name": "Riya Kapoor",
+    "age": 32,
+    "city": "Surat",
+    "avatar": "RK",
+    "clientSince": "2026-12-02",
+    "panMasked": "HXXXXXX42H",
+    "riskProfile": "Not profiled",
+    "goal": {
+     "name": "Home down payment",
+     "amount": 5000000,
+     "years": 3
+    },
+    "swpMonthly": 0
+   },
+   "ewealthToken": null,
+   "holdings": [
+    {
+     "id": "C2008-H1",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "Apex Bluechip Fund",
+     "amc": "Apex MF",
+     "category": "Large Cap",
+     "risk": "Very High",
+     "ter": 1.72,
+     "cagr3": 10.9,
+     "njScheme": false,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.97,
+      "debt": 0.030000000000000027,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 350000,
+     "value": 432000,
+     "gain": 82000,
+     "gainPct": 23.4,
+     "years": 3,
+     "source": "shared",
+     "heldVia": "Outside NJ (shared by client)",
+     "sharedOn": "2026-12-02",
+     "folio": null,
+     "sip": {
+      "amount": 10000,
+      "day": 5,
+      "status": "active",
+      "startedOn": "2023-12-10",
+      "nextDue": "2027-01-05"
+     },
+     "fund": "apex-blue"
+    },
+    {
+     "id": "C2008-H2",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "Horizon Large Cap Fund",
+     "amc": "Horizon MF",
+     "category": "Large Cap",
+     "risk": "Very High",
+     "ter": 1.85,
+     "cagr3": 10.2,
+     "njScheme": false,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.96,
+      "debt": 0.040000000000000036,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 300000,
+     "value": 362000,
+     "gain": 62000,
+     "gainPct": 20.7,
+     "years": 3,
+     "source": "shared",
+     "heldVia": "Outside NJ (shared by client)",
+     "sharedOn": "2026-12-02",
+     "folio": null,
+     "sip": {
+      "amount": 8000,
+      "day": 5,
+      "status": "active",
+      "startedOn": "2023-12-10",
+      "nextDue": "2027-01-05"
+     },
+     "fund": "horizon-lc"
+    },
+    {
+     "id": "C2008-H3",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "Summit Top 100 Fund",
+     "amc": "Summit MF",
+     "category": "Large Cap",
+     "risk": "Very High",
+     "ter": 1.94,
+     "cagr3": 9.8,
+     "njScheme": false,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.97,
+      "debt": 0.030000000000000027,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 250000,
+     "value": 296000,
+     "gain": 46000,
+     "gainPct": 18.4,
+     "years": 3,
+     "source": "shared",
+     "heldVia": "Outside NJ (shared by client)",
+     "sharedOn": "2026-12-02",
+     "folio": null,
+     "sip": {
+      "amount": 7000,
+      "day": 5,
+      "status": "active",
+      "startedOn": "2023-12-10",
+      "nextDue": "2027-01-05"
+     },
+     "fund": "summit-100"
+    },
+    {
+     "id": "C2008-H4",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "Zenith Value Fund",
+     "amc": "Zenith MF",
+     "category": "Value",
+     "risk": "Very High",
+     "ter": 2.21,
+     "cagr3": 2.1,
+     "njScheme": false,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.95,
+      "debt": 0.050000000000000044,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 200000,
+     "value": 211000,
+     "gain": 11000,
+     "gainPct": 5.5,
+     "years": 3,
+     "source": "shared",
+     "heldVia": "Outside NJ (shared by client)",
+     "sharedOn": "2026-12-02",
+     "folio": null,
+     "sip": null,
+     "fund": "zenith-value"
+    },
+    {
+     "id": "C2008-H5",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "Pinnacle Small Cap Fund",
+     "amc": "Pinnacle MF",
+     "category": "Small Cap",
+     "risk": "Very High",
+     "ter": 1.88,
+     "cagr3": 21.4,
+     "njScheme": false,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.95,
+      "debt": 0.050000000000000044,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 150000,
+     "value": 228000,
+     "gain": 78000,
+     "gainPct": 52,
+     "years": 3,
+     "source": "shared",
+     "heldVia": "Outside NJ (shared by client)",
+     "sharedOn": "2026-12-02",
+     "folio": null,
+     "sip": null,
+     "fund": "pinnacle-small"
+    }
+   ],
+   "sips": [
+    {
+     "scheme": "Apex Bluechip Fund",
+     "amount": 10000,
+     "day": 5,
+     "status": "active",
+     "startedOn": "2023-12-10",
+     "nextDue": "2027-01-05",
+     "via": "Outside NJ (shared by client)"
+    },
+    {
+     "scheme": "Horizon Large Cap Fund",
+     "amount": 8000,
+     "day": 5,
+     "status": "active",
+     "startedOn": "2023-12-10",
+     "nextDue": "2027-01-05",
+     "via": "Outside NJ (shared by client)"
+    },
+    {
+     "scheme": "Summit Top 100 Fund",
+     "amount": 7000,
+     "day": 5,
+     "status": "active",
+     "startedOn": "2023-12-10",
+     "nextDue": "2027-01-05",
+     "via": "Outside NJ (shared by client)"
+    }
+   ],
+   "transactions": [
+    {
+     "date": "2026-12-05",
+     "type": "SIP",
+     "scheme": "Apex Bluechip Fund",
+     "amount": 10000,
+     "status": "processed",
+     "via": "Outside NJ"
+    },
+    {
+     "date": "2026-12-05",
+     "type": "SIP",
+     "scheme": "Horizon Large Cap Fund",
+     "amount": 8000,
+     "status": "processed",
+     "via": "Outside NJ"
+    },
+    {
+     "date": "2026-12-05",
+     "type": "SIP",
+     "scheme": "Summit Top 100 Fund",
+     "amount": 7000,
+     "status": "processed",
+     "via": "Outside NJ"
+    },
+    {
+     "date": "2026-11-05",
+     "type": "SIP",
+     "scheme": "Apex Bluechip Fund",
+     "amount": 10000,
+     "status": "processed",
+     "via": "Outside NJ"
+    },
+    {
+     "date": "2026-11-05",
+     "type": "SIP",
+     "scheme": "Horizon Large Cap Fund",
+     "amount": 8000,
+     "status": "processed",
+     "via": "Outside NJ"
+    },
+    {
+     "date": "2026-11-05",
+     "type": "SIP",
+     "scheme": "Summit Top 100 Fund",
+     "amount": 7000,
+     "status": "processed",
+     "via": "Outside NJ"
+    },
+    {
+     "date": "2026-10-05",
+     "type": "SIP",
+     "scheme": "Apex Bluechip Fund",
+     "amount": 10000,
+     "status": "processed",
+     "via": "Outside NJ"
+    },
+    {
+     "date": "2026-10-05",
+     "type": "SIP",
+     "scheme": "Horizon Large Cap Fund",
+     "amount": 8000,
+     "status": "processed",
+     "via": "Outside NJ"
+    },
+    {
+     "date": "2026-10-05",
+     "type": "SIP",
+     "scheme": "Summit Top 100 Fund",
+     "amount": 7000,
+     "status": "processed",
+     "via": "Outside NJ"
+    }
+   ],
+   "summary": {
+    "totalValue": 1529000,
+    "invested": 1250000,
+    "njValue": 0,
+    "outsideValue": 1529000,
+    "njShare": 0,
+    "sipMonthly": 25000,
+    "underlying": {
+     "equity": {
+      "value": 1470730,
+      "share": 96.2
+     },
+     "debt": {
+      "value": 58270,
+      "share": 3.8
+     },
+     "cash": {
+      "value": 0,
+      "share": 0
+     },
+     "gold": {
+      "value": 0,
+      "share": 0
+     }
+    },
+    "assetClasses": [
+     {
+      "assetClass": "Equity",
+      "value": 1529000,
+      "share": 100,
+      "holdings": 5,
+      "products": [
+       "Large Cap",
+       "Value",
+       "Small Cap"
+      ]
+     }
+    ]
+   },
+   "xray": {
+    "score": 54,
+    "grade": "Needs attention",
+    "status": "non_nj",
+    "checks": [
+     {
+      "key": "cost",
+      "title": "Cost",
+      "severity": "medium",
+      "fact": "Your funds cost about ₹13,845 a year more than the category median (≈₹2.43 L over 10 years)."
+     },
+     {
+      "key": "overlap",
+      "title": "Overlap",
+      "severity": "medium",
+      "fact": "3 of your 5 funds hold mostly the same stocks (up to 90% overlap)."
+     },
+     {
+      "key": "performance",
+      "title": "Performance",
+      "severity": "high",
+      "fact": "3 funds have trailed the benchmark over 3 years (worst: Zenith Value Fund at 2.1% vs Nifty 50 TRI 12%)."
+     },
+     {
+      "key": "allocation",
+      "title": "Allocation",
+      "severity": "medium",
+      "fact": "You are 96% in equity, but your goal is 3 years away (suggested: up to 35%)."
+     },
+     {
+      "key": "goal",
+      "title": "Goal gap",
+      "severity": "medium",
+      "fact": "At your current SIP you reach about 64% of your home down payment goal; adding about ₹41,000 a month closes the gap."
+     },
+     {
+      "key": "tax",
+      "title": "Tax X-Ray",
+      "severity": "low",
+      "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax; switching to the suggested NJ schemes costs about ₹9,500 in tax, earned back in about 1 month by the higher return."
+     }
+    ],
+    "actions": [
+     {
+      "key": "performance",
+      "title": "Replace 3 lagging funds",
+      "detail": "Together they are about ₹1.85 L behind what the benchmark would have earned."
+     },
+     {
+      "key": "allocation",
+      "title": "De-risk toward 35% equity",
+      "detail": "Rebalance so the portfolio matches when you need the money."
+     },
+     {
+      "key": "overlap",
+      "title": "Merge 3 look-alike funds",
+      "detail": "Hold one fund per style instead of several that own the same stocks."
+     }
+    ],
+    "issues": [
+     {
+      "id": "OVL-01",
+      "category": "Diversification",
+      "severity": "high",
+      "title": "Two funds hold almost the same stocks",
+      "finding": "Apex Bluechip Fund and Horizon Large Cap Fund share 90% of their top holdings (HDFC Bank, ICICI Bank, Reliance). Horizon Large Cap Fund and Summit Top 100 Fund share 90% of their top holdings (ICICI Bank, HDFC Bank, Reliance). Apex Bluechip Fund and Summit Top 100 Fund share 80% of their top holdings (ICICI Bank, HDFC Bank, Reliance).",
+      "action": "Keep the stronger of the two and move the other into a fund with a different style."
+     },
+     {
+      "id": "OVL-04",
+      "category": "Diversification",
+      "severity": "high",
+      "title": "Three or more look-alike funds",
+      "finding": "3 of your funds hold mostly the same stocks (up to 90% overlap).",
+      "action": "Hold one fund per investing style instead of several that own the same companies."
+     },
+     {
+      "id": "CON-13",
+      "category": "Concentration",
+      "severity": "high",
+      "title": "Mostly very high risk, goal is near",
+      "finding": "100% of your money is in 'Very High' risk funds or direct stocks, and your goal is 3 years away.",
+      "action": "Move money you need within 3 to 5 years to lower-risk options step by step."
+     },
+     {
+      "id": "CST-01",
+      "category": "Cost",
+      "severity": "high",
+      "title": "A fund costs far more than its category",
+      "finding": "Zenith Value Fund charges 2.21% a year, 1.21% above the Value median of 1%.",
+      "action": "Compare it with lower-cost funds in the same category."
+     },
+     {
+      "id": "CST-10",
+      "category": "Cost",
+      "severity": "high",
+      "title": "Paying more and getting less",
+      "finding": "Horizon Large Cap Fund charges 0.9% more than its category and trails its benchmark by 1.8 points a year. Summit Top 100 Fund charges 0.99% more than its category and trails its benchmark by 2.2 points a year. Zenith Value Fund charges 1.21% more than its category and trails its benchmark by 9.9 points a year.",
+      "action": "This is the first fund to review."
+     },
+     {
+      "id": "PRF-01",
+      "category": "Performance",
+      "severity": "high",
+      "title": "A fund trails its benchmark badly",
+      "finding": "Zenith Value Fund returned 2.1% a year over 3 years against 12% for the Nifty 50 TRI.",
+      "action": "Review this fund first; an NJ partner can compare it with stronger options."
+     },
+     {
+      "id": "PRF-06",
+      "category": "Performance",
+      "severity": "high",
+      "title": "Most of your money lags its benchmark",
+      "finding": "56.8% of your money is in holdings that trail their benchmark.",
+      "action": "Start with the biggest laggards."
+     },
+     {
+      "id": "PRF-07",
+      "category": "Performance",
+      "severity": "high",
+      "title": "Large amount lost to underperformance",
+      "finding": "Your lagging holdings are about ₹1.85 L behind what the benchmark earned on the same money.",
+      "action": "Replace the holdings that trail the most."
+     }
+    ],
+    "strengths": [],
+    "goal": {
+     "goal": {
+      "name": "Home down payment",
+      "amount": 5000000,
+      "years": 3
+     },
+     "projected": 3221540,
+     "progress": 64,
+     "shortfall": 1778460,
+     "extraSipNeeded": 41000,
+     "expectedReturn": 11.8
+    },
+    "njSuggestions": [
+     {
+      "replace": "Apex Bluechip Fund",
+      "with": "NJ Flexi Cap Fund",
+      "reason": "duplicate holdings",
+      "uplift": "+6.7% a year"
+     },
+     {
+      "replace": "Horizon Large Cap Fund",
+      "with": "NJ Flexi Cap Fund",
+      "reason": "trailing benchmark",
+      "uplift": "+7.4% a year"
+     },
+     {
+      "replace": "Summit Top 100 Fund",
+      "with": "NJ Flexi Cap Fund",
+      "reason": "trailing benchmark",
+      "uplift": "+7.8% a year"
+     },
+     {
+      "replace": "Zenith Value Fund",
+      "with": "NJ Flexi Cap Fund",
+      "reason": "trailing benchmark",
+      "uplift": "+15.5% a year"
+     }
+    ]
+   },
+   "engineInput": {
+    "id": "C2008",
+    "name": "Riya Kapoor",
+    "age": 32,
+    "city": "Surat",
+    "goal": {
+     "name": "Home down payment",
+     "amount": 5000000,
+     "years": 3
+    },
+    "sip": 25000,
+    "holdings": [
+     {
+      "fund": "apex-blue",
+      "invested": 350000,
+      "value": 432000,
+      "years": 3
+     },
+     {
+      "fund": "horizon-lc",
+      "invested": 300000,
+      "value": 362000,
+      "years": 3
+     },
+     {
+      "fund": "summit-100",
+      "invested": 250000,
+      "value": 296000,
+      "years": 3
+     },
+     {
+      "fund": "zenith-value",
+      "invested": 200000,
+      "value": 211000,
+      "years": 3
+     },
+     {
+      "fund": "pinnacle-small",
+      "invested": 150000,
+      "value": 228000,
+      "years": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "C3001",
+   "partner": "P1002",
+   "relationship": "client",
+   "leadSource": null,
+   "profile": {
+    "name": "Neha Agarwal",
+    "age": 34,
+    "city": "Mumbai",
+    "avatar": "NA",
+    "clientSince": "2022-05-18",
+    "panMasked": "JXXXXXX22J",
+    "riskProfile": "Moderate",
+    "goal": {
+     "name": "Home upgrade",
+     "amount": 6000000,
+     "years": 6
+    },
+    "swpMonthly": 0
+   },
+   "ewealthToken": "demo-ewealth-neha",
+   "holdings": [
+    {
+     "id": "C3001-H1",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "NJ Flexi Cap Fund",
+     "amc": "NJ Mutual Fund",
+     "category": "Flexi Cap",
+     "risk": "Very High",
+     "ter": 0.62,
+     "cagr3": 17.6,
+     "njScheme": true,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.98,
+      "debt": 0.020000000000000018,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 600000,
+     "value": 760000,
+     "gain": 160000,
+     "gainPct": 26.7,
+     "years": 3,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "NJ-10001",
+     "sip": {
+      "amount": 15000,
+      "day": 3,
+      "status": "active",
+      "startedOn": "2023-12-10",
+      "nextDue": "2027-01-03"
+     },
+     "fund": "nj-flexi"
+    },
+    {
+     "id": "C3001-H2",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "NJ Arbitrage Fund",
+     "amc": "NJ Mutual Fund",
+     "category": "Arbitrage",
+     "risk": "Low",
+     "ter": 0.26,
+     "cagr3": 7.2,
+     "njScheme": true,
+     "assetClass": "Debt",
+     "underlying": {
+      "equity": 0,
+      "debt": 1,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 300000,
+     "value": 330000,
+     "gain": 30000,
+     "gainPct": 10,
+     "years": 2,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "NJ-10002",
+     "sip": null,
+     "fund": "nj-arb"
+    }
+   ],
+   "sips": [
+    {
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 15000,
+     "day": 3,
+     "status": "active",
+     "startedOn": "2023-12-10",
+     "nextDue": "2027-01-03",
+     "via": "NJ"
+    }
+   ],
+   "transactions": [
+    {
+     "date": "2026-12-03",
+     "type": "SIP",
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 15000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-11-03",
+     "type": "SIP",
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 15000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-10-03",
+     "type": "SIP",
+     "scheme": "NJ Flexi Cap Fund",
+     "amount": 15000,
+     "status": "processed",
+     "via": "NJ"
+    }
+   ],
+   "summary": {
+    "totalValue": 1090000,
+    "invested": 900000,
+    "njValue": 1090000,
+    "outsideValue": 0,
+    "njShare": 100,
+    "sipMonthly": 15000,
+    "underlying": {
+     "equity": {
+      "value": 744800,
+      "share": 68.3
+     },
+     "debt": {
+      "value": 345200,
+      "share": 31.7
+     },
+     "cash": {
+      "value": 0,
+      "share": 0
+     },
+     "gold": {
+      "value": 0,
+      "share": 0
+     }
+    },
+    "assetClasses": [
+     {
+      "assetClass": "Equity",
+      "value": 760000,
+      "share": 69.7,
+      "holdings": 1,
+      "products": [
+       "Flexi Cap"
+      ]
+     },
+     {
+      "assetClass": "Debt",
+      "value": 330000,
+      "share": 30.3,
+      "holdings": 1,
+      "products": [
+       "Arbitrage"
+      ]
+     }
+    ]
+   },
+   "xray": {
+    "score": 92,
+    "grade": "Healthy",
+    "status": "nj_client",
+    "checks": [
+     {
+      "key": "cost",
+      "title": "Cost",
+      "severity": "good",
+      "fact": "Your weighted expense ratio of 0.51% is at or below category medians."
+     },
+     {
+      "key": "overlap",
+      "title": "Overlap",
+      "severity": "good",
+      "fact": "Your funds hold different stocks, so you are genuinely diversified."
+     },
+     {
+      "key": "performance",
+      "title": "Performance",
+      "severity": "good",
+      "fact": "Every fund is keeping pace with or beating its benchmark over 3 years."
+     },
+     {
+      "key": "allocation",
+      "title": "Allocation",
+      "severity": "good",
+      "fact": "Your 68% equity mix suits a goal 6 years away."
+     },
+     {
+      "key": "goal",
+      "title": "Goal gap",
+      "severity": "medium",
+      "fact": "At your current SIP you reach about 58% of your home upgrade goal; adding about ₹25,100 a month closes the gap."
+     },
+     {
+      "key": "tax",
+      "title": "Tax X-Ray",
+      "severity": "low",
+      "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax."
+     }
+    ],
+    "actions": [
+     {
+      "key": "goal",
+      "title": "Add ₹25,100/month to your SIP",
+      "detail": "That closes the gap on your home upgrade goal."
+     }
+    ],
+    "issues": [
+     {
+      "id": "GOL-02",
+      "category": "Goal",
+      "severity": "medium",
+      "title": "Behind on the goal",
+      "finding": "On the current path you reach about 58% of your ₹60 L home upgrade goal.",
+      "action": "About ₹25,100 more a month closes it."
+     },
+     {
+      "id": "GOL-05",
+      "category": "Goal",
+      "severity": "medium",
+      "title": "The SIP needs to more than double",
+      "finding": "You would need ₹25,100 more a month on top of your ₹15,000 SIP.",
+      "action": "Combine a SIP increase with a longer timeline or a smaller goal."
+     },
+     {
+      "id": "TAX-01",
+      "category": "Tax",
+      "severity": "medium",
+      "title": "Tax-free gains to book this year",
+      "finding": "You can book about ₹1.25 L of long-term gains tax-free this year, saving about ₹15,625 of future tax.",
+      "action": "Sell and buy back before 31 March; an NJ partner can time it."
+     },
+     {
+      "id": "OVL-15",
+      "category": "Diversification",
+      "severity": "low",
+      "title": "All equity money in one fund",
+      "finding": "All your equity fund money is in a single fund.",
+      "action": "A second fund with a different style can smooth this out."
+     },
+     {
+      "id": "CON-01",
+      "category": "Concentration",
+      "severity": "low",
+      "title": "One fund holds half your money",
+      "finding": "NJ Flexi Cap Fund holds 69.7% of your whole portfolio.",
+      "action": "Fine if it is a broad, consistent fund; review it once a year."
+     },
+     {
+      "id": "GOL-08",
+      "category": "Goal",
+      "severity": "low",
+      "title": "No yearly SIP step-up",
+      "finding": "Your SIP of ₹15,000 a month is short of the goal over 6 years.",
+      "action": "Set up a yearly SIP step-up."
+     },
+     {
+      "id": "DAT-01",
+      "category": "Data",
+      "severity": "info",
+      "title": "Illustrative figures",
+      "finding": "Some figures in this X-Ray are illustrative, not live market data.",
+      "action": "Run the X-Ray with live data for exact figures."
+     },
+     {
+      "id": "GOOD-01",
+      "category": "Strength",
+      "severity": "good",
+      "title": "Costs are lean",
+      "finding": "Your fund costs are at or below category medians (average 0.51%).",
+      "action": "Keep it that way when you add funds."
+     }
+    ],
+    "strengths": [],
+    "goal": {
+     "goal": {
+      "name": "Home upgrade",
+      "amount": 6000000,
+      "years": 6
+     },
+     "projected": 3479863,
+     "progress": 58,
+     "shortfall": 2520137,
+     "extraSipNeeded": 25100,
+     "expectedReturn": 10.4
+    },
+    "njSuggestions": []
+   },
+   "engineInput": {
+    "id": "C3001",
+    "name": "Neha Agarwal",
+    "age": 34,
+    "city": "Mumbai",
+    "goal": {
+     "name": "Home upgrade",
+     "amount": 6000000,
+     "years": 6
+    },
+    "sip": 15000,
+    "holdings": [
+     {
+      "fund": "nj-flexi",
+      "invested": 600000,
+      "value": 760000,
+      "years": 3
+     },
+     {
+      "fund": "nj-arb",
+      "invested": 300000,
+      "value": 330000,
+      "years": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "C3002",
+   "partner": "P1002",
+   "relationship": "client",
+   "leadSource": null,
+   "profile": {
+    "name": "Sameer Khan",
+    "age": 47,
+    "city": "Mumbai",
+    "avatar": "SK",
+    "clientSince": "2018-09-27",
+    "panMasked": "KXXXXXX44K",
+    "riskProfile": "Aggressive",
+    "goal": {
+     "name": "Retirement corpus",
+     "amount": 25000000,
+     "years": 12
+    },
+    "swpMonthly": 0
+   },
+   "ewealthToken": "demo-ewealth-sameer",
+   "holdings": [
+    {
+     "id": "C3002-H1",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "NJ ELSS Tax Saver Scheme",
+     "amc": "NJ Mutual Fund",
+     "category": "ELSS",
+     "risk": "Very High",
+     "ter": 0.75,
+     "cagr3": 18.3,
+     "njScheme": true,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.98,
+      "debt": 0.020000000000000018,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 300000,
+     "value": 410000,
+     "gain": 110000,
+     "gainPct": 36.7,
+     "years": 3,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "NJ-10101",
+     "sip": {
+      "amount": 12500,
+      "day": 8,
+      "status": "active",
+      "startedOn": "2023-12-10",
+      "nextDue": "2027-01-08"
+     },
+     "fund": "nj-elss"
+    },
+    {
+     "id": "C3002-H2",
+     "kind": "mf",
+     "product": "Mutual fund",
+     "name": "Vertex Midcap Opportunities",
+     "amc": "Vertex MF",
+     "category": "Mid Cap",
+     "risk": "Very High",
+     "ter": 1.78,
+     "cagr3": 19.2,
+     "njScheme": false,
+     "assetClass": "Equity",
+     "underlying": {
+      "equity": 0.96,
+      "debt": 0.040000000000000036,
+      "cash": 0,
+      "gold": 0
+     },
+     "invested": 700000,
+     "value": 1050000,
+     "gain": 350000,
+     "gainPct": 50,
+     "years": 3,
+     "source": "nj",
+     "heldVia": "NJ",
+     "sharedOn": null,
+     "folio": "VX-10102",
+     "sip": {
+      "amount": 20000,
+      "day": 8,
+      "status": "active",
+      "startedOn": "2023-12-10",
+      "nextDue": "2027-01-08"
+     },
+     "fund": "vertex-mid"
+    }
+   ],
+   "sips": [
+    {
+     "scheme": "NJ ELSS Tax Saver Scheme",
+     "amount": 12500,
+     "day": 8,
+     "status": "active",
+     "startedOn": "2023-12-10",
+     "nextDue": "2027-01-08",
+     "via": "NJ"
+    },
+    {
+     "scheme": "Vertex Midcap Opportunities",
+     "amount": 20000,
+     "day": 8,
+     "status": "active",
+     "startedOn": "2023-12-10",
+     "nextDue": "2027-01-08",
+     "via": "NJ"
+    }
+   ],
+   "transactions": [
+    {
+     "date": "2026-12-08",
+     "type": "SIP",
+     "scheme": "NJ ELSS Tax Saver Scheme",
+     "amount": 12500,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-12-08",
+     "type": "SIP",
+     "scheme": "Vertex Midcap Opportunities",
+     "amount": 20000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-11-08",
+     "type": "SIP",
+     "scheme": "NJ ELSS Tax Saver Scheme",
+     "amount": 12500,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-11-08",
+     "type": "SIP",
+     "scheme": "Vertex Midcap Opportunities",
+     "amount": 20000,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-10-08",
+     "type": "SIP",
+     "scheme": "NJ ELSS Tax Saver Scheme",
+     "amount": 12500,
+     "status": "processed",
+     "via": "NJ"
+    },
+    {
+     "date": "2026-10-08",
+     "type": "SIP",
+     "scheme": "Vertex Midcap Opportunities",
+     "amount": 20000,
+     "status": "processed",
+     "via": "NJ"
+    }
+   ],
+   "summary": {
+    "totalValue": 1460000,
+    "invested": 1000000,
+    "njValue": 1460000,
+    "outsideValue": 0,
+    "njShare": 100,
+    "sipMonthly": 32500,
+    "underlying": {
+     "equity": {
+      "value": 1409800,
+      "share": 96.6
+     },
+     "debt": {
+      "value": 50200,
+      "share": 3.4
+     },
+     "cash": {
+      "value": 0,
+      "share": 0
+     },
+     "gold": {
+      "value": 0,
+      "share": 0
+     }
+    },
+    "assetClasses": [
+     {
+      "assetClass": "Equity",
+      "value": 1460000,
+      "share": 100,
+      "holdings": 2,
+      "products": [
+       "ELSS",
+       "Mid Cap"
+      ]
+     }
+    ]
+   },
+   "xray": {
+    "score": 85,
+    "grade": "Healthy",
+    "status": "nj_client",
+    "checks": [
+     {
+      "key": "cost",
+      "title": "Cost",
+      "severity": "medium",
+      "fact": "Your funds cost about ₹7,665 a year more than the category median (≈₹1.35 L over 10 years)."
+     },
+     {
+      "key": "overlap",
+      "title": "Overlap",
+      "severity": "good",
+      "fact": "Your funds hold different stocks, so you are genuinely diversified."
+     },
+     {
+      "key": "performance",
+      "title": "Performance",
+      "severity": "good",
+      "fact": "Every fund is keeping pace with or beating its benchmark over 3 years."
+     },
+     {
+      "key": "allocation",
+      "title": "Allocation",
+      "severity": "low",
+      "fact": "You are 97% in equity, but your goal is 12 years away (suggested: up to 80%)."
+     },
+     {
+      "key": "goal",
+      "title": "Goal gap",
+      "severity": "medium",
+      "fact": "At your current SIP you reach about 64% of your retirement corpus goal; adding about ₹28,500 a month closes the gap."
+     },
+     {
+      "key": "tax",
+      "title": "Tax X-Ray",
+      "severity": "low",
+      "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax."
+     }
+    ],
+    "actions": [
+     {
+      "key": "goal",
+      "title": "Add ₹28,500/month to your SIP",
+      "detail": "That closes the gap on your retirement corpus goal."
+     },
+     {
+      "key": "cost",
+      "title": "Cut ₹7,665/yr in excess fees",
+      "detail": "Move high-cost schemes to lower-cost alternatives in the same category."
+     },
+     {
+      "key": "allocation",
+      "title": "De-risk toward 80% equity",
+      "detail": "Rebalance so the portfolio matches when you need the money."
+     }
+    ],
+    "issues": [
+     {
+      "id": "CON-12",
+      "category": "Concentration",
+      "severity": "high",
+      "title": "Over half in mid and small caps",
+      "finding": "71.9% of your money is in mid and small cap funds.",
+      "action": "Anchor the portfolio with large cap, flexi cap or index funds."
+     },
+     {
+      "id": "CON-02",
+      "category": "Concentration",
+      "severity": "medium",
+      "title": "A large share in one volatile fund",
+      "finding": "Vertex Midcap Opportunities (Mid Cap) is 71.9% of your whole portfolio.",
+      "action": "Keep volatile styles as a smaller slice around a diversified core."
+     },
+     {
+      "id": "CST-02",
+      "category": "Cost",
+      "severity": "medium",
+      "title": "A fund costs more than its category",
+      "finding": "Vertex Midcap Opportunities charges 1.78% a year, 0.73% above the Mid Cap median of 1.05%.",
+      "action": "Check whether the fund's results justify the higher fee."
+     },
+     {
+      "id": "ALC-02",
+      "category": "Allocation",
+      "severity": "medium",
+      "title": "More equity than your timeline suggests",
+      "finding": "You are 97% in equity; for a goal 12 years away we suggest up to 80%.",
+      "action": "Rebalance toward the suggested mix over the next few months."
+     },
+     {
+      "id": "GOL-02",
+      "category": "Goal",
+      "severity": "medium",
+      "title": "Behind on the goal",
+      "finding": "On the current path you reach about 64% of your ₹2.5 Cr retirement corpus goal.",
+      "action": "About ₹28,500 more a month closes it."
+     },
+     {
+      "id": "TAX-01",
+      "category": "Tax",
+      "severity": "medium",
+      "title": "Tax-free gains to book this year",
+      "finding": "You can book about ₹1.25 L of long-term gains tax-free this year, saving about ₹15,625 of future tax.",
+      "action": "Sell and buy back before 31 March; an NJ partner can time it."
+     },
+     {
+      "id": "CON-01",
+      "category": "Concentration",
+      "severity": "low",
+      "title": "One fund holds half your money",
+      "finding": "Vertex Midcap Opportunities holds 71.9% of your whole portfolio.",
+      "action": "Fine if it is a broad, consistent fund; review it once a year."
+     },
+     {
+      "id": "PLN-03",
+      "category": "Plan type",
+      "severity": "low",
+      "title": "ELSS under the new tax regime",
+      "finding": "You hold ELSS funds (28.1% of your money) under the new tax regime.",
+      "action": "New SIPs can go to a regular equity fund without a lock-in, unless you plan to move to the old regime."
+     }
+    ],
+    "strengths": [],
+    "goal": {
+     "goal": {
+      "name": "Retirement corpus",
+      "amount": 25000000,
+      "years": 12
+     },
+     "projected": 15926000,
+     "progress": 64,
+     "shortfall": 9074000,
+     "extraSipNeeded": 28500,
+     "expectedReturn": 11.8
+    },
+    "njSuggestions": []
+   },
+   "engineInput": {
+    "id": "C3002",
+    "name": "Sameer Khan",
+    "age": 47,
+    "city": "Mumbai",
+    "goal": {
+     "name": "Retirement corpus",
+     "amount": 25000000,
+     "years": 12
+    },
+    "sip": 32500,
+    "holdings": [
+     {
+      "fund": "nj-elss",
+      "invested": 300000,
+      "value": 410000,
+      "years": 3
+     },
+     {
+      "fund": "vertex-mid",
+      "invested": 700000,
+      "value": 1050000,
+      "years": 3,
+      "viaNJ": true
+     }
+    ]
+   }
+  }
+ ]
+}
