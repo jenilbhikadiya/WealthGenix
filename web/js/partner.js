@@ -173,6 +173,12 @@
   async function answer(messages, clientId, signal) {
     const lang = root.I18N ? root.I18N.lang : "en";
     const q = messages[messages.length - 1].content;
+    const AI0 = root.XRayAI;
+    // "Top funds" rankings come from live AMFI data, and another country's
+    // market from the general chat, with or without a model (same routing as
+    // the E-Wealth chat). Questions about a client's own funds stay on NJ data.
+    if ((AI0.rankIntent(messages) && !/\b(his|her|their|client'?s?|my clients?)\b/i.test(q)) || AI0.marketOf(q) !== "India")
+      return { content: await AI0.chat(null, messages, lang), tools: [], mode: "general" };
     const r = await R().ask({ messages, clientId, lang, signal });
     if (r.reply) return { content: r.reply, tools: r.tools, mode: r.mode };
     const AI = root.XRayAI;

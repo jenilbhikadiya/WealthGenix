@@ -46,8 +46,10 @@
       this.abort();
       const p = this.pending = { ctrl: new AbortController(), text: "" };
       const tok = piece => { if (this.pending === p) { p.text += piece; onToken(piece); } };
+      this.note = null; // "fallback" (built-in answer) or "cut" (the model stopped mid-answer)
       try {
-        const reply = await this.ai.chatStream(this.analysis, this.history.slice(-12), L() ? L().lang : "en", tok, { signal: p.ctrl.signal });
+        const reply = await this.ai.chatStream(this.analysis, this.history.slice(-12), L() ? L().lang : "en", tok,
+          { signal: p.ctrl.signal, onNote: n => { if (this.pending === p) this.note = n; } });
         if (this.pending !== p) return null; // stopped, cleared or replaced meanwhile
         this.history.push({ role: "assistant", content: reply });
         return reply;
@@ -155,6 +157,12 @@
       if (!cur.m) onToken(reply);
       cur.m.textContent = cur.m.textContent.trim();
       cur.m.removeAttribute("aria-busy");
+      if (svc.note) {
+        const tag = el("span", "stopped-tag", t(svc.note === "cut" ? "Answer cut off" : "Quick answer · AI model unavailable"));
+        tag.title = t(svc.note === "cut" ? "The AI model stopped before finishing. Ask again for a full answer."
+          : "The AI model did not answer, so this is WealthGenix's built-in answer.");
+        cur.m.appendChild(tag);
+      }
       R().setState("happy");
       // Before an X-Ray, a portfolio question gets a button to start one.
       if (!svc.analysis && root.XRayAI.generalTopic(q) === "review") {

@@ -101,7 +101,9 @@ public class AiService {
                      @Value("${wealthgenix.ai.model:qwen}") String model,
                      @Value("${wealthgenix.ai.agent-file:}") String agentFile,
                      @Value("${wealthgenix.ai.temperature:0.4}") double temperature,
-                     @Value("${wealthgenix.ai.timeout-seconds:60}") long timeout) {
+                     @Value("${wealthgenix.ai.timeout-seconds:60}") long timeout,
+                     @Value("${wealthgenix.ai.thinking:false}") boolean thinking) {
+        this.thinking = thinking;
         this.narrator = narrator;
         this.mapper = mapper;
         this.baseUrl = baseUrl.replaceAll("/+$", "");
@@ -113,6 +115,9 @@ public class AiService {
         this.timeout = Duration.ofSeconds(timeout);
     }
     private final Duration timeout;
+    /** Qwen3 thinking eats the answer's token budget; off unless wealthgenix.ai.thinking=true (same as XRAY_LLM_THINKING in the web server). */
+    private final boolean thinking;
+    private volatile boolean extrasOk = true;
 
     public boolean live() { return !baseUrl.isEmpty(); }
     public String model() { return live() ? model : null; }
@@ -228,25 +233,103 @@ public class AiService {
     }
 
     String llm(List<Map<String, Object>> messages, int maxTokens, boolean jsonMode) throws Exception {
+        String text = llmOnce(messages, maxTokens, jsonMode);
+        // Empty: usually the reasoning used the whole budget. One more try with room to spare.
+        if (text.isEmpty()) text = llmOnce(messages, maxTokens * 2, jsonMode);
+        if (text.isEmpty()) throw new IOException("the model returned an empty answer");
+        return text;
+    }
+
+    private String llmOnce(List<Map<String, Object>> messages, int maxTokens, boolean jsonMode) throws Exception {
         Map<String, Object> body = obj("model", model, "messages", messages, "temperature", temperature, "max_tokens", maxTokens);
         if (jsonMode) body.put("response_format", obj("type", "json_object"));
+        boolean extras = !thinking && extrasOk;
+        if (extras) body.put("chat_template_kwargs", obj("enable_thinking", false));
         HttpRequest.Builder rb = HttpRequest.newBuilder(URI.create(baseUrl + "/chat/completions")).timeout(timeout)
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(body)));
         if (!apiKey.isBlank()) rb.header("Authorization", "Bearer " + apiKey);
         HttpResponse<String> r = http.send(rb.build(), HttpResponse.BodyHandlers.ofString());
-        if (jsonMode && (r.statusCode() == 400 || r.statusCode() == 422)) return llm(messages, maxTokens, false); // server rejects response_format
+        if (extras && (r.statusCode() == 400 || r.statusCode() == 422)
+                && r.body().matches("(?is).*(chat_template_kwargs|enable_thinking|extra|unrecognized).*")) {
+            extrasOk = false; // endpoint rejects unknown fields: send requests without the switch from now on
+            log.warn("model endpoint rejects chat_template_kwargs; sending requests without it");
+            return llmOnce(messages, maxTokens, jsonMode);
+        }
+        if (jsonMode && (r.statusCode() == 400 || r.statusCode() == 422)) return llmOnce(messages, maxTokens, false); // server rejects response_format
         if (r.statusCode() / 100 != 2) throw new IOException("model HTTP " + r.statusCode());
         Map<String, Object> data = mapper.readValue(r.body(), new TypeReference<Map<String, Object>>() {});
         Object content = map(map(arr(data.get("choices")).get(0)).get("message")).get("content");
-        String text = content == null ? "" : content.toString();
-        return text.replaceAll("(?s)<think>.*?</think>", "").trim(); // Qwen3 thinking models
+        return stripThink(content == null ? "" : content.toString());
     }
 
+    /** The visible answer without Qwen reasoning: a full block, only a closing tag (2507 models), or cut off mid-thought. */
+    static String stripThink(String text) {
+        if (text == null) return "";
+        int end = text.lastIndexOf("</think>");
+        if (end >= 0) text = text.substring(end + 8);
+        else if (text.contains("<think>")) text = text.substring(0, text.indexOf("<think>"));
+        return text.trim();
+    }
+
+    // Small-model hygiene, same rules as clean_reply() in web/server.py: markdown, echoed
+    // "(Question type: ...)" tags, chat special tokens, "Assistant:" and repeated sentences.
+    private static final Pattern SPECIAL = Pattern.compile("(?i)<\\|[a-z_]{2,20}\\|>|</?s>|\\[/?INST\\]");
+    private static final Pattern ECHO = Pattern.compile("(?i)\\(?\\s*Question type:\\s*(GENERAL|PORTFOLIO)\\s*\\)?");
+    private static final Pattern ROLE = Pattern.compile("(?i)^\\s*(assistant|wealthgenix|answer|response|ai)\\s*:\\s*");
+
+    static String cleanReply(String text) {
+        text = SPECIAL.matcher(stripThink(text)).replaceAll("");
+        text = text.replaceAll("```[a-z]*\\n?|```", "");
+        text = ECHO.matcher(text).replaceAll("");
+        text = ROLE.matcher(text).replaceFirst("");
+        List<String> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (String line : text.split("\n", -1)) {
+            line = line.replaceAll("^\\s{0,3}#{1,6}\\s*", "").replaceAll("^\\s*[*+-]\\s+", "• ")
+                    .replaceAll("(\\*\\*|__)(.+?)\\1", "$2").replaceAll("(?<![\\w*])\\*(?!\\s)([^*\\n]+?)(?<!\\s)\\*(?![\\w*])", "$1")
+                    .replaceAll("`([^`\\n]+)`", "$1").stripTrailing();
+            if (line.isBlank() || line.matches("\\s*[-*_=]{3,}\\s*")) {
+                if (!out.isEmpty() && !out.get(out.size() - 1).isEmpty()) out.add("");
+                continue;
+            }
+            List<String> kept = new ArrayList<>();
+            for (String sent : line.split("(?<=[.!?।])\\s+")) {
+                String key = sent.toLowerCase(Locale.ROOT).replaceAll("\\W+", " ").trim();
+                if (key.length() > 12 && !seen.add(key)) continue; // repetition loop
+                kept.add(sent);
+            }
+            if (!kept.isEmpty()) out.add(String.join(" ", kept));
+        }
+        return String.join("\n", out).trim();
+    }
+
+    /** JSON from the model, forgiving prose around it, fences, trailing commas and smart quotes. */
     Map<String, Object> parseJson(String text) {
-        text = text.trim().replaceAll("(?m)^```(?:json)?|```$", "").trim();
+        text = stripThink(text).replaceAll("(?m)^```(?:json)?|```$", "").trim();
         Matcher m = Pattern.compile("(?s)\\{.*\\}").matcher(text);
-        return mapper.readValue(m.find() ? m.group() : text, new TypeReference<Map<String, Object>>() {});
+        String raw = m.find() ? m.group() : text;
+        try {
+            return mapper.readValue(raw, new TypeReference<Map<String, Object>>() {});
+        } catch (Exception e) {
+            String fixed = raw.replaceAll(",\\s*([}\\]])", "$1").replace('\u201c', '"').replace('\u201d', '"');
+            return mapper.readValue(fixed, new TypeReference<Map<String, Object>>() {});
+        }
+    }
+
+    /** A string field from whatever shape a small model used (list, number, map). */
+    static String plain(Object v) {
+        if (v == null) return "";
+        if (v instanceof List<?> l) { StringBuilder b = new StringBuilder(); for (Object x : l) { String p = plain(x); if (!p.isEmpty()) b.append(b.length() > 0 ? " " : "").append(p); } return b.toString(); }
+        if (v instanceof Map<?, ?> mm) return plain(mm.containsKey("text") ? mm.get("text") : new ArrayList<>(mm.values()));
+        return cleanReply(v.toString()).replace("\n", " ").trim();
+    }
+
+    static List<String> plainList(Object v) {
+        List<String> out = new ArrayList<>();
+        if (v instanceof List<?> l) { for (Object x : l) if (!plain(x).isEmpty()) out.add(plain(x)); }
+        else for (String x : plain(v).split("[,;\\n]")) if (!x.isBlank()) out.add(x.trim());
+        return out;
     }
 
     /** The report text from the offline writer only (no model call). */
@@ -267,15 +350,23 @@ public class AiService {
                             + mapper.writeValueAsString(compact(analysis)) + "\n\n" + XRAY_FORMAT + langNote(lang, false))),
                     LANG_NAMES.containsKey(lang) ? 1600 : 900, true);
             Map<String, Object> ai = parseJson(text);
-            if (!truthy(ai.get("headline"))) return base;
+            if (plain(ai.get("headline")).isEmpty()) return base;
+            // Only well-formed parts of the model's report are used; the offline writer fills the rest.
             Map<String, Object> out = new LinkedHashMap<>(base);
-            out.putAll(ai);
-            Map<String, Object> ins = new LinkedHashMap<>((Map<String, Object>) base.get("insights"));
-            if (ai.get("insights") instanceof Map<?, ?> m) ins.putAll((Map<String, Object>) m);
-            out.put("insights", ins);
-            Map<String, Object> facts = new LinkedHashMap<>((Map<String, Object>) base.get("facts"));
-            if (ai.get("facts") instanceof Map<?, ?> m) facts.putAll((Map<String, Object>) m);
-            out.put("facts", facts);
+            for (String k : List.of("headline", "summary", "nj_message", "partner_pitch", "data_note"))
+                if (!plain(ai.get(k)).isEmpty()) out.put(k, plain(ai.get(k)));
+            for (String k : List.of("insights", "facts")) {
+                Map<String, Object> merged = new LinkedHashMap<>(base.get(k) instanceof Map<?, ?> b ? (Map<String, Object>) b : Map.of());
+                if (ai.get(k) instanceof Map<?, ?> m) m.forEach((kk, vv) -> { if (!plain(vv).isEmpty()) merged.put(String.valueOf(kk), plain(vv)); });
+                out.put(k, merged);
+            }
+            List<Map<String, Object>> acts = new ArrayList<>();
+            for (Object a : arr(ai.get("actions")))
+                if (a instanceof Map<?, ?> am && !plain(am.get("title")).isEmpty() && !plain(am.get("why")).isEmpty())
+                    acts.add(obj("title", plain(am.get("title")), "why", plain(am.get("why"))));
+            if (acts.size() >= 3) out.put("actions", acts.subList(0, 3));
+            List<String> reasons = plainList(ai.get("reasons"));
+            if (ai.get("reasons") instanceof List<?> && !reasons.isEmpty() && reasons.size() == arr(base.get("reasons")).size()) out.put("reasons", reasons);
             out.put("source", "live");
             out.put("model", model);
             return out;
@@ -307,7 +398,9 @@ public class AiService {
                 all.add(obj("role", "system", "content", agentPrompt() + context + SCOPE_NOTE.get(scope)
                         + "\nAnswer in at most 80 words. Plain text, no markdown." + langNote(lang, true)));
                 all.addAll(tagLastUser(history, scope));
-                return obj("reply", llm(all, 300, false), "source", "live", "model", model);
+                String reply = cleanReply(llm(all, LANG_NAMES.containsKey(lang) ? 900 : 450, false));
+                if (reply.isEmpty()) throw new IOException("the model's answer was empty after cleaning");
+                return obj("reply", reply, "source", "live", "model", model);
             } catch (Exception e) {
                 log.warn("live chat failed: {}", e.toString());
             }
@@ -380,11 +473,11 @@ public class AiService {
             Map<String, Object> ai = parseJson(llm(List.of(
                     obj("role", "system", "content", agentPrompt()),
                     obj("role", "user", "content", DOC_FORMAT + "\n\nRejected documents:\n" + mapper.writeValueAsString(slim) + langNote(lang, true))), 700, true));
-            if (!truthy(ai.get("message"))) return base;
+            if (plain(ai.get("message")).isEmpty()) return base;
             Map<String, Object> out = new LinkedHashMap<>(base);
-            out.put("message", ai.get("message"));
-            if (!arr(ai.get("needs")).isEmpty()) out.put("needs", ai.get("needs"));
-            if (!arr(ai.get("upload")).isEmpty()) out.put("upload", ai.get("upload"));
+            out.put("message", plain(ai.get("message")));
+            if (!plainList(ai.get("needs")).isEmpty()) out.put("needs", plainList(ai.get("needs")));
+            if (!plainList(ai.get("upload")).isEmpty()) out.put("upload", plainList(ai.get("upload")));
             out.put("source", "live");
             out.put("model", model);
             return out;

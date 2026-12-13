@@ -103,7 +103,8 @@ def get_client(scope: dict, client_id: str | None) -> dict:
         client_id = scope["client"]  # an investor can only ever see their own data
     c = next((c for c in _clients_in_scope(scope) if c["id"] == client_id), None)
     if not c:
-        raise AccessDenied(f"Client {client_id} is not in this {'book' if scope['role'] == 'partner' else 'account'}")
+        raise AccessDenied(f"Client {client_id} is not in this {'book' if scope['role'] == 'partner' else 'account'}"
+                           + (". Call list_clients to find the right client_id." if scope["role"] == "partner" else ""))
     return c
 
 
@@ -225,11 +226,61 @@ def tools_for(scope: dict) -> list:
     return out
 
 
+TOOL_ALIASES = {
+    "get_allocation": "get_asset_allocation", "asset_allocation": "get_asset_allocation", "get_asset_classes": "get_asset_allocation",
+    "get_portfolio": "get_holdings", "holdings": "get_holdings", "get_funds": "get_holdings", "get_sip": "get_sips", "sips": "get_sips",
+    "get_profile": "get_client_profile", "client_profile": "get_client_profile", "get_client": "get_client_profile",
+    "get_goal": "get_goal_progress", "goal_progress": "get_goal_progress", "get_score": "get_xray", "xray": "get_xray",
+    "get_transaction": "get_transactions", "transactions": "get_transactions", "alerts": "get_alerts",
+    "get_clients": "list_clients", "clients": "list_clients", "overview": "book_overview", "get_book_overview": "book_overview",
+}
+CLIENT_KEYS = ("client_id", "clientId", "clientid", "client", "id", "client_name", "clientName", "customer_id", "investor")
+
+
+def tidy_call(scope: dict, name, args, open_client=None):
+    """Make a small model's tool call usable: a near-miss tool name, arguments
+    sent as a JSON string, the client named by name or under another key, or
+    no client at all while one is open on the partner's screen. Returns
+    (name, args). Scope checks still happen in run_tool."""
+    name = str(name or "").strip()
+    name = name if any(t["name"] == name for t in TOOLS) else TOOL_ALIASES.get(name.lower(), name)
+    if isinstance(args, str):
+        try:
+            args = json.loads(args or "{}")
+        except ValueError:
+            args = {}
+    args = dict(args) if isinstance(args, dict) else {}
+    if name in ("book_overview", "list_clients"):
+        return name, {k: v for k, v in args.items() if k in ("filter", "sort", "limit")}
+    raw = next((args.pop(k) for k in CLIENT_KEYS if args.get(k) not in (None, "")), None)
+    for k in CLIENT_KEYS:
+        args.pop(k, None)
+    if name != "get_holdings" and args.get("name") and raw is None:
+        raw = args.pop("name")
+    cid = None
+    if raw is not None:
+        raw = str(raw).strip()
+        ids = {c["id"] for c in _clients_in_scope(scope)}
+        if raw in ids:
+            cid = raw
+        else:
+            hit = next((c for c in _clients_in_scope(scope) if c["id"].lower() == raw.lower()), None) or find_client_by_name(scope, raw)
+            cid = hit["id"] if hit else raw
+    args["client_id"] = cid or open_client
+    if args.get("limit") is not None:
+        try:
+            args["limit"] = max(1, min(50, int(args["limit"])))
+        except (TypeError, ValueError):
+            args.pop("limit")
+    return name, args
+
+
 def run_tool(scope: dict, name: str, args: dict | None) -> dict:
     args = args or {}
     spec = next((t for t in TOOLS if t["name"] == name), None)
     if not spec:
-        return {"error": f"unknown tool {name}"}
+        allowed = [t["name"] for t in TOOLS if not (t.get("partner_only") and scope["role"] != "partner")]
+        return {"error": f"unknown tool {name}. Use one of: {', '.join(allowed)}"}
     if spec.get("partner_only") and scope["role"] != "partner":
         return {"error": "not available for this role"}
     try:

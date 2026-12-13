@@ -61,11 +61,28 @@
         }, LIMIT.report);
         if (r.ok) {
           const j = await r.json();
-          if (j && j.ai && j.ai.headline) return { ...base, ...j.ai, insights: { ...base.insights, ...(j.ai.insights || {}) }, facts: { ...(base.facts || {}), ...(j.ai.facts || {}) }, source: "live", lang };
+          if (j && j.ai && typeof j.ai.headline === "string" && j.ai.headline.trim()) return mergeLive(base, j.ai, lang);
         }
       } catch (e) { console.warn("[X-Ray] live AI failed, using offline writer", e); }
     }
     return { ...base, source: "offline", lang };
+  }
+
+  // The model's report over the offline writer's: only well-formed parts are
+  // used, so a small model that skips a field or botches its shape still
+  // leaves a complete report (three actions, every check explained).
+  function mergeLive(base, ai, lang) {
+    const str = v => (typeof v === "string" && v.trim() ? v.trim() : null);
+    const obj = v => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([, x]) => str(x))) : {});
+    const out = { ...base };
+    ["headline", "summary", "nj_message", "partner_pitch", "data_note"].forEach(k => { if (str(ai[k])) out[k] = str(ai[k]); });
+    out.insights = { ...base.insights, ...obj(ai.insights) };
+    out.facts = { ...(base.facts || {}), ...obj(ai.facts) };
+    const acts = Array.isArray(ai.actions) ? ai.actions.filter(a => a && str(a.title) && str(a.why)) : [];
+    if (acts.length >= 3) out.actions = acts.slice(0, 3);
+    const n = (base.reasons || []).length;
+    if (Array.isArray(ai.reasons) && ai.reasons.length && ai.reasons.every(str) && (!n || ai.reasons.length === n)) out.reasons = ai.reasons;
+    return { ...out, source: "live", lang };
   }
 
   // ------------------------------------------------------------------------
@@ -153,13 +170,13 @@
       if (outer) outer.addEventListener("abort", onAbort, { once: true });
       arm(LIMIT.chatFirst);
       const fail = e => (timedOut ? timeoutError() : outer && outer.aborted ? abortError() : e);
+      let text = "";
       try {
         const r = await fetch("api/chat", {
           method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl.signal,
           body: JSON.stringify({ analysis, messages, lang, stream: true }),
         }).catch(e => { throw fail(e); });
         if (!r.ok) { const e = new Error("AI error " + r.status); e.status = r.status; throw e; }
-        let text = "";
         if (r.body && r.body.getReader && /text\/plain/.test(r.headers.get("Content-Type") || "")) {
           const reader = r.body.getReader(), dec = new TextDecoder();
           for (;;) {
@@ -176,6 +193,14 @@
         }
         if (!text.trim()) throw new Error("empty reply");
         return text;
+      } catch (e) {
+        if (e.name === "AbortError" || (outer && outer.aborted)) throw e.name === "AbortError" ? e : abortError();
+        // The model failed (error, empty answer, too slow). Keep what had
+        // arrived, or answer from the built-in writer, so the visitor always
+        // gets an answer instead of an error.
+        console.warn("[WealthGenix] live chat failed, answering offline", e);
+        if (text.trim()) { if (opts.onNote) opts.onNote("cut"); return text; }
+        if (opts.onNote) opts.onNote("fallback");
       } finally {
         clearTimeout(timer);
         if (outer) outer.removeEventListener("abort", onAbort);

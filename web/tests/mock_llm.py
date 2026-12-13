@@ -1,0 +1,119 @@
+"""Fake OpenAI-compatible model server for testing WealthGenix without a GPU.
+
+    python3 tests/mock_llm.py PORT [MODE]
+
+MODE: ok | think | reasoning | hermes | tools | fence | error | strict | dumb
+  think/reasoning  Qwen3 thinking (inline <think> or reasoning_content); skipped when
+                   chat_template_kwargs.enable_thinking is false, as vLLM/SGLang do
+  hermes           tool calls come back as <tool_call> text (vLLM without a tool parser)
+  strict           rejects chat_template_kwargs with HTTP 400
+  dumb             a small sloppy model: markdown, echoed tags, <|im_end|>, repeats,
+                   broken JSON, wrong tool names and arguments, repeated lookups
+"""
+import json, os, sys, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+MODE = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("MOCK_MODE", "ok")
+LOG = open(os.devnull, "w")
+THINK = ("Okay, the user is asking something. Let me think step by step about the portfolio, the rules, the numbers, "
+         "the market and how to word this nicely for an Indian investor. ") * 12  # ~300 words
+
+def answer_for(body):
+    msgs = body.get("messages", [])
+    last = next((m for m in reversed(msgs) if m.get("role") == "user"), {})
+    sysmsg = msgs[0].get("content", "") if msgs else ""
+    if "Return ONLY a JSON object" in str(last.get("content")):
+        if "Rejected documents" in str(last.get("content")):
+            return json.dumps({"message": "Your file looks like a bank statement.", "needs": ["Fund names"], "upload": ["Download a CAS from camsonline.com"]})
+        return json.dumps({"headline": "Riya, your score is 54/100 — mock live headline", "summary": "Mock live summary. Second sentence.",
+                           "insights": {"cost": "Mock live cost insight."}, "actions": [{"title": "Cut costs", "why": "Mock."}] * 3,
+                           "nj_message": "Mock NJ message.", "partner_pitch": "Mock pitch.", "data_note": "Mock data note."})
+    tools_used = [m for m in msgs if m.get("role") == "tool"]
+    if tools_used:
+        return "LIVE(tools): answer from " + ", ".join(m.get("name", "?") for m in tools_used) + " → " + tools_used[-1]["content"][:120]
+    if "Tool results (the only facts" in sysmsg:
+        return "LIVE(context): answer from the tool results in the prompt."
+    return "LIVE: Mock answer to '" + str(last.get("content"))[:60].replace("\n", " ") + "'. A SIP is a monthly investment."
+
+def tok(s): return len(s.split())
+
+class H(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    def log_message(self, *a): pass
+    def do_GET(self):
+        self.send_response(200); self.send_header("Content-Length", "2"); self.end_headers(); self.wfile.write(b"{}")
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)))
+        LOG.write(json.dumps({"mode": MODE, "keys": sorted(body), "ctk": body.get("chat_template_kwargs"), "max_tokens": body.get("max_tokens"),
+                              "tools": bool(body.get("tools")), "stream": body.get("stream"), "last": str(body["messages"][-1].get("content"))[-200:]}) + "\n"); LOG.flush()
+        if MODE == "strict" and "chat_template_kwargs" in body:
+            return self.reply(400, {"error": {"message": "chat_template_kwargs: Extra inputs are not permitted"}})
+        if MODE == "error":
+            return self.reply(500, {"error": {"message": "mock upstream failure"}})
+        if MODE == "dumb":
+            return self.dumb(body)
+        thinking = (body.get("chat_template_kwargs") or {}).get("enable_thinking", True) is not False
+        maxt = body.get("max_tokens") or 4000
+        ans = answer_for(body)
+        msg = {"role": "assistant", "content": ans}
+        if body.get("tools") and MODE in ("tools", "hermes") and not any(m.get("role") == "tool" for m in body["messages"]):
+            names = [t["function"]["name"] for t in body["tools"]]
+            name = "get_asset_allocation" if "get_asset_allocation" in names else names[0]
+            args = {"client_id": "Meera Nair"} if name != "book_overview" else {}
+            if MODE == "tools":
+                msg = {"role": "assistant", "content": None, "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}]}
+            else:  # vLLM without --tool-call-parser: Qwen's Hermes-style call comes back as text
+                msg = {"role": "assistant", "content": "<tool_call>\n" + json.dumps({"name": name, "arguments": args}) + "\n</tool_call>"}
+        elif MODE == "think" and thinking:
+            full = "<think>\n" + THINK + "\n</think>\n\n" + ans
+            words = full.split(" ")
+            msg["content"] = " ".join(words[:maxt]) if len(words) > maxt else full
+        elif MODE == "reasoning" and thinking:
+            budget = maxt - tok(THINK)
+            msg = {"role": "assistant", "reasoning_content": THINK, "content": (ans if budget > tok(ans) else None)}
+        elif MODE == "fence":
+            msg["content"] = "Here is the JSON you asked for:\n```json\n" + ans + "\n```\nHope this helps!" if ans.startswith("{") else ans
+        if body.get("stream"):
+            return self.stream(msg)
+        return self.reply(200, {"id": "x", "object": "chat.completion", "model": body.get("model"), "choices": [{"index": 0, "message": msg, "finish_reason": "stop"}]})
+    def dumb(self, body):
+        """A small, sloppy model: ignores format rules, writes markdown, echoes
+        prompt tags, leaks special tokens, repeats itself, botches JSON and tool calls."""
+        msgs = body["messages"]; last = str(next((m for m in reversed(msgs) if m.get("role") == "user"), {}).get("content"))
+        ntool = sum(1 for m in msgs if m.get("role") == "tool")
+        msg = {"role": "assistant", "content": ""}
+        if "Return ONLY a JSON object" in last and "Rejected documents" in last:
+            msg["content"] = "Sure! Here is the JSON:\n```json\n{\"message\": \"This is a bank statement, not a CAS.\", \"needs\": \"fund names, units\", \"upload\": \"Get CAS from camsonline.com\",}\n```"
+        elif "Return ONLY a JSON object" in last:
+            msg["content"] = ("Sure! Here's the X-Ray JSON you asked for:\n```json\n{\n  \"headline\": \"**Riya, your score is 54/100**\",\n  \"summary\": \"Your portfolio has some problems.\",\n"
+                              "  \"insights\": \"Costs are high and funds overlap.\",\n  \"actions\": [\"Cut costs\", \"Merge overlapping funds\", {\"title\": \"Review your goal\"}],\n"
+                              "  \"nj_message\": [\"Talk to NJ\"],\n  \"partner_pitch\": \"Book a call.\",\n}\n```\nLet me know if you need anything else!")
+        elif body.get("tools") and ntool == 0:
+            msg["content"] = "I will look that up.\n```json\n{\"name\": \"get_allocation\", \"arguments\": \"{\\\"clientName\\\": \\\"Meera\\\"}\"}\n```"
+        elif body.get("tools") and ntool in (1, 2):
+            names = [t["function"]["name"] for t in body["tools"]]
+            name = "get_asset_allocation" if "get_asset_allocation" in names else names[0]
+            msg = {"role": "assistant", "content": "", "tool_calls": [{"id": f"c{ntool}", "type": "function",
+                   "function": {"name": name, "arguments": json.dumps({"client": "Meera Nair"})}}]}
+        else:
+            facts = [m["content"][:80] for m in msgs if m.get("role") == "tool"]
+            msg["content"] = ("Assistant: **Sure!** Here is the answer.\n\n### Answer\n* A SIP is a *monthly* investment.\n* It is **simple**.\n"
+                              + ("* Data: " + facts[-1] + "\n" if facts else "")
+                              + "A SIP is a monthly investment. A SIP is a monthly investment. A SIP is a monthly investment.\n\n(Question type: GENERAL)<|im_end|>")
+        if body.get("stream"):
+            return self.stream(msg)
+        return self.reply(200, {"choices": [{"index": 0, "message": msg, "finish_reason": "stop"}]})
+
+    def reply(self, code, obj):
+        raw = json.dumps(obj).encode()
+        self.send_response(code); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(raw))); self.end_headers(); self.wfile.write(raw)
+    def stream(self, msg):
+        self.send_response(200); self.send_header("Content-Type", "text/event-stream"); self.send_header("Transfer-Encoding", "chunked"); self.end_headers()
+        def send(d):
+            data = ("data: " + json.dumps(d) + "\n\n").encode()
+            self.wfile.write(b"%x\r\n%s\r\n" % (len(data), data)); self.wfile.flush()
+        for k in ("reasoning_content", "content"):
+            text = msg.get(k) or ""
+            for i in range(0, len(text), 40):
+                send({"choices": [{"index": 0, "delta": {k: text[i:i + 40]}}]}); time.sleep(0.005)
+        data = b"data: [DONE]\n\n"; self.wfile.write(b"%x\r\n%s\r\n0\r\n\r\n" % (len(data), data)); self.wfile.flush()
+ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
