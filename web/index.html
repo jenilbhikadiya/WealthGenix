@@ -22,7 +22,9 @@
       document.documentElement.setAttribute("data-theme", t);
     })();
   </script>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23D7182F'/><path d='M5 17h6l3-8 4 15 3-7h6' fill='none' stroke='%23FFFFFF' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+  <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png" />
+  <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png" />
 </head>
 <body>
   <div class="progress-bar" id="scrollProgress"></div>
@@ -33,8 +35,8 @@
   <!-- ============================== NAV ============================== -->
   <header class="nav" id="nav">
     <a class="logo" href="#top" aria-label="NJ WealthGenix, back to top">
-      <span class="logo-mark"><svg viewBox="0 0 32 32"><path d="M5 17h6l3-8 4 15 3-7h6"/></svg></span>
-      <span class="logo-text">NJ Wealth<b>Genix</b></span>
+      <img class="logo-banner" src="assets/brand/logo-banner.svg" alt="NJ WealthGenix" width="210" height="40" />
+      <img class="logo-icon" src="assets/brand/favicon.svg" alt="" width="36" height="36" />
     </a>
     <nav class="nav-links">
       <a href="#report" id="navReport" hidden>My scan</a>
@@ -200,14 +202,14 @@
         <h2>Every asset. Eight checks. <span class="grad">One honest score.</span></h2>
       </div>
       <div class="check-grid">
-        <article class="check-card tilt reveal" style="--d:0s"><div class="ci ci-cost"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9h6M9 12h6M12 12l-3 5"/></svg></div><h3>Cost</h3><p>“Your funds cost about ₹18,000 a year more than cheaper options.”</p></article>
-        <article class="check-card tilt reveal" style="--d:.08s"><div class="ci ci-overlap"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg></div><h3>Overlap</h3><p>“3 of your 5 large-cap funds hold mostly the same stocks.”</p></article>
-        <article class="check-card tilt reveal" style="--d:.16s"><div class="ci ci-perf"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></div><h3>Performance</h3><p>“2 funds have trailed the Nifty 50 for 3 years.”</p></article>
-        <article class="check-card tilt reveal" style="--d:.24s"><div class="ci ci-alloc"><svg viewBox="0 0 24 24"><path d="M12 3v9h9A9 9 0 1112 3z"/><path d="M15 3.5A9 9 0 0120.5 9H15z"/></svg></div><h3>Allocation</h3><p>“You are 90% equity, but your goal is 2 years away.”</p></article>
-        <article class="check-card tilt reveal" style="--d:.32s"><div class="ci ci-goal"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg></div><h3>Goal gap</h3><p>“At current SIPs you reach 62% of your child's education goal.”</p></article>
-        <article class="check-card tilt reveal" style="--d:.4s"><div class="ci ci-fixed"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg></div><h3>Fixed income</h3><p>“Your bank FD earns 4.4% after tax, below inflation. One bond is rated BBB.”</p></article>
-        <article class="check-card tilt reveal" style="--d:.48s"><div class="ci ci-conc"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><h3>Stocks &amp; IPOs</h3><p>“One stock is 20% of your money, and an IPO is below its issue price.”</p></article>
-        <article class="check-card tilt reveal" style="--d:.56s"><div class="ci ci-tax"><svg viewBox="0 0 24 24"><path d="M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21z"/><path d="M10 8h4M10 12h4M9.5 16l5-5"/></svg></div><h3>Tax scan</h3><p>“Book ₹1.25 L of gains tax-free this year, and switching costs you only ₹9,500 in tax.”</p></article>
+        <article class="check-card tilt reveal" style="--d:0s"><div class="ci ci-cost"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9h6M9 12h6M12 12l-3 5"/></svg></div><h3>Cost</h3><p>Each fund's expense ratio, charted against its category median.</p></article>
+        <article class="check-card tilt reveal" style="--d:.08s"><div class="ci ci-overlap"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg></div><h3>Overlap</h3><p>A heatmap of how many top stocks your funds share.</p></article>
+        <article class="check-card tilt reveal" style="--d:.16s"><div class="ci ci-perf"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></div><h3>Performance</h3><p>Every holding's yearly return, side by side with the Nifty 50.</p></article>
+        <article class="check-card tilt reveal" style="--d:.24s"><div class="ci ci-alloc"><svg viewBox="0 0 24 24"><path d="M12 3v9h9A9 9 0 1112 3z"/><path d="M15 3.5A9 9 0 0120.5 9H15z"/></svg></div><h3>Allocation</h3><p>Your funds by asset class and category, and your equity share against what your goal needs.</p></article>
+        <article class="check-card tilt reveal" style="--d:.32s"><div class="ci ci-goal"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg></div><h3>Goal gap</h3><p>Where your current SIPs take you, measured against your goal.</p></article>
+        <article class="check-card tilt reveal" style="--d:.4s"><div class="ci ci-fixed"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg></div><h3>Fixed income</h3><p>FD and bond returns after tax, charted against inflation.</p></article>
+        <article class="check-card tilt reveal" style="--d:.48s"><div class="ci ci-conc"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><h3>Stocks &amp; IPOs</h3><p>How much of your money sits in any one stock or IPO.</p></article>
+        <article class="check-card tilt reveal" style="--d:.56s"><div class="ci ci-tax"><svg viewBox="0 0 24 24"><path d="M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21z"/><path d="M10 8h4M10 12h4M9.5 16l5-5"/></svg></div><h3>Tax scan</h3><p>The tax you could save this year, source by source.</p></article>
       </div>
     </section>
 
@@ -387,27 +389,17 @@
         <div class="mix-legend" id="mixLegend"></div>
       </div>
 
-      <h3 class="sub-h">Findings</h3>
-      <div class="findings" id="findings"></div>
+      <div class="charts-head">
+        <h3 class="sub-h">Your scan in charts</h3>
+        <p class="muted">Every chart is drawn from the holdings in this scan. Hover or tap a bar for its exact value.</p>
+      </div>
+      <div class="charts" id="charts"></div>
 
       <details class="glass rules-card" id="rulesCard" hidden>
         <summary><span id="rulesTitle">Rule checks</span><small id="rulesSub"></small></summary>
         <div class="rules-list" id="rulesList"></div>
       </details>
       <div class="advisor-slot" data-advisor="findings"></div>
-
-      <div class="viz-grid">
-        <div class="glass viz">
-          <h4>Your holdings vs benchmark <small>% a year: 3-year for funds, since purchase for stocks and IPOs</small></h4>
-          <div id="perfChart" class="bars"></div>
-        </div>
-        <div class="glass viz">
-          <h4>Allocation <small>yours vs suggested for your goal</small></h4>
-          <div class="donuts" id="allocChart"></div>
-          <h4 class="mt">Goal progress <small id="goalLabel"></small></h4>
-          <div class="goal-bar"><i id="goalFill"></i><span id="goalPct">0%</span></div>
-        </div>
-      </div>
 
       <div class="glass whatif" id="whatIf">
         <h4>What-if simulator <small>move the sliders: the score and goal update live</small></h4>
@@ -575,7 +567,7 @@
   <footer class="footer">
     <div class="foot-inner">
       <div class="foot-brand">
-        <div class="logo"><span class="logo-mark"><svg viewBox="0 0 32 32"><path d="M5 17h6l3-8 4 15 3-7h6"/></svg></span><span class="logo-text">NJ Wealth<b>Genix</b></span></div>
+        <div class="logo"><img class="logo-banner logo-banner-tag" src="assets/brand/logo-banner-tagline.svg" alt="NJ WealthGenix, clear the path to your goals" width="262" height="68" /></div>
         <p class="muted">A free AI health check for everything you hold: mutual funds, stocks, IPOs, bonds, FDs and gold.</p>
       </div>
       <nav class="foot-links foot-col" aria-label="Scan">
@@ -614,8 +606,7 @@
   <!-- ============================== LOGIN (mobile OTP, js/account.js) ============================== -->
   <div class="login-screen" id="login" hidden>
     <div class="login-card glass" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
-      <span class="logo-mark login-mark"><svg viewBox="0 0 32 32"><path d="M5 17h6l3-8 4 15 3-7h6"/></svg></span>
-      <span class="logo-text login-brand" data-noi18n>NJ Wealth<b>Genix</b></span>
+      <img class="logo-banner login-logo" src="assets/brand/logo-banner-tagline.svg" alt="NJ WealthGenix, clear the path to your goals" width="248" height="64" />
       <form id="loginMobileForm" class="login-step" novalidate>
         <h3 id="loginTitle">Log in with your mobile</h3>
         <p class="login-sub">We'll send a one-time password (OTP). Your saved scans open right after you log in.</p>

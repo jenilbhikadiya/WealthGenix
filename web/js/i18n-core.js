@@ -24,7 +24,28 @@
     const k = clean(String(s)), e = I.DICT[k];
     if (e) return e[idx()];
     for (const [re, fn] of I.PATTERNS) { const m = re.exec(k); if (m) return fn(m, lang, t); }
+    // A filled-in English template (f() text that apply() mapped back to
+    // English): fill the same values into this language's template. Only
+    // text with a number, so a name like "Your NJ fund" is never matched.
+    if (/\d/.test(k)) for (const [re, keys, e] of enTemplates()) {
+      const m = re.exec(k); if (!m) continue;
+      const v = {}; keys.forEach((n, i) => { v[n] = m[i + 1]; });
+      return (e[idx() + 1] || e[0]).replace(/\{(\w+)\}/g, (_, n) => v[n] ?? "");
+    }
     return s;
+  }
+  let ENTPL = null;
+  function enTemplates() {
+    if (ENTPL) return ENTPL;
+    ENTPL = [];
+    for (const e of Object.values(I.TPL)) {
+      const x = e[0];
+      if (!x || /</.test(x) || !/\{\w+\}/.test(x)) continue;
+      const keys = [], src = "^" + esc(clean(x)).replace(/\\\{(\w+)\\\}/g, (_, n) => { keys.push(n); return "(.+?)"; }) + "$";
+      if (src === "^(.+?)$") continue; // a bare "{x}" template would match anything
+      ENTPL.push([new RegExp(src), keys, e]);
+    }
+    return ENTPL;
   }
   function f(key, v = {}) {
     const e = I.TPL[key];

@@ -37,6 +37,33 @@
   const KIND_LABEL = { mf: "Mutual funds", stock: "Stocks", ipo: "IPOs", bond: "Bonds", fd: "Fixed deposits", gold: "Gold" };
   const LOW_RATINGS = ["A", "BBB", "Below BBB", "Unrated"];
 
+  // Mutual fund breakdown for the two fund charts: SEBI asset class (equity,
+  // debt, hybrid, commodities) and the scheme's own category (flexi cap, mid
+  // cap, gold, silver, healthcare...). Read from the scheme's category, SEBI
+  // category and name, so live AMFI schemes are sorted the same way.
+  function fundText(f) { return `${f.category || ""} ${f.sebiCategory || ""} ${f.name || ""}`.toLowerCase(); }
+  function metalOf(f) { const x = fundText(f); return /\bsilver\b/.test(x) ? "Silver" : /\bgold\b/.test(x) ? "Gold" : ""; }
+  function mfAssetClass(f) {
+    if (metalOf(f)) return "Commodities";
+    const sc = `${f.category || ""} ${f.sebiCategory || ""}`.toLowerCase();
+    if (/arbitrage|hybrid|balanced|dynamic asset|multi asset|equity savings|aggressive|conservative/.test(sc) || f.type === "hybrid") return "Hybrid";
+    if (/overnight|liquid|money market|bond|debt|gilt|duration|credit|banking and psu|floater|fixed maturity/.test(sc) || f.type === "debt") return "Debt";
+    if (/fund of funds|fof|overseas|international/.test(sc)) return "Other";
+    return "Equity";
+  }
+  const THEMES = [[/pharma|health/, "Healthcare"], [/bank|financial/, "Banking & financial"], [/technology|digital|\bit\b|tech/, "Technology"],
+    [/infra/, "Infrastructure"], [/consum|fmcg/, "Consumption"], [/manufactur/, "Manufacturing"], [/psu|public sector/, "PSU"], [/esg/, "ESG"]];
+  function mfCategory(f) {
+    const metal = metalOf(f);
+    if (metal) return metal;
+    const c = f.category || "Other";
+    if (/thematic|sectoral/i.test(`${c} ${f.sebiCategory || ""}`)) {
+      const hit = THEMES.find(([re]) => re.test((f.name || "").toLowerCase()));
+      return hit ? hit[1] : "Thematic";
+    }
+    return c;
+  }
+
   // Turn any holding (mutual fund, stock, IPO, bond, FD, gold) into one shape.
   // `f` describes the instrument; `nj` means an NJ scheme or held through NJ.
   function normalise(h, cfg) {
@@ -99,6 +126,11 @@
         if (o && o.pct >= 50) pairs.push({ a: mfs[i].f.name, b: mfs[j].f.name, pct: o.pct, common: o.common.slice(0, 5) });
       }
     pairs.sort((x, y) => y.pct - x.pct);
+    // Every pair, for the overlap heatmap: the 8 largest distinct funds.
+    const uniq = [];
+    mfs.slice().sort((x, y) => y.value - x.value).forEach(h => { if (h.f.top.length && !uniq.some(u => u.f.id === h.f.id)) uniq.push(h); });
+    const mx = uniq.slice(0, 8);
+    const matrix = { funds: mx.map(h => h.f.name), pct: mx.map(a => mx.map(b => (a === b ? 100 : (overlapPct(a.f, b.f) || { pct: 0 }).pct || 0))) };
     const overlapFunds = new Set(pairs.flatMap(p => [p.a, p.b]));
     const overlapPenalty = clamp(pairs.reduce((s, p) => s + (p.pct - 40) / 15, 0), 0, 15);
 
@@ -181,25 +213,25 @@
 
     const sev = p => (p >= 10 ? "high" : p >= 4 ? "medium" : p > 0 ? "low" : "good");
     const checks = [
-      { key: "cost", title: "Cost", severity: sev(costPenalty), penalty: round(costPenalty, 1),
+      { key: "cost", max: 20, title: "Cost", severity: sev(costPenalty), penalty: round(costPenalty, 1),
         metric: extraCost, metricLabel: "extra cost per year",
         fact: extraCost > 0
           ? `Your funds cost about ₹${fmt(extraCost)} a year more than the category median (≈₹${fmt(extra10y)} over 10 years).`
           : `Your weighted expense ratio of ${round(wTER, 2)}% is at or below category medians.`,
         data: { weightedTER: round(wTER, 2), extraPerYear: extraCost, extraOver10y: extra10y, rows: costRows } },
-      { key: "overlap", title: "Overlap", severity: sev(overlapPenalty), penalty: round(overlapPenalty, 1),
+      { key: "overlap", max: 15, title: "Overlap", severity: sev(overlapPenalty), penalty: round(overlapPenalty, 1),
         metric: pairs.length ? pairs[0].pct : 0, metricLabel: "highest overlap",
         fact: pairs.length
           ? `${overlapFunds.size} of your ${new Set(mfs.map(h => h.f.id)).size} funds hold mostly the same stocks (up to ${pairs[0].pct}% overlap).`
           : `Your funds hold different stocks, so you are genuinely diversified.`,
-        data: { pairs } },
-      { key: "performance", title: "Performance", severity: sev(perfPenalty), penalty: round(perfPenalty, 1),
+        data: { pairs, matrix } },
+      { key: "performance", max: 25, title: "Performance", severity: sev(perfPenalty), penalty: round(perfPenalty, 1),
         metric: trailing.length, metricLabel: trailing.some(t => t.kind && t.kind !== "mf") ? "holdings trailing benchmark" : "funds trailing benchmark",
         fact: trailing.length
           ? `${trailing.length} ${trailing.some(t => t.kind && t.kind !== "mf") ? "holding" : "fund"}${trailing.length > 1 ? "s have" : " has"} trailed the benchmark${trailing.every(t => !t.kind || t.kind === "mf") ? " over 3 years" : ""} (worst: ${worst(trailing).fund} at ${worst(trailing).cagr3}% vs ${worst(trailing).benchmark} ${worst(trailing).benchmarkCagr3}%).`
           : `Every fund is keeping pace with or beating its benchmark over 3 years.`,
         data: { funds: perf, missedGain } },
-      { key: "allocation", title: "Allocation", severity: sev(allocPenalty), penalty: round(allocPenalty, 1),
+      { key: "allocation", max: 20, title: "Allocation", severity: sev(allocPenalty), penalty: round(allocPenalty, 1),
         metric: round(equityShare * 100), metricLabel: "equity share",
         fact: allocVerdict === "too_aggressive"
           ? `You are ${round(equityShare * 100)}% in equity, but your goal is ${input.goal.years} year${input.goal.years > 1 ? "s" : ""} away (suggested: up to ${round(recEq * 100)}%).`
@@ -207,19 +239,19 @@
             ? `You are only ${round(equityShare * 100)}% in equity for a goal ${input.goal.years} years away (suggested: about ${round(recEq * 100)}%).`
             : `Your ${round(equityShare * 100)}% equity mix suits a goal ${input.goal.years} years away.`,
         data: { equity: round(equityShare * 100), debt: round((1 - equityShare) * 100), recommendedEquity: round(recEq * 100), verdict: allocVerdict } },
-      { key: "goal", title: "Goal gap", severity: sev(goalPenalty), penalty: round(goalPenalty, 1),
+      { key: "goal", max: 20, title: "Goal gap", severity: sev(goalPenalty), penalty: round(goalPenalty, 1),
         metric: round(Math.min(progress, 9.99) * 100), metricLabel: "of goal reached",
         fact: progress >= 1
           ? `At your current SIP you are on track to reach ${round(progress * 100)}% of your ${input.goal.name.toLowerCase()} goal.`
           : `At your current SIP you reach about ${round(progress * 100)}% of your ${input.goal.name.toLowerCase()} goal; adding about ₹${fmt(extraSip)} a month closes the gap.`,
         data: { goal: input.goal, projected: round(projected), progress: round(progress * 100), shortfall: round(shortfall), extraSipNeeded: extraSip, expectedReturn: round(expRate, 1) } },
     ];
-    if (fixed.length) checks.push({ key: "fixedIncome", title: "Fixed income", severity: sev(fiPenalty), penalty: round(fiPenalty, 1),
+    if (fixed.length) checks.push({ key: "fixedIncome", max: 15, title: "Fixed income", severity: sev(fiPenalty), penalty: round(fiPenalty, 1),
       metric: round(fixedValue ? fiRows.reduce((s, r) => s + r.real * r.value, 0) / fixedValue : 0, 1), metricLabel: "real return after tax & inflation",
       fact: fiIssues.length ? `Of your ${fixed.length} FDs and bonds: ${fiIssues.join("; ")}.`
         : `Your FDs and bonds beat inflation after tax, are well rated and mature in time for your goal.`,
       data: { rows: fiRows, taxSlab: slab, inflation: ref.inflation, dicgcLimit: ref.dicgcLimit, belowInflation: belowInflation.map(r => r.name), lowRated: lowRated.map(r => r.name), uninsured, beyondGoal: beyondGoal.map(r => r.name), referenceAsOf: ref.asOf } });
-    if (direct.length) checks.push({ key: "concentration", title: "Stocks & IPOs", severity: sev(concPenalty), penalty: round(concPenalty, 1),
+    if (direct.length) checks.push({ key: "concentration", max: 15, title: "Stocks & IPOs", severity: sev(concPenalty), penalty: round(concPenalty, 1),
       metric: bigOnes.length ? Math.max(...bigOnes.map(b => b.share)) : round(share(direct) * 100), metricLabel: bigOnes.length ? "in a single stock" : "in direct stocks & IPOs",
       fact: concIssues.length ? `${concIssues.join("; ")}.` : `Your direct stocks and IPOs are a sensible slice of the portfolio.`,
       data: { bigOnes, ipoShare: round(ipoShare * 100), ipoLosers, doubled } });
@@ -306,7 +338,7 @@
         save80C > 0 && `₹${fmt(gap80C)} of your 80C limit is unused (about ₹${fmt(save80C)} tax under the old regime)`,
         switchRows.length && (switchTax > 0 ? `switching to the suggested schemes costs about ₹${fmt(switchTax)} in tax, earned back in about ${paybackMonths} month${paybackMonths > 1 ? "s" : ""} by the higher return` : `switching to the suggested schemes costs no tax, as the gains fit within the ₹${fmt(T.ltcgExemption)} exemption`),
       ].filter(Boolean);
-      checks.push({ key: "tax", title: "Tax scan", severity: taxSave >= 25000 ? "medium" : taxSave > 0 ? "low" : "good", penalty: 0,
+      checks.push({ key: "tax", max: 0, title: "Tax scan", severity: taxSave >= 25000 ? "medium" : taxSave > 0 ? "low" : "good", penalty: 0,
         metric: taxSave, metricLabel: "tax you could save",
         fact: bits.length ? bits.join("; ").replace(/^./, x => x.toUpperCase()) + "." : "Nothing to harvest this year, and no tax leaks found.",
         data: { regime, slab, ltcg: round(ltcg), stcg: round(stcg), losses: round(losses), lossHoldings: lossRows, harvest: round(harvest), harvestSave, lossSave,
@@ -339,6 +371,14 @@
         const hs = holdings.filter(h => h.kind === k), v = hs.reduce((s, h) => s + h.value, 0);
         return { kind: k, label, value: v, share: totalValue ? round(v / totalValue * 100, 1) : 0, njValue: hs.filter(h => h.f.nj).reduce((s, h) => s + h.value, 0), count: hs.length };
       }).filter(m => m.count),
+      mfMix: (() => {
+        const group = fn => {
+          const m = {};
+          mfs.forEach(h => { const k = fn(h.f); (m[k] = m[k] || { label: k, value: 0, count: 0 }); m[k].value += h.value; m[k].count++; });
+          return Object.values(m).map(x => ({ ...x, share: mfValue ? round(x.value / mfValue * 100, 1) : 0 })).sort((a, b) => b.value - a.value);
+        };
+        return { total: mfValue, funds: new Set(mfs.map(h => h.f.id)).size, byClass: group(mfAssetClass), byCategory: group(mfCategory) };
+      })(),
       score, grade, checks, actions, njSuggestions, njUnderperformers,
       holdings: holdings.map(h => ({ id: h.f.id, kind: h.kind, ...(h.owner ? { owner: h.owner } : {}), name: h.f.name, amc: h.f.amc, nj: h.f.nj, category: h.f.category, value: h.value, invested: h.invested, equity: h.f.equity, ...(h.f.rating ? { rating: h.f.rating, rate: h.f.cagr3, maturity: h.f.maturity } : {}) })),
       benchmarks: cfg.benchmarks,
@@ -436,7 +476,7 @@
     return n.toLocaleString("en-IN");
   }
 
-  const api = { analyse, fmt, futureValue, recommendedEquity, goalPlan, GOAL_INFLATION };
+  const api = { analyse, fmt, futureValue, recommendedEquity, goalPlan, GOAL_INFLATION, mfAssetClass, mfCategory };
   root.XRayEngine = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
