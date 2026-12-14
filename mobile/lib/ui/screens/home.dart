@@ -26,7 +26,7 @@ class HomeScreen extends StatelessWidget {
       SliverAppBar.large(
         pinned: true,
         titleSpacing: 16,
-        title: Text('WealthGenix', style: ts(24, w: FontWeight.w700, c: p.ink, head: true)),
+        title: Semantics(label: 'NJ WealthGenix', child: Image.asset('assets/brand/logo-banner.png', height: 32, filterQuality: FilterQuality.medium, excludeFromSemantics: true)),
         actions: const [_LangButton(), _ThemeButton()],
       ),
       SliverPadding(

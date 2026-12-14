@@ -1260,3 +1260,13 @@ html[data-role="partner"] .foot-inner { grid-template-columns: 1.4fr 1.3fr; }
 }
 @media (max-width: 440px) { .nav { padding: 8px 10px; } }
 @media print { .hero-stats, .why, .footer { display: none !important; } }
+
+/* NJ WealthGenix logo (artifacts/14_december/logo): NJ-family red banner with
+   white keylines and the Nj mark. Full banner in the nav and footer; on small
+   phones the nav keeps only the square icon. */
+.logo { gap: 0; }
+.logo-banner { display: block; height: 40px; width: auto; border-radius: 3px; box-shadow: 0 6px 16px -8px rgba(var(--primary-rgb), .6); }
+.logo-icon { display: none; height: 36px; width: 36px; }
+.footer .logo-banner-tag { height: 68px; box-shadow: none; }
+@media (max-width: 440px) { .logo-banner { height: 32px; } }
+@media (max-width: 379px) { .nav .logo-banner { display: none; } .nav .logo-icon { display: block; } }
