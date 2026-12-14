@@ -2,7 +2,6 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../core/api.dart';
-import '../../core/flavor.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/state.dart';
@@ -48,13 +47,13 @@ class _UploadScreenState extends State<UploadScreen> {
     setState(() { files = out; res = null; });
   }
 
-  Future<void> _read({String? sample}) async {
-    if (sample == null && files.isEmpty) return toast(context, t('Choose your statement PDF or .zip first'));
+  Future<void> _read() async {
+    if (files.isEmpty) return toast(context, t('Choose your statement PDF or .zip first'));
     final s = AppScope.read(context);
     if (busy) return; // one read at a time
     setState(() { busy = true; res = null; });
     try {
-      final r = sample != null ? await s.api.sampleUpload(sample, s.lang, s.demo) : await s.api.upload(files, password: _pass.text.trim(), lang: s.lang, demo: s.demo);
+      final r = await s.api.upload(files, password: _pass.text.trim(), lang: s.lang, demo: s.demo);
       if (mounted) setState(() => res = r);
     } catch (e) {
       if (mounted) toast(context, t(friendlyError(e)));
@@ -93,14 +92,6 @@ class _UploadScreenState extends State<UploadScreen> {
             suffixIcon: IconButton(onPressed: () => setState(() => obscure = !obscure), icon: Icon(obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded)))),
         const SizedBox(height: 12),
         GradientButton(t('Read statement'), icon: Icons.document_scanner_rounded, busy: busy, onTap: () => _read()),
-        if (isNj) ...[const SizedBox(height: 14),
-        Text(t('No CAS handy? Try a sample:'), style: ts(13, w: FontWeight.w600, c: p.muted)),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          ActionChip(avatar: Icon(Icons.picture_as_pdf_rounded, size: 18, color: p.ok), label: Text(t('Sample CAS')), onPressed: busy ? null : () => _read(sample: 'cas')),
-          ActionChip(avatar: Icon(Icons.folder_zip_rounded, size: 18, color: p.primary2), label: Text(t('Mixed .zip')), onPressed: busy ? null : () => _read(sample: 'mixed')),
-          ActionChip(avatar: Icon(Icons.block_rounded, size: 18, color: p.bad), label: Text(t('Not a statement')), onPressed: busy ? null : () => _read(sample: 'invalid')),
-        ])],
         const SizedBox(height: 8),
         Row(children: [
           Icon(Icons.shield_rounded, size: 14, color: p.muted),

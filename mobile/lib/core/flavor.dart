@@ -3,7 +3,7 @@ import 'package:flutter/services.dart' show appFlavor;
 /// Build flavor.
 ///
 /// * [Flavor.nj]   NJ presentation: everything, including the For NJ tab, the
-///   sample investors, demo shortcuts and server settings.
+///   Account Aggregator mock, demo shortcuts and server settings.
 /// * [Flavor.user] Real users: the investor product only.
 ///
 /// Android: `flutter run --flavor user` (productFlavors in android/app/build.gradle.kts).
