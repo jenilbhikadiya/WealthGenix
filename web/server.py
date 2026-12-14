@@ -88,7 +88,7 @@ def flavor_js(flavor: str) -> str:
 # compliance basics hold, whatever the agent file says.
 GUARDRAILS = """
 ---
-## Output contract (added by the X-Ray server)
+## Output contract (added by the scan server)
 - About the investor's own portfolio, use ONLY numbers present in the analysis JSON. Do not invent figures, funds or holdings.
 - analysis.rules lists the rulebook rules that fired. Explain them; never add, drop or recompute a rule or its numbers.
 - In chat, follow the "(Question type: ...)" tag on the latest message: GENERAL = no portfolio talk at all;
@@ -122,16 +122,16 @@ XRAY_FORMAT = """Return ONLY a JSON object, no markdown fences, with exactly the
 Each insight is 1-2 plain-language sentences explaining that check's numbers. Base each insight on the first item in
 analysis.rules.issues whose "check" matches that key (keep its numbers and names exactly); if none matches, use the
 check's fact. Lead the headline and summary with the first high-severity issues. Never mention rule ids.
-If analysis.family is present, it is a household X-Ray: speak to the family, and mention the member scores where useful."""
+If analysis.family is present, it is a household scan: speak to the family, and mention the member scores where useful."""
 
-DOC_FORMAT = """An investor uploaded documents to the X-Ray that cannot be used. For each one you get the file name,
+DOC_FORMAT = """An investor uploaded documents to the scan that cannot be used. For each one you get the file name,
 the document type the browser detected, and which required fields it found or is missing. You never see the contents.
 Field keys: holder = investor name and PAN; holdings = names of funds, shares, bonds or gold held; ids = folio numbers or ISINs;
 units = units or quantity held; value = current market value or NAV; date = statement date; cost = purchase cost (optional).
 Document types: bank-statement, salary-slip, form16-itr, invoice, insurance, identity, credit-card, loan, contract-note
 (trades, not holdings), capital-gains (sales, not holdings), scanned (image-only PDF, no text), statement-unread
 (looks like a holdings statement but its layout could not be read), unknown.
-The documents the X-Ray accepts: a CAMS or KFintech Consolidated Account Statement (CAS, detailed, PDF) for mutual funds,
+The documents the scan accepts: a CAMS or KFintech Consolidated Account Statement (CAS, detailed, PDF) for mutual funds,
 and an NSDL or CDSL CAS for shares, ETFs, bonds and gold bonds held in demat. Several PDFs can be sent together in one .zip.
 Return ONLY a JSON object, no markdown fences, with exactly these keys:
 {
@@ -148,7 +148,7 @@ def lang_note(lang: str, chat: bool = False) -> str:
     name = LANGS.get(lang)
     if not name:
         return ""
-    keep = ("Keep fund, scheme, company and people's names, NJ, WealthGenix, X-Ray, NJ E-Wealth, SIP, FD, IPO, ELSS, "
+    keep = ("Keep fund, scheme, company and people's names, NJ, WealthGenix, NJ E-Wealth, SIP, FD, IPO, ELSS, "
             "Nifty 50, and every number and ₹ amount exactly as in the data.")
     if chat:
         return f"\nAlways answer in {name}, even if the question is in English. {keep}"
@@ -273,7 +273,7 @@ class Cancelled(Exception):
 # Chat question type. A GENERAL question ("what is an expense ratio?") gets a
 # general answer with no portfolio data in the prompt at all. A PORTFOLIO
 # question ("is my portfolio diversified?") gets general knowledge plus the
-# investor's X-Ray. Same rules as questionScope() in js/ai.js and
+# investor's scan. Same rules as questionScope() in js/ai.js and
 # AiService.questionScope() in the backend.
 # ---------------------------------------------------------------------------
 PERSONAL_RE = re.compile(
@@ -282,7 +282,7 @@ PERSONAL_RE = re.compile(
     r"|\bam i\b|\bdo i need\b|\bdo i (have|hold|own)\b|\bdid i\b|\bcan i afford\b"
     r"|\bi (have|hold|own|invested|bought)\b|\bi'?ve (invested|bought|got)\b|\bi'?m (invested|holding)\b"
     r"|\b(for|suit|suits|suitable for|right for|good for) me\b"
-    r"|\bx-?ray\b|\bscore\b|\breport\b|\b(this|the) portfolio\b|\bholdings?\b"
+    r"|\bx-?ray\b|\bscan\b|\bscore\b|\breport\b|\b(this|the) portfolio\b|\bholdings?\b"
     r"|मेरा|मेरे|मेरी|मुझे|मैंने|हमारा|हमारे|हमारी|क्या मैं|मेरे लिए|पोर्टफोलियो"
     r"|મારું|મારો|મારા|મારી|મને|મેં|અમારું|અમારા|અમારી|શું હું|મારા માટે|પોર્ટફોલિયો",
     re.I)
@@ -356,9 +356,9 @@ def question_scope(messages, analysis) -> str:
 SCOPE_NOTE = {
     "general": ("\nQUESTION TYPE: GENERAL. The latest question is about investing in general, not about this investor. "
                 "Answer it from general knowledge (agent section 12) like a teacher. Do NOT mention the investor's portfolio, "
-                "score, funds, holdings, goal, numbers, X-Ray or report, and do not say 'in your case'."),
+                "score, funds, holdings, goal, numbers, scan or report, and do not say 'in your case'."),
     "portfolio": ("\nQUESTION TYPE: PORTFOLIO. The latest question is about the investor's own money. Answer in this order: "
-                  "1) one sentence of the general principle, 2) what their X-Ray shows, using the matching item in "
+                  "1) one sentence of the general principle, 2) what their scan shows, using the matching item in "
                   "analysis.rules.issues (exact numbers and names), 3) what it means for their goal, 4) one next step "
                   "(the rule's action, an NJ option, or the free NJ partner call)."),
 }
@@ -1147,7 +1147,7 @@ class Handler(SimpleHTTPRequestHandler):
             if path == "/api/xray":
                 text = self.ask_model([
                     {"role": "system", "content": agent_prompt()},
-                    {"role": "user", "content": "Portfolio analysis from the X-Ray rules engine:\n"
+                    {"role": "user", "content": "Portfolio analysis from the scan rules engine:\n"
                         + json.dumps(analysis, ensure_ascii=False) + "\n\n" + XRAY_FORMAT + lang_note(body.get("lang", "en"))},
                 ], json_mode=True, max_tokens=1600 if body.get("lang") in LANGS else 900)
                 return self.send_json(200, {"ai": normalise_xray(parse_json(text)), "model": LABEL})
@@ -1166,14 +1166,14 @@ class Handler(SimpleHTTPRequestHandler):
                 history = [m for m in body.get("messages", []) if isinstance(m, dict) and m.get("role") in ("user", "assistant")][-10:]
                 scope = question_scope(history, analysis)
                 if scope == "portfolio":
-                    context = "\nThe investor's X-Ray analysis:\n" + json.dumps(analysis, ensure_ascii=False)
+                    context = "\nThe investor's scan analysis:\n" + json.dumps(analysis, ensure_ascii=False)
                 elif analysis:
                     # General question: the portfolio is deliberately left out so it cannot leak into the answer.
                     context = ""
                 else:
                     last = next((str(m.get("content") or "") for m in reversed(history) if m.get("role") == "user"), "")
-                    context = ("\nThe visitor has not run an X-Ray yet, so you have no portfolio data. Answer general investing questions simply."
-                               + (" They asked about their own portfolio: explain the idea in general, then invite them to run the free X-Ray "
+                    context = ("\nThe visitor has not run a scan yet, so you have no portfolio data. Answer general investing questions simply."
+                               + (" They asked about their own portfolio: explain the idea in general, then invite them to run the free scan "
                                   "(upload a CAS statement, connect through an Account Aggregator, or type their holdings); it takes about 30 seconds."
                                   if is_personal(last) else ""))
                 # Live web data for a GENERAL market question (IPOs, stocks, rates, news).

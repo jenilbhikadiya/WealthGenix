@@ -90,7 +90,7 @@ class _LeadState extends State<_Lead> {
         ]),
         const SizedBox(height: 8),
         CheckboxListTile(contentPadding: EdgeInsets.zero, value: agree, onChanged: (v) => setState(() => agree = v ?? false), controlAffinity: ListTileControlAffinity.leading,
-            title: Text(t('I agree to be contacted by an NJ partner about my X-Ray.'), style: ts(13, c: p.ink))),
+            title: Text(t('I agree to be contacted by an NJ partner about my scan.'), style: ts(13, c: p.ink))),
         const SizedBox(height: 6),
         SizedBox(width: double.infinity, child: GradientButton(t('Book my call'), icon: Icons.event_available_rounded, busy: busy, onTap: _submit)),
       ]);

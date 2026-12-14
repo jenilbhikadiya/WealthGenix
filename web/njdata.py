@@ -136,7 +136,7 @@ def alerts(c: dict) -> list:
                     "detail": f"{inr(s['underlying']['cash']['value'])} ({pct(s['underlying']['cash']['share'])}) sits in overnight/liquid funds while the goal is {prof['goal']['years']} years away."})
     if s["outsideValue"] > 0:
         out.append({"key": "outside_assets", "severity": "medium", "title": "Money held outside NJ",
-                    "detail": f"{inr(s['outsideValue'])} ({pct(round(100 - s['njShare'], 1))}) is held outside NJ (shared through a WealthGenix X-Ray)."})
+                    "detail": f"{inr(s['outsideValue'])} ({pct(round(100 - s['njShare'], 1))}) is held outside NJ (shared through a WealthGenix scan)."})
     g = c["xray"].get("goal") or {}
     if g.get("progress") is not None and g["progress"] < 85:
         out.append({"key": "goal_at_risk", "severity": "high" if g["progress"] < 70 else "medium", "title": "Goal at risk",
@@ -200,7 +200,7 @@ TOOLS = [
      "parameters": {"type": "object", "properties": {
          "client_id": {"type": "string"}, "status": {"type": "string", "enum": ["all", "processed", "bounced"]}}, "required": ["client_id"]}},
     {"name": "get_xray",
-     "description": "The client's WealthGenix X-Ray: Wealth Health Score, the result of each check (cost, overlap, performance, allocation, goal, tax), the top issues from the rulebook and the suggested actions and switch ideas (any fund house, bought on NJ E-Wealth).",
+     "description": "The client's WealthGenix scan: Wealth Health Score, the result of each check (cost, overlap, performance, allocation, goal, tax), the top issues from the rulebook and the suggested actions and switch ideas (any fund house, bought on NJ E-Wealth).",
      "parameters": {"type": "object", "properties": {"client_id": {"type": "string"}}, "required": ["client_id"]}},
     {"name": "get_goal_progress",
      "description": "Progress towards the client's goal at current SIPs: target, projected value, % reached, shortfall and extra SIP needed.",
@@ -383,7 +383,7 @@ INTENTS = [
     ("transactions", r"transaction|bounce|redeem|redemption|\bswp\b|withdraw|purchase history|debit|payments? (bounce|fail)|did any payment"),
     ("allocation", r"asset class|एसेट क्लास|એસેટ ક્લાસ|allocation|asset mix|where .*invest|invested in|invest in\b|equity|debt|hybrid|split|diversif|exposure|idle|\bcash\b|sitting"),
     ("cost", r"cost|expense|\bter\b|fees?|commission|cheap"),
-    ("xray", r"score|health|x-?ray|issue|problem|weak|review|improve|fix|action|switch|replace|alternative|what (should|do) i do|next step|do next|where (do|should) i start"),
+    ("xray", r"score|health|x-?ray|\bscan\b|issue|problem|weak|review|improve|fix|action|switch|replace|alternative|what (should|do) i do|next step|do next|where (do|should) i start"),
     ("returns", r"return|gain|profit|loss|perform|cagr|growth|how much (has|did)"),
     ("stocks", r"\b(stocks?|shares?|equities)\b(?! fund)"),
     ("holdings", r"holding|fund|scheme|portfolio|own|hold|invest"),
@@ -524,10 +524,10 @@ def write_offline(scope: dict, plan: dict, results: list) -> str:
                 if you else "I can't place orders. Once the client agrees, place it through NJ Partner Desk or the client's E-Wealth app, after the usual risk-profile check.")
     if intent == "add_outside":
         return ("Use 'Add holdings from outside NJ': upload your CAS (from CAMS / KFintech or MF Central; the password is usually your PAN) or type the funds in. "
-                "WealthGenix adds them to your NJ holdings and re-runs the X-Ray. Only you see them unless you share the report with your partner."
-                if you else "Ask the client to run a WealthGenix X-Ray with their CAS or MF Central statement and share it with you; the shared holdings then show as 'Outside NJ' here.")
+                "WealthGenix adds them to your NJ holdings and re-runs the scan. Only you see them unless you share the report with your partner."
+                if you else "Ask the client to run a WealthGenix scan with their CAS or MF Central statement and share it with you; the shared holdings then show as 'Outside NJ' here.")
     if intent == "family":
-        return ("I can only see your own NJ account. A family member can open WealthGenix from their own E-Wealth login, or you can run a Family X-Ray with their consent and their statements."
+        return ("I can only see your own NJ account. A family member can open WealthGenix from their own E-Wealth login, or you can run a family scan with their consent and their statements."
                 if you else "Family members appear here only if they are your clients too. Pick them from the client list.")
     if intent == "other_partner":
         return "You can only see your own client book. Other partners' clients and data are not visible to you."
@@ -549,23 +549,23 @@ def write_offline(scope: dict, plan: dict, results: list) -> str:
         x = res["get_xray"]
         k = next((c for c in x["checks"] if c["key"] == intent), None)
         if not k:
-            return "The X-Ray has no " + intent + " finding for " + ("you." if you else "this client.")
+            return "The scan has no " + intent + " finding for " + ("you." if you else "this client.")
         extra = next((i["finding"] for i in x["issues"] if i["category"].lower().startswith(intent[:3])), "")
         return k["fact"] + (" " + extra if extra and intent == "overlap" and extra not in k["fact"] else "") + (" Your partner can help time this before 31 March." if intent == "tax" and you else "")
     if intent == "not_available":
         return ("WealthGenix doesn't show that. It only reads holdings, SIPs, transactions, the risk profile and the goal from NJ, and personal details like PAN, contact details, income or bank accounts are masked or left out. "
                 + ("You can see them in your E-Wealth profile." if you else "Check the client's KYC record in Partner Desk, or ask the client."))
     if intent == "own_only":
-        return "I can only see your own NJ account, not anyone else's. For a family member's portfolio, they can open WealthGenix in their own E-Wealth login, or you can run a Family X-Ray with their consent."
+        return "I can only see your own NJ account, not anyone else's. For a family member's portfolio, they can open WealthGenix in their own E-Wealth login, or you can run a family scan with their consent."
     if intent == "no_client":
         return "Which client do you mean? Open a client from the list, or name them in the question (for example 'Kavita's SIPs')."
     if intent == "not_found":
-        return "I can't find that client in your book. You can only see clients mapped to you, plus leads who shared their X-Ray with you."
+        return "I can't find that client in your book. You can only see clients mapped to you, plus leads who shared their scan with you."
     if intent == "book":
         b = res["book_overview"]
         ac = b["alertCounts"]
         lines = [f"Your book as of {b['asOf']}: {b['clients']} clients and {b['leads']} lead(s), {inr(b['aumWithNJ'])} with NJ, {inr(b['sipBookMonthly'])}/month in active SIPs, average Wealth Health Score {b['avgScore']}/100.",
-                 f"{inr(b['outsideNJ'])} of client money sits outside NJ (shared through X-Rays)."]
+                 f"{inr(b['outsideNJ'])} of client money sits outside NJ (shared through scans)."]
         need = [f"{n} with {lbl}" for k, lbl in [("sip_stopped", "a stopped or bounced SIP"), ("risk_mismatch", "a risk-profile mismatch"), ("goal_at_risk", "a goal at risk"), ("idle_cash", "idle cash"), ("outside_assets", "money outside NJ")] if (n := ac.get(k))]
         if need:
             lines.append("Needs attention: " + "; ".join(need) + ".")
@@ -606,7 +606,7 @@ def write_offline(scope: dict, plan: dict, results: list) -> str:
     if intent == "partner":
         p = partner_of(scope)
         if you:
-            return f"Your NJ partner is {p['name']} of {p['firm']} ({p['city']}, {p['arn']}). Tap 'Fix this with an NJ partner' in your X-Ray to book a call; they get your report before the call."
+            return f"Your NJ partner is {p['name']} of {p['firm']} ({p['city']}, {p['arn']}). Tap 'Fix this with an NJ partner' in your scan to book a call; they get your report before the call."
         return f"You are {p['name']} ({p['firm']}, {p['arn']}), and {res['get_client_profile']['name']} is mapped to you."
     if intent == "allocation":
         a = res["get_asset_allocation"]

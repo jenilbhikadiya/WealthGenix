@@ -16,7 +16,7 @@ import static com.njwealth.wealthgenix.engine.Js.*;
 
 /**
  * Line-for-line port of web/js/rules.js. Runs every rule in rulebook.json
- * (synced from web/js/rulebook.js) against an X-Ray analysis and returns the
+ * (synced from web/js/rulebook.js) against a scan analysis and returns the
  * rules that fired, each with its finished finding. The AI model only
  * explains these; it never decides whether a rule applies.
  * Parity with the web version is checked by RulebookParityTest.

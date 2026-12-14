@@ -1,11 +1,11 @@
 # NJ WealthGenix — backend (Spring Boot)
 
-The API the mobile app talks to. It runs the same X-Ray as the website: the rules
+The API the mobile app talks to. It runs the same scan as the website: the rules
 engine is a line-by-line Java port of `web/js/engine.js`, and parity tests check
 that Riya, Arjun, Meera, Vikram and a manual portfolio score exactly the same as on the web.
 
 - Spring Boot 4.2, Java 21, Maven
-- Rules engine (cost, overlap, performance, allocation, goal gap, Tax X-Ray, Family X-Ray)
+- Rules engine (cost, overlap, performance, allocation, goal gap, Tax scan, Family scan)
 - Statement upload: CAS PDFs (password-protected too), several files at once, `.zip` bundles; documents that are not statements are rejected and the AI explains what is missing and which statement to upload instead
 - AI: calls NJ's hosted model through an OpenAI-compatible endpoint (same prompts and `agent.md` as the website); with no model set, a built-in writer answers in English, Hindi or Gujarati so demos never break
 - Partner leads (JSONL file) and live funnel stats for the "For NJ" screen
@@ -50,7 +50,7 @@ Same names as the website's `.env`.
 | POST | `/doccheck` | AI guidance for a rejected document (only its type and missing fields are sent) |
 | GET | `/funds/search?q=` | Fund search (live data mode) |
 | POST/GET | `/leads` | Book a partner call / list leads |
-| GET | `/stats` | X-Rays run, calls booked, AUM opportunity |
+| GET | `/stats` | scans run, calls booked, AUM opportunity |
 
 ## Keeping in step with the website
 

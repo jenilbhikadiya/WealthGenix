@@ -36,10 +36,10 @@ class HomeScreen extends StatelessWidget {
           if (s.report != null) Reveal(dy: 12, child: _LastReport(report: s.report!)) else Reveal(dy: 12, child: _Hero()),
           const SizedBox(height: 12),
           Reveal(delayMs: 80, dy: 12, child: _Trust()),
-          SectionTitle(t('Run your X-Ray'), sub: t('Pick how to bring your portfolio')),
+          SectionTitle(t('Scan your portfolio'), sub: t('Pick how to bring your portfolio')),
           Reveal(delayMs: 140, dy: 12, child: const _Ways()),
           if (isNj && s.samples.isNotEmpty) ...[
-            SectionTitle(t('Sample investors'), sub: t('Tap one to see a full X-Ray')),
+            SectionTitle(t('Sample investors'), sub: t('Tap one to see a full scan')),
             SizedBox(
               height: 156,
               child: ListView.separated(
@@ -51,7 +51,7 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           ],
-          SectionTitle(t('What the X-Ray checks'), sub: t('Every asset. Eight checks.')),
+          SectionTitle(t('What the scan checks'), sub: t('Every asset. Eight checks.')),
           const _Checks(),
           SectionTitle(t('How it works')),
           const _Steps(),
@@ -143,7 +143,7 @@ void _chooseWay(BuildContext context) => showModalBottomSheet(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 4), child: Text(t('Run your X-Ray'), style: Theme.of(c).textTheme.titleLarge)),
+            Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 4), child: Text(t('Scan your portfolio'), style: Theme.of(c).textTheme.titleLarge)),
             Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 16), child: Text(t('Pick how to bring your portfolio'), style: Theme.of(c).textTheme.bodySmall)),
             const _Ways(fromSheet: true),
           ]),
@@ -188,13 +188,13 @@ class _Hero extends StatelessWidget {
               onPressed: () => _chooseWay(context),
               style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF064E4A)),
               icon: const Icon(Icons.document_scanner_outlined, size: 20),
-              label: Text(t('Run free X-Ray'), overflow: TextOverflow.ellipsis),
+              label: Text(t('Scan your portfolio'), overflow: TextOverflow.ellipsis),
             ),
           ),
           if (isNj) ...[
             const SizedBox(width: 10),
             IconButton.outlined(
-              tooltip: t('Watch a demo X-Ray'),
+              tooltip: t('Watch a demo scan'),
               onPressed: s.samples.isEmpty ? null : () => runAndShow(context, () => s.runXray(sampleId: 'riya')),
               style: IconButton.styleFrom(minimumSize: const Size(52, 52), foregroundColor: onHero, side: BorderSide(color: onHero.withValues(alpha: .5))),
               icon: const Icon(Icons.play_arrow_rounded),
@@ -206,7 +206,7 @@ class _Hero extends StatelessWidget {
   }
 }
 
-/// After an X-Ray: the score at a glance, with the way back to the report.
+/// After a scan: the score at a glance, with the way back to the report.
 class _LastReport extends StatelessWidget {
   final Report report;
   const _LastReport({required this.report});
@@ -225,7 +225,7 @@ class _LastReport extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
       onTap: () => s.goTab(1),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(t('Your latest X-Ray'), style: ts(13, w: FontWeight.w600, c: onHero.withValues(alpha: .8))),
+        Text(t('Your latest scan'), style: ts(13, w: FontWeight.w600, c: onHero.withValues(alpha: .8))),
         const SizedBox(height: 12),
         Row(children: [
           SizedBox(
@@ -268,7 +268,7 @@ class _LastReport extends StatelessWidget {
           OutlinedButton(
             onPressed: () => _chooseWay(context),
             style: OutlinedButton.styleFrom(foregroundColor: onHero, side: BorderSide(color: onHero.withValues(alpha: .5)), minimumSize: const Size(64, 48)),
-            child: Text(t('New X-Ray')),
+            child: Text(t('New scan')),
           ),
         ]),
       ]),
@@ -305,12 +305,12 @@ class _Ways extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     // Account Aggregator (mocked: it returns a sample portfolio) and Family
-    // X-Ray (built from the sample investors) are NJ-presentation only.
+    // scan (built from the sample investors) are NJ-presentation only.
     final items = [
       if (isNj) (Icons.account_balance_outlined, 'Account Aggregator', 'Fetch every holding with one consent', p.primary, () => const AaConsentScreen()),
       (Icons.upload_file_outlined, 'Upload CAS', 'PDF or .zip, checked by AI', p.primary2, () => const UploadScreen()),
       (Icons.edit_note_rounded, 'Enter my holdings', 'Funds, shares, FDs, bonds, gold', p.accent, () => const ManualScreen()),
-      if (isNj) (Icons.family_restroom_rounded, 'Family X-Ray', 'One score for the household', p.violet, () => const FamilyScreen()),
+      if (isNj) (Icons.family_restroom_rounded, 'Family scan', 'One score for the household', p.violet, () => const FamilyScreen()),
     ];
     return GroupCard(children: [
       for (final (icon, title, sub, color, page) in items)
@@ -372,7 +372,7 @@ class _Checks extends StatelessWidget {
     final items = [
       (Icons.currency_rupee_rounded, 'Cost', p.accent), (Icons.join_inner_rounded, 'Overlap', p.violet), (Icons.trending_up_rounded, 'Performance', p.primary2),
       (Icons.pie_chart_outline_rounded, 'Allocation', p.primary), (Icons.flag_outlined, 'Goal gap', p.ok), (Icons.savings_outlined, 'Fixed income', p.rose),
-      (Icons.candlestick_chart_outlined, 'Stocks & IPOs', p.gold), (Icons.receipt_long_outlined, 'Tax X-Ray', p.primary2),
+      (Icons.candlestick_chart_outlined, 'Stocks & IPOs', p.gold), (Icons.receipt_long_outlined, 'Tax scan', p.primary2),
     ];
     return Glass(
       padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),

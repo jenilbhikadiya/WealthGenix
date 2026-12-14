@@ -41,7 +41,7 @@ public class AiService {
     static final String GUARDRAILS = """
 
             ---
-            ## Output contract (added by the X-Ray server)
+            ## Output contract (added by the scan server)
             - About the investor's own portfolio, use ONLY numbers present in the analysis JSON. Do not invent figures, funds or holdings.
             - analysis.rules lists the rulebook rules that fired. Explain them; never add, drop or recompute a rule or its numbers.
             - In chat, follow the "(Question type: ...)" tag on the latest message: GENERAL = no portfolio talk at all;
@@ -67,17 +67,17 @@ public class AiService {
             Each insight is 1-2 plain-language sentences explaining that check's numbers. Base each insight on the first item in
             analysis.rules.issues whose "check" matches that key (keep its numbers and names exactly); if none matches, use the
             check's fact. Lead the headline and summary with the first high-severity issues. Never mention rule ids.
-            If analysis.family is present, it is a household X-Ray: speak to the family, and mention the member scores where useful.""";
+            If analysis.family is present, it is a household scan: speak to the family, and mention the member scores where useful.""";
 
     static final String DOC_FORMAT = """
-            An investor uploaded documents to the X-Ray that cannot be used. For each one you get the file name,
+            An investor uploaded documents to the scan that cannot be used. For each one you get the file name,
             the document type the server detected, and which required fields it found or is missing. You never see the contents.
             Field keys: holder = investor name and PAN; holdings = names of funds, shares, bonds or gold held; ids = folio numbers or ISINs;
             units = units or quantity held; value = current market value or NAV; date = statement date; cost = purchase cost (optional).
             Document types: bank-statement, salary-slip, form16-itr, invoice, insurance, identity, credit-card, loan, contract-note
             (trades, not holdings), capital-gains (sales, not holdings), scanned (image-only PDF, no text), statement-unread
             (looks like a holdings statement but its layout could not be read), unknown.
-            The documents the X-Ray accepts: a CAMS or KFintech Consolidated Account Statement (CAS, detailed, PDF) for mutual funds,
+            The documents the scan accepts: a CAMS or KFintech Consolidated Account Statement (CAS, detailed, PDF) for mutual funds,
             and an NSDL or CDSL CAS for shares, ETFs, bonds and gold bonds held in demat. Several PDFs can be sent together in one .zip.
             Return ONLY a JSON object, no markdown fences, with exactly these keys:
             {
@@ -136,7 +136,7 @@ public class AiService {
     static String langNote(String lang, boolean chat) {
         String name = LANG_NAMES.get(lang);
         if (name == null) return "";
-        String keep = "Keep fund, scheme, company and people's names, NJ, WealthGenix, X-Ray, NJ E-Wealth, SIP, FD, IPO, ELSS, "
+        String keep = "Keep fund, scheme, company and people's names, NJ, WealthGenix, NJ E-Wealth, SIP, FD, IPO, ELSS, "
                 + "Nifty 50, and every number and ₹ amount exactly as in the data.";
         if (chat) return "\nAlways answer in " + name + ", even if the question is in English. " + keep;
         return "\n\nLANGUAGE: write every string value in " + name + ". " + keep
@@ -155,7 +155,7 @@ public class AiService {
     // ------------------------------------------------------------------ question type
     // GENERAL ("what is an expense ratio?") gets a general answer with no
     // portfolio data in the prompt; PORTFOLIO ("is my portfolio diversified?")
-    // gets general knowledge plus the X-Ray. Same rules as question_scope() in
+    // gets general knowledge plus the scan. Same rules as question_scope() in
     // web/server.py and questionScope() in web/js/ai.js.
     static final Pattern PERSONAL = Pattern.compile(String.join("|",
             "\\b(my|mine|our|ours|myself)\\b",
@@ -163,7 +163,7 @@ public class AiService {
             "\\bam i\\b", "\\bdo i need\\b", "\\bdo i (have|hold|own)\\b", "\\bdid i\\b", "\\bcan i afford\\b",
             "\\bi (have|hold|own|invested|bought)\\b", "\\bi'?ve (invested|bought|got)\\b", "\\bi'?m (invested|holding)\\b",
             "\\b(for|suit|suits|suitable for|right for|good for) me\\b",
-            "\\bx-?ray\\b", "\\bscore\\b", "\\breport\\b", "\\b(this|the) portfolio\\b", "\\bholdings?\\b",
+            "\\bx-?ray\\b", "\\bscan\\b", "\\bscore\\b", "\\breport\\b", "\\b(this|the) portfolio\\b", "\\bholdings?\\b",
             "मेरा|मेरे|मेरी|मुझे|मैंने|हमारा|हमारे|हमारी|क्या मैं|मेरे लिए|पोर्टफोलियो",
             "મારું|મારો|મારા|મારી|મને|મેં|અમારું|અમારા|અમારી|શું હું|મારા માટે|પોર્ટફોલિયો"), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     static final Pattern FOLLOW_UP = Pattern.compile("^\\s*(and|also|what about|how about|why|then|so|ok|okay|और|तो|क्यों|અને|તો|કેમ)(\\s|$|[?,.!])",
@@ -198,9 +198,9 @@ public class AiService {
     static final Map<String, String> SCOPE_NOTE = Map.of(
             "general", "\nQUESTION TYPE: GENERAL. The latest question is about investing in general, not about this investor. "
                     + "Answer it from general knowledge (agent section 12) like a teacher. Do NOT mention the investor's portfolio, "
-                    + "score, funds, holdings, goal, numbers, X-Ray or report, and do not say 'in your case'.",
+                    + "score, funds, holdings, goal, numbers, scan or report, and do not say 'in your case'.",
             "portfolio", "\nQUESTION TYPE: PORTFOLIO. The latest question is about the investor's own money. Answer in this order: "
-                    + "1) one sentence of the general principle, 2) what their X-Ray shows, using the matching item in "
+                    + "1) one sentence of the general principle, 2) what their scan shows, using the matching item in "
                     + "analysis.rules.issues (exact numbers and names), 3) what it means for their goal, 4) one next step "
                     + "(the rule's action, an NJ option, or the free NJ partner call).");
 
@@ -208,7 +208,7 @@ public class AiService {
     static String generalTopic(String q) {
         String s = q == null ? "" : q.toLowerCase(Locale.ROOT);
         String[][] topics = {
-                {"review", "review|my portfolio|my fund|my score|health|x-?ray|पोर्टफोलियो|मेरे फंड|પોર્ટફોલિયો|મારા ફંડ"},
+                {"review", "review|my portfolio|my fund|my score|health|x-?ray|\\bscan\\b|स्कैन|સ્કેન|पोर्टफोलियो|मेरे फंड|પોર્ટફોલિયો|મારા ફંડ"},
                 {"sip", "\\bsip\\b|एसआईपी|એસઆઈપી|monthly"},
                 {"start", "start|begin|beginner|new to|शुरू|શરૂ"},
                 {"mf", "mutual fund|what is a fund|explain|म्यूचुअल|समझा|મ્યુચ્યુઅલ|સમજાવ"},
@@ -346,7 +346,7 @@ public class AiService {
         try {
             String text = llm(List.of(
                     obj("role", "system", "content", agentPrompt()),
-                    obj("role", "user", "content", "Portfolio analysis from the X-Ray rules engine:\n"
+                    obj("role", "user", "content", "Portfolio analysis from the scan rules engine:\n"
                             + mapper.writeValueAsString(compact(analysis)) + "\n\n" + XRAY_FORMAT + langNote(lang, false))),
                     LANG_NAMES.containsKey(lang) ? 1600 : 900, true);
             Map<String, Object> ai = parseJson(text);
@@ -385,13 +385,13 @@ public class AiService {
                 history = history.subList(Math.max(0, history.size() - 10), history.size());
                 String scope = questionScope(history, analysis);
                 String context;
-                if ("portfolio".equals(scope)) context = "\nThe investor's X-Ray analysis:\n" + mapper.writeValueAsString(compact(analysis));
+                if ("portfolio".equals(scope)) context = "\nThe investor's scan analysis:\n" + mapper.writeValueAsString(compact(analysis));
                 else if (analysis != null && !analysis.isEmpty()) context = ""; // general question: the portfolio is left out on purpose
                 else {
                     String last = "";
                     for (Map<String, Object> m : history) if ("user".equals(m.get("role"))) last = String.valueOf(m.getOrDefault("content", ""));
-                    context = "\nThe visitor has not run an X-Ray yet, so you have no portfolio data. Answer general investing questions simply."
-                            + (isPersonal(last, null) ? " They asked about their own portfolio: explain the idea in general, then invite them to run the free X-Ray "
+                    context = "\nThe visitor has not run a scan yet, so you have no portfolio data. Answer general investing questions simply."
+                            + (isPersonal(last, null) ? " They asked about their own portfolio: explain the idea in general, then invite them to run the free scan "
                             + "(upload a CAS statement, connect through an Account Aggregator, or type their holdings); it takes about 30 seconds." : "");
                 }
                 List<Map<String, Object>> all = new ArrayList<>();

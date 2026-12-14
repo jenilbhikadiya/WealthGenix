@@ -12,7 +12,7 @@ const NO_US = { not: ["\\bUS\\b funds", "S&P 500", "Vanguard"] };
 // ---------------------------------------------------------------- GENERAL
 const G0 = { xray: null }, RIYA = { xray: "riya" }, VIK = { xray: "vikram" }, ARJ = { xray: "arjun" };
 export const general = [
-  // General knowledge, no X-Ray yet (India by default)
+  // General knowledge, no scan yet (India by default)
   c("What is a SIP?", G0, { has: ["SIP|systematic"] }),
   c("What is an ELSS fund?", G0, { has: ["ELSS|tax"] }),
   c("What is an expense ratio?", G0, { has: ["expense|cost|fee"] }),
@@ -31,8 +31,8 @@ export const general = [
   c("Who is an NJ partner?", G0, { has: ["partner"] }),
   c("How do I save tax under 80C?", G0, { has: ["80C|tax"] }),
   c("What is a CAS statement?", G0),
-  c("Can I review my portfolio here?", G0, { has: ["X-Ray|upload|statement|holdings"] }),
-  c("Is my portfolio good?", G0, { has: ["X-Ray|upload|statement|holdings"] }),
+  c("Can I review my portfolio here?", G0, { has: ["Scan|upload|statement|holdings"] }),
+  c("Is my portfolio good?", G0, { has: ["Scan|upload|statement|holdings"] }),
   c("What is the difference between a stock and a mutual fund?", G0),
   c("How often should I review my investments?", G0),
   c("What is an emergency fund?", G0),
@@ -60,7 +60,7 @@ export const general = [
   c("Indian funds that invest in US stocks", G0, { not: ["You asked about the US"] }),
   c("Top NASDAQ funds", G0, { has: ["US"] }),
   c("Is it a good time to invest in Japan?", G0, { has: ["Japan"] }),
-  // Portfolio questions after Riya's X-Ray (score 54)
+  // Portfolio questions after Riya's scan (score 54)
   c("What is my score?", RIYA, { has: ["54"] }),
   c("Why is my score low?", RIYA),
   c("How much am I paying in fees?", RIYA, { has: ["₹"] }),
@@ -75,7 +75,7 @@ export const general = [
   c("How much more SIP do I need?", RIYA, { has: ["SIP|₹"] }),
   c("Is my equity allocation right for a 3 year goal?", RIYA),
   c("What's wrong with my portfolio?", RIYA),
-  c("Explain my X-Ray report", RIYA),
+  c("Explain my scan report", RIYA),
   c("What is an expense ratio?", RIYA, { not: ["54/100", "Riya"] }),
   c("Top 5 large cap funds", RIYA, { has: ["Large Cap"], ...NO_US }),
   c("Why is Apex Bluechip Fund flagged?", RIYA, { has: ["Apex"] }),

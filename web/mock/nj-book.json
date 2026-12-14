@@ -379,7 +379,7 @@
      },
      {
       "key": "tax",
-      "title": "Tax X-Ray",
+      "title": "Tax scan",
       "severity": "low",
       "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax."
      }
@@ -930,7 +930,7 @@
      },
      {
       "key": "tax",
-      "title": "Tax X-Ray",
+      "title": "Tax scan",
       "severity": "low",
       "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax."
      }
@@ -1403,7 +1403,7 @@
      },
      {
       "key": "tax",
-      "title": "Tax X-Ray",
+      "title": "Tax scan",
       "severity": "low",
       "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax."
      }
@@ -1916,7 +1916,7 @@
      },
      {
       "key": "tax",
-      "title": "Tax X-Ray",
+      "title": "Tax scan",
       "severity": "low",
       "fact": "Book about ₹1.14 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹14,250 of future tax."
      }
@@ -2353,7 +2353,7 @@
      },
      {
       "key": "tax",
-      "title": "Tax X-Ray",
+      "title": "Tax scan",
       "severity": "low",
       "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax."
      }
@@ -2898,7 +2898,7 @@
      },
      {
       "key": "tax",
-      "title": "Tax X-Ray",
+      "title": "Tax scan",
       "severity": "low",
       "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax."
      }
@@ -3439,7 +3439,7 @@
      },
      {
       "key": "tax",
-      "title": "Tax X-Ray",
+      "title": "Tax scan",
       "severity": "low",
       "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax."
      }
@@ -3600,7 +3600,7 @@
    "id": "C2008",
    "partner": "P1001",
    "relationship": "lead",
-   "leadSource": "WealthGenix X-Ray (booked a call)",
+   "leadSource": "WealthGenix scan (booked a call)",
    "profile": {
     "name": "Riya Kapoor",
     "age": 32,
@@ -3966,7 +3966,7 @@
      },
      {
       "key": "tax",
-      "title": "Tax X-Ray",
+      "title": "Tax scan",
       "severity": "low",
       "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax."
      }
@@ -4354,7 +4354,7 @@
      },
      {
       "key": "tax",
-      "title": "Tax X-Ray",
+      "title": "Tax scan",
       "severity": "low",
       "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax."
      }
@@ -4420,8 +4420,8 @@
       "category": "Data",
       "severity": "info",
       "title": "Illustrative figures",
-      "finding": "Some figures in this X-Ray are illustrative, not live market data.",
-      "action": "Run the X-Ray with live data for exact figures."
+      "finding": "Some figures in this scan are illustrative, not live market data.",
+      "action": "Run the scan with live data for exact figures."
      },
      {
       "id": "GOOD-01",
@@ -4714,7 +4714,7 @@
      },
      {
       "key": "tax",
-      "title": "Tax X-Ray",
+      "title": "Tax scan",
       "severity": "low",
       "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax."
      }

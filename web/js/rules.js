@@ -1,6 +1,6 @@
 /* ==========================================================================
    NJ WealthGenix — rulebook evaluator
-   Runs every rule in js/rulebook.js against an X-Ray analysis and returns
+   Runs every rule in js/rulebook.js against a scan analysis and returns
    the rules that fired, each with a finished plain-language finding.
    Deterministic, no DOM access, so it also runs in Node. The Java backend
    has a line-for-line port (backend/.../engine/Rulebook.java), kept in step

@@ -9,9 +9,9 @@ import '../widgets/common.dart';
 import '../widgets/robot.dart';
 import 'report.dart';
 
-bool _scanning = false; // one X-Ray at a time: a double tap must not open two scans
+bool _scanning = false; // one scan at a time: a double tap must not open two scans
 
-/// Runs an X-Ray behind the scanning animation, then opens the report.
+/// Runs a scan behind the scanning animation, then opens the report.
 Future<void> runAndShow(BuildContext context, Future<Report> Function() job) async {
   if (_scanning) return;
   _scanning = true;

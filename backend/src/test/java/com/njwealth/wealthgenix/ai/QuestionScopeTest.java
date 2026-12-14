@@ -26,7 +26,7 @@ class QuestionScopeTest {
         cases.put("मेरा पोर्टफोलियो कैसा है?", "portfolio");
         cases.put("મારા ફંડ કેવા છે?", "portfolio");
         cases.forEach((q, want) -> assertEquals(want, AiService.questionScope(u(q), A), q));
-        assertEquals("general", AiService.questionScope(u("Is my portfolio ok?"), null), "no X-Ray yet");
+        assertEquals("general", AiService.questionScope(u("Is my portfolio ok?"), null), "no scan yet");
     }
 
     @Test

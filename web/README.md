@@ -49,8 +49,8 @@ stays compliant.
 
 ### The rulebook and how the chat answers
 
-- **129 portfolio rules** live in `js/rulebook.js` (readable list with what fires for each sample investor: `agent/RULES.md`, regenerate with `node web/scripts/rules-doc.mjs`). `js/rules.js` runs them after every X-Ray; the report shows them under **Rule checks**, and the model receives the rules that fired as `analysis.rules` and only explains them. The backend runs the same file (`Rulebook.java`, synced by `node backend/scripts/sync-from-web.mjs`, checked by `RulebookParityTest`).
-- **General vs portfolio questions.** The server classifies every chat question. A general question ("what is an expense ratio?") is sent to the model *without* the portfolio, so it cannot answer from it. A portfolio question ("is my portfolio diversified?", "should I keep Zenith Value Fund?") gets general knowledge plus the X-Ray and the fired rules. The latest message is tagged `(Question type: GENERAL|PORTFOLIO)`, and `agent/agent.md` sections 9 to 12 tell the model what to do for each, with eight worked examples.
+- **129 portfolio rules** live in `js/rulebook.js` (readable list with what fires for each sample investor: `agent/RULES.md`, regenerate with `node web/scripts/rules-doc.mjs`). `js/rules.js` runs them after every scan; the report shows them under **Rule checks**, and the model receives the rules that fired as `analysis.rules` and only explains them. The backend runs the same file (`Rulebook.java`, synced by `node backend/scripts/sync-from-web.mjs`, checked by `RulebookParityTest`).
+- **General vs portfolio questions.** The server classifies every chat question. A general question ("what is an expense ratio?") is sent to the model *without* the portfolio, so it cannot answer from it. A portfolio question ("is my portfolio diversified?", "should I keep Zenith Value Fund?") gets general knowledge plus the scan and the fired rules. The latest message is tagged `(Question type: GENERAL|PORTFOLIO)`, and `agent/agent.md` sections 9 to 12 tell the model what to do for each, with eight worked examples.
 
 ### When the model is small, slow or down
 
@@ -82,12 +82,12 @@ python3 build.py nj                # same for the NJ presentation, in dist/nj/
 
 | Shown in the NJ presentation flavor only | Why it is hidden from real users |
 |---|---|
-| For NJ section (lanes, funnel, guardrails, live X-Ray/lead/AUM counters) and its nav link | Internal business pitch |
+| For NJ section (lanes, funnel, guardrails, live scan/lead/AUM counters) and its nav link | Internal business pitch |
 | NJ business view on each report (lead type, AUM opportunity, routing) and the Business lens toggle | Internal sales data |
 | "NJ Partner app · New lead" card after booking a call (shows AUM opportunity) | What the partner sees, not the investor |
-| Sample investors tab, "Watch a demo X-Ray" button, "Try a sample statement" link | Demo shortcuts |
+| Sample investors tab, "Watch a demo scan" button, "Try a sample statement" link | Demo shortcuts |
 | Account Aggregator tab | Still a mock that returns a sample portfolio |
-| Family X-Ray tab | Builds families from the sample investors only |
+| Family scan tab | Builds families from the sample investors only |
 | "AI · demo mode" pill and "Explained by … (demo mode)" label | Debug status |
 | Hackathon footer line | Replaced by a plain disclaimer |
 | URL options `sample`, `autorun`, `demo`, `fast`, `lens` | Ignored in the real-user flavor |
@@ -97,10 +97,10 @@ before sending it (blocks wrapped in `<!-- nj-only -->…<!-- /nj-only -->`), an
 manual form starts from a single holding row instead of a demo portfolio. Demo
 screenshots and sample statements are not served.
 
-After an X-Ray (form, upload or sample), the page switches to the investor's
+After a scan (form, upload or sample), the page switches to the investor's
 **report screen**: score, AI summary, findings, AI insights and actions, with the
-landing sections out of the way. **New X-Ray** or any nav link brings them back,
-and **My X-Ray** in the nav returns to the report.
+landing sections out of the way. **New scan** or any nav link brings them back,
+and **My scan** in the nav returns to the report.
 
 ## Demo URLs (NJ presentation flavor)
 
@@ -133,7 +133,7 @@ web/
 ├── js/app.js           UI controller, report, partner lead flow
 ├── js/chat.js          Ask WealthGenix: ChatService (session history, streaming) + the chat bottom sheet
 ├── js/mascot.js        robot mascot: inline SVG, state machine, drag/scroll/idle behaviour
-├── js/cas.js           reads statement PDFs and checks each one has the data the X-Ray needs
+├── js/cas.js           reads statement PDFs and checks each one has the data the scan needs
 ├── js/zip.js           opens .zip uploads in the browser (no dependencies)
 ├── agent/agent.md      default agent file (system prompt)
 └── server.py           static server + /api/xray, /api/chat, /api/doccheck, /api/lead
@@ -141,7 +141,7 @@ web/
 
 ## Current data
 
-With the server running and internet access, X-Ray pulls **current data**:
+With the server running and internet access, scan pulls **current data**:
 
 - NJ scheme returns (1/3/5-year CAGR) from **AMFI daily NAVs**, read through the free `mfapi.in` API (`marketdata.py`, cached 6 h).
 - **Nifty 50** return from a Nifty 50 index fund's AMFI NAV (`benchmarkLive` in `config.js`).
@@ -153,7 +153,7 @@ Each report shows a "Live data · date" or "Illustrative data" badge and a **Dat
 
 ## For NJ leadership
 
-The **For NJ** section shows openly how each investor type is handled (acquire, consolidate, retain), the funnel NJ measures (X-Rays → calls → clients → AUM, illustrative assumptions in `config.js` → `business`), the guardrails, and live counters for the demo session. Each report also has a **Business lens** toggle showing lead type, AUM opportunity, switch ideas and the partner it is routed to.
+The **For NJ** section shows openly how each investor type is handled (acquire, consolidate, retain), the funnel NJ measures (Scans → calls → clients → AUM, illustrative assumptions in `config.js` → `business`), the guardrails, and live counters for the demo session. Each report also has a **Business lens** toggle showing lead type, AUM opportunity, switch ideas and the partner it is routed to.
 
 Leads booked from the report are appended to `web/leads.jsonl`.
 
@@ -184,7 +184,7 @@ Set it up in `.env`:
 | `XRAY_SEARCH_RESULTS` / `XRAY_SEARCH_FETCH` | Results per search (5) and pages read per answer (2) |
 
 **Privacy: only the question leaves NJ.** The search provider receives the visitor's question
-text and nothing else: no portfolio, X-Ray, holdings, NJ client or partner data, names, PAN or ids.
+text and nothing else: no portfolio, scan, holdings, NJ client or partner data, names, PAN or ids.
 The server enforces it in code, not by asking the model:
 
 - No search for a PORTFOLIO question ("should I put *my* money in IPOs?").
@@ -215,14 +215,14 @@ Tests (offline, with a fake SearXNG that logs every request it gets):
 - **CAS upload**: drop a CAMS/KFintech or NSDL/CDSL statement PDF. It is read in the browser with pdf.js (`vendor/pdfjs`, Apache-2.0) and never uploaded. Try `samples/sample-cas.pdf`, password `ABCDE1234F`. To see the upload check, try `samples/not-a-statement.pdf` (rejected) or `samples/statements-mixed.zip` (one valid CAS, one bank statement, one photo). Holdings whose advisor is NJ's ARN (`njArn` in config) count as "with NJ".
 - **Upload check**: every uploaded document is checked before it is used. A statement must show holding names, folio numbers or ISINs, units and current value (plus PAN and a statement date). Anything else (bank statement, salary slip, Form 16, invoice, contract note, scanned image, ...) is rejected, and the AI explains what is missing and which document to upload instead (CAMS/KFintech CAS for mutual funds, NSDL/CDSL CAS for demat holdings), in English, Hindi or Gujarati. Only the detected document type and the missing field names go to the model (`/api/doccheck`); the document itself stays in the browser.
 - **Several files and .zip**: pick several PDFs at once, or a .zip of them. The zip is opened in the browser, junk files are skipped, nested zips are opened one level deep, and password-protected or oversized zips are refused with a clear message. Holdings from all valid statements are combined (duplicates removed) and each file shows whether it was used.
-- **Tax X-Ray**: an eighth check. Gains harvesting within the ₹1.25 L LTCG exemption, tax losses to book, unused 80C (old regime) and the tax cost and payback of switching to NJ. Rules live in `tax` in `js/config.js`. It does not change the score.
+- **Tax scan**: an eighth check. Gains harvesting within the ₹1.25 L LTCG exemption, tax losses to book, unused 80C (old regime) and the tax cost and payback of switching to NJ. Rules live in `tax` in `js/config.js`. It does not change the score.
 - **What-if simulator**: sliders for SIP and years to goal, plus "switch to the NJ options", re-scored live by the same rules engine.
-- **Family X-Ray**: combine sample investors and your own entries into one household report with member scores.
+- **Family scan**: combine sample investors and your own entries into one household report with member scores.
 - **Proof of trust**: consent screen before the Account Aggregator fetch, a "Data stays at NJ" badge on every report, and a five-step consent flow in the Trust section.
 
 ## Robot mascot and Ask WealthGenix chat
 
-A small robot (inline SVG, no image files) floats at the bottom corner of every page and opens the Ask WealthGenix chat as a bottom sheet (85% height on phones, a 420 px panel on desktop) that scales out of the robot. The chat works before any X-Ray (general questions) and switches to the investor's report once one is run; the history is kept for the session and can be cleared.
+A small robot (inline SVG, no image files) floats at the bottom corner of every page and opens the Ask WealthGenix chat as a bottom sheet (85% height on phones, a 420 px panel on desktop) that scales out of the robot. The chat works before any scan (general questions) and switches to the investor's report once one is run; the history is kept for the session and can be cleared.
 
 - **States** (`Mascot.setState`): `idle` (float, antenna pulse, blink every 3-5 s), `thinking` (eyes spin, antenna blinks fast), `talking` (eyes pulse while the answer streams), `error` (x eyes, head shake, Retry button), `happy` (after an answer). The floating robot, the chat header avatar and the typing indicator share the state.
 - **Interactive**: eyes follow the cursor (or your last tap), perks up and waves on hover, squishes on press, waves and bounces on tap, tilts with scrolling and shrinks to 48 px when scrolling fast, swings while dragged and snaps to the nearest side edge (remembered in localStorage), does idle tricks every 7-13 s (antenna wiggle, look around, wave, hop, double blink), dozes off after 40 s alone and wakes with a start, looks down and listens while you type, giggles when you click its avatar.
@@ -239,7 +239,7 @@ A small robot (inline SVG, no image files) floats at the bottom corner of every 
   turns the button back into Send: it stops the current answer and asks the new one.
   If the model sends nothing for 90 s (or goes quiet for 45 s mid-answer) the chat shows
   "taking too long" with Retry.
-- **X-Ray report:** if the model is still writing after 6 s, the scan offers
+- **Scan report:** if the model is still writing after 6 s, the scan offers
   **Show my report now**, which uses the offline writer. The report call gives up after 45 s.
 - Limits live in `LIMIT` at the top of `js/ai.js`.
 

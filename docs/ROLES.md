@@ -7,7 +7,7 @@ NJ WealthGenix now runs in three roles from the same website. On the web you pic
 | Who | Anyone on the internet | An NJ investor, opened from inside NJ E-Wealth | An NJ Wealth partner (MFD), opened from Partner Desk |
 | Where the data comes from | What they upload (CAS PDF / zip) or type in | Their NJ holdings, read straight from NJ (mock for now), plus anything they add from outside NJ | Their whole client book, read straight from NJ (mock for now) |
 | Needs MF Central / CAS? | Yes, or manual entry | No. Optional, to add outside holdings | No |
-| Main screen | Landing page, X-Ray, report | "Your NJ portfolio" home, X-Ray, report | Client book, client detail, AI copilot |
+| Main screen | Landing page, scan, report | "Your NJ portfolio" home, scan, report | Client book, client detail, AI copilot |
 | AI | General assistant that leans a little to NJ | Assistant that answers from the investor's own NJ data | Copilot that answers about one client using data lookups (tools) |
 | Can see other people's data? | No | No, only their own | Only clients in their own book |
 
@@ -15,13 +15,13 @@ All NJ data in this build is **mock data**, clearly labelled "Mock NJ data" in t
 
 ---
 
-## 1. General (unchanged public X-Ray)
+## 1. General (unchanged public scan)
 
 Everything that existed before keeps working:
 
-- Free X-Ray of the whole portfolio (MFs, stocks, IPOs, bonds, FDs, gold) from a CAS PDF/zip, samples, or manual entry.
-- Score out of 100, checks, Tax X-Ray, Family X-Ray, what-if simulator, report screen.
-- Chat robot that works with or without an X-Ray, in English, Hindi and Gujarati.
+- Free scan of the whole portfolio (MFs, stocks, IPOs, bonds, FDs, gold) from a CAS PDF/zip, samples, or manual entry.
+- Score out of 100, checks, Tax scan, Family scan, what-if simulator, report screen.
+- Chat robot that works with or without a scan, in English, Hindi and Gujarati.
 - Suggestions can name any fund, but buying is steered to the NJ E-Wealth app (the "little biased" behaviour).
 
 New in this version:
@@ -36,7 +36,7 @@ For an investor who is already logged in to NJ E-Wealth. The host app passes a s
 What the investor gets:
 
 - **Home card**: total NJ value, value held outside NJ (if shared), monthly SIPs, score, and alerts (SIP stopped, risk mismatch, idle cash, goal at risk, high cost).
-- **Instant X-Ray** of their NJ portfolio with no upload. They can still add a CAS or type in holdings from outside NJ; those are merged with the NJ holdings (duplicates removed) for a full-portfolio X-Ray.
+- **Instant scan** of their NJ portfolio with no upload. They can still add a CAS or type in holdings from outside NJ; those are merged with the NJ holdings (duplicates removed) for a full-portfolio scan.
 - **Chat that knows their portfolio**: "which asset classes am I in?", "is my SIP running?", "am I on track for my goal?", "what is my riskiest fund?". The AI reads their NJ data through the same tools the partner copilot uses, but it is locked to the investor's own client id.
 - **Invest / switch buttons** hand control back to the E-Wealth app through the `NJHost` bridge instead of opening an app store link. On the plain web (no host app) a demo toast shows what would happen.
 - General questions (top funds, what is a SIP) still get general answers, India by default.
@@ -135,7 +135,7 @@ This run used the offline path (the Qwen endpoint is not reachable from the buil
 
 - **MF Central / Account Aggregator**: AMFI asked MF Central to stop sharing data with third-party apps (Sept 2025), and AA access to MF data is limited (RIAs/PMS, ~2 years of transactions). That is why E-Wealth and Partner read NJ's own records directly, and CAS upload stays as the way to add outside holdings.
 - **Distributor rules (SEBI/AMFI)**: an MFD may give advice incidental to MF distribution, must risk-profile, and must not call the service "financial planning" or themselves "financial adviser". The partner copilot is worded accordingly.
-- **Wording to review**: the AMFI FAQ says MFDs should not promise a "free portfolio review" in advertisements. The public "Run free X-Ray" button may need legal review before an NJ-branded launch.
+- **Wording to review**: the AMFI FAQ says MFDs should not promise a "free portfolio review" in advertisements. The public "Scan your portfolio" button may need legal review before an NJ-branded launch.
 - **WebView security**: use `addWebMessageListener` with an origin allowlist on Android (not `addJavascriptInterface`) and `WKScriptMessageHandler` on iOS. The page never trusts a role or client id sent by the browser.
 
 ## Known limits

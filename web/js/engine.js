@@ -273,7 +273,7 @@
     if (holdings.some(h => h.kind === "ipo" && !h.f.nj) && prod.ipo)
       njSuggestions.push({ kind: "ipo", replace: "IPO applications elsewhere", with: null, withName: prod.ipo.name, fromVal: "Other app", toVal: "NJ E-Wealth",
         uplift: "One place", metricName: "", reason: prod.ipo.note });
-    // ---------------------------------------------------------- Tax X-Ray (informational, not scored)
+    // ---------------------------------------------------------- Tax scan (informational, not scored)
     const T = cfg.tax || { ltcgRate: 12.5, stcgRate: 20, ltcgExemption: 125000, equityLongYears: 1, goldLongYears: 2, sec80C: 150000 };
     const regime = input.taxRegime === "old" ? "old" : "new";
     const eqTaxed = holdings.filter(h => (h.kind === "mf" && (h.f.equity >= 0.65 || h.f.category === "Arbitrage")) || h.kind === "stock" || h.kind === "ipo");
@@ -306,7 +306,7 @@
         save80C > 0 && `₹${fmt(gap80C)} of your 80C limit is unused (about ₹${fmt(save80C)} tax under the old regime)`,
         switchRows.length && (switchTax > 0 ? `switching to the suggested schemes costs about ₹${fmt(switchTax)} in tax, earned back in about ${paybackMonths} month${paybackMonths > 1 ? "s" : ""} by the higher return` : `switching to the suggested schemes costs no tax, as the gains fit within the ₹${fmt(T.ltcgExemption)} exemption`),
       ].filter(Boolean);
-      checks.push({ key: "tax", title: "Tax X-Ray", severity: taxSave >= 25000 ? "medium" : taxSave > 0 ? "low" : "good", penalty: 0,
+      checks.push({ key: "tax", title: "Tax scan", severity: taxSave >= 25000 ? "medium" : taxSave > 0 ? "low" : "good", penalty: 0,
         metric: taxSave, metricLabel: "tax you could save",
         fact: bits.length ? bits.join("; ").replace(/^./, x => x.toUpperCase()) + "." : "Nothing to harvest this year, and no tax leaks found.",
         data: { regime, slab, ltcg: round(ltcg), stcg: round(stcg), losses: round(losses), lossHoldings: lossRows, harvest: round(harvest), harvestSave, lossSave,

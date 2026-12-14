@@ -125,7 +125,7 @@
       <div class="pd-two">
         <div><h4>Goal</h4><div class="goal-bar"><i style="width:${Math.min(100, g.progress || 0)}%"></i><span>${g.progress ?? "–"}%</span></div>
           <p class="muted small">${g.shortfall ? `Short by ₹${fmt(g.shortfall)}; about ₹${fmt(g.extraSipNeeded)}/month more SIP closes it.` : "On track at current SIPs."}</p></div>
-        <div><h4>Top actions from the X-Ray</h4><ol class="pd-actions">${x.actions.slice(0, 3).map(a => `<li><b>${esc(a.title)}</b> <span>${esc(a.detail)}</span></li>`).join("")}</ol></div>
+        <div><h4>Top actions from the scan</h4><ol class="pd-actions">${x.actions.slice(0, 3).map(a => `<li><b>${esc(a.title)}</b> <span>${esc(a.detail)}</span></li>`).join("")}</ol></div>
       </div>`;
   }
 
@@ -152,7 +152,7 @@
     hist.forEach(m => addMsg(m.role === "user" ? "me" : "bot", m.content, m.tools, m.mode));
     $("#pdChips").innerHTML = chipsFor(c).map(x => `<button type="button">${esc(x)}</button>`).join("");
   }
-  const TOOL_LABEL = { book_overview: "book overview", list_clients: "client list", get_client_profile: "profile", get_asset_allocation: "asset allocation", get_holdings: "holdings", get_sips: "SIPs", get_transactions: "transactions", get_xray: "X-Ray", get_goal_progress: "goal", get_alerts: "alerts", web_search: "web search", fetch_page: "web page" };
+  const TOOL_LABEL = { book_overview: "book overview", list_clients: "client list", get_client_profile: "profile", get_asset_allocation: "asset allocation", get_holdings: "holdings", get_sips: "SIPs", get_transactions: "transactions", get_xray: "scan", get_goal_progress: "goal", get_alerts: "alerts", web_search: "web search", fetch_page: "web page" };
   function addMsg(who, text, tools, mode) {
     const d = document.createElement("div");
     d.className = "msg " + who;

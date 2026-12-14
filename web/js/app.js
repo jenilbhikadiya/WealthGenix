@@ -154,7 +154,7 @@
           const rows = await window.XRayData.search(q);
           if (my !== seq) return;
           list.innerHTML = rows.length ? rows.map(r => `<li data-code="${r.code}">${esc(r.name)}<small>#${r.code}</small></li>`).join("") : "<li>No matching scheme</li>";
-        } catch (_) { list.innerHTML = "<li>Live search needs the X-Ray server and internet access.</li>"; }
+        } catch (_) { list.innerHTML = "<li>Live search needs the WealthGenix server and internet access.</li>"; }
       }, 300);
     });
     list.addEventListener("click", async e => {
@@ -282,7 +282,7 @@
       const rejected = res.docs.filter(d => d.status === "rejected");
       if (!res.holdings.length) {
         const locked = res.docs.filter(d => d.status === "password" || d.status === "wrong-password");
-        box.innerHTML = `<p class="cas-err">${esc(t(locked.length && !rejected.length ? STATUS[locked[0].status] : "None of these documents can be used for an X-Ray"))}</p>${docList(res.docs)}<div id="docHelp"></div>
+        box.innerHTML = `<p class="cas-err">${esc(t(locked.length && !rejected.length ? STATUS[locked[0].status] : "None of these documents can be used for a scan"))}</p>${docList(res.docs)}<div id="docHelp"></div>
           <p class="muted small">${t("No CAS handy? Type your holdings in the Enter my holdings tab.")}</p>`;
         // The AI's explanation fills in when it arrives; the next upload is not held up by it.
         if (rejected.length || !locked.length) helpCard(rejected, $("#docHelp"));
@@ -308,8 +308,8 @@
           <small>${res.docs && res.docs.length > 1 ? esc(f("doc.used", { n: res.holdings.length, d: res.docs.filter(d => d.status === "ok").length, t: res.docs.length })) + " · " : ""}${esc(res.source || "CAS")}${res.asOf ? " · " + f("as.of", { d: L.date(res.asOf) }) : ""}${res.investor ? " · " + esc(res.investor) : ""}</small></div>
         <div class="cas-table">${res.holdings.map(h => `<div class="cas-r"><span class="nm">${esc(h.name)}${h.nj || h.viaNJ ? ` <em class="nj-tag">NJ</em>` : ""}</span><span class="k">${esc(t(KINDS[h.kind]))}</span><span>₹${fmt(h.invested)}</span><span>₹${fmt(h.value)}</span></div>`).join("")}</div>
         ${res.notes.includes("cost") ? `<p class="muted small">${t("Your depository statement does not show what you paid for some shares. Edit those in the form for an accurate gain.")}</p>` : ""}
-        <p class="muted small">${t("Check these holdings, then confirm to see your X-Ray.")}</p>
-        <div class="form-actions"><button type="button" class="btn btn-ghost" id="casEdit">${t("Edit in the form")}</button><button type="button" class="btn btn-primary magnetic" id="casRun">${t("Confirm and see my X-Ray")}</button></div>`;
+        <p class="muted small">${t("Check these holdings, then confirm to see your scan.")}</p>
+        <div class="form-actions"><button type="button" class="btn btn-ghost" id="casEdit">${t("Edit in the form")}</button><button type="button" class="btn btn-primary magnetic" id="casRun">${t("Confirm and see my scan")}</button></div>`;
       const strip = h => { const { name, kind, fund, invested, value, years, viaNJ, rate, rating, maturity, issuer } = h; return kind === "mf" ? { fund, invested, value, years, viaNJ } : { kind, name, issuer, invested, value, years, viaNJ, rate, rating, maturity }; };
       $("#casRun").onclick = () => run(formInput(res.holdings.map(strip), res.investor || undefined));
       $("#casEdit").onclick = () => {
@@ -322,7 +322,7 @@
     }
   }
 
-  // ---------------------------------------------------------- Family X-Ray
+  // ---------------------------------------------------------- Family scan
   const RELS = ["Self", "Spouse", "Father", "Mother", "Son", "Daughter", "Sibling"];
   function famRow(id, rel) {
     const row = document.createElement("div"); row.className = "fam-row";
@@ -449,13 +449,13 @@
   }
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
-  let running = false; // one X-Ray at a time: double clicks and a second sample tap are ignored
+  let running = false; // one scan at a time: double clicks and a second sample tap are ignored
   async function run(input) {
     if (!input.holdings.length) return toast(t("Add at least one holding"));
-    if (running) return toast(t("An X-Ray is already running"));
+    if (running) return toast(t("A scan is already running"));
     running = true;
     try {
-      // Switch ideas use the live AMFI ranking; never hold the X-Ray up for long.
+      // Switch ideas use the live AMFI ranking; never hold the scan up for long.
       if (window.XRayData && window.XRayData.loadPicks) await Promise.race([window.XRayData.loadPicks(), wait(4000)]);
       const analysis = E.analyse(input, CFG);
       // Run the rulebook (js/rulebook.js): the AI explains the rules that fired.
@@ -471,7 +471,7 @@
       showReport(true);
       render();
     } catch (e) {
-      console.error("[WealthGenix] X-Ray failed", e);
+      console.error("[WealthGenix] scan failed", e);
       toast(t("Something went wrong. Please try again."));
     } finally {
       running = false;
@@ -486,7 +486,7 @@
 
     $("#rAvatar").textContent = input.avatar || "ME";
     $("#rName").textContent = `${a.investor.name}${a.investor.age ? ", " + a.investor.age : ""}`;
-    $("#rMeta").textContent = `${t(a.family ? "Family X-Ray report" : "X-Ray report")} · ${new Date().toLocaleDateString(L.locale(), { day: "numeric", month: "short", year: "numeric" })}${a.investor.city ? " · " + a.investor.city : ""}`;
+    $("#rMeta").textContent = `${t(a.family ? "Family scan report" : "Scan report")} · ${new Date().toLocaleDateString(L.locale(), { day: "numeric", month: "short", year: "numeric" })}${a.investor.city ? " · " + a.investor.city : ""}`;
     const st = $("#rStatus");
     st.className = "status-badge " + (a.status === "nj_client" ? "nj" : a.status === "mixed" ? "mixed" : "non");
     st.textContent = a.status === "nj_client" ? "✓ " + t("NJ client") : a.status === "mixed" ? f("pct.withnj", { n: a.njShare }) : t("Not an NJ client");
@@ -748,7 +748,7 @@
       if (current) {
         toast(t("Rewriting your report in the new language…"));
         const want = L.lang, cur = current, ai = await AI.explain(cur.analysis, want);
-        if (want !== L.lang || current !== cur) return; // a newer switch or a new X-Ray took over
+        if (want !== L.lang || current !== cur) return; // a newer switch or a new scan took over
         current.ai = ai;
         render({ noScroll: true });
       }
@@ -759,7 +759,7 @@
   function initBusiness(textOnly) {
     const b = CFG.business, calls = b.xrays * b.callRate, clients = calls * b.clientRate, aum = clients * b.avgAumMoved;
     const rows = [
-      ["X-Rays completed", b.xrays.toLocaleString("en-IN"), "", 100, "var(--primary)"],
+      ["Scans completed", b.xrays.toLocaleString("en-IN"), "", 100, "var(--primary)"],
       ["Partner calls booked", Math.round(calls).toLocaleString("en-IN"), f("f.calls", { n: Math.round(b.callRate * 100) }), 78, "var(--primary-2)"],
       ["New NJ clients", Math.round(clients).toLocaleString("en-IN"), f("f.clients", { n: Math.round(b.clientRate * 100) }), 58, "#a78bfa"],
       ["AUM moved to NJ", "₹" + fmt(aum), f("f.per", { v: fmt(b.avgAumMoved) }), 42, "var(--accent)"],
@@ -785,7 +785,7 @@
     const opp = Math.round(a.totals.value * (1 - a.njShare / 100));
     const type = a.status === "nj_client" ? [t("Retain & grow"), "var(--ok)"] : a.status === "mixed" ? [t("Consolidate"), "var(--primary-2)"] : [t("Acquire"), "var(--accent)"];
     $("#bizLens").innerHTML = `<div class="inner"><div class="biz-box">
-      <div class="biz-top"><b>NJ BUSINESS VIEW</b><small>What this X-Ray means for NJ. Hidden from investors in production.</small></div>
+      <div class="biz-top"><b>NJ BUSINESS VIEW</b><small>What this scan means for NJ. Hidden from investors in production.</small></div>
       <div class="biz-cells">
         <div><small>Lead type</small><b style="color:${type[1]}">${type[0]}</b></div>
         <div><small>AUM opportunity</small><b>${a.status === "nj_client" ? t("SIP step-up") : "₹" + fmt(opp)}</b></div>
@@ -796,8 +796,8 @@
   }
 
   // ---------------------------------------------------------- report screen
-  // Once an X-Ray has run, the page becomes the investor's report screen: the
-  // landing sections step aside. "New X-Ray" and the nav links bring them back.
+  // Once a scan has run, the page becomes the investor's report screen: the
+  // landing sections step aside. "New scan" and the nav links bring them back.
   function showReport(on) {
     document.body.classList.toggle("report-mode", on);
     $("#navReport").hidden = on || !current;
@@ -827,7 +827,7 @@
 
   // ---------------------------------------------------------- E-Wealth client role
   // WealthGenix inside NJ E-Wealth: the client's NJ holdings come straight
-  // from NJ (mock API), so the X-Ray runs with no upload. Outside holdings can
+  // from NJ (mock API), so the scan runs with no upload. Outside holdings can
   // still be added from a CAS / MF Central statement or typed in.
   function ewInput(extra = []) {
     const base = structuredClone(EW.client.engineInput);
@@ -864,7 +864,7 @@
         </div>
         ${c.alerts.length ? `<ul class="ew-alerts">${c.alerts.slice(0, 4).map(a => `<li class="${sev[a.severity] || ""}"><b>${esc(a.title)}</b><span>${esc(a.detail)}</span></li>`).join("")}</ul>` : ""}
         <div class="ew-btns">
-          <button class="btn btn-primary magnetic" type="button" id="ewRun">${t("See my X-Ray")}</button>
+          <button class="btn btn-primary magnetic" type="button" id="ewRun">${t("See my scan")}</button>
           <button class="btn btn-ghost" type="button" id="ewOutside">${t("Add holdings from outside NJ")}</button>
           <button class="btn btn-ghost" type="button" id="ewAsk">${t("Ask about my portfolio")}</button>
         </div>

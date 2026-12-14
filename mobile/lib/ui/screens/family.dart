@@ -6,7 +6,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'scan.dart';
 
-/// Family X-Ray: pick members and relations, get one household score.
+/// Family scan: pick members and relations, get one household score.
 class FamilyScreen extends StatefulWidget {
   const FamilyScreen({super.key});
   @override
@@ -24,7 +24,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
     final samples = s.samples;
     final total = members.fold<double>(0, (a, m) => a + toD(samples.where((x) => x['id'] == m['sampleId']).firstOrNull?['value']));
     return Scaffold(
-      appBar: AppBar(title: Text(t('Family X-Ray'))),
+      appBar: AppBar(title: Text(t('Family scan'))),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         Glass(
           child: Row(children: [
@@ -76,7 +76,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
       ]),
       bottomNavigationBar: SafeArea(child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: GradientButton(t('Run Family X-Ray'), icon: Icons.family_restroom_rounded, onTap: () {
+        child: GradientButton(t('Run family scan'), icon: Icons.family_restroom_rounded, onTap: () {
           if (members.map((m) => m['sampleId']).toSet().length < 2) return toast(context, t('Pick at least two different members'));
           runAndShow(context, () => s.runFamily(members));
         }),
