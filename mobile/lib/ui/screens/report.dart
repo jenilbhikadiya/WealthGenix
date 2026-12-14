@@ -29,7 +29,7 @@ class ReportTab extends StatelessWidget {
               const SizedBox(height: 20),
               Text(t('No X-Ray yet'), style: ts(22, w: FontWeight.w700, c: p.ink, head: true)),
               const SizedBox(height: 8),
-              Text(t('Run a free X-Ray or tap a sample investor on the Home tab.'), textAlign: TextAlign.center, style: ts(14, c: p.muted)),
+              Text(t('Run a free X-Ray from the Home tab.'), textAlign: TextAlign.center, style: ts(14, c: p.muted)),
               const SizedBox(height: 20),
               GradientButton(t('Run free X-Ray'), icon: Icons.arrow_forward_rounded, onTap: () => s.goTab(0)),
             ]),
@@ -155,7 +155,7 @@ class _ReportViewState extends State<ReportView> {
         SliverAppBar(
           pinned: true,
           automaticallyImplyLeading: canPop,
-          title: Text(t(a['family'] != null ? 'Family X-Ray report' : 'X-Ray report')),
+          title: Text(t('X-Ray report')),
           actions: [
             if (isNj) IconButton(tooltip: t('Business lens'), onPressed: () => s.setLens(!s.lens),
                 isSelected: s.lens,
@@ -187,7 +187,6 @@ class _ReportViewState extends State<ReportView> {
             ]),
             anchor(2),
             if ((a['mix'] as List).length > 1) ...[SectionTitle(t('Your portfolio mix')), _Mix(a: a)],
-            if (a['family'] != null) ...[SectionTitle(t('Family view'), sub: t('one household score, member by member')), _Family(a: a)],
             SectionTitle(t('Your holdings vs benchmark'), sub: t('% a year: 3-year for funds, since purchase for stocks and IPOs')),
             _Perf(report: report),
             SectionTitle(t('Allocation'), sub: t('yours vs suggested for your goal')),
@@ -275,7 +274,7 @@ class _ScoreCard extends StatelessWidget {
     final kpis = [
       ('Portfolio value', rupees(tot['value']), p.ink),
       ('Total gain', '${gain >= 0 ? '+' : '-'}${rupees(gain.abs())}', gain >= 0 ? p.ok : p.bad),
-      (a['family'] != null ? 'Members' : 'Holdings', a['family'] != null ? '${(a['family'] as List).length}' : jsNum(tot['funds']), p.ink),
+      ('Holdings', jsNum(tot['funds']), p.ink),
       ('With NJ', '${jsNum(a['njShare'])}%', (a['njShare'] as num) >= 50 ? p.ok : p.ink),
     ];
     Widget kpi(int i) => Expanded(
@@ -557,41 +556,6 @@ class _Mix extends StatelessWidget {
               Text('${jsNum(m['share'])}% · ${rupees(m['value'])}', style: ts(13, c: p.muted)),
             ]),
           ),
-      ]),
-    );
-  }
-}
-
-class _Family extends StatelessWidget {
-  final Map<String, dynamic> a;
-  const _Family({required this.a});
-  @override
-  Widget build(BuildContext context) {
-    final p = Palette.of(context);
-    final fam = (a['family'] as List).cast<Map<String, dynamic>>();
-    final total = a['totals']['value'] as num;
-    Widget row(String av, String name, String sub, String sub2, num score, {bool home = false}) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(children: [
-            Avatar(av, size: 42, gradient: home ? p.brand : null),
-            const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, style: ts(14.5, w: FontWeight.w700, c: p.ink)),
-              Text(sub, style: ts(12, c: p.muted)),
-              Text(sub2, style: ts(12, c: p.muted)),
-            ])),
-            MiniRing(score),
-          ]),
-        );
-    return Glass(
-      child: Column(children: [
-        for (final m in fam)
-          row(m['avatar'] as String, m['name'] as String,
-              '${t(m['relation'] as String)} · ${rupees(m['value'])} · ${tf('pct.ofhome', {'n': ((m['value'] as num) / total * 100).round()})}',
-              m['status'] == 'nj_client' ? t('NJ client') : (m['njShare'] as num) > 0 ? tf('pct.withnj', {'n': jsNum(m['njShare'])}) : t('Not with NJ'),
-              m['score'] as num),
-        const Divider(),
-        row('👪', t('Household'), tf('fam.total', {'n': fam.length, 'v': fmt(total)}), tf('pct.withnj', {'n': jsNum(a['njShare'])}), a['score'] as num, home: true),
       ]),
     );
   }

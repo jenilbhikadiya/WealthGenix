@@ -350,7 +350,7 @@
           <div><small>${t("Expected return")}</small><b>${p.expectedReturn}%</b><em>${t("a year, long-run assumption")}</em></div>
         </div>
         <p class="gp-note">${esc(note)}</p>
-        <h4>${t("Suggested asset mix")} <small>${esc(f("gp.mixfor", { y: p.years, r: t({ low: "Low", moderate: "Moderate", high: "High" }[p.risk]) }))}</small></h4>
+        <h4>${t("Suggested asset mix")} <small>${esc(f("gp.mixfor", { y: p.years, r: t({ low: "Low", moderate: "Moderate", high: "High" }[p.risk]).toLowerCase() }))}</small></h4>
         <div class="gp-alloc" role="img" aria-label="${esc(f("gp.equity", { n: p.equity }))}, ${esc(f("gp.debt", { n: p.debt }))}"><i class="eq" style="width:${p.equity}%"></i><i class="dt" style="width:${p.debt}%"></i></div>
         <div class="gp-legend"><span><i class="eq"></i>${f("gp.equity", { n: p.equity })}</span><span><i class="dt"></i>${f("gp.debt", { n: p.debt })}</span></div>
         <h4>${t("Goal-based investing ideas")} <small>${asOf ? esc(f("gp.source", { p: p.rankPeriod, d: L.date(asOf) })) : t("Real funds from any fund house, ranked from AMFI data")}</small></h4>

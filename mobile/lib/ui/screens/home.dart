@@ -7,13 +7,12 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/robot.dart';
 import 'aa_consent.dart';
-import 'family.dart';
+import 'goal.dart';
 import 'manual.dart';
-import 'scan.dart';
 import 'upload.dart';
 
 /// Home tab: a large collapsing app bar, one brand card with the main action,
-/// the ways to start as a native list, sample investors (NJ flavor), the eight
+/// the ways to start as a native list (Account Aggregator first), the eight
 /// checks as an icon grid and the four steps.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -38,19 +37,6 @@ class HomeScreen extends StatelessWidget {
           Reveal(delayMs: 80, dy: 12, child: _Trust()),
           SectionTitle(t('Run your X-Ray'), sub: t('Pick how to bring your portfolio')),
           Reveal(delayMs: 140, dy: 12, child: const _Ways()),
-          if (isNj && s.samples.isNotEmpty) ...[
-            SectionTitle(t('Sample investors'), sub: t('Tap one to see a full X-Ray')),
-            SizedBox(
-              height: 156,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                itemCount: s.samples.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 12),
-                itemBuilder: (_, i) => Reveal(delayMs: 180 + i * 70, dy: 0, child: _SampleCard(sample: s.samples[i])),
-              ),
-            ),
-          ],
           SectionTitle(t('What the X-Ray checks'), sub: t('Every asset. Eight checks.')),
           const _Checks(),
           SectionTitle(t('How it works')),
@@ -156,7 +142,6 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final s = AppScope.of(context);
     const onHero = Colors.white;
     return Glass(
       gradient: p.hero,
@@ -191,15 +176,6 @@ class _Hero extends StatelessWidget {
               label: Text(t('Run free X-Ray'), overflow: TextOverflow.ellipsis),
             ),
           ),
-          if (isNj) ...[
-            const SizedBox(width: 10),
-            IconButton.outlined(
-              tooltip: t('Watch a demo X-Ray'),
-              onPressed: s.samples.isEmpty ? null : () => runAndShow(context, () => s.runXray(sampleId: 'riya')),
-              style: IconButton.styleFrom(minimumSize: const Size(52, 52), foregroundColor: onHero, side: BorderSide(color: onHero.withValues(alpha: .5))),
-              icon: const Icon(Icons.play_arrow_rounded),
-            ),
-          ],
         ]),
       ]),
     );
@@ -304,13 +280,13 @@ class _Ways extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    // Account Aggregator (mocked: it returns a sample portfolio) and Family
-    // X-Ray (built from the sample investors) are NJ-presentation only.
+    // Account Aggregator is the default, first way in. It is mocked for the
+    // hackathon (one fixed AA response), so it stays NJ-presentation only.
     final items = [
-      if (isNj) (Icons.account_balance_outlined, 'Account Aggregator', 'Fetch every holding with one consent', p.primary, () => const AaConsentScreen()),
+      if (isNj) (Icons.account_balance_outlined, 'Account Aggregator', 'Recommended: fetch every holding with one consent', p.primary, () => const AaConsentScreen()),
       (Icons.upload_file_outlined, 'Upload CAS', 'PDF or .zip, checked by AI', p.primary2, () => const UploadScreen()),
       (Icons.edit_note_rounded, 'Enter my holdings', 'Funds, shares, FDs, bonds, gold', p.accent, () => const ManualScreen()),
-      if (isNj) (Icons.family_restroom_rounded, 'Family X-Ray', 'One score for the household', p.violet, () => const FamilyScreen()),
+      (Icons.flag_outlined, 'Goal-based investing', 'Plan a goal: SIP needed and fund ideas', p.violet, () => const GoalScreen()),
     ];
     return GroupCard(children: [
       for (final (icon, title, sub, color, page) in items)
@@ -322,44 +298,6 @@ class _Ways extends StatelessWidget {
           },
         ),
     ]);
-  }
-}
-
-class _SampleCard extends StatelessWidget {
-  final Map<String, dynamic> sample;
-  const _SampleCard({required this.sample});
-  @override
-  Widget build(BuildContext context) {
-    final p = Palette.of(context);
-    final s = AppScope.of(context);
-    final status = sample['status'];
-    return SizedBox(
-      width: 260,
-      child: Glass(
-        padding: const EdgeInsets.all(16),
-        onTap: () => runAndShow(context, () => s.runXray(sampleId: sample['id'] as String)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Avatar(sample['avatar'] as String, size: 42),
-            const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(sample['name'] as String, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(15, w: FontWeight.w700, c: p.ink)),
-              Text('${sample['age']} · ${sample['city']}', style: ts(12.5, c: p.muted)),
-            ])),
-            MiniRing(sample['score'] as num, size: 42),
-          ]),
-          const SizedBox(height: 10),
-          Text(t(sample['tagline'] as String), maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(13, c: p.muted, h: 1.35)),
-          const Spacer(),
-          Row(children: [
-            Tag(status == 'nj_client' ? t('NJ client') : status == 'mixed' ? t('Partly with NJ') : t('Not with NJ'),
-                color: status == 'nj_client' ? p.ok : status == 'mixed' ? p.primary2 : p.accent),
-            const Spacer(),
-            Text(rupees(sample['value'] as num), style: ts(14, w: FontWeight.w700, c: p.ink)),
-          ]),
-        ]),
-      ),
-    );
   }
 }
 

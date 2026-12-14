@@ -51,11 +51,11 @@ class Api {
 
   /// quickAi: skip the model and get the offline writer's text at once
   /// (the scan's "Show my report now" when the model is slow).
-  Future<Map<String, dynamic>> xray({Map<String, dynamic>? input, String? sampleId, required String lang, bool demo = true, bool explain = true, bool quickAi = false, List<dynamic>? funds}) =>
-      post('/xray', {'input': ?input, 'sampleId': ?sampleId, 'lang': lang, 'demo': demo, 'explain': explain, 'quickAi': quickAi, 'funds': ?funds});
+  Future<Map<String, dynamic>> xray({Map<String, dynamic>? input, bool aa = false, required String lang, bool demo = true, bool explain = true, bool quickAi = false, List<dynamic>? funds}) =>
+      post('/xray', {'input': ?input, if (aa) 'aa': true, 'lang': lang, 'demo': demo, 'explain': explain, 'quickAi': quickAi, 'funds': ?funds});
 
-  Future<Map<String, dynamic>> family(List<Map<String, dynamic>> members, {required String lang, bool demo = true, bool quickAi = false}) =>
-      post('/xray/family', {'members': members, 'lang': lang, 'demo': demo, 'quickAi': quickAi});
+  /// Goal-based investing plan from the rules engine (no AI, no portfolio data).
+  Future<Map<String, dynamic>> goal(Map<String, dynamic> g) => post('/goal', g);
 
   Future<Map<String, dynamic>> chat(Map<String, dynamic> analysis, List<Map<String, String>> messages, String lang, {http.Client? client}) =>
       post('/chat', {'analysis': analysis, 'messages': messages, 'lang': lang}, timeout: const Duration(seconds: 75), client: client);
@@ -71,9 +71,6 @@ class Api {
     final r = await http.Response.fromStream(await req.send().timeout(const Duration(seconds: 120)));
     return _decode(r);
   }
-
-  Future<Map<String, dynamic>> sampleUpload(String name, String lang, bool demo) =>
-      post('/statements/sample/$name?lang=$lang&demo=$demo', {});
 
   Future<Map<String, dynamic>> lead(Map<String, dynamic> lead) => post('/leads', lead);
   Future<Map<String, dynamic>> leads() => get('/leads');
