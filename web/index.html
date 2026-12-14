@@ -7,7 +7,7 @@
   <meta name="description" content="A free AI health check for your whole portfolio: mutual funds, stocks, IPOs, bonds, FDs and gold." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Noto+Sans+Gujarati:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Noto+Sans+Gujarati:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
   <script src="js/flavor.js"></script>
   <script src="js/roles.js"></script>
@@ -22,7 +22,7 @@
       document.documentElement.setAttribute("data-theme", t);
     })();
   </script>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23071226'/><path d='M5 17h6l3-8 4 15 3-7h6' fill='none' stroke='%232DD4BF' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23D7182F'/><path d='M5 17h6l3-8 4 15 3-7h6' fill='none' stroke='%23FFFFFF' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
 </head>
 <body>
   <div class="progress-bar" id="scrollProgress"></div>
@@ -32,7 +32,7 @@
 
   <!-- ============================== NAV ============================== -->
   <header class="nav" id="nav">
-    <a class="logo" href="#top">
+    <a class="logo" href="#top" aria-label="NJ WealthGenix, back to top">
       <span class="logo-mark"><svg viewBox="0 0 32 32"><path d="M5 17h6l3-8 4 15 3-7h6"/></svg></span>
       <span class="logo-text">NJ Wealth<b>Genix</b></span>
     </a>
@@ -60,7 +60,7 @@
         </div>
       </div>
       <!-- nj-only --><span class="ai-pill" id="aiPill"><i></i><span>Checking AI…</span></span><!-- /nj-only -->
-      <a class="btn btn-primary btn-sm magnetic" href="#scan">Scan your portfolio</a>
+      <a class="btn btn-primary btn-sm magnetic nav-cta" href="#scan" id="navCta">Scan your portfolio</a>
     </div>
   </header>
 
@@ -109,6 +109,12 @@
           <li><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>On-prem AI</li>
           <li><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>No sign-up</li>
         </ul>
+        <dl class="hero-stats reveal" style="--d:.95s">
+          <div><dt><span data-count="30">30</span><small>sec</small></dt><dd>to your first scan</dd></div>
+          <div><dt><span data-count="8">8</span></dt><dd>health checks</dd></div>
+          <div><dt><span data-count="129">129</span></dt><dd>portfolio rules</dd></div>
+          <div><dt><span data-count="3">3</span></dt><dd>languages</dd></div>
+        </dl>
       </div>
 
       <div class="hero-visual reveal" style="--d:.3s">
@@ -140,6 +146,15 @@
         <span>Mutual funds</span><i>✦</i><span>Stocks &amp; IPOs</span><i>✦</i><span>Bonds</span><i>✦</i><span>Fixed deposits</span><i>✦</i><span>Gold</span><i>✦</i><span>Lower costs</span><i>✦</i><span>Returns vs Nifty 50</span><i>✦</i><span>Goal gap</span><i>✦</i><span>Wealth Health Score</span><i>✦</i>
       </div>
     </div>
+
+    <!-- ============================== WHY (NJ-style value props) ============================== -->
+    <section class="section why" id="why">
+      <div class="why-grid">
+        <article class="why-card reveal" style="--d:0s"><span class="why-ic"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg></span><div><h3>Simple</h3><p>One score out of 100 and the top 3 fixes. No jargon, no spreadsheets.</p></div></article>
+        <article class="why-card reveal" style="--d:.1s"><span class="why-ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><div><h3>100% online</h3><p>Upload a CAS, connect through an Account Aggregator, or type your holdings in.</p></div></article>
+        <article class="why-card reveal" style="--d:.2s"><span class="why-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span><div><h3>A dedicated NJ partner</h3><p>When you want help, a registered NJ partner picks up exactly where your report ends.</p></div></article>
+      </div>
+    </section>
 
     <!-- ============================== HOW ============================== -->
     <section class="section" id="how">
@@ -532,9 +547,31 @@
   </main>
 
   <footer class="footer">
-    <div class="logo"><span class="logo-mark"><svg viewBox="0 0 32 32"><path d="M5 17h6l3-8 4 15 3-7h6"/></svg></span><span class="logo-text">NJ Wealth<b>Genix</b></span></div>
-    <!-- nj-only --><p>Hackathon prototype. Fund names other than NJ Mutual Fund schemes are fictional, and all figures are illustrative demo data.</p><!-- /nj-only --><!-- user-only --><p class="user-only">Insights, not advice. Figures marked Illustrative are sample data, not live market data.</p><!-- /user-only -->
-    <p class="muted">Mutual fund investments are subject to market risks, read all scheme related documents carefully.</p>
+    <div class="foot-inner">
+      <div class="foot-brand">
+        <div class="logo"><span class="logo-mark"><svg viewBox="0 0 32 32"><path d="M5 17h6l3-8 4 15 3-7h6"/></svg></span><span class="logo-text">NJ Wealth<b>Genix</b></span></div>
+        <p class="muted">A free AI health check for everything you hold: mutual funds, stocks, IPOs, bonds, FDs and gold.</p>
+      </div>
+      <nav class="foot-links foot-col" aria-label="Scan">
+        <b>Scan</b>
+        <a href="#how">How it works</a>
+        <a href="#checks">What we check</a>
+      </nav>
+      <nav class="foot-links foot-col" aria-label="Trust">
+        <b>Trust</b>
+        <a href="#trust">Your data, your consent</a>
+        <a href="#trust">On-prem AI</a>
+        <a href="#trust">Insights, not advice</a>
+      </nav>
+      <div class="foot-col foot-reg">
+        <b>Investor note</b>
+        <p class="muted">Insights here are educational. Specific recommendations come only from an AMFI-registered NJ partner.</p>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <!-- nj-only --><p>Hackathon prototype. Fund names other than NJ Mutual Fund schemes are fictional, and all figures are illustrative demo data.</p><!-- /nj-only --><!-- user-only --><p class="user-only">Insights, not advice. Figures marked Illustrative are sample data, not live market data.</p><!-- /user-only -->
+      <p class="muted">Mutual fund investments are subject to market risks, read all scheme related documents carefully.</p>
+    </div>
   </footer>
 
   <!-- ============================== SCANNING OVERLAY ============================== -->

@@ -813,6 +813,12 @@
         e.preventDefault(); showReport(true); scrollTo({ top: 0 });
         return;
       }
+      if (id === "top" || id === "") { // the logo: always back to the top of the home view
+        e.preventDefault();
+        if (document.body.classList.contains("report-mode")) showReport(false);
+        scrollTo({ top: 0, behavior: Motion && Motion.reduced ? "auto" : "smooth" });
+        return;
+      }
       if (!document.body.classList.contains("report-mode")) return;
       showReport(false); // let the browser scroll to the landing section
       if (id && $("#" + id)) { e.preventDefault(); requestAnimationFrame(() => $("#" + id).scrollIntoView({ behavior: "auto" })); }
