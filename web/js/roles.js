@@ -74,8 +74,27 @@
     return getToken() ? api("api/nj/me") : null;
   }
   // Grounded Q&A over NJ data (server: njdata.py). Returns {reply|null, tools, mode, help}.
+  // A slow model never leaves the question hanging: after ASK_LIMIT the
+  // server is asked again for its rules-based answer from the same data.
+  const ASK_LIMIT = 45000;
   async function ask({ messages, clientId, lang, signal }) {
-    return api("api/nj/ask", { method: "POST", signal, body: JSON.stringify({ role, token: getToken(), clientId, messages, lang }) });
+    const ctrl = new AbortController();
+    let slow = false;
+    const timer = setTimeout(() => { slow = true; ctrl.abort(); }, ASK_LIMIT);
+    const onAbort = () => ctrl.abort();
+    if (signal) { if (signal.aborted) ctrl.abort(); else signal.addEventListener("abort", onAbort, { once: true }); }
+    const body = extra => JSON.stringify({ role, token: getToken(), clientId, messages, lang, ...extra });
+    try {
+      return await api("api/nj/ask", { method: "POST", signal: ctrl.signal, body: body() });
+    } catch (e) {
+      if (!slow) throw e;
+      console.warn("[WealthGenix] the AI took too long, using the rules-based answer");
+      const r = await api("api/nj/ask", { method: "POST", signal, body: body({ offline: true }) });
+      return { ...r, note: "model too slow" };
+    } finally {
+      clearTimeout(timer);
+      if (signal) signal.removeEventListener("abort", onAbort);
+    }
   }
 
   // ---------------------------------------------------------------- host bridge

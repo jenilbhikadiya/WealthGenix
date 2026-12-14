@@ -55,6 +55,13 @@ MODEL = os.environ.get("XRAY_LLM_MODEL", "qwen")
 AGENT_FILE = ROOT / os.environ.get("XRAY_AGENT_FILE", "agent/agent.md")
 TIMEOUT = float(os.environ.get("XRAY_LLM_TIMEOUT", "60"))  # seconds of silence from the model before giving up
 TEMPERATURE = float(os.environ.get("XRAY_LLM_TEMPERATURE", "0.4"))
+# Qwen3 "thinks" before it answers by default. The thinking is hidden from the
+# visitor but eats the answer's token budget, so a short chat reply could come
+# back empty or cut off. Off by default (sent as chat_template_kwargs, which
+# vLLM and SGLang pass to the Qwen3 template; other servers ignore it, and one
+# that rejects it is retried without it). XRAY_LLM_THINKING=1 turns it back on.
+THINKING = os.environ.get("XRAY_LLM_THINKING", "0") == "1"
+_extras_ok = True  # False once the endpoint has rejected chat_template_kwargs
 PORT = int(os.environ.get("PORT", "8080"))
 LEADS_FILE = ROOT / "leads.jsonl"
 FLAVORS = ("nj", "user")
@@ -357,50 +364,88 @@ def tag_last_user(history, scope):
     return out
 
 
-def llm(messages, max_tokens=900, json_mode=False, up=None):
-    up = up or Upstream()
-    body = {"model": MODEL, "messages": messages, "temperature": TEMPERATURE, "max_tokens": max_tokens}
-    if json_mode:
-        body["response_format"] = {"type": "json_object"}
+def post_model(body, up, stream=False):
+    """POST one /chat/completions request and return the open response.
+    Adds the no-thinking switch, and drops it again (once, for good) if the
+    endpoint rejects unknown fields."""
+    global _extras_ok
+    full = {"model": MODEL, "temperature": TEMPERATURE, **body}
+    if not THINKING and _extras_ok:
+        full["chat_template_kwargs"] = {"enable_thinking": False}
     req = urllib.request.Request(
         BASE_URL + "/chat/completions",
-        data=json.dumps(body).encode(),
-        headers={"Content-Type": "application/json", **({"Authorization": f"Bearer {API_KEY}"} if API_KEY else {})},
+        data=json.dumps(full).encode(),
+        headers={"Content-Type": "application/json", **({"Accept": "text/event-stream"} if stream else {}),
+                 **({"Authorization": f"Bearer {API_KEY}"} if API_KEY else {})},
         method="POST",
     )
     try:
-        with up.opener().open(req, timeout=TIMEOUT) as r:
+        return up.opener().open(req, timeout=TIMEOUT)
+    except urllib.error.HTTPError as e:
+        if "chat_template_kwargs" in full and e.code in (400, 422) and not up.cancelled:
+            detail = e.read().decode("utf-8", "replace")[:300]
+            if "chat_template_kwargs" in detail or "extra" in detail.lower() or "unrecognized" in detail.lower() or "enable_thinking" in detail:
+                _extras_ok = False
+                sys.stderr.write("[x-ray] endpoint rejects chat_template_kwargs; sending requests without it\n")
+                return post_model(body, up, stream)
+        raise
+
+
+def strip_think(text):
+    """The visible answer, without any Qwen reasoning. Handles a full
+    <think>...</think> block, a reply that starts inside the reasoning and
+    only has the closing tag (Qwen3 2507 thinking models), and a reply cut
+    off mid-thought (no closing tag: nothing usable)."""
+    text = text or ""
+    if "</think>" in text:
+        text = text.rsplit("</think>", 1)[1]
+    elif "<think>" in text:
+        text = text.split("<think>", 1)[0]
+    return text.strip()
+
+
+def message_text(data):
+    choice = (data.get("choices") or [{}])[0]
+    return strip_think((choice.get("message") or {}).get("content"))
+
+
+def llm(messages, max_tokens=900, json_mode=False, up=None):
+    up = up or Upstream()
+    body = {"messages": messages, "max_tokens": max_tokens}
+    if json_mode:
+        body["response_format"] = {"type": "json_object"}
+    try:
+        with post_model(body, up) as r:
             data = json.loads(r.read())
     except urllib.error.HTTPError as e:
         # Some servers reject response_format; retry once without it.
         if json_mode and e.code in (400, 422) and not up.cancelled:
             return llm(messages, max_tokens, json_mode=False, up=up)
         raise
-    text = data["choices"][0]["message"]["content"] or ""
-    # Qwen3 "thinking" models may prepend <think>...</think>.
-    return re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
+    text = message_text(data)
+    if not text and not up.cancelled:
+        # Empty answer: usually the reasoning used up the whole budget. One
+        # more try with room to spare before the caller falls back.
+        finish = ((data.get("choices") or [{}])[0]).get("finish_reason")
+        sys.stderr.write(f"[x-ray] model returned no answer text (finish_reason={finish}); retrying once\n")
+        with post_model({**body, "max_tokens": max_tokens * 2}, up) as r:
+            text = message_text(json.loads(r.read()))
+    if not text:
+        raise RuntimeError("the model returned an empty answer")
+    return text
 
 
 def llm_stream(messages, max_tokens=300, up=None):
     """OpenAI-compatible streaming call. Opens the connection now (so errors
     surface before we answer the browser) and returns a generator of text
     pieces with any Qwen <think>...</think> block removed."""
-    body = {"model": MODEL, "messages": messages, "temperature": TEMPERATURE, "max_tokens": max_tokens, "stream": True}
-    req = urllib.request.Request(
-        BASE_URL + "/chat/completions",
-        data=json.dumps(body).encode(),
-        headers={"Content-Type": "application/json", "Accept": "text/event-stream",
-                 **({"Authorization": f"Bearer {API_KEY}"} if API_KEY else {})},
-        method="POST",
-    )
-    resp = (up or Upstream()).opener().open(req, timeout=TIMEOUT)
+    resp = post_model({"messages": messages, "max_tokens": max_tokens, "stream": True}, up or Upstream(), stream=True)
 
     def deltas():
         with resp:
             ctype = resp.headers.get("Content-Type", "")
             if "event-stream" not in ctype:  # server ignored stream=true
-                data = json.loads(resp.read())
-                yield data["choices"][0]["message"]["content"] or ""
+                yield message_text(json.loads(resp.read()))
                 return
             for raw in resp:
                 line = raw.decode("utf-8", "replace").strip()
@@ -450,25 +495,41 @@ def llm_stream(messages, max_tokens=300, up=None):
 
 def llm_raw(body, up=None):
     """One OpenAI-compatible /chat/completions call; returns the parsed JSON."""
-    req = urllib.request.Request(
-        BASE_URL + "/chat/completions",
-        data=json.dumps({"model": MODEL, "temperature": TEMPERATURE, **body}).encode(),
-        headers={"Content-Type": "application/json", **({"Authorization": f"Bearer {API_KEY}"} if API_KEY else {})},
-        method="POST",
-    )
-    with (up or Upstream()).opener().open(req, timeout=TIMEOUT) as r:
+    with post_model(body, up or Upstream()) as r:
         return json.loads(r.read())
 
 
-def strip_think(text):
-    return re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()
+TOOL_CALL_TEXT = re.compile(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", re.S)
+
+
+def text_tool_calls(content):
+    """Qwen writes tool calls as <tool_call>{"name": ..., "arguments": {...}}</tool_call>.
+    vLLM started without --tool-call-parser hands that back as plain text
+    instead of tool_calls; read them ourselves so the visitor never sees it."""
+    calls, text = [], strip_think(content)
+    found = [m.group(1) for m in TOOL_CALL_TEXT.finditer(text)]
+    if not found:
+        # Smaller models also write the call as a bare or ```json-fenced object.
+        bare = re.search(r"\{.*\}", re.sub(r"```(?:json)?", "", text), re.S)
+        if bare and re.search(r'"name"\s*:', bare.group(0)) and re.search(r'"(arguments|parameters)"\s*:', bare.group(0)):
+            found = [bare.group(0)]
+    for i, raw in enumerate(found):
+        try:
+            obj = json.loads(raw)
+        except ValueError:
+            continue
+        if isinstance(obj, dict) and obj.get("name"):
+            args = obj.get("arguments") or obj.get("parameters") or {}
+            calls.append({"id": f"call_text_{i}", "type": "function",
+                          "function": {"name": obj["name"], "arguments": args if isinstance(args, str) else json.dumps(args)}})
+    return calls
 
 
 class ToolsUnsupported(Exception):
     pass
 
 
-def llm_with_tools(messages, tools, execute, up=None, max_rounds=4, max_tokens=500):
+def llm_with_tools(messages, tools, execute, up=None, max_rounds=4, max_tokens=500, tidy=None):
     """Function-calling loop: the model asks for tools, we run them on NJ data
     (scoped to the session) and send the results back, until it answers.
     Returns (reply, trace). Raises ToolsUnsupported if the endpoint rejects
@@ -483,28 +544,194 @@ def llm_with_tools(messages, tools, execute, up=None, max_rounds=4, max_tokens=5
                 raise ToolsUnsupported(str(e))
             raise
         msg = data["choices"][0]["message"]
-        calls = msg.get("tool_calls") or []
+        calls = msg.get("tool_calls") or text_tool_calls(msg.get("content"))
         if not calls:
-            return strip_think(msg.get("content")), trace
-        msgs.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls})
+            return strip_think(TOOL_CALL_TEXT.sub("", msg.get("content") or "")), trace
+        msgs.append({"role": "assistant", "content": "" if not msg.get("tool_calls") else (msg.get("content") or ""), "tool_calls": calls})
+        fresh = 0
         for tc in calls:
             fn = tc.get("function") or {}
-            try:
-                args = json.loads(fn.get("arguments") or "{}")
-            except ValueError:
-                args = {}
-            out = execute(fn.get("name"), args)
-            trace.append({"name": fn.get("name"), "args": args})
-            msgs.append({"role": "tool", "tool_call_id": tc.get("id") or fn.get("name"), "name": fn.get("name"),
+            name, args = fn.get("name"), fn.get("arguments")
+            if tidy:
+                name, args = tidy(name, args)
+            elif not isinstance(args, dict):
+                try:
+                    args = json.loads(args or "{}")
+                except ValueError:
+                    args = {}
+            if any(t["name"] == name and t["args"] == args for t in trace):
+                out = {"note": "You already have this result above. Do not call it again; answer the question now."}
+            else:
+                out, fresh = execute(name, args), fresh + 1
+                trace.append({"name": name, "args": args})
+            msgs.append({"role": "tool", "tool_call_id": tc.get("id") or name, "name": name,
                          "content": json.dumps(out, ensure_ascii=False)})
-    data = llm_raw({"messages": msgs + [{"role": "user", "content": "Answer now from the tool results above."}], "max_tokens": max_tokens}, up)
-    return strip_think(data["choices"][0]["message"].get("content")), trace
+        if not fresh:
+            break  # a model stuck repeating the same lookup: make it answer
+    data = llm_raw({"messages": msgs + [{"role": "user", "content": "Answer now from the tool results above, in plain sentences. Do not call any tool."}], "max_tokens": max_tokens}, up)
+    return strip_think(TOOL_CALL_TEXT.sub("", data["choices"][0]["message"].get("content") or "")), trace
+
+
+# ---------------------------------------------------------------------------
+# Small-model hygiene. A small or quantised model often ignores the format
+# rules: it writes markdown, echoes the "(Question type: ...)" tag, leaks chat
+# special tokens, says "Assistant:", repeats a sentence, wraps JSON in prose
+# with trailing commas, and returns fields in the wrong shape. Everything the
+# model writes passes through these before the visitor sees it.
+# ---------------------------------------------------------------------------
+SPECIAL_TOKENS = re.compile(r"<\|[a-z_]{2,20}\|>|</?s>|\[/?INST\]", re.I)
+ECHO_TAG = re.compile(r"\(?\s*Question type:\s*(GENERAL|PORTFOLIO)\s*\)?", re.I)
+ROLE_PREFIX = re.compile(r"^\s*(assistant|wealthgenix|answer|response|ai)\s*:\s*", re.I)
+SENT_SPLIT = re.compile(r"(?<=[.!?।])\s+")
+
+
+def _norm_sentence(x):
+    return re.sub(r"\W+", " ", x.lower()).strip()
+
+
+def clean_line(line):
+    """Markdown to plain text for one line (the chat shows text, not HTML)."""
+    line = re.sub(r"^\s{0,3}#{1,6}\s*", "", line)                      # headings
+    line = re.sub(r"^\s*[*+-]\s+", "• ", line)                         # bullets
+    line = re.sub(r"(\*\*|__)(.+?)\1", r"\2", line)                     # bold
+    line = re.sub(r"(?<![\w*])\*(?!\s)([^*\n]+?)(?<!\s)\*(?![\w*])", r"\1", line)  # italics
+    line = re.sub(r"`([^`\n]+)`", r"\1", line)                          # inline code
+    line = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", r"\1 (\2)", line)  # links
+    return line.rstrip()
+
+
+def clean_reply(text):
+    """The model's chat answer, cleaned for display (see the note above)."""
+    text = SPECIAL_TOKENS.sub("", strip_think(text or ""))
+    text = re.sub(r"```[a-z]*\n?|```", "", text)
+    text = ECHO_TAG.sub("", text)
+    text = ROLE_PREFIX.sub("", text)
+    out, seen = [], set()
+    for line in text.split("\n"):
+        line = clean_line(line)
+        if line.strip() == "" or re.fullmatch(r"\s*[-*_=]{3,}\s*", line):
+            if out and out[-1] != "":
+                out.append("")
+            continue
+        kept = []
+        for sent in SENT_SPLIT.split(line):
+            key = _norm_sentence(sent)
+            if len(key) > 12 and key in seen:
+                continue  # a sentence the model already said: repetition loop
+            seen.add(key)
+            kept.append(sent)
+        if kept:
+            out.append(" ".join(kept))
+    return "\n".join(out).strip()
+
+
+class StreamCleaner:
+    """clean_reply for a streamed answer: lets text through a sentence (or a
+    line) at a time, so a tag, a token or a repeated sentence is caught before
+    it reaches the visitor."""
+
+    def __init__(self):
+        self.buf, self.seen, self.started, self.sep = "", set(), False, ""
+
+    def _emit(self, chunk, final=False):
+        out = []
+        for raw in re.split(r"(\n)", chunk):
+            if raw == "\n":
+                self.sep = "\n" if self.sep in ("", " ") else "\n\n"
+                continue
+            piece = SPECIAL_TOKENS.sub("", raw)
+            piece = ECHO_TAG.sub("", re.sub(r"```[a-z]*|```", "", piece))
+            if not self.started:
+                piece = ROLE_PREFIX.sub("", piece)
+            for sent in SENT_SPLIT.split(clean_line(piece)):
+                key = _norm_sentence(sent)
+                if not key:
+                    if sent.strip() and self.started:
+                        out.append(" " + sent.strip())  # punctuation or an emoji on its own
+                    continue
+                if len(key) > 12 and key in self.seen:
+                    continue  # a repeated sentence
+                self.seen.add(key)
+                out.append((self.sep or " " if self.started else "") + sent.strip())
+                self.started, self.sep = True, ""
+        return "".join(out)
+
+    def feed(self, text):
+        self.buf += text
+        # Cut after the last sentence end or newline that is not inside a possible tag/token.
+        cut = max(self.buf.rfind("\n") + 1, max((m.end() for m in SENT_SPLIT.finditer(self.buf)), default=0))
+        hold = min([i for i in (self.buf.rfind("("), self.buf.rfind("<|")) if i >= 0 and ")" not in self.buf[i:] and "|>" not in self.buf[i:]] or [len(self.buf)])
+        cut = min(cut, hold)
+        if cut <= 0:
+            return ""
+        chunk, self.buf = self.buf[:cut], self.buf[cut:]
+        return self._emit(chunk)
+
+    def flush(self):
+        chunk, self.buf = self.buf, ""
+        return self._emit(chunk, final=True).rstrip()
 
 
 def parse_json(text: str) -> dict:
+    """The JSON object in the model's answer, forgiving the usual small-model
+    slips: prose around it, ``` fences, trailing commas, smart quotes."""
+    text = strip_think(text)
     text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
     m = re.search(r"\{.*\}", text, flags=re.S)
-    return json.loads(m.group(0) if m else text)
+    raw = m.group(0) if m else text
+    try:
+        return json.loads(raw)
+    except ValueError:
+        fixed = re.sub(r",\s*([}\]])", r"\1", raw).replace("\u201c", '"').replace("\u201d", '"')
+        return json.loads(fixed)
+
+
+def _plain(v, join=" "):
+    """A string field from whatever shape the model used (list, number, dict)."""
+    if v is None:
+        return ""
+    if isinstance(v, list):
+        return join.join(_plain(x) for x in v if _plain(x))
+    if isinstance(v, dict):
+        return _plain(v.get("text") or v.get("value") or " ".join(_plain(x) for x in v.values()))
+    return clean_reply(str(v)).replace("\n", " ").strip()
+
+
+def normalise_xray(ai):
+    """Keep only well-formed fields of the AI report; the browser fills the rest
+    from the offline writer, so a sloppy answer never breaks the report."""
+    if not isinstance(ai, dict):
+        raise ValueError("the model's report is not a JSON object")
+    out = {}
+    for k in ("headline", "summary", "nj_message", "partner_pitch", "data_note"):
+        v = _plain(ai.get(k))
+        if v:
+            out[k] = v
+    for k in ("insights", "facts"):
+        if isinstance(ai.get(k), dict):
+            d = {str(kk): _plain(vv) for kk, vv in ai[k].items() if _plain(vv)}
+            if d:
+                out[k] = d
+    acts = []
+    for a in ai.get("actions") or [] if isinstance(ai.get("actions"), list) else []:
+        if isinstance(a, str) and _plain(a):
+            acts.append({"title": _plain(a), "why": ""})
+        elif isinstance(a, dict) and _plain(a.get("title") or a.get("action")):
+            acts.append({"title": _plain(a.get("title") or a.get("action")), "why": _plain(a.get("why") or a.get("reason") or a.get("detail"))})
+    if acts:
+        out["actions"] = acts[:3]
+    if isinstance(ai.get("reasons"), list):
+        out["reasons"] = [_plain(x) for x in ai["reasons"]]
+    if not out.get("headline"):
+        raise ValueError("the model's report has no headline")
+    return out
+
+
+def normalise_doc(ai):
+    if not isinstance(ai, dict) or not _plain(ai.get("message")):
+        raise ValueError("the model's document help has no message")
+    as_list = lambda v: [_plain(x) for x in v if _plain(x)] if isinstance(v, list) else [x.strip() for x in re.split(r"[,;\n]", _plain(v)) if x.strip()]  # noqa: E731
+    return {"message": _plain(ai.get("message")), "needs": as_list(ai.get("needs")), "upload": as_list(ai.get("upload"))}
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -584,17 +811,35 @@ class Handler(SimpleHTTPRequestHandler):
                 return value
         raise RuntimeError("no answer from the model")
 
-    def stream_chat(self, messages):
+    def stream_chat(self, messages, max_tokens=450):
         """Stream the model's answer to the browser as plain text, piece by
         piece. The browser never sees the model URL or key. If the visitor
         presses Stop the upstream call is cancelled, so the model stops too."""
         def work(up, emit):
-            pieces = llm_stream(messages, max_tokens=300, up=up)
-            emit("open")  # connected: errors before this become a 502
-            for piece in pieces:
+            raw, opened, cleaner = llm_stream(messages, max_tokens=max_tokens, up=up), False, StreamCleaner()
+
+            def cleaned():
+                for piece in raw:
+                    yield cleaner.feed(piece)
+                yield cleaner.flush()
+            for piece in cleaned():
                 if up.cancelled:
                     return
+                if not opened:
+                    if not piece.strip():
+                        continue
+                    emit("open")  # first real words: errors before this become a 502
+                    opened = True
                 emit("text", piece)
+            if not opened and not up.cancelled:
+                # The stream ended without any answer text (e.g. all reasoning):
+                # ask once more without streaming, with room to spare.
+                self.log_message("chat stream had no answer text; retrying without streaming")
+                text = clean_reply(llm(messages, max_tokens=max_tokens * 2, up=up))
+                if not text:
+                    raise RuntimeError("the model's answer was empty after cleaning")
+                emit("open")
+                emit("text", text)
 
         events = self.model_events(work)
         try:
@@ -709,7 +954,8 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             def work(up, emit):
                 try:
-                    emit("done", ("live-tools",) + llm_with_tools(messages, tools, execute, up=up))
+                    emit("done", ("live-tools",) + llm_with_tools(messages, tools, execute, up=up, max_tokens=700,
+                                                                 tidy=lambda n, a: njdata.tidy_call(scope, n, a, client_id)))
                 except ToolsUnsupported:
                     # Endpoint without function calling: look the data up ourselves and give it to the model as context.
                     plan = njdata.route(scope, question, client_id, history) or {"calls": (
@@ -717,12 +963,21 @@ class Handler(SimpleHTTPRequestHandler):
                         [(n, {"client_id": client_id}) for n in ("get_client_profile", "get_asset_allocation", "get_alerts", "get_xray", "get_sips")])}
                     facts = {n: execute(n, a) for n, a in plan["calls"]}
                     ctx = [{"role": "system", "content": system + "\nTool results (the only facts you may use):\n" + json.dumps(facts, ensure_ascii=False)}, *history]
-                    data = llm_raw({"messages": ctx, "max_tokens": 500}, up)
-                    emit("done", ("live-context", strip_think(data["choices"][0]["message"].get("content")),
+                    data = llm_raw({"messages": ctx, "max_tokens": 700}, up)
+                    emit("done", ("live-context", message_text(data),
                                   [{"name": n, "args": a} for n, a in plan["calls"]]))
             for kind, value in self.model_events(work):
                 if kind == "done":
                     mode, reply, trace = value
+                    reply = clean_reply(reply)
+                    if not reply:
+                        self.log_message("nj ask: the model gave no answer text, answering offline")
+                        return offline(note="model gave no answer")
+                    if trace and not re.search(r"\d", reply) and njdata.route(scope, question, client_id, history):
+                        # It looked the data up but its answer has no figures at all (a small
+                        # model drifting into generic text): the grounded answer is better.
+                        self.log_message("nj ask: the model's answer used none of the data, answering offline")
+                        return offline(note="model answer had no data")
                     return self.send_json(200, {"reply": reply, "mode": mode, "tools": trace, "model": MODEL})
         except Cancelled:
             self.log_message("nj ask: the visitor left, model call cancelled")
@@ -813,7 +1068,7 @@ class Handler(SimpleHTTPRequestHandler):
                     {"role": "user", "content": "Portfolio analysis from the X-Ray rules engine:\n"
                         + json.dumps(analysis, ensure_ascii=False) + "\n\n" + XRAY_FORMAT + lang_note(body.get("lang", "en"))},
                 ], json_mode=True, max_tokens=1600 if body.get("lang") in LANGS else 900)
-                return self.send_json(200, {"ai": parse_json(text), "model": MODEL})
+                return self.send_json(200, {"ai": normalise_xray(parse_json(text)), "model": MODEL})
 
             if path == "/api/doccheck":
                 docs = [{k: d.get(k) for k in ("name", "kind", "found", "missing")}
@@ -823,7 +1078,7 @@ class Handler(SimpleHTTPRequestHandler):
                     {"role": "user", "content": DOC_FORMAT + "\n\nRejected documents:\n"
                         + json.dumps(docs, ensure_ascii=False) + lang_note(body.get("lang", "en"), chat=True)},
                 ], json_mode=True, max_tokens=700)
-                return self.send_json(200, {"ai": parse_json(text), "model": MODEL})
+                return self.send_json(200, {"ai": normalise_doc(parse_json(text)), "model": MODEL})
 
             if path == "/api/chat":
                 history = [m for m in body.get("messages", []) if isinstance(m, dict) and m.get("role") in ("user", "assistant")][-10:]
@@ -845,9 +1100,13 @@ class Handler(SimpleHTTPRequestHandler):
                         + "\nAnswer in at most 80 words (a ranked list may run to 120). Plain text, no markdown." + lang_note(body.get("lang", "en"), chat=True)},
                     *tag_last_user(history, scope),
                 ]
+                # Hindi and Gujarati take about 3x the tokens of English for the same answer.
+                budget = 900 if body.get("lang") in LANGS else 450
                 if body.get("stream"):
-                    return self.stream_chat(messages)
-                text = self.ask_model(messages, max_tokens=300)
+                    return self.stream_chat(messages, max_tokens=budget)
+                text = clean_reply(self.ask_model(messages, max_tokens=budget))
+                if not text:
+                    raise RuntimeError("the model's answer was empty after cleaning")
                 return self.send_json(200, {"reply": text, "model": MODEL})
         except Cancelled:
             self.log_message("%s: the visitor left, model call cancelled", path)

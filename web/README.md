@@ -33,6 +33,7 @@ python3 server.py
 | `XRAY_LLM_MODEL` | Model name, e.g. `Qwen2.5-72B-Instruct` |
 | `XRAY_AGENT_FILE` | Agent / system prompt file (default `agent/agent.md`) |
 | `XRAY_LLM_TIMEOUT` | Seconds of silence from the model before the server gives up (default `60`) |
+| `XRAY_LLM_THINKING` | `1` lets Qwen3 "think" before answering. Default `0`: thinking is switched off with `chat_template_kwargs` (vLLM, SGLang), because it eats the answer's token budget and short chat replies came back empty |
 
 The nav pill turns green ("AI live · model") once the model is reachable.
 The key stays on the server; the browser never sees it.
@@ -49,6 +50,21 @@ stays compliant.
 
 - **129 portfolio rules** live in `js/rulebook.js` (readable list with what fires for each sample investor: `agent/RULES.md`, regenerate with `node web/scripts/rules-doc.mjs`). `js/rules.js` runs them after every X-Ray; the report shows them under **Rule checks**, and the model receives the rules that fired as `analysis.rules` and only explains them. The backend runs the same file (`Rulebook.java`, synced by `node backend/scripts/sync-from-web.mjs`, checked by `RulebookParityTest`).
 - **General vs portfolio questions.** The server classifies every chat question. A general question ("what is an expense ratio?") is sent to the model *without* the portfolio, so it cannot answer from it. A portfolio question ("is my portfolio diversified?", "should I keep Zenith Value Fund?") gets general knowledge plus the X-Ray and the fired rules. The latest message is tagged `(Question type: GENERAL|PORTFOLIO)`, and `agent/agent.md` sections 9 to 12 tell the model what to do for each, with eight worked examples.
+
+### When the model is small, slow or down
+
+Every answer the model writes is checked before anyone sees it, so a small or
+quantised model, or no model at all, never shows a broken screen:
+
+- **Chat text** loses markdown, echoed `(Question type: …)` tags, chat tokens like `<|im_end|>`, an `Assistant:` prefix and repeated sentences, also while streaming (`clean_reply`, `StreamCleaner` in `server.py`; `AiService.cleanReply` in the backend).
+- **Qwen reasoning** is removed whether it comes as `<think>…</think>`, a lone `</think>`, a cut-off thought or `reasoning_content`. An answer that is empty after that is asked once more with a bigger budget.
+- **The AI report** JSON is read even with prose, fences or trailing commas around it; only well-formed fields are used and the offline writer fills the rest (three actions with a reason each, every check explained).
+- **E-Wealth and Partner copilots**: tool calls written as text (`<tool_call>…`, or a JSON object) are run, a near-miss tool name or a client given by name is fixed (`njdata.tidy_call`), a repeated lookup ends the loop, and an answer that uses none of the looked-up figures is replaced by the rules-based answer from the same data. After 45 s the browser asks for the rules-based answer instead.
+- **Model down or too slow**: the chat answers from the built-in writer and marks it "Quick answer · AI model unavailable".
+
+Test it without a GPU: `python3 tests/mock_llm.py 9100 dumb` starts a fake OpenAI-compatible model
+(modes: `ok`, `think`, `reasoning`, `hermes`, `tools`, `fence`, `error`, `strict`, `dumb`), then
+`XRAY_LLM_BASE_URL=http://127.0.0.1:9100/v1 python3 server.py`. Unit tests: `python3 -m unittest discover -s tests`.
 
 ## Two flavors: NJ presentation and real users
 
