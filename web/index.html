@@ -175,7 +175,7 @@
     <section class="section why" id="why">
       <div class="why-grid">
         <article class="why-card reveal" style="--d:0s"><span class="why-ic"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg></span><div><h3>Simple</h3><p>One score out of 100 and the top 3 fixes. No jargon, no spreadsheets.</p></div></article>
-        <article class="why-card reveal" style="--d:.1s"><span class="why-ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><div><h3>100% online</h3><p>Upload a CAS, connect through an Account Aggregator, or type your holdings in.</p></div></article>
+        <article class="why-card reveal" style="--d:.1s"><span class="why-ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><div><h3>100% online</h3><p>Upload a CAS, connect MF Central, or type your holdings in.</p></div></article>
         <article class="why-card reveal" style="--d:.2s"><span class="why-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span><div><h3>A dedicated NJ partner</h3><p>When you want help, a registered NJ partner picks up exactly where your report ends.</p></div></article>
       </div>
     </section>
@@ -188,7 +188,7 @@
       </div>
       <div class="steps">
         <svg class="steps-line" viewBox="0 0 1000 4" preserveAspectRatio="none"><path d="M0 2H1000"/></svg>
-        <article class="step reveal" style="--d:0s"><span class="step-n">01</span><h3>Connect</h3><p>Link funds through an Account Aggregator with your consent, or type them in.</p></article>
+        <article class="step reveal" style="--d:0s"><span class="step-n">01</span><h3>Connect</h3><p>Link your mutual funds through MF Central with your consent, or type them in.</p></article>
         <article class="step reveal" style="--d:.12s"><span class="step-n">02</span><h3>Scan</h3><p>Our rules engine checks cost, overlap, returns, allocation and goal gap.</p></article>
         <article class="step reveal" style="--d:.24s"><span class="step-n">03</span><h3>Understand</h3><p>NJ's on-prem AI explains every finding in plain language, with a score out of 100.</p></article>
         <article class="step reveal" style="--d:.36s"><span class="step-n">04</span><h3>Fix</h3><p>Act on the top 3 fixes with an NJ advisor, who helps you invest in the right schemes.</p></article>
@@ -221,7 +221,7 @@
       </div>
 
       <div class="tabs reveal" role="tablist">
-        <!-- nj-only --><button class="tab active" data-tab="aa" role="tab">Account Aggregator</button><!-- /nj-only -->
+        <!-- nj-only --><button class="tab active" data-tab="aa" role="tab">MF Central</button><!-- /nj-only -->
         <button class="tab" data-tab="manual" role="tab">Enter my holdings</button>
         <button class="tab" data-tab="cas" role="tab">Upload CAS</button>
         <button class="tab" data-tab="goal" role="tab">Goal-based investing</button>
@@ -277,21 +277,21 @@
         <div class="aa glass">
           <div class="aa-flow">
             <div class="aa-node"><span>You</span></div><i></i>
-            <div class="aa-node accent"><span>Account<br/>Aggregator</span></div><i></i>
-            <div class="aa-node"><span>CAMS, KFin,<br/>NSDL, CDSL, banks</span></div><i></i>
+            <div class="aa-node accent"><span>MF Central</span></div><i></i>
+            <div class="aa-node"><span>CAMS, KFintech</span></div><i></i>
             <div class="aa-node primary"><span>Scan</span></div>
           </div>
-          <p>Share your mutual funds, demat holdings (stocks, IPOs, bonds) and bank deposits through an RBI-licensed Account Aggregator. You approve exactly what is shared, for how long, and can revoke it any time.</p>
+          <p>Fetch every mutual fund you hold, across all fund houses and folios, through MF Central, the platform run jointly by CAMS and KFintech. You approve with an OTP, access is read-only, and nothing can be bought or sold with it.</p>
           <div class="aa-form">
             <input id="aaMobile" inputmode="numeric" maxlength="10" placeholder="Mobile number linked to your PAN" />
             <button class="btn btn-primary magnetic" id="aaBtn">Review consent</button>
           </div>
           <div class="consent" id="consentCard" hidden>
-            <div class="consent-head"><span>Consent request</span><em>via RBI-licensed Account Aggregator</em></div>
+            <div class="consent-head"><span>Consent request</span><em>via MF Central (CAMS + KFintech)</em></div>
             <dl>
               <div><dt>Requested by</dt><dd>NJ WealthGenix (NJ IndiaInvest)</dd></div>
               <div><dt>Purpose</dt><dd>One-time portfolio health check</dd></div>
-              <div><dt>Data</dt><dd>Mutual funds, demat holdings, deposits</dd></div>
+              <div><dt>Data</dt><dd>Mutual fund holdings across all fund houses</dd></div>
               <div><dt>Period</dt><dd>Last 3 years, read-only</dd></div>
               <div><dt>Frequency</dt><dd>Once</dd></div>
               <div><dt>Valid until</dt><dd id="consentUntil">24 hours</dd></div>
@@ -299,7 +299,7 @@
             </dl>
             <div class="consent-btns"><button class="btn btn-ghost btn-sm" id="consentNo" type="button">Reject</button><button class="btn btn-primary btn-sm magnetic" id="consentYes" type="button">Approve &amp; fetch</button></div>
           </div>
-          <small class="muted">Hackathon demo: this simulates the AA consent flow and returns a mock portfolio.</small>
+          <small class="muted">Hackathon demo: this simulates the MF Central consent flow and returns a mock portfolio.</small>
         </div>
       </div>
       <!-- /nj-only -->
@@ -518,7 +518,7 @@
             <li><b>Numbers come from rules, not AI.</b> The model only explains them, so it cannot inflate a finding.</li>
             <li><b>No guaranteed returns.</b> Every comparison is labelled past performance.</li>
             <li><b>Insights, not advice.</b> Specific recommendations come only from an AMFI-registered NJ partner.</li>
-            <li><b>Consent first.</b> Data arrives through an Account Aggregator or manual entry, and stays on NJ's own servers.</li>
+            <li><b>Consent first.</b> Data arrives through MF Central, a statement upload or manual entry, and stays on NJ's own servers.</li>
           </ul>
         </div>
       </div>
@@ -543,7 +543,7 @@
       </div>
       <ol class="consent-flow">
         <li class="glass reveal" style="--d:0s"><span>1</span><h3>You ask</h3><p>Nothing is fetched until you start a scan.</p></li>
-        <li class="glass reveal" style="--d:.1s"><span>2</span><h3>You approve</h3><p>Your Account Aggregator app shows the purpose, data and duration. You approve or reject.</p></li>
+        <li class="glass reveal" style="--d:.1s"><span>2</span><h3>You approve</h3><p>MF Central sends an OTP to the mobile linked to your funds and shows what is shared. You approve or reject.</p></li>
         <li class="glass reveal" style="--d:.2s"><span>3</span><h3>Read-only fetch</h3><p>Encrypted, read-only data. Nobody can buy, sell or redeem with it.</p></li>
         <li class="glass reveal" style="--d:.3s"><span>4</span><h3>Analysed at NJ</h3><p>The rules engine and NJ's own Qwen model run on NJ servers in India.</p></li>
         <li class="glass reveal" style="--d:.4s"><span>5</span><h3>You stay in control</h3><p>Revoke consent any time. Data is deleted after 30 days.</p></li>
@@ -557,7 +557,7 @@
         <span><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>AMFI-registered NJ partners</span>
       </div>
       <div class="trust-grid">
-        <article class="glass reveal" style="--d:0s"><h3>Consent first</h3><p>Data comes only through a licensed Account Aggregator with your explicit consent. You can also upload a CAS, which is read in your browser, or type holdings in.</p></article>
+        <article class="glass reveal" style="--d:0s"><h3>Consent first</h3><p>Mutual fund data comes only through MF Central with your explicit consent. You can also upload a CAS, which is read in your browser, or type holdings in.</p></article>
         <article class="glass reveal" style="--d:.1s"><h3>On-prem AI</h3><p>Analysis runs on NJ's self-hosted Qwen model, so your portfolio never leaves NJ.</p></article>
         <article class="glass reveal" style="--d:.2s"><h3>Insights, not advice</h3><p>Every report carries SEBI/AMFI disclaimers. Specific advice comes from a registered NJ partner.</p></article>
       </div>
@@ -606,6 +606,7 @@
   <!-- ============================== LOGIN (mobile OTP, js/account.js) ============================== -->
   <div class="login-screen" id="login" hidden>
     <div class="login-card glass" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+      <button class="modal-x" id="loginClose" type="button" aria-label="Close">×</button>
       <img class="logo-banner login-logo" src="assets/brand/logo-banner-tagline.svg" alt="NJ WealthGenix, clear the path to your goals" width="248" height="64" />
       <form id="loginMobileForm" class="login-step" novalidate>
         <h3 id="loginTitle">Log in with your mobile</h3>
@@ -628,6 +629,61 @@
       </div>
     </div>
   </div>
+
+  <!-- ============================== CONNECT MF CENTRAL (after login) ============================== -->
+  <!-- nj-only -->
+  <div class="mfc" id="mfc" hidden>
+    <div class="mfc-card" role="dialog" aria-modal="true" aria-labelledby="mfcTitle">
+      <button class="modal-x" id="mfcX" type="button" aria-label="Skip for now">×</button>
+      <div class="mfc-art" aria-hidden="true">
+        <span class="mfc-ring r1"></span><span class="mfc-ring r2"></span><span class="mfc-ring r3"></span>
+        <span class="mfc-chip c1" data-noi18n>CAMS</span><span class="mfc-chip c2" data-noi18n>KFintech</span><span class="mfc-chip c3" data-noi18n>40+ AMCs</span>
+        <span class="mfc-dot d1"></span><span class="mfc-dot d2"></span><span class="mfc-dot d3"></span>
+        <span class="mfc-core"><img src="assets/brand/favicon.svg" alt="" width="56" height="56" /></span>
+        <svg class="mfc-done" viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>
+      </div>
+
+      <div class="mfc-step" data-step="intro">
+        <span class="mfc-eyebrow">One tap · about 30 seconds</span>
+        <h3 id="mfcTitle">Connect MF Central</h3>
+        <p class="mfc-sub">Bring in every mutual fund you hold, across all fund houses, apps and folios, and get your free scan straight away.</p>
+        <ul class="mfc-perks">
+          <li style="--i:0"><span class="mfc-ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span><span><b>All your funds in one place</b><small>CAMS and KFintech folios, fetched together</small></span></li>
+          <li style="--i:1"><span class="mfc-ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span><b>Read-only, with your consent</b><small>You approve it. Nothing can be bought, sold or redeemed.</small></span></li>
+          <li style="--i:2"><span class="mfc-ic"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M9 15l2 2 4-4"/></svg></span><span><b>No statements or PDF passwords</b><small>No CAS to download or upload</small></span></li>
+        </ul>
+        <div class="mfc-btns"><button class="btn btn-ghost" id="mfcSkip" type="button">Skip for now</button><button class="btn btn-primary btn-lg" id="mfcGo" type="button">Connect MF Central</button></div>
+      </div>
+
+      <div class="mfc-step" data-step="consent" hidden>
+        <span class="mfc-eyebrow">Consent request</span>
+        <h3>Share your mutual funds?</h3>
+        <dl class="mfc-consent">
+          <div><dt>Requested by</dt><dd>NJ WealthGenix (NJ IndiaInvest)</dd></div>
+          <div><dt>Fetched from</dt><dd>MF Central (CAMS + KFintech)</dd></div>
+          <div><dt>Mobile</dt><dd id="mfcMobile" data-noi18n></dd></div>
+          <div><dt>Data</dt><dd>Mutual fund holdings across all fund houses</dd></div>
+          <div><dt>Access</dt><dd>Read-only, one time</dd></div>
+          <div><dt>Purpose</dt><dd>One-time portfolio health check</dd></div>
+          <div><dt>Stored at</dt><dd>NJ servers in India, deleted after 30 days</dd></div>
+        </dl>
+        <div class="mfc-btns"><button class="btn btn-ghost" id="mfcBack" type="button">Back</button><button class="btn btn-primary btn-lg" id="mfcYes" type="button">Approve &amp; fetch</button></div>
+      </div>
+
+      <div class="mfc-step" data-step="fetch" hidden>
+        <h3>Fetching your mutual funds</h3>
+        <ol class="mfc-progress" id="mfcProgress">
+          <li>Connecting to MF Central</li>
+          <li>Fetching CAMS folios</li>
+          <li>Fetching KFintech folios</li>
+          <li>Getting your scan ready</li>
+        </ol>
+      </div>
+
+      <small class="mfc-demo">Hackathon demo: MF Central is simulated and returns a mock portfolio.</small>
+    </div>
+  </div>
+  <!-- /nj-only -->
 
   <!-- ============================== LEAD MODAL ============================== -->
   <div class="modal" id="leadModal" hidden>

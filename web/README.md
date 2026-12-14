@@ -69,13 +69,13 @@ Test it without a GPU: `python3 tests/mock_llm.py 9100 dumb` starts a fake OpenA
 
 ## Login and saved scans (Spring Boot backend)
 
-The site opens on a **mobile OTP login**. It talks to the Spring Boot backend in
+The site opens on the landing page. **Scan your portfolio** asks for a **mobile OTP login** (the login is cached in this browser until Log out or 30 days), then opens the scan section with a **Connect MF Central** popup (Connect runs the mock fetch, Skip keeps the site as it was). It talks to the Spring Boot backend in
 `backend/` (`/api/v1/auth/*`, `/api/v1/scans`); for now one static demo user
 works: mobile `9876543210`, OTP `1234` (no SMS is sent). After login the
 **Your previous scans** list shows every saved scan. Opening one shows its stored
 report: the rules engine and the AI model are not run again. A new scan runs only
 when the portfolio is new or changed; the backend compares a fingerprint of the
-normalised holdings, so the same portfolio from Account Aggregator, a CAS upload
+normalised holdings, so the same portfolio from MF Central, a CAS upload
 or the manual form opens the saved report instead. Each new scan is saved with
 its source.
 
@@ -115,7 +115,7 @@ python3 build.py nj                # same for the NJ presentation, in dist/nj/
 | For NJ section (lanes, funnel, guardrails, live scan/lead/AUM counters) and its nav link | Internal business pitch |
 | "NJ Partner app · New lead" card after booking a call (shows AUM opportunity) | What the partner sees, not the investor |
 | Sample investors tab, "Watch a demo scan" button, "Try a sample statement" link | Demo shortcuts |
-| Account Aggregator tab | Still a mock that returns a sample portfolio |
+| MF Central tab and popup | Still a mock that returns a sample mutual fund portfolio |
 | Family scan tab | Builds families from the sample investors only |
 | "AI · demo mode" pill and "Explained by … (demo mode)" label | Debug status |
 | Hackathon footer line | Replaced by a plain disclaimer |
@@ -235,7 +235,7 @@ Tests (offline, with a fake SearXNG that logs every request it gets):
   (non-NJ fund names are fictional placeholders).
 - Set the exact NJ E-Wealth Play Store, App Store and web URLs in `appLinks`.
 - Replace the demo partners with a real partner lookup.
-- Wire a real Account Aggregator (the AA tab is a simulated consent flow).
+- Wire the real MF Central API (the MF Central tab and popup are a simulated consent flow).
 
 ## Features added in December 2026
 
@@ -246,7 +246,7 @@ Tests (offline, with a fake SearXNG that logs every request it gets):
 - **Tax scan**: an eighth check. Gains harvesting within the ₹1.25 L LTCG exemption, tax losses to book, unused 80C (old regime) and the tax cost and payback of switching to NJ. Rules live in `tax` in `js/config.js`. It does not change the score.
 - **What-if simulator**: sliders for SIP and years to goal, plus "switch to the NJ options", re-scored live by the same rules engine.
 - **Family scan**: combine sample investors and your own entries into one household report with member scores.
-- **Proof of trust**: consent screen before the Account Aggregator fetch, a "Data stays at NJ" badge on every report, and a five-step consent flow in the Trust section.
+- **Proof of trust**: consent screen before the MF Central fetch, a "Data stays at NJ" badge on every report, and a five-step consent flow in the Trust section.
 
 ## Robot mascot and Ask WealthGenix chat
 
@@ -255,7 +255,7 @@ A small robot (inline SVG, no image files) floats at the bottom corner of every 
 - **States** (`Mascot.setState`): `idle` (float, antenna pulse, blink every 3-5 s), `thinking` (eyes spin, antenna blinks fast), `talking` (eyes pulse while the answer streams), `error` (x eyes, head shake, Retry button), `happy` (after an answer). The floating robot, the chat header avatar and the typing indicator share the state.
 - **Interactive**: eyes follow the cursor (or your last tap), perks up and waves on hover, squishes on press, waves and bounces on tap, tilts with scrolling and shrinks to 48 px when scrolling fast, swings while dragged and snaps to the nearest side edge (remembered in localStorage), does idle tricks every 7-13 s (antenna wiggle, look around, wave, hop, double blink), dozes off after 40 s alone and wakes with a start, looks down and listens while you type, giggles when you click its avatar.
 - **Speech bubble** "Need help? Ask me!" once per browser session after 10 s idle; dismissible.
-- **Hidden** while the chat is open or on screen, on the Account Aggregator consent card, the call-booking modal and the scan overlay.
+- **Hidden** while the chat is open or on screen, on the MF Central consent card, the call-booking modal and the scan overlay.
 - **Streaming**: `POST /api/chat` with `"stream": true` streams plain text from the model (Qwen `<think>` blocks removed). The key stays in `.env` on the server. In demo mode the offline writer's answer is streamed locally. If the live model fails or the device is offline, the robot shows the error state with Retry.
 - **Accessibility**: `aria-label="Open AI assistant"`, 64 px touch target, keyboard (Enter/Space, Esc closes, focus is trapped in the sheet), `prefers-reduced-motion` gives a static robot. Animations pause when the tab is in the background. Hindi and Gujarati strings are in `js/i18n.js`.
 

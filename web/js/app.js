@@ -1,7 +1,7 @@
 /* ==========================================================================
    NJ WealthGenix — app controller
    Flavor (js/flavor.js, set by server.py / build.py):
-     "nj"   NJ presentation: For NJ pages, AA mock, demo shortcuts
+     "nj"   NJ presentation: For NJ pages, MF Central mock, demo shortcuts
      "user" real users: the investor product only. The NJ-only markup is not
             on the page, and the demo URL options below are ignored.
    URL options (NJ presentation flavor only; handy for demos and the video):
@@ -95,7 +95,7 @@
       $$(".panel").forEach(p => p.classList.toggle("active", p.dataset.panel === btn.dataset.tab));
       move(btn);
     }));
-    if (!$(".tab.active")) { // real-user flavor: no Account Aggregator tab, start with the first one there is
+    if (!$(".tab.active")) { // real-user flavor: no MF Central (mock) tab, start with the first one there is
       const first = $(".tab"); first.classList.add("active");
       $(`.panel[data-panel="${first.dataset.tab}"]`).classList.add("active");
     }
@@ -458,8 +458,15 @@
     $("#wiNote").textContent = g1.progress >= 100 ? f("wi.ontrack", { v: fmt(g1.projected - g1.goal.amount) }) : f("wi.short", { v: fmt(g1.extraSipNeeded) });
   }
 
-  // ---------------------------------------------------------- AA mock
+  // ---------------------------------------------------------- MF Central mock
+  // Shown to users as "MF Central"; ids stay "aa" (from the old Account Aggregator mock)
+  // so saved scans and the backend keep working. The response is one fixed MF portfolio.
+  function fetchMFCentral() {
+    const nm = (($("#manualForm [name=name]") || {}).value || "").trim() || ((ACC && ACC.user && ACC.user.name) || "");
+    run({ ...structuredClone(CFG.aaMock), id: "aa", name: nm || t("Your portfolio"), avatar: "MF" }, { source: "aa" });
+  }
   function initAA() {
+    initMFC();
     if (!$("#aaBtn")) return;
     $("#aaBtn").onclick = () => {
       const m = $("#aaMobile").value.replace(/\D/g, "");
@@ -472,10 +479,57 @@
     $("#consentNo").onclick = () => { $("#consentCard").hidden = true; toast(t("Consent rejected. Nothing was shared.")); };
     $("#consentYes").onclick = () => {
       $("#consentCard").hidden = true;
-      toast(t("Consent approved · fetching statements from CAMS & KFintech"));
-      // Hackathon mock: the AA response is one fixed portfolio, shown as the user's own.
-      const nm = (($("#manualForm [name=name]") || {}).value || "").trim();
-      setTimeout(() => run({ ...structuredClone(CFG.aaMock), id: "aa", name: nm || t("Your portfolio"), avatar: "AA" }, { source: "aa" }), 900);
+      toast(t("Consent approved · fetching your funds from MF Central"));
+      setTimeout(fetchMFCentral, 900);
+    };
+  }
+
+  // "Connect MF Central" popup, right after a fresh OTP login (General role, NJ flavor).
+  // Connect -> consent -> animated fetch -> the usual scan. Skip -> the site as before.
+  function initMFC() {
+    const box = $("#mfc");
+    if (!box || USER || ROLE !== "general") return;
+    let timers = [];
+    const step = s => $$(".mfc-step", box).forEach(el => { el.hidden = el.dataset.step !== s; });
+    const isOpen = () => !box.hidden;
+    function open() {
+      if (isOpen() || current) return;
+      timers.forEach(clearTimeout); timers = [];
+      box.classList.remove("fetching", "done");
+      if (L.lang !== "en") L.apply(box);
+      step("intro");
+      box.hidden = false;
+      document.body.classList.add("mfc-open");
+      setTimeout(() => $("#mfcGo").focus({ preventScroll: true }), 80);
+    }
+    function close(skipped) {
+      timers.forEach(clearTimeout); timers = [];
+      box.hidden = true;
+      document.body.classList.remove("mfc-open");
+      if (skipped) toast(t("You can connect MF Central any time from Scan your portfolio."));
+    }
+    const skip = () => { if (!box.classList.contains("fetching") && !box.classList.contains("done")) close(true); };
+    document.addEventListener("wg:login", e => { if (e.detail && e.detail.fresh) setTimeout(open, 400); });
+    document.addEventListener("wg:logout", () => { if (isOpen()) close(false); });
+    $("#mfcSkip").onclick = skip;
+    $("#mfcX").onclick = skip;
+    box.addEventListener("click", e => { if (e.target === box) skip(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && isOpen()) skip(); });
+    $("#mfcGo").onclick = () => {
+      const u = (ACC && ACC.user) || {};
+      $("#mfcMobile").textContent = u.masked || "+91";
+      step("consent");
+      $("#mfcYes").focus({ preventScroll: true });
+    };
+    $("#mfcBack").onclick = () => { step("intro"); $("#mfcGo").focus({ preventScroll: true }); };
+    $("#mfcYes").onclick = () => {
+      step("fetch");
+      box.classList.add("fetching");
+      const items = $$("#mfcProgress li", box), gap = FAST ? 120 : 700;
+      items.forEach(li => { li.className = ""; });
+      items.forEach((li, i) => timers.push(setTimeout(() => { if (i) items[i - 1].className = "ok"; li.className = "on"; }, i * gap)));
+      timers.push(setTimeout(() => { items[items.length - 1].className = "ok"; box.classList.remove("fetching"); box.classList.add("done"); }, items.length * gap));
+      timers.push(setTimeout(() => { close(false); fetchMFCentral(); }, items.length * gap + (FAST ? 200 : 1000)));
     };
   }
 

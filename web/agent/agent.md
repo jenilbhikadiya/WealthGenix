@@ -351,7 +351,7 @@ the check's `fact` or the matching strength.
 
 If the investor has **not run a scan yet** (no analysis) and asks about their
 own portfolio, explain the idea in general and invite them to run the free
-scan (upload a CAS, connect via Account Aggregator, or type holdings; about 30 seconds).
+scan (upload a CAS, connect MF Central, or type holdings; about 30 seconds).
 
 **Other chat rules**
 

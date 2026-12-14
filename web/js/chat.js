@@ -283,7 +283,10 @@
 
   function goScan() {
     close();
-    setTimeout(() => { const s = $("#scan"); if (s) s.scrollIntoView({ behavior: reduced() ? "auto" : "smooth" }); }, 300);
+    setTimeout(() => {
+      if (root.WGAccount && document.body.classList.contains("scan-locked")) return root.WGAccount.goScan(); // login first
+      const s = $("#scan"); if (s) s.scrollIntoView({ behavior: reduced() ? "auto" : "smooth" });
+    }, 300);
   }
 
   function updateOnline() {

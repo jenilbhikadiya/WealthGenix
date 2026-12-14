@@ -1197,7 +1197,7 @@ class Handler(SimpleHTTPRequestHandler):
                     last = next((str(m.get("content") or "") for m in reversed(history) if m.get("role") == "user"), "")
                     context = ("\nThe visitor has not run a scan yet, so you have no portfolio data. Answer general investing questions simply."
                                + (" They asked about their own portfolio: explain the idea in general, then invite them to run the free scan "
-                                  "(upload a CAS statement, connect through an Account Aggregator, or type their holdings); it takes about 30 seconds."
+                                  "(upload a CAS statement, connect MF Central, or type their holdings); it takes about 30 seconds."
                                   if is_personal(last) else ""))
                 # Live web data for a GENERAL market question (IPOs, stocks, rates, news).
                 # Never for a PORTFOLIO question; only the question itself is searched.
