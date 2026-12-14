@@ -53,6 +53,8 @@ load_env(ROOT / ".env")
 BASE_URL = os.environ.get("XRAY_LLM_BASE_URL", "").rstrip("/")
 API_KEY = os.environ.get("XRAY_LLM_API_KEY", "")
 MODEL = os.environ.get("XRAY_LLM_MODEL", "qwen")
+# What visitors see ("Powered by NJ AI"): never the raw model id from the endpoint.
+LABEL = os.environ.get("XRAY_LLM_LABEL", "").strip() or "NJ AI"
 AGENT_FILE = ROOT / os.environ.get("XRAY_AGENT_FILE", "agent/agent.md")
 TIMEOUT = float(os.environ.get("XRAY_LLM_TIMEOUT", "60"))  # seconds of silence from the model before giving up
 TEMPERATURE = float(os.environ.get("XRAY_LLM_TEMPERATURE", "0.4"))
@@ -749,6 +751,20 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
+    def send_header(self, keyword, value):
+        if keyword.lower() == "cache-control":
+            self._cache_set = True
+        super().send_header(keyword, value)
+
+    def end_headers(self):
+        # Static JS/CSS had no Cache-Control, so browsers kept using old copies
+        # after a git pull (the new role pages never loaded). Revalidate every
+        # time: unchanged files still come back as a cheap 304.
+        if not getattr(self, "_cache_set", False):
+            self.send_header("Cache-Control", "no-cache")
+        self._cache_set = False
+        super().end_headers()
+
     def log_message(self, fmt, *args):
         sys.stderr.write("[x-ray] " + (fmt % args) + "\n")
 
@@ -1044,7 +1060,7 @@ class Handler(SimpleHTTPRequestHandler):
                     if not web_tail and web_execute.found:
                         web_tail = websearch.sources_line(web_execute.found[-1])
                     reply += web_tail
-                    return self.send_json(200, {"reply": reply, "mode": mode, "tools": trace, "model": MODEL, "web": bool(web_tail)})
+                    return self.send_json(200, {"reply": reply, "mode": mode, "tools": trace, "model": LABEL, "web": bool(web_tail)})
         except Cancelled:
             self.log_message("nj ask: the visitor left, model call cancelled")
             return
@@ -1054,7 +1070,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.split("?")[0] == "/api/health":
-            return self.send_json(200, {"ai": bool(BASE_URL), "model": MODEL if BASE_URL else None,
+            return self.send_json(200, {"ai": bool(BASE_URL), "model": LABEL if BASE_URL else None,
                                         "agent": AGENT_FILE.name, "web": websearch.configured()})
         path = self.path.split("?")[0]
         if path.startswith("/api/nj/"):
@@ -1134,7 +1150,7 @@ class Handler(SimpleHTTPRequestHandler):
                     {"role": "user", "content": "Portfolio analysis from the X-Ray rules engine:\n"
                         + json.dumps(analysis, ensure_ascii=False) + "\n\n" + XRAY_FORMAT + lang_note(body.get("lang", "en"))},
                 ], json_mode=True, max_tokens=1600 if body.get("lang") in LANGS else 900)
-                return self.send_json(200, {"ai": normalise_xray(parse_json(text)), "model": MODEL})
+                return self.send_json(200, {"ai": normalise_xray(parse_json(text)), "model": LABEL})
 
             if path == "/api/doccheck":
                 docs = [{k: d.get(k) for k in ("name", "kind", "found", "missing")}
@@ -1144,7 +1160,7 @@ class Handler(SimpleHTTPRequestHandler):
                     {"role": "user", "content": DOC_FORMAT + "\n\nRejected documents:\n"
                         + json.dumps(docs, ensure_ascii=False) + lang_note(body.get("lang", "en"), chat=True)},
                 ], json_mode=True, max_tokens=700)
-                return self.send_json(200, {"ai": normalise_doc(parse_json(text)), "model": MODEL})
+                return self.send_json(200, {"ai": normalise_doc(parse_json(text)), "model": LABEL})
 
             if path == "/api/chat":
                 history = [m for m in body.get("messages", []) if isinstance(m, dict) and m.get("role") in ("user", "assistant")][-10:]
@@ -1178,7 +1194,7 @@ class Handler(SimpleHTTPRequestHandler):
                 text = clean_reply(self.ask_model(messages, max_tokens=budget))
                 if not text:
                     raise RuntimeError("the model's answer was empty after cleaning")
-                return self.send_json(200, {"reply": text + web_tail, "model": MODEL, "web": bool(web_tail)})
+                return self.send_json(200, {"reply": text + web_tail, "model": LABEL, "web": bool(web_tail)})
         except Cancelled:
             self.log_message("%s: the visitor left, model call cancelled", path)
             return
@@ -1200,7 +1216,7 @@ if __name__ == "__main__":
         sys.exit(f"XRAY_FLAVOR must be one of {', '.join(FLAVORS)}, got {FLAVOR!r}")
     print(f"NJ WealthGenix on http://localhost:{PORT}")
     print(f"  flavor: {FLAVOR} ({'NJ presentation' if FLAVOR == 'nj' else 'real users'})")
-    print(f"  model : {MODEL + ' @ ' + BASE_URL if BASE_URL else 'not configured (offline AI writer)'}")
+    print(f"  model : {MODEL + ' @ ' + BASE_URL + ' (shown as ' + LABEL + ')' if BASE_URL else 'not configured (offline AI writer)'}")
     print(f"  agent : {AGENT_FILE}")
     print(f"  web   : {websearch.PROVIDER + ' search (only the question is sent)' if websearch.configured() else 'off (no live data for IPOs, stocks, news)'}")
     if os.environ.get("XRAY_TOP_WARM", "1") != "0":
