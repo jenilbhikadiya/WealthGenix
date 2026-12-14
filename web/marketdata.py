@@ -73,7 +73,7 @@ def _nav_on_or_before(points, target):
 
 
 def category_of(sebi_category):
-    """Map AMFI/SEBI scheme category text to the X-Ray category set."""
+    """Map AMFI/SEBI scheme category text to the scan category set."""
     c = (sebi_category or "").lower()
     table = [
         ("elss", "ELSS"), ("flexi", "Flexi Cap"), ("large & mid", "Flexi Cap"), ("multi cap", "Flexi Cap"),

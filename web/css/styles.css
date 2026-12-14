@@ -1022,11 +1022,11 @@ html:not([data-flavor="user"]) .user-only { display: none !important; }
 html[data-flavor="user"] .nj-only { display: none !important; }
 
 /* ---------------------------------------------------------------- report screen
-   After an X-Ray the page becomes the investor's report: the landing sections
-   step aside until they start a new X-Ray. */
+   After a scan the page becomes the investor's report: the landing sections
+   step aside until they start a new scan. */
 body.report-mode main > :not(#report) { display: none !important; }
 
-/* Small phones: the nav (logo + theme + language + Run free X-Ray) was wider
+/* Small phones: the nav (logo + theme + language + Scan your portfolio) was wider
    than the screen and cut the button off. Tighten it, and below 380px keep
    only the logo mark. */
 @media (max-width: 440px) {

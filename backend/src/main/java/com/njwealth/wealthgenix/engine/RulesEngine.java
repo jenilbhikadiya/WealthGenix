@@ -182,7 +182,7 @@ public final class RulesEngine {
     /**
      * Analyse one portfolio. {@code input} has the same shape as the web form
      * (name, age, city, goal{name,amount,years}, sip, taxSlab, taxRegime,
-     * used80C, holdings[], family?). {@code cfg} is the X-Ray configuration.
+     * used80C, holdings[], family?). {@code cfg} is the scan configuration.
      */
     @SuppressWarnings("unchecked")
     public static Map<String, Object> analyse(Map<String, Object> input, Map<String, Object> cfg) {
@@ -452,7 +452,7 @@ public final class RulesEngine {
                     "fromVal", "Other app", "toVal", "NJ E-Wealth", "uplift", "One place", "metricName", "", "reason", ipo.get("note")));
         }
 
-        // ---------------------------------------------------------- Tax X-Ray (informational, not scored)
+        // ---------------------------------------------------------- Tax scan (informational, not scored)
         Map<String, Object> T = map(cfg.get("tax"));
         if (T == null) T = obj("ltcgRate", 12.5, "stcgRate", 20, "ltcgExemption", 125000, "equityLongYears", 1, "goldLongYears", 2, "sec80C", 150000);
         double ltcgRate = d(T.get("ltcgRate"), 12.5), stcgRate = d(T.get("stcgRate"), 20), ltcgExemption = d(T.get("ltcgExemption"), 125000);
@@ -500,7 +500,7 @@ public final class RulesEngine {
                     : "switching to the suggested NJ schemes costs no tax, as the gains fit within the ₹" + fmt(ltcgExemption) + " exemption");
             Map<String, Object> rules = obj("ltcgRate", ltcgRate, "stcgRate", stcgRate, "ltcgExemption", ltcgExemption, "equityLongYears", equityLongYears,
                     "sec80C", sec80C, "asOf", T.get("asOf"), "source", T.get("source"));
-            checks.add(obj("key", "tax", "title", "Tax X-Ray", "severity", taxSave >= 25000 ? "medium" : taxSave > 0 ? "low" : "good", "penalty", 0.0,
+            checks.add(obj("key", "tax", "title", "Tax scan", "severity", taxSave >= 25000 ? "medium" : taxSave > 0 ? "low" : "good", "penalty", 0.0,
                     "metric", taxSave, "metricLabel", "tax you could save",
                     "fact", !bits.isEmpty() ? cap(String.join("; ", bits)) + "." : "Nothing to harvest this year, and no tax leaks found.",
                     "data", obj("regime", regime, "slab", slab, "ltcg", round(ltcg), "stcg", round(stcg), "losses", round(losses), "lossHoldings", lossRows,

@@ -77,7 +77,7 @@ public class XrayController {
                 "ai", obj("live", ai.live(), "model", ai.model()));
     }
 
-    /** Run an X-Ray. Body: { input, lang?, demo?, explain?, quickAi?, funds? } or { sampleId, ... }.
+    /** Run a scan. Body: { input, lang?, demo?, explain?, quickAi?, funds? } or { sampleId, ... }.
      *  quickAi: true skips the model and uses the offline writer (when the model is slow). */
     @PostMapping("/xray")
     @SuppressWarnings("unchecked")
@@ -90,7 +90,7 @@ public class XrayController {
         return out;
     }
 
-    /** Family X-Ray. Body: { members: [{ sampleId | input, relation }], lang?, demo?, quickAi? }. */
+    /** Family scan. Body: { members: [{ sampleId | input, relation }], lang?, demo?, quickAi? }. */
     @PostMapping("/xray/family")
     @SuppressWarnings("unchecked")
     public Map<String, Object> family(@RequestBody Map<String, Object> body) {

@@ -4,11 +4,11 @@ The website, rebuilt as a native app for Android and iOS. Same features, mobile 
 bottom navigation, bottom sheets, swipeable cards, sliders, haptic-style press feedback,
 dark and light themes, Material 3.
 
-**Screens:** Home (four ways in + sample investors) · six-step scan · X-Ray report (animated score
+**Screens:** Home (four ways in + sample investors) · six-step scan · scan report (animated score
 gauge, AI summary, KPIs, findings, holdings vs benchmark, allocation, goal, top 3 actions,
 what-if simulator, NJ switch ideas, partner) · Ask WealthGenix chat · book a partner call ·
 statement upload (PDF or .zip, AI help for wrong documents) · Account Aggregator consent ·
-manual entry (funds, shares, IPOs, bonds, FDs, gold) · Family X-Ray · For NJ (live funnel, lead inbox) · Settings.
+manual entry (funds, shares, IPOs, bonds, FDs, gold) · Family scan · For NJ (live funnel, lead inbox) · Settings.
 
 **Languages:** English, हिन्दी, ગુજરાતી (app text and AI answers).
 
@@ -42,8 +42,8 @@ cd build/web && python3 -m http.server 8090   # open http://localhost:8090/?lang
 
 | | NJ presentation (`nj`, default) | Real users (`user`) |
 |---|---|---|
-| Tabs | Home, My X-Ray, For NJ, Settings | Home, My X-Ray, Settings |
-| Ways to start | Account Aggregator (mock), Upload CAS, Enter holdings, Family X-Ray | Upload CAS, Enter holdings |
+| Tabs | Home, My scan, For NJ, Settings | Home, My scan, Settings |
+| Ways to start | Account Aggregator (mock), Upload CAS, Enter holdings, Family scan | Upload CAS, Enter holdings |
 | Sample investors, demo play button, sample statement chips | Yes | No |
 | Report business lens (lead type, AUM opportunity) | Yes | No |
 | Partner-app lead card after booking a call | Yes | No |
@@ -72,7 +72,7 @@ With productFlavors, a plain `flutter run` on Android asks for a flavor: pass
 `--flavor nj` or `--flavor user`.
 
 After a statement upload, the found holdings are shown for review; **Confirm and
-see my X-Ray** (or **Run X-Ray** on the manual form) runs the scan and opens the
+see my scan** (or **Scan portfolio** on the manual form) runs the scan and opens the
 report with the score, AI summary and findings.
 
 ## Layout

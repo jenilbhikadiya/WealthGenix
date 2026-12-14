@@ -39,7 +39,7 @@ class _ForNjScreenState extends State<ForNjScreen> {
     final xr = toD(b['xrays'], 10000), cr = toD(b['callRate'], .15), kr = toD(b['clientRate'], .2), avg = toD(b['avgAumMoved'], 800000);
     final calls = xr * cr, clients = calls * kr, aum = clients * avg;
     final rows = [
-      ('X-Rays completed', group(xr.round()), '', 1.0, p.primary),
+      ('Scans completed', group(xr.round()), '', 1.0, p.primary),
       ('Partner calls booked', group(calls.round()), tf('f.calls', {'n': (cr * 100).round()}), .78, p.primary2),
       ('New NJ clients', group(clients.round()), tf('f.clients', {'n': (kr * 100).round()}), .58, p.violet),
       ('AUM moved to NJ', rupees(aum), tf('f.per', {'v': fmt(avg)}), .42, p.accent),
@@ -53,11 +53,11 @@ class _ForNjScreenState extends State<ForNjScreen> {
           sliver: SliverList.list(children: [
             Text('${t('Built to convert.')} ${t('Openly.')}', style: ts(26, w: FontWeight.w800, c: p.ink, head: true)),
             const SizedBox(height: 6),
-            Text(t('Every X-Ray is a qualified lead with a ready-made talking point for an NJ partner.'), style: ts(14, c: p.muted, h: 1.45)),
+            Text(t('Every scan is a qualified lead with a ready-made talking point for an NJ partner.'), style: ts(14, c: p.muted, h: 1.45)),
             SectionTitle(t('Live in this demo'), trailing: IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded))),
             Row(children: [
               for (final (l, v, c, f) in [
-                ('X-Rays run', toD(stats?['runs']), p.primary, (num x) => group(x.round())),
+                ('Scans run', toD(stats?['runs']), p.primary, (num x) => group(x.round())),
                 ('partner calls booked', toD(stats?['leads']), p.ok, (num x) => group(x.round())),
                 ('AUM opportunity found', toD(stats?['aum']), p.accent, (num x) => rupees(x)),
               ])

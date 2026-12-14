@@ -129,7 +129,7 @@ class _ManualScreenState extends State<ManualScreen> {
           ),
         if (holdings.isNotEmpty) Text(t('Swipe left to remove, tap to edit'), textAlign: TextAlign.center, style: ts(11.5, c: p.muted)),
       ]),
-      bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 12), child: GradientButton(t('Run X-Ray'), icon: Icons.document_scanner_rounded, onTap: _run))),
+      bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 12), child: GradientButton(t('Scan portfolio'), icon: Icons.document_scanner_rounded, onTap: _run))),
     );
   }
 

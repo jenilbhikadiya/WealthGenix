@@ -4,7 +4,7 @@
                 (calls our own server, which holds the model key)
    ChatUI       the one chat panel (#chat). It sits in the report, and the
                 robot mascot opens it as a bottom sheet (85% height) that
-                scales out of the robot. Works before any X-Ray has run.
+                scales out of the robot. Works before any scan has run.
    ========================================================================== */
 (function (root) {
   "use strict";
@@ -102,7 +102,7 @@
   }
   const generalChips = () => [
     { label: t("How can I start investing?") }, { label: t("Explain mutual funds") }, { label: t("Review my portfolio") },
-    { label: t("Run free X-Ray"), action: "scan", cls: "chip-cta" },
+    { label: t("Scan your portfolio"), action: "scan", cls: "chip-cta" },
   ];
 
   function greet() {
@@ -177,9 +177,9 @@
         cur.m.appendChild(tag);
       }
       R().setState("happy");
-      // Before an X-Ray, a portfolio question gets a button to start one.
+      // Before a scan, a portfolio question gets a button to start one.
       if (!svc.analysis && root.XRayAI.generalTopic(q) === "review") {
-        const b = el("button", "chip-cta msg-cta", t("Run free X-Ray")); b.type = "button"; b.dataset.action = "scan";
+        const b = el("button", "chip-cta msg-cta", t("Scan your portfolio")); b.type = "button"; b.dataset.action = "scan";
         log.appendChild(b); scrollEnd();
       }
     } catch (e) {

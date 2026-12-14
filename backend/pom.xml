@@ -13,7 +13,7 @@
   <artifactId>wealthgenix-backend</artifactId>
   <version>1.0.0</version>
   <name>NJ WealthGenix backend</name>
-  <description>API for the NJ WealthGenix mobile app: portfolio X-Ray rules engine, statement upload and validation, AI explanations and partner leads.</description>
+  <description>API for the NJ WealthGenix mobile app: portfolio scan rules engine, statement upload and validation, AI explanations and partner leads.</description>
 
   <properties>
     <java.version>21</java.version>

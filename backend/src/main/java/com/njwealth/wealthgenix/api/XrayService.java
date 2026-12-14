@@ -12,7 +12,7 @@ import java.util.*;
 
 import static com.njwealth.wealthgenix.engine.Js.*;
 
-/** Runs an X-Ray: rules engine, then the AI explanation, then the partner to route to. */
+/** Runs a scan: rules engine, then the AI explanation, then the partner to route to. */
 @Service
 public class XrayService {
     private final XrayConfigService config;
@@ -74,7 +74,7 @@ public class XrayService {
         return b.toString().substring(0, Math.min(2, b.length())).toUpperCase(Locale.ROOT);
     }
 
-    /** Family X-Ray (port of initFamily in web/js/app.js): one household report plus each member's score. */
+    /** Family scan (port of initFamily in web/js/app.js): one household report plus each member's score. */
     @SuppressWarnings("unchecked")
     public Map<String, Object> family(List<Map<String, Object>> members, Map<String, Object> cfg, String lang) {
         return family(members, cfg, lang, false);

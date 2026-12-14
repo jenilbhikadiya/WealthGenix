@@ -146,7 +146,7 @@
         bar.style.transform = `scaleX(${Math.min(1, y / Math.max(1, document.documentElement.scrollHeight - innerHeight))})`;
       });
     }, { passive: true });
-    // One clear call to action: the header's "Run free X-Ray" only appears
+    // One clear call to action: the header's "Scan your portfolio" only appears
     // once the hero's own "Scan my portfolio" button has scrolled away.
     const heroCta = document.querySelector(".hero-cta");
     if (heroCta && "IntersectionObserver" in root) {

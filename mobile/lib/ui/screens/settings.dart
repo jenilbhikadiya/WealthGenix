@@ -68,7 +68,7 @@ class SettingsScreen extends StatelessWidget {
                 value: s.lens,
                 onChanged: s.setLens,
                 title: Text(t('Business lens')),
-                subtitle: Text(t('What this X-Ray means for NJ. Hidden from investors in production.')),
+                subtitle: Text(t('What this scan means for NJ. Hidden from investors in production.')),
               ),
             ]),
             _Header(t('Server and AI'), null),

@@ -144,7 +144,7 @@
   }
 
   // ---------------------------------------------------------- document check
-  // What the X-Ray needs from a statement. `need: false` fields help but are optional.
+  // What the scan needs from a statement. `need: false` fields help but are optional.
   const FIELDS = [
     { key: "holder",   need: true,  re: /\b[A-Z]{5}\d{4}[A-Z]\b|\bPAN\b/ },
     { key: "holdings", need: true,  re: /mutual fund|\bscheme\b|\bfund\b.{0,40}(growth|direct|regular|idcw|dividend)|equity shares|\bSGB\b|sovereign gold|\bNCD\b|debenture|\bETF\b/i },

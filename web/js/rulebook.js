@@ -1,6 +1,6 @@
 /* ==========================================================================
-   NJ WealthGenix — the X-Ray rulebook
-   Every rule the X-Ray checks, in one place. Edit this file to add, remove
+   NJ WealthGenix — the scan rulebook
+   Every rule the scan checks, in one place. Edit this file to add, remove
    or tune a rule; no code changes are needed. js/rules.js runs them, the
    Java backend runs the same file (synced as rulebook.json), and the AI
    model only explains the rules that fired.
@@ -537,7 +537,7 @@
     // ------------------------------------------------------------ Liquidity
     R("LIQ-01", "Liquidity", "general", "info", "No emergency money visible",
       [["liquidBufferPct", "==", 0], ["holdingsCount", ">=", 2]],
-      "We do not see a liquid fund, overnight fund or bank FD in this X-Ray.",
+      "We do not see a liquid fund, overnight fund or bank FD in this scan.",
       "Keep about 6 months of expenses somewhere you can reach in a day, so an emergency never forces you to sell investments at a bad time. You may already hold this in a bank account.",
       "If you do not have one, build an emergency fund first."),
     R("LIQ-02", "Liquidity", "general", "low", "A lot is locked in ELSS",
@@ -613,9 +613,9 @@
     // ------------------------------------------------------------ Data quality
     R("DAT-01", "Data", "general", "info", "Illustrative figures",
       [["illustrative", "==", true]],
-      "Some figures in this X-Ray are illustrative, not live market data.",
-      "Treat the numbers as an example of what the X-Ray finds.",
-      "Run the X-Ray with live data for exact figures."),
+      "Some figures in this scan are illustrative, not live market data.",
+      "Treat the numbers as an example of what the scan finds.",
+      "Run the scan with live data for exact figures."),
     R("DAT-02", "Data", "general", "low", "Outdated NAV",
       [["staleCount", ">=", 1]],
       "{staleCount} fund(s) have a NAV older than 7 days.",
