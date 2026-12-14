@@ -33,8 +33,13 @@
   const ROLE = root.NJRoles ? root.NJRoles.role : "general";
   const SESSION_KEY = "wg_session";
 
-  let session = store.get(SESSION_KEY); // { token, user, base }
-  if (session && session.base !== BASE) session = null; // token belongs to another backend
+  // Cached login: { token, user, base, expiresAt } in localStorage, so a reload or a
+  // return visit stays logged in until Log out or the server-side expiry (30 days).
+  const DEFAULT_TTL = 30 * 864e5;
+  let session = store.get(SESSION_KEY);
+  if (session && (session.base !== BASE || !session.token)) session = null;      // token belongs to another backend
+  if (session && Date.parse(session.expiresAt) <= Date.now()) session = null;     // expired: log in again
+  if (!session) store.set(SESSION_KEY, null);
   let active = false;  // logged in: scans are matched and saved
   let scans = [];
   let onOpen = null;   // app.js: open a saved scan
@@ -64,6 +69,37 @@
   let resolveReady;
   const ready = new Promise(r => { resolveReady = r; });
   let otpLen = 4, mobile = "";
+
+  // The landing page shows first. "Scan your portfolio" (any link to #scan) asks for
+  // the OTP login, then opens the scan section. Logged in: straight to the scan section.
+  const lock = on => {
+    const was = document.body.classList.contains("scan-locked");
+    document.body.classList.toggle("scan-locked", on);
+    if (was && !on) requestAnimationFrame(() => dispatchEvent(new Event("resize"))); // tab underline was measured while hidden
+  };
+  const locked = () => document.body.classList.contains("scan-locked");
+  function toScan() {
+    const s = $("#scan");
+    if (!s) return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() => s.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }));
+  }
+  /** Go to the scan section, asking for the login first when needed. */
+  function goScan() {
+    if (locked()) { showLogin(true); return; }
+    toScan();
+  }
+  function initGate() {
+    document.addEventListener("click", e => {
+      const a = e.target.closest('a[href="#scan"]');
+      if (!a || !locked()) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      showLogin(true);
+    }, true);
+    $("#loginClose").onclick = () => showLogin(false);
+    $("#login").addEventListener("click", e => { if (e.target.id === "login") showLogin(false); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#login").hidden) showLogin(false); });
+  }
 
   function showLogin(on) {
     const el = $("#login");
@@ -145,10 +181,12 @@
     busy(btn, true); error("");
     try {
       const r = await api("/auth/verify", { method: "POST", body: { mobile, otp: code } });
-      session = { token: r.token, user: r.user, base: BASE };
+      session = { token: r.token, user: r.user, base: BASE, expiresAt: r.expiresAt || new Date(Date.now() + DEFAULT_TTL).toISOString() };
       store.set(SESSION_KEY, session);
       showLogin(false);
       signedIn();
+      toScan();
+      document.dispatchEvent(new CustomEvent("wg:login", { detail: { fresh: true } })); // app.js: "Connect MF Central" popup
     } catch (e) {
       if (e.status === 0) return offline();
       error(e.message);
@@ -166,7 +204,7 @@
     $("#loginChange").onclick = () => { step("mobile"); $("#loginMobile").focus(); };
     $("#loginResend").onclick = () => { $("#loginMobile").value = mobile; sendOtp($("#loginResend")); };
     $("#loginRetry").onclick = () => { $("#loginOffline").hidden = true; $("#loginOtpForm").hidden ? sendOtp($("#loginSend")) : verify($("#loginVerify")); };
-    $("#loginSkip").onclick = () => { showLogin(false); active = false; resolveReady(false); };
+    $("#loginSkip").onclick = () => { showLogin(false); active = false; lock(false); resolveReady(false); toScan(); };
   }
 
   // ---------------------------------------------------------- account menu
@@ -190,6 +228,7 @@
 
   function signedIn() {
     active = true;
+    lock(false);
     const u = session.user || {};
     $("#acctWrap").hidden = false;
     $("#acctMobile").textContent = u.masked || "";
@@ -204,11 +243,11 @@
     scans = [];
     if ($("#acctWrap")) $("#acctWrap").hidden = true;
     if ($("#history")) $("#history").hidden = true;
-    if ($("#login")) { $("#loginMobile").value = ""; showLogin(true); }
+    if ($("#login")) { $("#loginMobile").value = ""; lock(true); }
   }
 
   // ---------------------------------------------------------- saved scans list
-  const SOURCES = { aa: "Account Aggregator", upload: "Statement upload", manual: "Entered by hand", sample: "Sample investor", family: "Family scan", ewealth: "NJ E-Wealth", other: "Portfolio" };
+  const SOURCES = { aa: "MF Central", upload: "Statement upload", manual: "Entered by hand", sample: "Sample investor", family: "Family scan", ewealth: "NJ E-Wealth", other: "Portfolio" };
   const fmtINR = v => (root.XRayEngine ? root.XRayEngine.fmt(Math.round(v || 0)) : Math.round(v || 0).toLocaleString("en-IN"));
   const when = iso => {
     const d = new Date(iso);
@@ -288,22 +327,24 @@
 
   async function boot() {
     if (ROLE !== "general" || !$("#login")) { resolveReady(false); return ready; }
-    initLoginForm(); initMenu(); initList();
+    initLoginForm(); initMenu(); initList(); initGate();
     if (session && session.token) {
+      signedIn(); // from the cache straight away; the server check below confirms it
       try {
         const r = await api("/auth/me", { timeout: 5000 });
-        session.user = r.user; store.set(SESSION_KEY, session);
-        signedIn();
+        if (session) {
+          session.user = r.user; store.set(SESSION_KEY, session);
+          $("#acctMobile").textContent = r.user.masked || ""; $("#acctName").textContent = r.user.name || r.user.masked || "";
+        }
       } catch (e) {
-        if (e.status === 0) signedIn(); // server unreachable: stay logged in, the list offers a retry
-        else { signedOut(); }
+        if (e.status !== 0) signedOut(); // revoked or expired on the server; offline: stay logged in, the list offers a retry
       }
-    } else showLogin(true);
+    } else lock(true); // landing page first; the login opens from "Scan your portfolio"
     return ready;
   }
 
   root.WGAccount = {
-    boot, ready: () => ready, match, save, load, refresh, showHistory,
+    boot, goScan, ready: () => ready, match, save, load, refresh, showHistory,
     get active() { return active; }, get base() { return BASE; }, get user() { return session && session.user; },
     set onOpen(fn) { onOpen = fn; },
   };
