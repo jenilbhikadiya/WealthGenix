@@ -1260,3 +1260,65 @@ html[data-role="partner"] .foot-inner { grid-template-columns: 1.4fr 1.3fr; }
 }
 @media (max-width: 440px) { .nav { padding: 8px 10px; } }
 @media print { .hero-stats, .why, .footer { display: none !important; } }
+
+/* ==========================================================================
+   Login (mobile OTP) and saved scans — js/account.js
+   ========================================================================== */
+.login-screen { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: 18px; background: var(--bg); background-image: var(--hero-band); overflow-y: auto; animation: fadeIn .3s; }
+body.login-open { overflow: hidden; }
+.login-card { width: min(420px, 100%); padding: 34px 30px 28px; display: grid; gap: 14px; justify-items: center; text-align: center; background: var(--modal-bg); animation: modalIn .5s var(--ease); }
+.login-mark { width: 52px; height: 52px; border-radius: 16px; }
+.login-mark svg { width: 30px; height: 30px; }
+.login-brand { font-size: 20px; margin-top: -4px; }
+.login-step { width: 100%; display: grid; gap: 14px; }
+.login-step h3 { font-size: 22px; margin: 6px 0 0; }
+.login-sub { color: var(--muted); font-size: 14px; margin: 0; line-height: 1.5; }
+.login-field { display: flex; align-items: center; gap: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--input-bg); overflow: hidden; }
+.login-field:focus-within { border-color: rgba(var(--primary-rgb), .7); box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .15); }
+.login-field .cc { padding: 0 12px 0 16px; font-weight: 700; color: var(--muted); border-right: 1px solid var(--line); line-height: 50px; }
+.login-field input { flex: 1; border: 0; background: none; color: var(--ink); font: 600 18px var(--font-b); letter-spacing: .06em; padding: 14px; outline: none; min-width: 0; }
+.otp-boxes { display: flex; justify-content: center; gap: 12px; }
+.otp-boxes input { width: 56px; height: 62px; text-align: center; font: 700 26px var(--font-b); color: var(--ink); background: var(--input-bg); border: 1px solid var(--line); border-radius: 14px; outline: none; }
+.otp-boxes input:focus { border-color: rgba(var(--primary-rgb), .8); box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .15); }
+.otp-boxes.shake { animation: shake .4s; }
+@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+.login-step .btn { width: 100%; justify-content: center; }
+.login-step .btn[disabled] { opacity: .6; pointer-events: none; }
+.login-links { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; }
+.link-btn { background: none; border: 0; color: var(--primary); font: 600 14px var(--font-b); cursor: pointer; padding: 4px; }
+.link-btn:hover { text-decoration: underline; }
+.login-error { color: var(--bad); font-size: 14px; margin: 0; }
+.login-hint { font-size: 13px; color: var(--muted); margin: 0; padding: 10px 14px; border-radius: 12px; border: 1px dashed var(--line); }
+.login-hint b { color: var(--ink); }
+.login-offline { display: grid; gap: 8px; font-size: 14px; color: var(--muted); }
+.login-offline p { margin: 0; }
+
+.acct-wrap { position: relative; }
+.acct-btn { width: 38px; height: 38px; display: inline-grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; font: 600 12px var(--font-b); }
+.acct-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.acct-menu { width: 220px; }
+.acct-menu > b { margin-bottom: 0; }
+.acct-mobile { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+
+.history { padding-top: 120px; }
+.history-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 26px; }
+.history-head h2 { margin: 8px 0 6px; }
+.history-sub { color: var(--muted); margin: 0; max-width: 560px; }
+.history-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.scan-item { position: relative; text-align: left; display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: center; padding: 18px 38px 18px 18px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--card); box-shadow: var(--card-shadow); color: var(--ink); cursor: pointer; font: inherit; transition: border-color .3s, transform .3s var(--ease); }
+.scan-item:hover, .scan-item:focus-visible { border-color: rgba(var(--primary-rgb), .45); transform: translateY(-2px); outline: none; }
+.scan-item .si-score { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font: 800 20px var(--font-h, var(--font-b)); border: 4px solid var(--c, var(--warn)); }
+.scan-item .si-score small { display: block; font-size: 10px; font-weight: 600; color: var(--muted); margin-top: -4px; }
+.scan-item h3 { font-size: 16px; margin: 0 0 4px; }
+.scan-item .si-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 12.5px; color: var(--muted); }
+.scan-item .si-src { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 3px 8px; border-radius: 999px; background: rgba(var(--navy-rgb), .14); color: var(--ink); margin-bottom: 6px; }
+.scan-item .si-del { position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 18px; line-height: 1; }
+.scan-item .si-del:hover { background: var(--surface-2); color: var(--bad); }
+.history-empty { grid-column: 1 / -1; padding: 28px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius); }
+.saved-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(var(--navy-rgb), .14); color: var(--ink); }
+@media (max-width: 640px) {
+  .history { padding-top: 96px; }
+  .acct-btn { width: 34px; height: 34px; }
+  .otp-boxes input { width: 50px; height: 56px; }
+}
+.scan-item .si-del.confirm { width: auto; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--bad); background: rgba(var(--primary-rgb), .1); }

@@ -67,6 +67,36 @@ Test it without a GPU: `python3 tests/mock_llm.py 9100 dumb` starts a fake OpenA
 (modes: `ok`, `think`, `reasoning`, `hermes`, `tools`, `fence`, `error`, `strict`, `dumb`), then
 `XRAY_LLM_BASE_URL=http://127.0.0.1:9100/v1 python3 server.py`. Unit tests: `python3 -m unittest discover -s tests`.
 
+## Login and saved scans (Spring Boot backend)
+
+The site opens on a **mobile OTP login**. It talks to the Spring Boot backend in
+`backend/` (`/api/v1/auth/*`, `/api/v1/scans`); for now one static demo user
+works: mobile `9876543210`, OTP `1234` (no SMS is sent). After login the
+**Your previous scans** list shows every saved scan. Opening one shows its stored
+report: the rules engine and the AI model are not run again. A new scan runs only
+when the portfolio is new or changed; the backend compares a fingerprint of the
+normalised holdings, so the same portfolio from Account Aggregator, a CAS upload
+or the manual form opens the saved report instead. Each new scan is saved with
+its source.
+
+```bash
+cd backend && mvn spring-boot:run            # :8081, data in backend/data/wealthgenix.mv.db
+cd web && python3 server.py                  # :8080, finds the backend on the same host, port 8081
+```
+
+Where the site looks for the backend (first match wins):
+
+| Setting | Example |
+|---|---|
+| `?api=` in the page URL (remembered in that browser) | `/?api=https://api.example.com` |
+| `XRAY_BACKEND_URL` for `server.py` or `build.py` | `XRAY_BACKEND_URL=https://api.example.com python3 server.py` |
+| default | same host as the page, port 8081 |
+
+When the site is hosted, set `XRAY_CORS_ORIGINS` on the backend to the site's
+URL. If the backend can't be reached, the login screen offers **Continue without
+saving scans**. Only the General role logs in here; E-Wealth and Partner keep
+their own logins. Portfolio data goes only to this backend.
+
 ## Two flavors: NJ presentation and real users
 
 The same code builds two sites. Pick one with `XRAY_FLAVOR` in `.env` or with `--flavor`
