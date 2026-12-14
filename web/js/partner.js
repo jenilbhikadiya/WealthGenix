@@ -152,11 +152,12 @@
     hist.forEach(m => addMsg(m.role === "user" ? "me" : "bot", m.content, m.tools, m.mode));
     $("#pdChips").innerHTML = chipsFor(c).map(x => `<button type="button">${esc(x)}</button>`).join("");
   }
-  const TOOL_LABEL = { book_overview: "book overview", list_clients: "client list", get_client_profile: "profile", get_asset_allocation: "asset allocation", get_holdings: "holdings", get_sips: "SIPs", get_transactions: "transactions", get_xray: "X-Ray", get_goal_progress: "goal", get_alerts: "alerts" };
+  const TOOL_LABEL = { book_overview: "book overview", list_clients: "client list", get_client_profile: "profile", get_asset_allocation: "asset allocation", get_holdings: "holdings", get_sips: "SIPs", get_transactions: "transactions", get_xray: "X-Ray", get_goal_progress: "goal", get_alerts: "alerts", web_search: "web search", fetch_page: "web page" };
   function addMsg(who, text, tools, mode) {
     const d = document.createElement("div");
     d.className = "msg " + who;
     d.textContent = text;
+    if (window.XRayLinkify) window.XRayLinkify(d);
     if (tools && tools.length) {
       const t = document.createElement("div");
       t.className = "pd-trace";

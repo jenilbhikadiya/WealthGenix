@@ -1134,3 +1134,6 @@ html[data-role="ewealth"] .tab[data-tab="samples"], html[data-role="ewealth"] .t
 .pd-empty { padding: 30px; }
 @media (max-width: 1200px) { .pd-grid { grid-template-columns: 260px minmax(0, 1fr); } .pd-chat { grid-column: 1 / -1; position: static; max-height: 640px; } .pd-kpis { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 760px) { .pd-grid { grid-template-columns: 1fr; } .pd-list { position: static; max-height: 360px; } .pd-mini { grid-template-columns: repeat(2, 1fr); } .pd-two { grid-template-columns: 1fr; } .pd-kpis { grid-template-columns: repeat(2, 1fr); } }
+
+/* Web source links at the end of a chat answer */
+.msg a.src-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; font-weight: 600; }

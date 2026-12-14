@@ -18,6 +18,7 @@ import argparse
 import json
 import marketdata
 import njdata
+import websearch
 import os
 import queue
 import re
@@ -101,7 +102,8 @@ GUARDRAILS = """
   that the real data supports, say the investor can buy it (or any scheme) on the NJ E-Wealth app, and that an NJ
   partner can check which one fits. Do not tag schemes "(NJ)" or add NJ schemes to a list they did not earn a place in.
 - Never guarantee returns. You provide insights, not investment advice.
-- Cite only sources listed in analysis.data.sources, with their as-of date. You cannot browse the web.
+- Cite only sources listed in analysis.data.sources, with their as-of date, or the LIVE WEB RESULTS the server adds.
+  You cannot browse the web yourself; without LIVE WEB RESULTS you have no live data on IPOs, stocks, prices or news.
 - If analysis.data.mode is "illustrative", say the figures are illustrative.
 """
 
@@ -820,7 +822,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return value
         raise RuntimeError("no answer from the model")
 
-    def stream_chat(self, messages, max_tokens=450):
+    def stream_chat(self, messages, max_tokens=450, tail=""):
         """Stream the model's answer to the browser as plain text, piece by
         piece. The browser never sees the model URL or key. If the visitor
         presses Stop the upstream call is cancelled, so the model stops too."""
@@ -871,12 +873,50 @@ class Handler(SimpleHTTPRequestHandler):
                 if kind == "text":
                     self.wfile.write(piece.encode("utf-8"))
                     self.wfile.flush()
+            if tail:  # e.g. the web sources the answer came from
+                self.wfile.write(tail.encode("utf-8"))
+                self.wfile.flush()
         except (Cancelled, BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             self.log_message("chat stopped by the visitor; model call cancelled")
         except Exception as e:
             self.log_message("AI stream broke: %r", e)
         finally:
             events.close()  # runs model_events' finally: cancels the upstream call
+
+    def web_context(self, question, private):
+        """Live web results for a general market question (IPOs, stocks, rates,
+        news). Returns (prompt text, sources line, result). Only the visitor's
+        question is ever sent to the search provider: see websearch.py."""
+        if not websearch.needs_web(question):
+            return "", "", None
+        q = websearch.safe_query(question, private)
+        if q is None or not websearch.configured():
+            self.log_message("web: %s", "question not sent (private details)" if q is None else "no search backend, answering without live data")
+            return websearch.NO_LIVE_DATA, "", None
+        res = websearch.gather(websearch.india_bias(q, market_of(question)))
+        if not res.get("ok"):
+            self.log_message("web: %s", res.get("error"))
+        return websearch.prompt_block(res), websearch.sources_line(res), res
+
+    def web_tools(self, question, private):
+        """web_search / fetch_page for the tool loop. The query is the visitor's
+        question (the model's own wording only if it adds no new words), and
+        fetch_page opens only links that this search returned."""
+        seen, found = [], []
+
+        def run(name, args):
+            if name == "web_search":
+                q = websearch.model_query(str((args or {}).get("query") or ""), question, private)
+                if q is None:
+                    return {"error": "Web search is only for general market questions, never for client or portfolio details."}
+                res = websearch.search(websearch.india_bias(q, market_of(question)))
+                seen.extend(r["url"] for r in res.get("results", []))
+                if res.get("ok"):
+                    found.append(res)
+                return {k: res.get(k) for k in ("ok", "error", "query", "searched", "results") if res.get(k) is not None}
+            return websearch.fetch_page(str((args or {}).get("url") or ""), seen)
+        run.found = found
+        return run
 
     # ------------------------------------------------------------ NJ roles
     # MOCK NJ data API for the E-Wealth client and Partner roles (njdata.py,
@@ -955,16 +995,30 @@ class Handler(SimpleHTTPRequestHandler):
         role_text = role_file.read_text(encoding="utf-8") if role_file.exists() else ""
         system = njdata.system_prompt(scope, client_id, agent_prompt() if scope["role"] == "ewealth" else GUARDRAILS, role_text, lang_note(lang, chat=True))
         system += market_context() + market_note(history)
+        private = websearch.private_terms(scope=scope)
+        web_text, web_tail, _ = self.web_context(question, private)
+        system += web_text
         messages = [{"role": "system", "content": system}, *history]
         tools = njdata.tools_for(scope)
         if scope["role"] == "ewealth":  # the investor's own id is filled in by the server
             inner = execute
             execute = lambda name, args: inner(name, {**args, "client_id": None})  # noqa: E731
+        web_names = {t["function"]["name"] for t in websearch.TOOLS}
+        web_execute = self.web_tools(question, private)
+        if websearch.configured():
+            tools = tools + websearch.TOOLS
+            nj_execute = execute
+            execute = lambda name, args: (web_execute if name in web_names else nj_execute)(name, args)  # noqa: E731
+
+        def tidy(n, a):
+            if n in web_names:
+                return n, (a if isinstance(a, dict) else (json.loads(a) if isinstance(a, str) and a.strip().startswith("{") else {}))
+            return njdata.tidy_call(scope, n, a, client_id)
         try:
             def work(up, emit):
                 try:
                     emit("done", ("live-tools",) + llm_with_tools(messages, tools, execute, up=up, max_tokens=700,
-                                                                 tidy=lambda n, a: njdata.tidy_call(scope, n, a, client_id)))
+                                                                 tidy=tidy))
                 except ToolsUnsupported:
                     # Endpoint without function calling: look the data up ourselves and give it to the model as context.
                     plan = njdata.route(scope, question, client_id, history) or {"calls": (
@@ -982,12 +1036,15 @@ class Handler(SimpleHTTPRequestHandler):
                     if not reply:
                         self.log_message("nj ask: the model gave no answer text, answering offline")
                         return offline(note="model gave no answer")
-                    if trace and not re.search(r"\d", reply) and njdata.route(scope, question, client_id, history):
+                    if trace and not web_text and not re.search(r"\d", reply) and njdata.route(scope, question, client_id, history):
                         # It looked the data up but its answer has no figures at all (a small
                         # model drifting into generic text): the grounded answer is better.
                         self.log_message("nj ask: the model's answer used none of the data, answering offline")
                         return offline(note="model answer had no data")
-                    return self.send_json(200, {"reply": reply, "mode": mode, "tools": trace, "model": MODEL})
+                    if not web_tail and web_execute.found:
+                        web_tail = websearch.sources_line(web_execute.found[-1])
+                    reply += web_tail
+                    return self.send_json(200, {"reply": reply, "mode": mode, "tools": trace, "model": MODEL, "web": bool(web_tail)})
         except Cancelled:
             self.log_message("nj ask: the visitor left, model call cancelled")
             return
@@ -998,7 +1055,7 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path.split("?")[0] == "/api/health":
             return self.send_json(200, {"ai": bool(BASE_URL), "model": MODEL if BASE_URL else None,
-                                        "agent": AGENT_FILE.name})
+                                        "agent": AGENT_FILE.name, "web": websearch.configured()})
         path = self.path.split("?")[0]
         if path.startswith("/api/nj/"):
             return self.nj_get(path)
@@ -1024,7 +1081,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(200, marketdata.scheme(int(path.rsplit("/", 1)[1])))
             except Exception as e:
                 return self.send_json(502, {"error": str(e)})
-        blocked = ("/.env", "/mock", "/njdata.py", "/leads", "/agent", "/server.py", "/marketdata.py", "/build.py", "/__pycache__", "/dist", "/.cache")
+        blocked = ("/.env", "/mock", "/njdata.py", "/leads", "/agent", "/server.py", "/marketdata.py", "/websearch.py", "/build.py", "/__pycache__", "/dist", "/.cache")
         if path.startswith(blocked):
             return self.send_error(404)
         if path == "/js/flavor.js":
@@ -1103,20 +1160,25 @@ class Handler(SimpleHTTPRequestHandler):
                                + (" They asked about their own portfolio: explain the idea in general, then invite them to run the free X-Ray "
                                   "(upload a CAS statement, connect through an Account Aggregator, or type their holdings); it takes about 30 seconds."
                                   if is_personal(last) else ""))
+                # Live web data for a GENERAL market question (IPOs, stocks, rates, news).
+                # Never for a PORTFOLIO question; only the question itself is searched.
+                last_q = next((str(m.get("content") or "") for m in reversed(history) if m.get("role") == "user"), "")
+                web_text, web_tail, _ = ("", "", None) if scope == "portfolio" else \
+                    self.web_context(last_q, websearch.private_terms(body.get("analysis")))
                 messages = [
                     {"role": "system", "content": agent_prompt() + context + SCOPE_NOTE[scope]
-                        + market_context() + market_note(history)
+                        + market_context() + market_note(history) + web_text
                         + "\nAnswer in at most 80 words (a ranked list may run to 120). Plain text, no markdown." + lang_note(body.get("lang", "en"), chat=True)},
                     *tag_last_user(history, scope),
                 ]
                 # Hindi and Gujarati take about 3x the tokens of English for the same answer.
                 budget = 900 if body.get("lang") in LANGS else 450
                 if body.get("stream"):
-                    return self.stream_chat(messages, max_tokens=budget)
+                    return self.stream_chat(messages, max_tokens=budget, tail=web_tail)
                 text = clean_reply(self.ask_model(messages, max_tokens=budget))
                 if not text:
                     raise RuntimeError("the model's answer was empty after cleaning")
-                return self.send_json(200, {"reply": text, "model": MODEL})
+                return self.send_json(200, {"reply": text + web_tail, "model": MODEL, "web": bool(web_tail)})
         except Cancelled:
             self.log_message("%s: the visitor left, model call cancelled", path)
             return
@@ -1140,6 +1202,7 @@ if __name__ == "__main__":
     print(f"  flavor: {FLAVOR} ({'NJ presentation' if FLAVOR == 'nj' else 'real users'})")
     print(f"  model : {MODEL + ' @ ' + BASE_URL if BASE_URL else 'not configured (offline AI writer)'}")
     print(f"  agent : {AGENT_FILE}")
+    print(f"  web   : {websearch.PROVIDER + ' search (only the question is sent)' if websearch.configured() else 'off (no live data for IPOs, stocks, news)'}")
     if os.environ.get("XRAY_TOP_WARM", "1") != "0":
         marketdata.warm_top()  # ranks every Indian scheme in the background for "top funds" questions
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
