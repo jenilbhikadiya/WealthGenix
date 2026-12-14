@@ -87,11 +87,78 @@
   function addMsg(who, text) { const d = el("div", "msg " + who, text); log.appendChild(d); scrollEnd(); return d; }
   function addNote(text) { const d = el("div", "chat-note", text); log.appendChild(d); scrollEnd(); return d; }
 
-  function typing() {
-    const d = el("div", "msg bot wait");
+  // ---------------------------------------------------------- thinking
+  // While the model reads the prompt (the slow part on a small GPU), the chat
+  // shows what WealthGenix is doing: staged steps that fit the question, the
+  // robot thinking, and a shimmer where the answer will appear. The steps are
+  // paced by time, not by the server, so they never claim work that does not happen
+  // for this question (a general question never says "Reading your funds").
+  const RX = {
+    tax: /\btax|ltcg|stcg|80c|harvest|capital gain|टैक्स|आयकर|ટેક્સ|આવકવેરો/i,
+    fixed: /\bfds?\b|fixed (deposit|income)|\bbonds?\b|\bncds?\b|debenture|\bppf\b|interest rate|एफडी|बॉन्ड|એફડી|બોન્ડ/i,
+    stocks: /\bstocks?\b|\bshares?\b|\bipos?\b|sensex|शेयर|आईपीओ|શેર|આઈપીઓ/i,
+    gold: /\bgold\b|\bsgbs?\b|सोना|गोल्ड|સોનું|ગોલ્ડ/i,
+    goal: /\bgoal|retire|target|लक्ष्य|રિટાયર|લક્ષ્ય/i,
+    cost: /\bcost|fee|expense|\bter\b|charges?|खर्च|लागत|ખર્ચ/i,
+    overlap: /overlap|diversif|same stocks|ओवरलैप|डाइवर्स|ઓવરલેપ|ડાયવર્સ/i,
+  };
+  function thinkingSteps(q) {
+    const AI = root.XRayAI || {};
+    const ew = !!(root.NJRoles && root.NJRoles.role === "ewealth");
+    const mine = AI.isPersonal ? AI.isPersonal(q, svc.analysis) : /\bmy\b/i.test(q);
+    const steps = ["Understanding your question…"];
+    if (ew && mine) steps.push("Opening your NJ account…", "Reading your holdings…");
+    else if (svc.analysis && mine) steps.push("Reading your funds…");
+    if (mine && (svc.analysis || ew)) {
+      if (RX.tax.test(q)) steps.push("Checking tax rules…");
+      else if (RX.fixed.test(q)) steps.push("Checking your FDs and bonds…");
+      else if (RX.goal.test(q)) steps.push("Projecting your goal…");
+      else if (RX.overlap.test(q)) steps.push("Checking overlap between funds…");
+      else steps.push("Checking costs…", "Comparing with the benchmark…");
+    } else if (AI.rankIntent && AI.rankIntent([{ role: "user", content: q }])) {
+      steps.push("Fetching live AMFI data…", "Ranking schemes by return…");
+    } else if (RX.stocks.test(q) || RX.gold.test(q)) {
+      steps.push("Checking market data…");
+    } else if (RX.tax.test(q)) {
+      steps.push("Checking current tax rules…");
+    } else if (RX.fixed.test(q)) {
+      steps.push("Checking FD and bond rules…");
+    } else {
+      steps.push("Looking up the facts…");
+    }
+    steps.push("Writing your answer…");
+    return steps;
+  }
+  const STEP_AT = [0, 700, 1900, 3600, 5600, 8000]; // ms when each step starts
+  function typing(q) {
+    const d = el("div", "msg bot wait think");
+    d.setAttribute("role", "status");
     d.setAttribute("aria-label", t("WealthGenix is thinking…"));
-    d.appendChild(R().create("robot-mini"));
-    const dots = el("span", "dots"); dots.innerHTML = "<i></i><i></i><i></i>"; d.appendChild(dots);
+    const head = el("div", "think-head");
+    const orb = el("span", "think-orb"); orb.appendChild(R().create("robot-mini")); head.appendChild(orb);
+    head.appendChild(el("b", "think-title", t("WealthGenix is thinking…")));
+    d.appendChild(head);
+    const list = el("ol", "think-steps"); d.appendChild(list);
+    const sk = el("div", "think-skel"); sk.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < 3; i++) sk.appendChild(el("i")); d.appendChild(sk);
+    const hint = el("small", "think-hint", t("Taking a little longer than usual. Hang on…")); hint.hidden = true; d.appendChild(hint);
+    const steps = thinkingSteps(q || ""), timers = [];
+    const tick = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle class="ring" cx="8" cy="8" r="6.5"/><path class="chk" d="M4.6 8.3l2.2 2.2 4.6-4.8"/></svg>';
+    steps.forEach((s, i) => timers.push(setTimeout(() => {
+      if (!d.isConnected) return;
+      const prev = list.lastElementChild; if (prev) { prev.classList.remove("on"); prev.classList.add("done"); }
+      const li = el("li", "on"); li.innerHTML = tick; li.appendChild(el("span", "lbl", t(s)));
+      list.appendChild(li); d.dataset.step = i; scrollEnd();
+    }, STEP_AT[Math.min(i, STEP_AT.length - 1)] + Math.max(0, i - STEP_AT.length + 1) * 2500)));
+    timers.push(setTimeout(() => { if (d.isConnected) { hint.hidden = false; scrollEnd(); } }, 12000));
+    // Removing the card stops its timers and plays a short exit.
+    d.remove = function () {
+      timers.forEach(clearTimeout);
+      if (!this.isConnected) return;
+      if (reduced()) return Element.prototype.remove.call(this);
+      this.classList.add("leaving");
+      setTimeout(() => Element.prototype.remove.call(this), 180);
+    };
     log.appendChild(d); scrollEnd(); return d;
   }
 
@@ -135,6 +202,8 @@
     const cur = live; live = null;
     svc.stop();
     if (cur) {
+      if (cur.raf) cancelAnimationFrame(cur.raf);
+      if (cur.m) cur.m.classList.remove("streaming");
       cur.wait.remove();
       if (cur.m && cur.raw.trim()) {
         show(cur.m, cur.raw.trim());
@@ -157,19 +226,37 @@
     setBusy(true);
     log.querySelectorAll(".msg.err").forEach(x => x.remove()); // only the latest question can be retried
     if (!isRetry) addMsg("me", q);
-    const wait = typing();
-    const cur = live = { wait, m: null, raw: "" };
+    const wait = typing(q);
+    const cur = live = { wait, m: null, raw: "", shown: 0, raf: 0 };
     R().setState("thinking");
     const mine = () => my === seq;
+    // Smooth reveal: tokens arrive in bursts, so the text on screen catches up
+    // at a steady pace (faster when far behind) instead of jumping.
+    const paint = () => {
+      cur.raf = 0;
+      if (!mine() || !cur.m) return;
+      const behind = cur.raw.length - cur.shown;
+      if (behind <= 0) return;
+      cur.shown += reduced() ? behind : Math.max(2, Math.ceil(behind / 6));
+      show(cur.m, cur.raw.slice(0, cur.shown)); scrollEnd();
+      if (cur.shown < cur.raw.length) cur.raf = requestAnimationFrame(paint);
+    };
     const onToken = piece => {
       if (!mine()) return;
-      if (!cur.m) { wait.remove(); cur.m = addMsg("bot", ""); cur.m.setAttribute("aria-busy", "true"); R().setState("talking"); }
-      cur.raw += piece; show(cur.m, cur.raw); scrollEnd();
+      if (!cur.m) {
+        cur.m = addMsg("bot streaming", "");
+        if (wait.isConnected) log.insertBefore(cur.m, wait); // the answer takes the card's place as it folds away
+        wait.remove(); cur.m.setAttribute("aria-busy", "true"); R().setState("talking");
+      }
+      cur.raw += piece;
+      if (!cur.raf) cur.raf = requestAnimationFrame(paint);
     };
+    const settle = () => { if (cur.raf) cancelAnimationFrame(cur.raf); cur.raf = 0; cur.shown = cur.raw.length; if (cur.m) cur.m.classList.remove("streaming"); };
     try {
       const reply = await (isRetry ? svc.retry(onToken) : svc.send(q, onToken));
       if (reply == null || !mine()) return; // stopped, cleared or replaced meanwhile
       if (!cur.m) onToken(reply);
+      settle();
       show(cur.m, cur.raw.trim());
       cur.m.removeAttribute("aria-busy");
       if (svc.note) {
@@ -198,6 +285,7 @@
       }
     } catch (e) {
       if (!mine() || (e && e.name === "AbortError")) return;
+      settle();
       console.warn("[WealthGenix] chat failed", e);
       wait.remove();
       if (cur.m) cur.m.remove();

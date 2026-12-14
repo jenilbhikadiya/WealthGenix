@@ -743,7 +743,9 @@ CHAT_FORMAT = (
     "\nLength: about 80 words of prose; a list or table may run to 160 words.")
 
 
-def system_prompt(scope: dict, client_id: str | None, agent_text: str, role_text: str, lang_note: str = "") -> str:
+def system_prompt(scope: dict, client_id: str | None, agent_text: str, role_text: str, lang_note: str = "", extra: str = "") -> str:
+    """Static text first (agent_text + role_text, the same on every message, so a
+    prefix cache can reuse it), then `extra` and the per-user context."""
     p = partner_of(scope)
     if scope["role"] == "partner":
         ctx = f"\nYou are talking to NJ partner {p['name']} ({p['firm']}, {p['arn']}), not to an investor."
@@ -758,7 +760,7 @@ def system_prompt(scope: dict, client_id: str | None, agent_text: str, role_text
         ctx = (f"\nYou are inside NJ E-Wealth, talking to the account holder {c['profile']['name']}. Their NJ partner is {p['name']} ({p['arn']})."
                " Their NJ holdings come directly from NJ (no CAS upload needed). Use the tools for any question about their own money.")
         base = agent_text + "\n\n" + role_text
-    return (base + ctx + f"\nData as of {book()['asOf']}. All data is a MOCK demo book."
+    return (base + extra + ctx + f"\nData as of {book()['asOf']}. All data is a MOCK demo book."
             "\nDefault market: India. 'Top funds', tax rules, rates and products mean India unless the user names another country; "
             "if they name one (for example the US), answer for that country and say WealthGenix data covers Indian schemes only."
             "\nNever state a number that is not in a tool result or the live market data. If neither has it, say so."

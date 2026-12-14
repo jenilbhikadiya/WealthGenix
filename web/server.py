@@ -16,6 +16,7 @@ The agent file is sent as the system prompt on every call.
 """
 import argparse
 import json
+import agentprompt
 import marketdata
 import njdata
 import websearch
@@ -169,11 +170,36 @@ def lang_note(lang: str, chat: bool = False) -> str:
 
 
 def agent_prompt() -> str:
+    """The whole agent file, for the report and the document check."""
     try:
-        text = AGENT_FILE.read_text(encoding="utf-8")
+        text = agentprompt.full_text(AGENT_FILE)
     except FileNotFoundError:
         text = "You are WealthGenix, an AI portfolio analyst for NJ Wealth."
-    return text + GUARDRAILS + f"\nToday's date: {date.today().isoformat()}.\n"
+    return text + GUARDRAILS + today_note()
+
+
+def today_note() -> str:
+    return f"\nToday's date: {date.today().isoformat()}.\n"
+
+
+def chat_core() -> str:
+    """The start of every chat prompt: the agent file's core blocks and the
+    guardrails. It is the same text on every message (no date, no data), so a
+    model server with prefix caching (vLLM) reads it once and reuses it."""
+    try:
+        text = agentprompt.core(AGENT_FILE)
+    except FileNotFoundError:
+        text = "You are WealthGenix, an AI portfolio analyst for NJ Wealth.\n"
+    return text + GUARDRAILS
+
+
+def chat_extras(active: set) -> str:
+    """The agent file's blocks for this question's topics (see agentprompt.py)."""
+    try:
+        text = agentprompt.extras(AGENT_FILE, active)
+    except FileNotFoundError:
+        return ""
+    return ("\n## Guidance for this question\n\n" + text + "\n") if text else ""
 
 
 def market_context() -> str:
@@ -1032,7 +1058,16 @@ class Handler(SimpleHTTPRequestHandler):
             return offline()
         role_file = ROOT / "agent" / ("partner.md" if scope["role"] == "partner" else "ewealth.md")
         role_text = role_file.read_text(encoding="utf-8") if role_file.exists() else ""
-        system = njdata.system_prompt(scope, client_id, agent_prompt() if scope["role"] == "ewealth" else GUARDRAILS, role_text, lang_note(lang, chat=True))
+        if scope["role"] == "ewealth":
+            # Same layout as the General chat: static core + role file first, then the
+            # date and the blocks for this question (their own holdings' asset types).
+            kinds = sorted({h.get("kind") or "mf" for h in njdata.get_client(scope, None).get("holdings", [])})
+            active = agentprompt.topics([m["content"] for m in history if m["role"] == "user"],
+                                        "portfolio" if is_personal(question) else "general", kinds, lang)
+            system = njdata.system_prompt(scope, client_id, chat_core(), role_text, lang_note(lang, chat=True),
+                                          extra=today_note() + chat_extras(active))
+        else:
+            system = njdata.system_prompt(scope, client_id, GUARDRAILS, role_text, lang_note(lang, chat=True))
         system += market_context() + market_note(history)
         private = websearch.private_terms(scope=scope)
         web_text, web_tail, _ = self.web_context(question, private)
@@ -1204,10 +1239,17 @@ class Handler(SimpleHTTPRequestHandler):
                 last_q = next((str(m.get("content") or "") for m in reversed(history) if m.get("role") == "user"), "")
                 web_text, web_tail, _ = ("", "", None) if scope == "portfolio" else \
                     self.web_context(last_q, websearch.private_terms(body.get("analysis")))
+                lang = body.get("lang", "en")
+                active = agentprompt.topics([str(m.get("content") or "") for m in history if m.get("role") == "user"], scope,
+                                            agentprompt.holding_kinds(analysis) if scope == "portfolio" else (), lang,
+                                            bool(isinstance(analysis, dict) and analysis.get("family")))
+                # Static core first (same on every message, reused by prefix caching),
+                # then what changes: date, live market data, this question's guidance, data.
                 messages = [
-                    {"role": "system", "content": agent_prompt() + context + SCOPE_NOTE[scope]
-                        + market_context() + market_note(history) + web_text
-                        + njdata.CHAT_FORMAT + lang_note(body.get("lang", "en"), chat=True)},
+                    {"role": "system", "content": chat_core() + today_note() + market_context()
+                        + chat_extras(active) + context + SCOPE_NOTE[scope]
+                        + market_note(history) + web_text
+                        + njdata.CHAT_FORMAT + lang_note(lang, chat=True)},
                     *tag_last_user(history, scope),
                 ]
                 # Hindi and Gujarati take about 3x the tokens of English for the same answer.
