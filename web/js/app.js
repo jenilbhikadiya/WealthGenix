@@ -39,6 +39,39 @@
     return "web";
   }
   function appLink() { return CFG.appLinks[platform()] || CFG.appLinks.web; }
+  // ---------------------------------------------------------- free NJ advisor
+  // Every feature ends with "Contact an NJ advisor for free": book a free call
+  // or call the advisor now. Investing then happens through that advisor and
+  // their app, so there are no direct invest buttons anywhere.
+  function advisorContact() {
+    const p = (current && current.partner) || (EW && EW.partner) || null;
+    const line = CFG.advisorLine || {};
+    return { name: p ? p.name : t(line.name || "NJ advisor desk"), phone: (p && p.phone) || line.phone || "" };
+  }
+  function phoneLabel(ph) {
+    const d = String(ph || "").replace(/[^\d+]/g, "");
+    const m = d.match(/^\+91(\d{5})(\d{5})$/);
+    return m ? `+91 ${m[1]} ${m[2]}` : d;
+  }
+  const ADVISOR_SUB = {
+    findings: "An NJ advisor walks you through every finding and fixes them with you.",
+    whatif: "An NJ advisor can set up this SIP and these switches with you.",
+    switch: "Your NJ advisor compares these options with you, and you invest through them and their app.",
+    goal: "Your NJ advisor turns this plan into SIPs, invested through them and their app.",
+  };
+  function advisorBlock(kind) {
+    const c = advisorContact(), lead = kind === "goal" ? "data-lead-goal" : "data-lead";
+    return `<div class="advisor-cta glass" data-kind="${kind}">
+      <span class="ac-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 16 0v5a2 2 0 0 1-2 2h-2v-6h4M4 13h4v6H6a2 2 0 0 1-2-2z"/></svg></span>
+      <div class="ac-text"><b>${t("Contact an NJ advisor for free and grow your portfolio")}</b><p>${t(ADVISOR_SUB[kind])} <span class="muted">${esc(c.name)}</span></p></div>
+      <div class="ac-btns">
+        <button type="button" class="btn btn-primary btn-sm magnetic" ${lead}>${t("Book a free call")}</button>
+        ${c.phone ? `<a class="btn btn-ghost btn-sm" href="tel:${esc(c.phone.replace(/\s/g, ""))}">📞 ${t("Call now")} · ${esc(phoneLabel(c.phone))}</a>` : ""}
+      </div>
+    </div>`;
+  }
+  window.NJAdvisor = { contact: advisorContact, phoneLabel };
+
   function wireStoreLinks(scope = document) {
     $$("[data-app]", scope).forEach(a => { a.href = CFG.appLinks[a.dataset.app] || appLink(); });
   }
@@ -294,7 +327,7 @@
   // cost by then, the SIP needed and an asset mix by horizon and risk. Each
   // fund category then gets real schemes from the live AMFI ranking
   // (/api/funds/top), from any fund house except NJ's own, invested through
-  // an NJ Wealth partner. With no live ranking no scheme is named.
+  // an NJ advisor. With no live ranking no scheme is named.
   const GOAL_NAMES = { education: "Child's education", retirement: "Retirement", house: "Buying a home", car: "Buying a car", wedding: "Wedding", emergency: "Emergency fund", travel: "Travel", other: "Something else" };
   const Goal = (() => {
     let plan = null, ideas = {}, seq = 0;
@@ -328,7 +361,7 @@
     function fundList(m) {
       const list = ideas[m.category];
       if (list === undefined) return `<li class="muted">${t("Loading live AMFI ranking…")}</li>`;
-      if (!list) return `<li class="muted">${t("Live AMFI ranking is unavailable right now, so no scheme is named. An NJ Wealth partner can show current options.")}</li>`;
+      if (!list) return `<li class="muted">${t("Live AMFI ranking is unavailable right now, so no scheme is named. An NJ advisor can show current options.")}</li>`;
       if (!list.length) return `<li class="muted">${t("No scheme in this category has enough history yet.")}</li>`;
       return list.map(s => `<li><b>${esc(s.name)}</b><span>${s.amc ? esc(s.amc) + " · " : ""}${f("gp.ret", { n: s.ret.toFixed(1), p: s.period })}</span></li>`).join("");
     }
@@ -359,8 +392,8 @@
             <p>${esc(t(m.why))}</p>
             <ul>${fundList(m)}</ul>
           </div>`).join("")}</div>
+        ${advisorBlock("goal")}
         <div class="gp-cta">
-          <button class="btn btn-primary magnetic" type="button" data-lead-goal>${t("Contact an NJ Wealth partner")}</button>
           <button class="btn btn-ghost" type="button" id="gpAsk">${t("Ask about this plan")}</button>
         </div>
         <p class="disclaimer">${t("Insights, not advice. Goal costs and SIPs use long-run assumptions (equity 12%, debt 7% a year), not guaranteed returns. Funds are ranked only by past returns from AMFI data, which do not predict future returns. Mutual fund investments are subject to market risks; read all scheme-related documents carefully. Specific recommendations come only from an AMFI-registered NJ partner.")}</p>`;
@@ -592,8 +625,11 @@
     if (a.status === "nj_client") {
       ban.innerHTML = `<div class="inner good"><span class="ico">🏆</span><div><b>Great choice. Your money is with NJ.</b><p>${esc(ai.nj_message)}</p></div><button class="btn btn-ghost btn-sm" data-lead>Book a review</button></div>`;
     } else {
-      ban.innerHTML = `<div class="inner push"><span class="ico">💡</span><div><b>${a.status === "mixed" ? "Your NJ fund is working. The rest can do better." : "There is a better way to grow this money."}</b><p>${esc(ai.nj_message)}</p></div><button type="button" class="btn btn-gold btn-sm magnetic" data-lead>${t("Contact an NJ Wealth partner")}</button></div>`;
+      ban.innerHTML = `<div class="inner push"><span class="ico">💡</span><div><b>${a.status === "mixed" ? "Your NJ fund is working. The rest can do better." : "There is a better way to grow this money."}</b><p>${esc(ai.nj_message)}</p></div><button type="button" class="btn btn-gold btn-sm magnetic" data-lead>${t("Contact an NJ advisor for free")}</button></div>`;
     }
+
+    // "Contact an NJ advisor for free" after each feature of the report
+    $$("#report [data-advisor]").forEach(el => { el.innerHTML = advisorBlock(el.dataset.advisor); });
 
     // findings
     const icons = { cost: "ci-cost", overlap: "ci-overlap", performance: "ci-perf", allocation: "ci-alloc", goal: "ci-goal", fixedIncome: "ci-fixed", concentration: "ci-conc", tax: "ci-tax" };
@@ -652,10 +688,10 @@
     // actions
     $("#actions").innerHTML = ai.actions.slice(0, 3).map((x, i) => `<li style="--d:${i * .15}s"><b>${esc(x.title)}</b><p>${esc(x.why)}</p></li>`).join("");
 
-    // Switch ideas: real schemes from any fund house (live AMFI data), to act on with an NJ Wealth partner
+    // Switch ideas: real schemes from any fund house (live AMFI data), to act on with an NJ advisor
     const sw = a.njSuggestions;
     $("#switchBlock").hidden = !sw.length;
-    $("#switchBlock .sub-h").textContent = t("Better options to discuss with an NJ Wealth partner");
+    $("#switchBlock .sub-h").textContent = t("Better options to discuss with an NJ advisor");
     $("#switchGrid").innerHTML = sw.map((s, i) => `<div class="switch">
         <span class="uplift">${esc(t(s.uplift || `+${s.upliftPct}% a year`))}</span>
         <span class="kind-tag">${esc(t(KINDS[s.kind] || "Mutual fund"))}</span>
@@ -665,7 +701,7 @@
           <div class="side new"><small>${s.withAmc ? esc(s.withAmc) : "Consider"}</small><b>${esc(s.withName)}</b><em class="${String(s.toVal || "").length > 8 ? "long" : ""}">${esc(t(s.toVal || s.withCagr3 + "%"))}</em></div>
         </div>
         <p class="why">${ai.reasons && ai.reasons[i] ? esc(ai.reasons[i]) : `${t("Why:")} ${esc(s.reason.replace(/\.$/, ""))}.${s.withCagr3 != null ? ` ${esc(s.withName)}: ${s.withCagr3}% a year over 3 years (AMFI NAVs${s.asOf ? " as of " + esc(L.date(s.asOf)) : ""})${s.withTer != null ? `, ${s.withTer}% expense ratio` : ""}.` : s.note ? " " + esc(s.note) : ""}`}</p>
-        <button type="button" class="btn btn-primary btn-sm magnetic" data-lead ${s.with ? `data-invest="${s.with}"` : ""}>${t("Contact an NJ Wealth partner")}<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <button type="button" class="btn btn-primary btn-sm magnetic" data-lead ${s.with ? `data-invest="${s.with}"` : ""}>${t("Contact an NJ advisor for free")}<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>`).join("");
 
     // partner card

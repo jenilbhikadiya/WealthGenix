@@ -177,6 +177,18 @@
         cur.m.appendChild(tag);
       }
       R().setState("happy");
+      // A reply that suggests an NJ advisor gets direct actions: call the
+      // advisor now (their number) or book a free call.
+      const adv = root.NJAdvisor && root.NJAdvisor.contact();
+      if (adv && /\b(advis[oe]r|partner)s?\b|सलाहकार|पार्टनर|સલાહકાર|પાર્ટનર/i.test(cur.m.textContent)) {
+        const row = el("div", "msg-actions");
+        if (adv.phone) {
+          const call = el("a", "chip-cta msg-cta", `📞 ${t("Call now")} · ${root.NJAdvisor.phoneLabel(adv.phone)}`);
+          call.href = "tel:" + adv.phone.replace(/\s/g, ""); call.title = adv.name; row.appendChild(call);
+        }
+        if (svc.analysis) { const b = el("button", "chip-cta msg-cta", t("Book a free call")); b.type = "button"; b.setAttribute("data-lead", ""); row.appendChild(b); }
+        if (row.childNodes.length) { log.appendChild(row); scrollEnd(); }
+      }
       // Before a scan, a portfolio question gets a button to start one.
       if (!svc.analysis && root.XRayAI.generalTopic(q) === "review") {
         const b = el("button", "chip-cta msg-cta", t("Scan your portfolio")); b.type = "button"; b.dataset.action = "scan";

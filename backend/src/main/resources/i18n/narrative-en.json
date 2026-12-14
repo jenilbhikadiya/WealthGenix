@@ -142,7 +142,7 @@
  "rRating": "Why: rated {0}, which carries default risk. Pick bonds that mature before your goal, with your NJ partner.",
  "rMat": "Why: matures after your goal. Pick bonds that mature before your goal, with your NJ partner.",
  "rDicgc": "Why: one bank holds more than the ₹{0} DICGC deposit insurance limit. Spread deposits so each stays within insurance limits or is AAA-rated.",
- "rIpo": "Why: apply to IPOs with UPI through your NJ Wealth partner, who sees your funds, bonds and FDs in one picture.",
+ "rIpo": "Why: apply to IPOs with UPI through your NJ advisor, who sees your funds, bonds and FDs in one picture.",
  "dLive": "Returns are from AMFI NAVs as of {0}.",
  "dIllus": "Figures are illustrative demo data, not live market data.",
  "pNJ": "Your partner already knows your plan. Book a quick review to keep it on track.",
@@ -150,11 +150,11 @@
  "cTailOverlap": "Holding one fund per style gives you the same exposure with fewer fees. An NJ partner can suggest which one to keep.",
  "cTailCost": "NJ schemes such as {0} run at a {1}% expense ratio.",
  "cTailPerf": "For comparison, {0} has delivered {1}% a year over 3 years (past performance is not a guarantee of future returns).",
- "cTailFi": "An NJ Wealth partner can help you buy AAA-rated bonds and corporate FDs that mature before your goal.",
+ "cTailFi": "An NJ advisor can help you buy AAA-rated bonds and corporate FDs that mature before your goal.",
  "cNoFi": "You have no FDs or bonds in this scan. Add them in the form to check their real return and safety.",
- "cTailConc": "An NJ Wealth partner can help you apply to IPOs and hold diversified funds from any fund house.",
+ "cTailConc": "An NJ advisor can help you apply to IPOs and hold diversified funds from any fund house.",
  "cTailTax": "Your NJ partner can time the sales before 31 March.",
- "cNJ": "Based on your scan, schemes worth discussing are {0}. Contact an NJ Wealth partner to invest and confirm what suits you.",
+ "cNJ": "Based on your scan, schemes worth discussing are {0}. Contact an NJ advisor for free to invest and confirm what suits you.",
  "cScore": "Your Wealth Health Score is {0}/100 ({1}). The biggest drag is {2}.",
  "cDefault": "Your score is {0}/100. The top fix is: {1}. Ask me about costs, overlap, returns vs Nifty 50, allocation, tax or your goal."
 }

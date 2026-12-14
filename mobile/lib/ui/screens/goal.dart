@@ -3,13 +3,14 @@ import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/state.dart';
 import '../theme.dart';
+import '../widgets/advisor_cta.dart';
 import '../widgets/common.dart';
 import '../../core/api.dart';
 
 /// Goal-based investing: the user describes one goal; the backend's rules
 /// engine (POST /api/v1/goal, a port of goalPlan in web/js/engine.js) returns
 /// the cost by then, the SIP needed, an asset mix by horizon and risk, and
-/// fund categories. Schemes are picked with an NJ Wealth partner (the goal
+/// fund categories. Schemes are picked with an NJ advisor (the goal
 /// becomes a lead); the app never pushes NJ's own schemes or sample funds.
 class GoalScreen extends StatefulWidget {
   const GoalScreen({super.key});
@@ -158,7 +159,7 @@ class _Plan extends StatelessWidget {
         const SizedBox(width: 16),
         Icon(Icons.square_rounded, size: 12, color: p.accent), const SizedBox(width: 4), Text(tf('gp.debt', {'n': n('debt')}), style: ts(12.5, c: p.muted)),
       ]),
-      SectionTitle(t('Goal-based investing ideas'), sub: t('An NJ Wealth partner can help you pick a scheme in each category, from any fund house.')),
+      SectionTitle(t('Goal-based investing ideas'), sub: t('An NJ advisor can help you pick a scheme in each category, from any fund house.')),
       for (final m in mix)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
@@ -179,8 +180,18 @@ class _Plan extends StatelessWidget {
           ),
         ),
       const SizedBox(height: 6),
-      GradientButton(t('Contact an NJ Wealth partner'), gold: true, icon: Icons.support_agent_rounded, onTap: () => showModalBottomSheet(
-          context: context, isScrollControlled: true, useSafeArea: true, builder: (_) => _GoalLead(plan: plan, goal: goal))),
+      Builder(builder: (context) {
+        final s = AppScope.of(context);
+        final ps = (s.boot?['partners'] as List?) ?? const [];
+        final first = ps.isNotEmpty ? ps.first as Map : const {};
+        final line = (s.boot?['advisorLine'] as Map?) ?? const {};
+        return AdvisorCta(
+          sub: 'Your NJ advisor turns this plan into SIPs, invested through them and their app.',
+          name: '${first['name'] ?? line['name'] ?? ''}',
+          phone: '${first['phone'] ?? line['phone'] ?? ''}',
+          onBook: () => showModalBottomSheet(context: context, isScrollControlled: true, useSafeArea: true, builder: (_) => _GoalLead(plan: plan, goal: goal)),
+        );
+      }),
       const SizedBox(height: 14),
       Text(t('Insights, not advice. Goal costs and SIPs use long-run assumptions (equity 12%, debt 7% a year), not guaranteed returns. Funds are ranked only by past returns from AMFI data, which do not predict future returns. Mutual fund investments are subject to market risks; read all scheme-related documents carefully. Specific recommendations come only from an AMFI-registered NJ partner.'),
           style: ts(11.5, c: p.muted, h: 1.5)),
@@ -188,7 +199,7 @@ class _Plan extends StatelessWidget {
   }
 }
 
-/// Book a call with an NJ Wealth partner about this goal: the plan goes with
+/// Book a call with an NJ advisor about this goal: the plan goes with
 /// the lead as talking points (POST /leads, as from a scan report).
 class _GoalLead extends StatefulWidget {
   final Map<String, dynamic> plan;
@@ -258,7 +269,7 @@ class _GoalLeadState extends State<_GoalLead> {
           : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Tag(t('Free 15-minute call').toUpperCase(), color: p.primary),
               const SizedBox(height: 10),
-              Text(t('Contact an NJ Wealth partner'), style: ts(22, w: FontWeight.w800, c: p.ink, head: true)),
+              Text(t('Contact an NJ advisor for free'), style: ts(22, w: FontWeight.w800, c: p.ink, head: true)),
               const SizedBox(height: 16),
               TextField(controller: _name, decoration: InputDecoration(labelText: t('Name'), prefixIcon: const Icon(Icons.person_outline_rounded))),
               const SizedBox(height: 12),

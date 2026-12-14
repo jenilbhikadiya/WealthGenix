@@ -1355,3 +1355,16 @@ body.login-open { overflow: hidden; }
   .otp-boxes input { width: 50px; height: 56px; }
 }
 .scan-item .si-del.confirm { width: auto; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--bad); background: rgba(var(--primary-rgb), .1); }
+
+/* ---------- "Contact an NJ advisor for free" section after every feature ---------- */
+.advisor-cta { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; padding: 18px 22px; margin: 18px 0 8px; border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent); background: linear-gradient(120deg, color-mix(in srgb, var(--primary) 10%, transparent), color-mix(in srgb, var(--accent) 8%, transparent)); }
+.advisor-cta .ac-ico { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--primary); color: #fff; }
+.advisor-cta .ac-ico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.advisor-cta .ac-text b { display: block; font: 700 17px var(--font-h); }
+.advisor-cta .ac-text p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+.advisor-cta .ac-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 760px) { .advisor-cta { grid-template-columns: auto 1fr; } .advisor-cta .ac-btns { grid-column: 1 / -1; justify-content: flex-start; } }
+@media print { .advisor-cta .ac-btns { display: none !important; } }
+/* Call / book buttons under a chat reply that suggests an NJ advisor */
+.msg-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: -2px 0 10px; }
+.msg-actions a, .msg-actions button { text-decoration: none; }

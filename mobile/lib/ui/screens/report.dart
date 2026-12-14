@@ -7,6 +7,7 @@ import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/state.dart';
 import '../theme.dart';
+import '../widgets/advisor_cta.dart';
 import '../widgets/common.dart';
 import '../widgets/robot.dart';
 import 'chat.dart';
@@ -142,6 +143,11 @@ class _ReportViewState extends State<ReportView> {
     final checks = (a['checks'] as List).cast<Map<String, dynamic>>();
     final canPop = widget.standalone;
     Widget anchor(int i) => SizedBox(key: _keys[i], height: 0);
+    final adv = report.partner;
+    Widget advisor(String sub) => AdvisorCta(
+        sub: sub, name: '${adv['name'] ?? ''}',
+        phone: '${adv['phone'] ?? ((s.boot?['advisorLine'] as Map?)?['phone'] ?? '')}',
+        onBook: () => showLead(context, report));
     return Stack(children: [
       NotificationListener<ScrollUpdateNotification>(
         onNotification: (n) {
@@ -181,6 +187,7 @@ class _ReportViewState extends State<ReportView> {
             GroupCard(inset: 16, children: [
               for (var i = 0; i < checks.length; i++) _Finding(check: checks[i], ai: ai, initiallyOpen: i == 0),
             ]),
+            advisor('An NJ advisor walks you through every finding and fixes them with you.'),
             anchor(2),
             if ((a['mix'] as List).length > 1) ...[SectionTitle(t('Your portfolio mix')), _Mix(a: a)],
             SectionTitle(t('Your holdings vs benchmark'), sub: t('% a year: 3-year for funds, since purchase for stocks and IPOs')),
@@ -194,7 +201,9 @@ class _ReportViewState extends State<ReportView> {
             _Actions(ai: ai),
             SectionTitle(t('What-if simulator'), sub: t('move the sliders: the score and goal update live')),
             _WhatIf(report: report),
+            advisor('An NJ advisor can set up this SIP and these switches with you.'),
             _Switches(report: report),
+            if ((a['njSuggestions'] as List).isNotEmpty) advisor('Your NJ advisor compares these options with you, and you invest through them and their app.'),
             anchor(4),
             SectionTitle(t(a['status'] == 'nj_client' ? 'Your NJ partner' : 'Recommended NJ partner')),
             _Partner(report: report),
@@ -391,7 +400,7 @@ class _NjBanner extends StatelessWidget {
           width: double.infinity,
           child: nj
               ? OutlinedButton(onPressed: () => showLead(context, report), child: Text(t('Book a review')))
-              : GradientButton(t('Contact an NJ Wealth partner'), gold: true, icon: Icons.support_agent_rounded, onTap: () => showLead(context, report)),
+              : GradientButton(t('Contact an NJ advisor for free'), gold: true, icon: Icons.support_agent_rounded, onTap: () => showLead(context, report)),
         ),
       ]),
     );
@@ -757,7 +766,7 @@ class _Switches extends StatelessWidget {
               final f = top[i - sw.length];
               return _SwitchCard(uplift: '${jsNum(f['cagr3'])}% 3y', kind: '${t(f['category'])} · ${t(f['risk'])}', from: null, fromVal: null,
                   to: f['name'], toVal: '${jsNum(f['cagr3'])}%', why: tf('top.why', {'r': jsNum(f['cagr5']), 't': jsNum(f['ter'])}),
-                  cta: t('Contact an NJ Wealth partner'), onTap: () => showLead(context, report));
+                  cta: t('Contact an NJ advisor for free'), onTap: () => showLead(context, report));
             }
             final x = sw[i];
             final why = i < reasons.length && (reasons[i] as String).isNotEmpty ? reasons[i] as String
@@ -765,7 +774,7 @@ class _Switches extends StatelessWidget {
             return _SwitchCard(
               uplift: t(x['uplift'] ?? '+${x['upliftPct']}% a year'), kind: t(kindLabel[x['kind']] ?? 'Mutual fund'),
               from: x['replace'], fromVal: x['fromVal'] ?? '${x['replaceCagr3']}%', to: t(x['withName'] as String), toVal: '${x['toVal'] ?? '${x['withCagr3']}%'}', why: why,
-              cta: t('Contact an NJ Wealth partner'),
+              cta: t('Contact an NJ advisor for free'),
               onTap: () => showLead(context, report),
             );
           },

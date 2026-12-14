@@ -200,7 +200,7 @@ TOOLS = [
      "parameters": {"type": "object", "properties": {
          "client_id": {"type": "string"}, "status": {"type": "string", "enum": ["all", "processed", "bounced"]}}, "required": ["client_id"]}},
     {"name": "get_xray",
-     "description": "The client's WealthGenix scan: Wealth Health Score, the result of each check (cost, overlap, performance, allocation, goal, tax), the top issues from the rulebook and the suggested actions and switch ideas (any fund house, through an NJ Wealth partner).",
+     "description": "The client's WealthGenix scan: Wealth Health Score, the result of each check (cost, overlap, performance, allocation, goal, tax), the top issues from the rulebook and the suggested actions and switch ideas (any fund house, through an NJ advisor).",
      "parameters": {"type": "object", "properties": {"client_id": {"type": "string"}}, "required": ["client_id"]}},
     {"name": "get_goal_progress",
      "description": "Progress towards the client's goal at current SIPs: target, projected value, % reached, shortfall and extra SIP needed.",
@@ -520,7 +520,7 @@ def write_offline(scope: dict, plan: dict, results: list) -> str:
         return ("No one can guarantee mutual fund or market returns, and SEBI rules don't allow promising them. What the data can show is past returns and whether "
                 + ("your" if you else "the client's") + " current SIPs are on track for the goal; ask about the goal to see that.")
     if intent == "buy":
-        return ("I can't place orders. Contact your NJ Wealth partner to invest or start a SIP; they check it against your risk profile first."
+        return ("I can't place orders. Contact your NJ advisor to invest or start a SIP; they check it against your risk profile first."
                 if you else "I can't place orders. Once the client agrees, place it through NJ Partner Desk, after the usual risk-profile check.")
     if intent == "add_outside":
         return ("Use 'Add holdings from outside NJ': upload your CAS (from CAMS / KFintech or MF Central; the password is usually your PAN) or type the funds in. "
@@ -657,7 +657,7 @@ def write_offline(scope: dict, plan: dict, results: list) -> str:
         rows = [f"{i + 1}. {x['scheme']}: {inr(x['amount'])} on day {x['day']}, {x['status']}" + (f", next {x['nextDue']}" if x.get("nextDue") else "") for i, x in enumerate(s["sips"])]
         stopped = [x for x in s["sips"] if x["status"] != "active"]
         why = next((a["detail"] for a in res.get("get_alerts", {}).get("alerts", []) if a["key"] == "sip_stopped"), None)
-        tail = f"\n{len(stopped)} SIP(s) are not running: worth a conversation." if stopped and not you else (f"\n{len(stopped)} SIP(s) have stopped. Contact your NJ Wealth partner to restart them." if stopped else "")
+        tail = f"\n{len(stopped)} SIP(s) are not running: worth a conversation." if stopped and not you else (f"\n{len(stopped)} SIP(s) have stopped. Contact your NJ advisor to restart them." if stopped else "")
         return f"Active SIPs total {inr(s['activeMonthlyTotal'])} a month:\n" + "\n".join(rows) + (f"\nWhy: {why}" if why else "") + tail
     if intent == "transactions":
         t = res["get_transactions"]["transactions"]
@@ -684,7 +684,7 @@ def write_offline(scope: dict, plan: dict, results: list) -> str:
         vh_line = f" Very High risk holdings: {', '.join(vh)}." if vh and not al else ""
         if a["riskProfile"] == "Not profiled":
             return (f"There is no risk profile on record. Equity is {pct(eq)} of the portfolio.{vh_line} "
-                    + ("Complete your risk profile with your NJ Wealth partner so suggestions can be checked against it." if you else "Do the client's risk profiling first: AMFI requires it before you recommend schemes."))
+                    + ("Complete your risk profile with your NJ advisor so suggestions can be checked against it." if you else "Do the client's risk profiling first: AMFI requires it before you recommend schemes."))
         if al:
             return f"Risk profile: {a['riskProfile']}. {al[0]['detail']} " + ("Review this with your NJ partner." if you else "Re-check suitability with the client before any new purchase.")
         return f"Risk profile: {a['riskProfile']}. Equity is {pct(eq)} of the portfolio, which is within the usual range for that profile.{vh_line}"
@@ -697,7 +697,7 @@ def write_offline(scope: dict, plan: dict, results: list) -> str:
         iss = "; ".join(i["finding"] for i in x["issues"][:2])
         sw = "; ".join(f"{s['replace']} → {s['with']} ({s['uplift']})" for s in x["njSuggestions"][:2])
         return (f"Wealth Health Score {x['score']}/100 ({x['grade']}). Biggest issues: {iss or 'none'}\nTop actions:\n{top}"
-                + (f"\nOptions to compare (any fund house, through an NJ Wealth partner): {sw}." if sw else ""))
+                + (f"\nOptions to compare (any fund house, through an NJ advisor): {sw}." if sw else ""))
     if intent == "brief":
         p, a, al, x = res["get_client_profile"], res["get_asset_allocation"], res["get_alerts"]["alerts"], res["get_xray"]
         first = p["name"].split()[0]
@@ -745,5 +745,5 @@ def system_prompt(scope: dict, client_id: str | None, agent_text: str, role_text
             "\nDefault market: India. 'Top funds', tax rules, rates and products mean India unless the user names another country; "
             "if they name one (for example the US), answer for that country and say WealthGenix data covers Indian schemes only."
             "\nNever state a number that is not in a tool result or the live market data. If neither has it, say so."
-            "\nNJ is the platform, not the product: never push NJ Mutual Fund's own schemes. Any scheme can be bought through their NJ Wealth partner; the call to action is 'Contact your NJ Wealth partner', never 'open the E-Wealth app'."
+            "\nNJ is the platform, not the product: never push NJ Mutual Fund's own schemes. Any scheme can be bought through their NJ advisor; the call to action is 'Contact your NJ advisor', never 'open the E-Wealth app'."
             "\nAnswer in at most 120 words. Plain text, no markdown tables." + lang_note)

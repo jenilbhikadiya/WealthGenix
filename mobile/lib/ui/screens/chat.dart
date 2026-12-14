@@ -6,7 +6,10 @@ import '../../core/flavor.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/state.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'lead.dart';
 import '../theme.dart';
+import '../widgets/advisor_cta.dart';
 import '../widgets/common.dart';
 import '../widgets/robot.dart';
 
@@ -153,7 +156,11 @@ class _ChatState extends State<_Chat> {
               else if (m['role'] == 'error')
                 _ErrorBubble(text: m['content']!, onRetry: _failed == null ? null : () => _ask(_failed!, retry: true))
               else
-                _Bubble(text: m['content']!, me: m['role'] == 'user', animate: m == msgs.last && m['role'] == 'assistant'),
+                ...[
+                  _Bubble(text: m['content']!, me: m['role'] == 'user', animate: m == msgs.last && m['role'] == 'assistant'),
+                  // A reply that suggests an NJ advisor gets direct actions: call now, or book a free call.
+                  if (m['role'] == 'assistant' && !(_busy && m == msgs.last) && _advisorRe.hasMatch(m['content']!)) const _AdvisorActions(),
+                ],
             if (_busy) const _Typing(),
           ]),
         ),
@@ -181,6 +188,34 @@ class _ChatState extends State<_Chat> {
             ]),
           ),
         ),
+      ]),
+    );
+  }
+}
+
+final _advisorRe = RegExp(r'\b(advis[oe]r|partner)s?\b|सलाहकार|पार्टनर|સલાહકાર|પાર્ટનર', caseSensitive: false);
+
+/// "Call now" (the advisor's number) and "Book a free call" under a reply
+/// that suggests an NJ advisor.
+class _AdvisorActions extends StatelessWidget {
+  const _AdvisorActions();
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final r = s.report;
+    final line = (s.boot?['advisorLine'] as Map?) ?? const {};
+    final phone = '${r?.partner['phone'] ?? line['phone'] ?? ''}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Wrap(spacing: 8, runSpacing: 6, children: [
+        if (phone.isNotEmpty)
+          ActionChip(
+            avatar: const Icon(Icons.call_rounded, size: 16),
+            label: Text('${t('Call now')} · ${AdvisorCta.label(phone)}'),
+            onPressed: () => launchUrl(Uri.parse('tel:${phone.replaceAll(RegExp(r'\s'), '')}'), mode: LaunchMode.externalApplication),
+          ),
+        if (r != null)
+          ActionChip(avatar: const Icon(Icons.event_available_rounded, size: 16), label: Text(t('Book a free call')), onPressed: () => showLead(context, r)),
       ]),
     );
   }
