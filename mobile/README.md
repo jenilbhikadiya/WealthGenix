@@ -45,9 +45,8 @@ cd build/web && python3 -m http.server 8090   # open http://localhost:8090/?lang
 | Tabs | Home, My scan, For NJ, Settings | Home, My scan, Settings |
 | Ways to start | Account Aggregator (mock), Upload CAS, Enter holdings, Family scan | Upload CAS, Enter holdings |
 | Sample investors, demo play button, sample statement chips | Yes | No |
-| Report business lens (lead type, AUM opportunity) | Yes | No |
 | Partner-app lead card after booking a call | Yes | No |
-| Settings: demo data, business lens, backend URL, AI status | Yes | No (live data when the server has it, built-in server URL) |
+| Settings: demo data, backend URL, AI status | Yes | No (live data when the server has it, built-in server URL) |
 | "demo mode" AI labels | Yes | No |
 | Manual form | Demo portfolio pre-filled | One holding to start |
 | Android app | `com.njwealth.wealthgenix.njdemo`, "WealthGenix NJ Demo" | `com.njwealth.wealthgenix`, "NJ WealthGenix" |

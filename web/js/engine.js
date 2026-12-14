@@ -259,14 +259,14 @@
     // ---------------------------------------------------------- Switch ideas
     // NJ is the platform, not the product: an idea is the best real scheme in
     // the same SEBI category from ANY fund house (cfg.marketPicks, built from
-    // live AMFI data by js/data.js), bought on NJ E-Wealth. Without live data
-    // we name no scheme: the card says to compare that category on NJ E-Wealth.
+    // live AMFI data by js/data.js), acted on with an NJ Wealth partner. Without live
+    // data we name no scheme: the card says to compare that category with a partner.
     // (The key stays njSuggestions for the UI, server and mock book.)
     const picks = cfg.marketPicks || {};
     const pickFor = cat => { const id = picks[cat]; return id ? fundById(cfg, id) : null; };
-    const generic = (kind, replace, cat, reason) => ({ kind, replace, with: null, withName: `Top ${cat} schemes on NJ E-Wealth`, category: cat,
+    const generic = (kind, replace, cat, reason) => ({ kind, replace, with: null, withName: `Top ${cat} schemes in India`, category: cat,
       fromVal: "", toVal: "Compare", uplift: "Review", metricName: "",
-      reason, note: `Compare live returns and costs for every ${cat} scheme in India on NJ E-Wealth; an NJ partner can help pick one.` });
+      reason, note: `Compare live returns and costs for every ${cat} scheme in India with an NJ Wealth partner, who can help pick one.` });
     const njSuggestions = [];
     perf.forEach(p => {
       if (njSuggestions.some(s => s.replace === p.fund)) return;
@@ -303,7 +303,7 @@
     uninsured.forEach(u => { if (prod.corpFD) njSuggestions.push({ kind: "fd", replace: `${u.bank} FDs`, with: null, withName: prod.corpFD.name,
       fromVal: `₹${fmt(u.uninsured)} uninsured`, toVal: prod.corpFD.rating, uplift: "Spread risk", metricName: "", reason: `₹${fmt(u.value)} in one bank is above the ₹${fmt(ref.dicgcLimit)} DICGC deposit insurance limit`, note: prod.corpFD.note }); });
     if (holdings.some(h => h.kind === "ipo" && !h.f.nj) && prod.ipo)
-      njSuggestions.push({ kind: "ipo", replace: "IPO applications elsewhere", with: null, withName: prod.ipo.name, fromVal: "Other app", toVal: "NJ E-Wealth",
+      njSuggestions.push({ kind: "ipo", replace: "IPO applications elsewhere", with: null, withName: prod.ipo.name, fromVal: "Other app", toVal: "NJ Wealth partner",
         uplift: "One place", metricName: "", reason: prod.ipo.note });
     // ---------------------------------------------------------- Tax scan (informational, not scored)
     const T = cfg.tax || { ltcgRate: 12.5, stcgRate: 20, ltcgExemption: 125000, equityLongYears: 1, goldLongYears: 2, sec80C: 150000 };
@@ -394,6 +394,79 @@
     };
   }
 
+
+  // ------------------------------------------------------------------ Goal-based investing
+  // Rules for one goal: what it costs by then, the SIP that gets there, and an
+  // asset mix and fund categories that suit the horizon and risk appetite.
+  // Numbers only; the app names real schemes per category from the live AMFI
+  // ranking, never NJ's own schemes or the illustrative funds in config.
+  const GOAL_INFLATION = { education: 10, retirement: 6, house: 7, car: 5, wedding: 7, emergency: 6, travel: 6, other: 6 };
+  // Equity share by horizon (rows) and risk appetite (low, moderate, high).
+  function goalEquity(years, risk) {
+    const col = { low: 0, moderate: 1, high: 2 }[risk] ?? 1;
+    const rows = [[1, [0, 0, 0]], [3, [0, .15, .3]], [5, [.25, .4, .55]], [7, [.4, .6, .7]], [Infinity, [.5, .7, .85]]];
+    return rows.find(([y]) => years <= y)[1][col];
+  }
+  // Monthly SIP rising by stepUp% each year, plus a lump sum, at rate% a year.
+  function goalFV(lump, sip, rate, years, stepUp) {
+    const m = rate / 100 / 12; let v = lump, s = sip;
+    for (let i = 0; i < Math.round(years * 12); i++) {
+      if (i && i % 12 === 0) s *= 1 + stepUp / 100;
+      v = (v + s) * (1 + m);
+    }
+    return v;
+  }
+  function goalPlan(g, cfg) {
+    const years = clamp(Math.round(+g.years || 1), 1, 40), risk = ["low", "moderate", "high"].includes(g.risk) ? g.risk : "moderate";
+    const type = g.type || "other", stepUp = clamp(+g.stepUp || 0, 0, 25), saved = Math.max(0, +g.saved || 0), sip = Math.max(0, +g.sip || 0);
+    const cost = Math.max(0, +g.cost || 0);
+    const inflation = g.inflation == null || g.inflation === "" ? GOAL_INFLATION[type] ?? 6 : clamp(+g.inflation, 0, 15);
+    const target = cost * Math.pow(1 + inflation / 100, years);
+    const eq = type === "emergency" ? 0 : goalEquity(years, risk);
+    const er = cfg.expectedReturn || { equity: 12, debt: 7 };
+    const rate = eq * er.equity + (1 - eq) * er.debt;
+    const savedFV = saved * Math.pow(1 + rate / 100, years);
+    const perRupee = goalFV(0, 1, rate, years, stepUp);
+    const needSip = Math.max(0, Math.ceil((target - savedFV) / perRupee / 100) * 100);
+    const projected = goalFV(saved, sip, rate, years, stepUp);
+    const progress = target ? projected / target : 1;
+    let yearsNeeded = null;
+    if (progress < 1 && sip > 0) {
+      for (let y = years + 1; y <= 40; y++) {
+        const t = cost * Math.pow(1 + inflation / 100, y);
+        if (goalFV(saved, sip, rate, y, stepUp) >= t) { yearsNeeded = y; break; }
+      }
+    }
+    // Fund categories: the debt part by horizon, the equity part by horizon and risk.
+    const debt = years <= 1 || type === "emergency" ? [["Liquid", 1]] : years <= 3 ? [["Arbitrage", .5], ["Corporate Bond", .5]] : [["Corporate Bond", 1]];
+    const equity = years <= 5 ? [["Index", .5], ["Large Cap", .5]]
+      : years <= 7 ? [["Index", .35], ["Large Cap", .3], ["Flexi Cap", .35]]
+      : risk === "low" ? [["Index", .4], ["Large Cap", .3], ["Flexi Cap", .3]]
+      : risk === "high" ? [["Index", .2], ["Flexi Cap", .35], ["Mid Cap", .3], ["Small Cap", .15]]
+      : [["Index", .3], ["Flexi Cap", .4], ["Mid Cap", .3]];
+    const why = {
+      "Liquid": "Money you need within a year: steady, can be withdrawn in a day.",
+      "Arbitrage": "Low-risk returns for 1 to 3 years, taxed like equity.",
+      "Corporate Bond": "The stable part of the plan: high-quality bonds that cushion market falls.",
+      "Index": "Low-cost core that tracks the Nifty 50.",
+      "Large Cap": "India's 100 biggest companies: steadier growth.",
+      "Flexi Cap": "The manager can move between large, mid and small companies.",
+      "Mid Cap": "Faster growth for long goals, with bigger swings.",
+      "Small Cap": "The highest growth and the biggest falls; only for a small slice.",
+    };
+    const plan = sip || needSip;
+    const mix = [...equity.map(([c, w]) => [c, w * eq, "equity"]), ...debt.map(([c, w]) => [c, w * (1 - eq), "debt"])]
+      .filter(([, w]) => w > 0.001)
+      .map(([category, w, asset]) => ({ category, asset, weight: round(w * 100), sip: Math.round(plan * w / 100) * 100, why: why[category] }));
+    return {
+      type, years, risk, inflation, stepUp, saved, sip, cost,
+      target: round(target), expectedReturn: round(rate, 1), equity: round(eq * 100), debt: round((1 - eq) * 100),
+      needSip, projected: round(projected), progress: round(progress * 100), shortfall: round(Math.max(0, target - projected)),
+      onTrack: progress >= 1, yearsNeeded, extraSip: Math.max(0, needSip - sip), mix,
+      rankPeriod: years > 5 ? 5 : 3,
+    };
+  }
+
   function worst(list) { return list.slice().sort((a, b) => a.gap - b.gap)[0]; }
 
   function fmt(n) {
@@ -403,7 +476,7 @@
     return n.toLocaleString("en-IN");
   }
 
-  const api = { analyse, fmt, futureValue, recommendedEquity, mfAssetClass, mfCategory };
+  const api = { analyse, fmt, futureValue, recommendedEquity, goalPlan, GOAL_INFLATION, mfAssetClass, mfCategory };
   root.XRayEngine = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

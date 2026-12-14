@@ -51,6 +51,18 @@ for (const [id, input] of Object.entries(cases)) {
   const rules = ctx.XRayRules.evaluate(a, CFG);
   fs.writeFileSync(out(`backend/src/test/resources/parity/${id}.json`), JSON.stringify({ input, analysis: a, rules }, null, 1) + "\n");
 }
+// Goal-based investing parity: the Java GoalPlanner must give the same plan.
+const goals = {
+  "education-moderate": { type: "education", cost: 2500000, years: 10, inflation: 10, saved: 300000, sip: 15000, stepUp: 10, risk: "moderate" },
+  "retirement-high": { type: "retirement", cost: 20000000, years: 25, saved: 1000000, sip: 30000, stepUp: 5, risk: "high" },
+  "house-low-short": { type: "house", cost: 1500000, years: 3, inflation: 7, saved: 500000, sip: 20000, stepUp: 0, risk: "low" },
+  "car-ontrack": { type: "car", cost: 800000, years: 6, saved: 400000, sip: 10000, stepUp: 0, risk: "moderate" },
+  "emergency-now": { type: "emergency", cost: 300000, years: 1, saved: 0, sip: 0, risk: "high" },
+  "wedding-nosip": { type: "wedding", cost: 2000000, years: 5, saved: 0, sip: 0, stepUp: 10, risk: "moderate" },
+};
+for (const [id, input] of Object.entries(goals)) {
+  fs.writeFileSync(out(`backend/src/test/resources/goal/${id}.json`), JSON.stringify({ input, plan: ctx.XRayEngine.goalPlan(clone(input), CFG) }, null, 1) + "\n");
+}
 fs.copyFileSync(web("agent/agent.md"), out("backend/src/main/resources/agent/agent.md"));
 fs.writeFileSync(out("backend/src/main/resources/rulebook.json"), JSON.stringify(ctx.XRAY_RULEBOOK, null, 1) + "\n");
-console.log("synced config, phrases, %d parity fixtures, agent.md, rulebook (%d rules)", Object.keys(cases).length, ctx.XRAY_RULEBOOK.rules.length);
+console.log("synced config, phrases, %d parity fixtures, %d goal fixtures, agent.md, rulebook (%d rules)", Object.keys(cases).length, Object.keys(goals).length, ctx.XRAY_RULEBOOK.rules.length);

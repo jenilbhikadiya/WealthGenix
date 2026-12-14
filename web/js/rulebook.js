@@ -608,7 +608,7 @@
       [["amcCount", ">=", 5]],
       "Your funds are spread across {amcCount} fund houses.",
       "Many accounts and statements make it easy to lose track.",
-      "One consolidated view, such as NJ E-Wealth, makes reviews easier."),
+      "One consolidated view, reviewed with an NJ Wealth partner, makes reviews easier."),
 
     // ------------------------------------------------------------ Data quality
     R("DAT-01", "Data", "general", "info", "Illustrative figures",

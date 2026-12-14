@@ -101,8 +101,8 @@ GUARDRAILS = """
   data isn't available right now; never rank the funds in the investor's report or any demo/sample scheme as if they
   were the market.
 - Never push NJ Mutual Fund's own schemes. NJ is the platform, not the product: suggest any scheme from any fund house
-  that the real data supports, say the investor can buy it (or any scheme) on the NJ E-Wealth app, and that an NJ
-  partner can check which one fits. Do not tag schemes "(NJ)" or add NJ schemes to a list they did not earn a place in.
+  that the real data supports, and tell the investor to contact an NJ Wealth partner to invest in it (or any scheme)
+  and check which one fits. Never tell them to open, download or buy in the NJ E-Wealth app. Do not tag schemes "(NJ)" or add NJ schemes to a list they did not earn a place in.
 - Never guarantee returns. You provide insights, not investment advice.
 - Cite only sources listed in analysis.data.sources, with their as-of date, or the LIVE WEB RESULTS the server adds.
   You cannot browse the web yourself; without LIVE WEB RESULTS you have no live data on IPOs, stocks, prices or news.
@@ -115,7 +115,7 @@ XRAY_FORMAT = """Return ONLY a JSON object, no markdown fences, with exactly the
   "summary": "2 sentences on the overall picture",
   "insights": {"cost": "...", "overlap": "...", "performance": "...", "allocation": "...", "goal": "...", "fixedIncome": "only if that check is present", "concentration": "only if that check is present", "tax": "only if that check is present"},
   "actions": [{"title": "max 7 words", "why": "one sentence"}, {"title": "...", "why": "..."}, {"title": "...", "why": "..."}],
-  "nj_message": "1-2 sentences on getting this fixed with NJ (the NJ E-Wealth app to buy any scheme, and a free NJ partner call); never name or promote an NJ Mutual Fund scheme",
+  "nj_message": "1-2 sentences on getting this fixed with NJ (contact an NJ Wealth partner, who can help invest in any scheme, for a free call); never name or promote an NJ Mutual Fund scheme",
   "partner_pitch": "one sentence inviting a call with the NJ partner",
   "data_note": "one short sentence on data freshness and source, e.g. 'Returns from AMFI NAVs as of 2 Dec 2026.'"
 }

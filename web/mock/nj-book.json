@@ -1034,25 +1034,25 @@
     "njSuggestions": [
      {
       "replace": "Vertex Midcap Opportunities",
-      "with": "Top Mid Cap schemes on NJ E-Wealth",
+      "with": "Top Mid Cap schemes in India",
       "reason": "high cost",
       "uplift": "Review"
      },
      {
       "replace": "Atlas Infrastructure Fund",
-      "with": "Top Thematic schemes on NJ E-Wealth",
+      "with": "Top Thematic schemes in India",
       "reason": "trailing benchmark",
       "uplift": "Review"
      },
      {
       "replace": "Crest Tax Saver Fund",
-      "with": "Top ELSS schemes on NJ E-Wealth",
+      "with": "Top ELSS schemes in India",
       "reason": "trailing benchmark",
       "uplift": "Review"
      },
      {
       "replace": "Meridian Corporate Bond Fund",
-      "with": "Top Corporate Bond schemes on NJ E-Wealth",
+      "with": "Top Corporate Bond schemes in India",
       "reason": "high cost",
       "uplift": "Review"
      }
@@ -1507,13 +1507,13 @@
     "njSuggestions": [
      {
       "replace": "Pinnacle Small Cap Fund",
-      "with": "Top Small Cap schemes on NJ E-Wealth",
+      "with": "Top Small Cap schemes in India",
       "reason": "high cost",
       "uplift": "Review"
      },
      {
       "replace": "Atlas Infrastructure Fund",
-      "with": "Top Thematic schemes on NJ E-Wealth",
+      "with": "Top Thematic schemes in India",
       "reason": "trailing benchmark",
       "uplift": "Review"
      }
@@ -2020,13 +2020,13 @@
     "njSuggestions": [
      {
       "replace": "Vertex Midcap Opportunities",
-      "with": "Top Mid Cap schemes on NJ E-Wealth",
+      "with": "Top Mid Cap schemes in India",
       "reason": "high cost",
       "uplift": "Review"
      },
      {
       "replace": "Infosys",
-      "with": "Top Flexi Cap schemes on NJ E-Wealth",
+      "with": "Top Flexi Cap schemes in India",
       "reason": "trailing the Nifty 50",
       "uplift": "Review"
      }
@@ -3002,19 +3002,19 @@
     "njSuggestions": [
      {
       "replace": "Vertex Midcap Opportunities",
-      "with": "Top Mid Cap schemes on NJ E-Wealth",
+      "with": "Top Mid Cap schemes in India",
       "reason": "high cost",
       "uplift": "Review"
      },
      {
       "replace": "Pinnacle Small Cap Fund",
-      "with": "Top Small Cap schemes on NJ E-Wealth",
+      "with": "Top Small Cap schemes in India",
       "reason": "high cost",
       "uplift": "Review"
      },
      {
       "replace": "Reliance Industries",
-      "with": "Top Flexi Cap schemes on NJ E-Wealth",
+      "with": "Top Flexi Cap schemes in India",
       "reason": "trailing the Nifty 50",
       "uplift": "Review"
      }
@@ -3543,13 +3543,13 @@
     "njSuggestions": [
      {
       "replace": "Apex Bluechip Fund",
-      "with": "Top Large Cap schemes on NJ E-Wealth",
+      "with": "Top Large Cap schemes in India",
       "reason": "duplicate holdings",
       "uplift": "Review"
      },
      {
       "replace": "Horizon Large Cap Fund",
-      "with": "Top Large Cap schemes on NJ E-Wealth",
+      "with": "Top Large Cap schemes in India",
       "reason": "trailing benchmark",
       "uplift": "Review"
      }
@@ -4070,31 +4070,31 @@
     "njSuggestions": [
      {
       "replace": "Apex Bluechip Fund",
-      "with": "Top Large Cap schemes on NJ E-Wealth",
+      "with": "Top Large Cap schemes in India",
       "reason": "duplicate holdings",
       "uplift": "Review"
      },
      {
       "replace": "Horizon Large Cap Fund",
-      "with": "Top Large Cap schemes on NJ E-Wealth",
+      "with": "Top Large Cap schemes in India",
       "reason": "trailing benchmark",
       "uplift": "Review"
      },
      {
       "replace": "Summit Top 100 Fund",
-      "with": "Top Large Cap schemes on NJ E-Wealth",
+      "with": "Top Large Cap schemes in India",
       "reason": "trailing benchmark",
       "uplift": "Review"
      },
      {
       "replace": "Zenith Value Fund",
-      "with": "Top Value schemes on NJ E-Wealth",
+      "with": "Top Value schemes in India",
       "reason": "trailing benchmark",
       "uplift": "Review"
      },
      {
       "replace": "Pinnacle Small Cap Fund",
-      "with": "Top Small Cap schemes on NJ E-Wealth",
+      "with": "Top Small Cap schemes in India",
       "reason": "high cost",
       "uplift": "Review"
      }
@@ -4818,7 +4818,7 @@
     "njSuggestions": [
      {
       "replace": "Vertex Midcap Opportunities",
-      "with": "Top Mid Cap schemes on NJ E-Wealth",
+      "with": "Top Mid Cap schemes in India",
       "reason": "high cost",
       "uplift": "Review"
      }

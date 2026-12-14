@@ -575,25 +575,10 @@ select option, select optgroup { background: var(--bg-2); color: var(--ink); }
 .live-strip div small { color: var(--muted); font-size: 12px; }
 .live-strip .btn { margin-left: auto; }
 
-.lens-btn i { width: 26px; height: 15px; border-radius: 999px; background: rgba(var(--fg-rgb),.15); position: relative; transition: background .3s; }
-.lens-btn i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%; background: #fff; transition: transform .3s var(--ease); }
-.lens-btn[aria-pressed="true"] i { background: var(--accent); }
-.lens-btn[aria-pressed="true"] i::after { transform: translateX(11px); }
-.biz-lens { margin-top: 16px; display: grid; grid-template-rows: 1fr; transition: grid-template-rows .6s var(--ease), opacity .4s, margin .4s; }
-.biz-lens.off { grid-template-rows: 0fr; opacity: 0; margin-top: 0; }
-.biz-lens > .inner { overflow: hidden; min-height: 0; }
-.biz-box { border-radius: var(--radius); padding: 20px 24px; border: 1px dashed rgba(245,185,66,.55); background: repeating-linear-gradient(135deg, rgba(245,185,66,.05) 0 12px, rgba(245,185,66,.02) 12px 24px); }
-.biz-box .biz-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
-.biz-box .biz-top b { font: 700 15px var(--font-h); color: var(--accent); letter-spacing: .02em; }
-.biz-box .biz-top small { color: var(--muted); font-size: 12px; }
-.biz-cells { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
-.biz-cells div { padding: 12px 14px; border-radius: 12px; background: rgba(var(--fg-rgb),.05); }
-.biz-cells small { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
-.biz-cells b { font: 700 17px var(--font-h); }
 @media (max-width: 1040px) {
-  .sample-grid { grid-template-columns: repeat(2, 1fr); } .lanes, .biz-grid { grid-template-columns: 1fr; } .biz-cells { grid-template-columns: repeat(2, 1fr); } }
+  .sample-grid { grid-template-columns: repeat(2, 1fr); } .lanes, .biz-grid { grid-template-columns: 1fr; } }
 @media (max-width: 680px) { .f-row { grid-template-columns: 1fr 90px; } .f-bar { font-size: 12px; padding: 0 10px; } .live-strip { gap: 18px; } .live-strip .btn { margin-left: 0; } }
-@media print { #for-nj, .biz-lens { display: none !important; } }
+@media print { #for-nj { display: none !important; } }
 
 /* ---------- Data provenance ---------- */
 .data-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
@@ -1144,6 +1129,39 @@ html[data-role="ewealth"] .tab[data-tab="samples"], html[data-role="ewealth"] .t
 /* Web source links at the end of a chat answer */
 .msg a.src-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; font-weight: 600; }
 
+/* ---------------------------------------------------------------- Goal-based investing */
+.goalplan { padding: 28px; }
+.gp-intro { color: var(--muted); margin-bottom: 18px; max-width: 760px; }
+.goalplan .form-grid .form-actions { grid-column: 1 / -1; margin: 0; }
+.gp-result { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 24px; display: grid; gap: 16px; }
+.gp-result h4 { font-size: 16px; }
+.gp-result h4 small { color: var(--muted); font-weight: 500; font-size: 13px; margin-left: 6px; }
+.gp-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.gp-kpis > div { padding: 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 4px; }
+.gp-kpis small { color: var(--muted); font-size: 12px; }
+.gp-kpis b { font-size: 22px; font-family: var(--font-d, inherit); }
+.gp-kpis b.up { color: var(--ok); } .gp-kpis b.down { color: var(--warn); }
+.gp-kpis em { font-style: normal; color: var(--muted); font-size: 12px; }
+.gp-note { font-size: 15px; }
+.gp-alloc { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--surface-2); }
+.gp-alloc i { display: block; height: 100%; }
+.gp-alloc .eq, .gp-legend .eq { background: var(--primary); }
+.gp-alloc .dt, .gp-legend .dt { background: var(--accent); }
+.gp-legend { display: flex; gap: 18px; font-size: 13px; color: var(--muted); }
+.gp-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+.gp-ideas { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.gp-idea { padding: 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--primary); }
+.gp-idea.debt { border-top-color: var(--accent); }
+.gp-idea-h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.gp-idea-h span { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.gp-idea p { color: var(--muted); font-size: 13px; margin: 6px 0 10px; }
+.gp-idea ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.gp-idea li { display: grid; gap: 2px; font-size: 13.5px; }
+.gp-idea li span { color: var(--muted); font-size: 12px; }
+.gp-idea li.muted { color: var(--muted); font-size: 12.5px; }
+.gp-cta { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 900px) { .gp-kpis { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .gp-kpis { grid-template-columns: 1fr 1fr; } .gp-kpis b { font-size: 18px; } }
 /* ==========================================================================
    NJ Wealth look (2026-12-14)
    Theme inspired by njwealth.in: crimson brand red, deep navy type, white

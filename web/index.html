@@ -102,7 +102,6 @@
         <p class="hero-sub reveal" style="--d:.5s">Bring everything you hold, anywhere: mutual funds, stocks and IPOs, bonds, FDs and gold. In 30 seconds our AI shows what stands between you and your goals: high costs, risky bets, money losing to inflation, laggards behind the Nifty 50, and how far you still have to go. Then it lays out your next steps.</p>
         <div class="hero-cta reveal" style="--d:.65s">
           <a href="#scan" class="btn btn-primary btn-lg magnetic"><span>Scan my portfolio</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-          <!-- nj-only --><button class="btn btn-ghost btn-lg" data-sample="riya" data-autorun>Watch a demo scan</button><!-- /nj-only -->
         </div>
         <ul class="hero-trust reveal" style="--d:.8s">
           <li><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z"/></svg>Consent-first</li>
@@ -167,7 +166,7 @@
         <article class="step reveal" style="--d:0s"><span class="step-n">01</span><h3>Connect</h3><p>Link funds through an Account Aggregator with your consent, or type them in.</p></article>
         <article class="step reveal" style="--d:.12s"><span class="step-n">02</span><h3>Scan</h3><p>Our rules engine checks cost, overlap, returns, allocation and goal gap.</p></article>
         <article class="step reveal" style="--d:.24s"><span class="step-n">03</span><h3>Understand</h3><p>NJ's on-prem AI explains every finding in plain language, with a score out of 100.</p></article>
-        <article class="step reveal" style="--d:.36s"><span class="step-n">04</span><h3>Fix</h3><p>Act on the top 3 fixes with an NJ partner, or invest in one tap on NJ E-Wealth.</p></article>
+        <article class="step reveal" style="--d:.36s"><span class="step-n">04</span><h3>Fix</h3><p>Act on the top 3 fixes with an NJ Wealth partner, who helps you invest in the right schemes.</p></article>
       </div>
     </section>
 
@@ -193,28 +192,21 @@
     <section class="section scan" id="scan">
       <div class="section-head reveal">
         <span class="eyebrow">Scan your portfolio</span>
-        <!-- nj-only --><h2>Pick a sample investor, or <span class="grad">bring your own portfolio</span></h2><!-- /nj-only --><!-- user-only --><h2 class="user-only">Get your <span class="grad">free scan</span></h2><!-- /user-only -->
+        <h2>Bring your portfolio, or <span class="grad">plan a goal</span></h2>
       </div>
 
       <div class="tabs reveal" role="tablist">
-        <!-- nj-only --><button class="tab active" data-tab="samples" role="tab">Sample investors</button><!-- /nj-only -->
+        <!-- nj-only --><button class="tab active" data-tab="aa" role="tab">Account Aggregator</button><!-- /nj-only -->
         <button class="tab" data-tab="manual" role="tab">Enter my holdings</button>
         <button class="tab" data-tab="cas" role="tab">Upload CAS</button>
-        <!-- nj-only --><button class="tab" data-tab="aa" role="tab">Account Aggregator</button><!-- /nj-only -->
-        <!-- nj-only --><button class="tab" data-tab="family" role="tab">Family scan</button><!-- /nj-only -->
+        <button class="tab" data-tab="goal" role="tab">Goal-based investing</button>
         <span class="tab-ink"></span>
       </div>
-
-      <!-- nj-only -->
-      <div class="panel active" data-panel="samples">
-        <div class="sample-grid" id="sampleGrid"></div>
-      </div>
-      <!-- /nj-only -->
 
       <div class="panel" data-panel="manual">
         <form class="manual glass" id="manualForm" autocomplete="off">
           <div class="form-grid">
-            <label>Your name<input name="name" required value="" placeholder="e.g. Riya" /></label>
+            <label>Your name<input name="name" required value="" placeholder="Your name" /></label>
             <label>Age<input name="age" type="number" min="18" max="90" required value="32" /></label>
             <label>City<input name="city" value="" placeholder="e.g. Surat" /></label>
             <label>Monthly SIP (₹)<input name="sip" type="number" min="0" step="500" value="20000" /></label>
@@ -251,13 +243,12 @@
             <button class="btn btn-primary magnetic" id="casRead" type="button">Read statement</button>
           </div>
           <p class="cas-privacy"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>Read inside your browser. The PDF is never uploaded.</p>
-          <!-- nj-only --><button class="link-btn" id="casSample" type="button">No CAS handy? Try a sample statement</button><!-- /nj-only -->
           <div class="cas-result" id="casResult" hidden></div>
         </div>
       </div>
 
       <!-- nj-only -->
-      <div class="panel" data-panel="aa">
+      <div class="panel active" data-panel="aa">
         <div class="aa glass">
           <div class="aa-flow">
             <div class="aa-node"><span>You</span></div><i></i>
@@ -283,34 +274,51 @@
             </dl>
             <div class="consent-btns"><button class="btn btn-ghost btn-sm" id="consentNo" type="button">Reject</button><button class="btn btn-primary btn-sm magnetic" id="consentYes" type="button">Approve &amp; fetch</button></div>
           </div>
-          <small class="muted">Hackathon demo: this simulates the AA consent flow and returns a sample portfolio.</small>
+          <small class="muted">Hackathon demo: this simulates the AA consent flow and returns a mock portfolio.</small>
         </div>
       </div>
       <!-- /nj-only -->
 
-      <!-- nj-only -->
-      <div class="panel" data-panel="family">
-        <div class="family glass">
-          <p class="fam-intro">Put your whole household in one scan: one score, one plan, and a clear view of who holds what.</p>
-          <div class="fam-head"><span>Member</span><span>Relation</span><span></span></div>
-          <div id="famRows"></div>
-          <div class="form-actions">
-            <button type="button" class="btn btn-ghost" id="famAdd">+ Add member</button>
-            <button type="button" class="btn btn-primary magnetic" id="famRun">Run family scan</button>
-          </div>
+      <div class="panel" data-panel="goal">
+        <div class="goalplan glass">
+          <p class="gp-intro">Tell us about one goal. We work out what it will cost by then, how much to invest each month, and an asset mix and fund categories that suit the time you have.</p>
+          <form class="form-grid" id="goalForm" autocomplete="off">
+            <label>Goal<select name="type" id="gpType">
+              <option value="education">Child's education</option>
+              <option value="retirement">Retirement</option>
+              <option value="house">Buying a home</option>
+              <option value="car">Buying a car</option>
+              <option value="wedding">Wedding</option>
+              <option value="emergency">Emergency fund</option>
+              <option value="travel">Travel</option>
+              <option value="other">Something else</option>
+            </select></label>
+            <label>Cost today (₹)<input name="cost" type="number" min="10000" step="10000" value="2500000" required /></label>
+            <label>Years to goal<input name="years" type="number" min="1" max="40" value="10" required /></label>
+            <label>Inflation for this goal (% a year)<input name="inflation" type="number" min="0" max="15" step="0.5" value="10" /></label>
+            <label>Already saved for it (₹)<input name="saved" type="number" min="0" step="10000" value="300000" /></label>
+            <label>Monthly SIP you can invest (₹)<input name="sip" type="number" min="0" step="500" value="15000" /></label>
+            <label>Yearly SIP step-up (%)<input name="stepup" type="number" min="0" max="25" step="1" value="10" /></label>
+            <label>Risk appetite<select name="risk">
+              <option value="low">Low: I can't bear big falls</option>
+              <option value="moderate" selected>Moderate: some ups and downs are fine</option>
+              <option value="high">High: I can sit through big falls</option>
+            </select></label>
+            <div class="form-actions"><button type="submit" class="btn btn-primary magnetic">Show my goal plan</button></div>
+          </form>
+          <div class="gp-result" id="goalResult" hidden></div>
         </div>
       </div>
-      <!-- /nj-only -->
     </section>
 
     <!-- ============================== REPORT ============================== -->
     <section class="section report" id="report" hidden>
       <div class="report-head">
         <div class="who">
-          <span class="avatar" id="rAvatar">RK</span>
+          <span class="avatar" id="rAvatar"></span>
           <div>
             <small id="rMeta">Scan report</small>
-            <h2 id="rName">Riya Kapoor</h2>
+            <h2 id="rName"></h2>
           </div>
           <span class="status-badge" id="rStatus">Not an NJ client</span>
         </div>
@@ -318,7 +326,7 @@
           <a class="trust-badge" href="#trust" title="See how your data is handled"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Data stays at NJ</a>
           <span class="data-badge" id="rData"></span>
           <!-- nj-only --><span class="ai-source" id="rSource"></span><!-- /nj-only -->
-          <!-- nj-only --><button class="btn btn-ghost btn-sm lens-btn" id="lensBtn" aria-pressed="true"><i></i>Business lens</button><!-- /nj-only -->
+          
           <button class="btn btn-ghost btn-sm" id="pdfBtn"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>PDF</button>
           <button class="btn btn-ghost btn-sm" id="againBtn">New scan</button>
         </div>
@@ -349,17 +357,11 @@
 
       <div class="nj-banner" id="njBanner"></div>
 
-      <!-- nj-only --><div class="biz-lens" id="bizLens"></div><!-- /nj-only -->
 
       <div class="glass mix-card" id="mixCard" hidden>
         <h4>Your portfolio mix</h4>
         <div class="mix-bar" id="mixBar"></div>
         <div class="mix-legend" id="mixLegend"></div>
-      </div>
-
-      <div class="glass family-card" id="familyCard" hidden>
-        <h4>Family view <small>one household score, member by member</small></h4>
-        <div class="fam-members" id="famMembers"></div>
       </div>
 
       <div class="charts-head">
@@ -396,21 +398,18 @@
       <ol class="actions" id="actions"></ol>
 
       <div id="switchBlock">
-        <h3 class="sub-h">Better options you can buy on NJ E-Wealth</h3>
+        <h3 class="sub-h">Better options to discuss with an NJ Wealth partner</h3>
         <div class="switch-grid" id="switchGrid"></div>
       </div>
 
       <div class="cta-grid">
         <div class="partner glass" id="partnerCard"></div>
         <div class="app-card glass">
-          <div class="phone"><div class="phone-notch"></div><div class="phone-screen"><div class="ps-logo">NJ E-Wealth</div><div class="ps-line w80"></div><div class="ps-line w60"></div><div class="ps-chart"><svg viewBox="0 0 100 40"><path d="M0 34 L15 28 L30 30 L45 20 L60 22 L75 12 L100 6"/></svg></div><div class="ps-btn">Invest</div></div></div>
+          <div class="phone"><div class="phone-notch"></div><div class="phone-screen"><div class="ps-logo">NJ Wealth</div><div class="ps-line w80"></div><div class="ps-line w60"></div><div class="ps-chart"><svg viewBox="0 0 100 40"><path d="M0 34 L15 28 L30 30 L45 20 L60 22 L75 12 L100 6"/></svg></div><div class="ps-btn">Invest</div></div></div>
           <div>
-            <h3>Invest in minutes on the NJ E-Wealth app</h3>
-            <p class="muted">Start a SIP, switch funds and track everything in one place.</p>
-            <div class="store-btns">
-              <a class="store" data-app="android" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M4 3l10 9-10 9z"/><path d="M14 12l3-3 4 3-4 3z"/></svg><span><small>GET IT ON</small>Google Play</span></a>
-              <a class="store" data-app="ios" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M16 3c0 2-1.5 3.5-3.5 3.5C12.5 4.5 14 3 16 3zM18.5 17c-.8 1.8-2 3.5-3.4 3.5-1.3 0-1.7-.8-3.2-.8s-2 .8-3.2.8C7.300 20.500 4 16.400 4 12.600 4 9.800 5.800 8 7.900 8c1.400 0 2.400.900 3.400.900S13 8 14.700 8c1.200 0 2.700.600 3.600 2-3.100 1.700-2.600 6 .2 7z"/></svg><span><small>Download on the</small>App Store</span></a>
-            </div>
+            <h3>Invest with an NJ Wealth partner</h3>
+            <p class="muted">Your partner helps you start a SIP, switch funds and keep everything on track.</p>
+            <div class="store-btns"><button type="button" class="btn btn-primary magnetic" data-lead>Contact an NJ Wealth partner</button></div>
           </div>
         </div>
       </div>
@@ -448,8 +447,8 @@
           <h3>Not an NJ client</h3>
           <ul>
             <li>Leads with the money leaks: fees, overlap, funds trailing the Nifty 50</li>
-            <li>Puts a better option next to each weak holding, from any fund house and bought on NJ E-Wealth: a stronger scheme by live AMFI data, AAA bonds or FDs, IPOs</li>
-            <li><b>Invest</b> button opens the NJ E-Wealth app</li>
+            <li>Puts a better option next to each weak holding, from any fund house: a stronger scheme by live AMFI data, AAA bonds or FDs, IPOs</li>
+            <li><b>Contact an NJ Wealth partner</b> button on every idea</li>
             <li>One-tap free call with a named NJ partner</li>
           </ul>
           <div class="lane-out"><small>Outcome for NJ</small><b>New client + new AUM</b></div>
@@ -460,7 +459,7 @@
           <ul>
             <li>Credits the NJ funds that are working</li>
             <li>Shows what the rest of the portfolio is costing</li>
-            <li>Suggests better schemes from any fund house, bought on NJ E-Wealth</li>
+            <li>Suggests better schemes from any fund house, to act on with an NJ Wealth partner</li>
             <li>Partner gets the exact switch list before the call</li>
           </ul>
           <div class="lane-out"><small>Outcome for NJ</small><b>AUM moved to NJ</b></div>
