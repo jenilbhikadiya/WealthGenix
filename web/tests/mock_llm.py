@@ -32,9 +32,9 @@ def answer_for(body):
         return "LIVE(tools): answer from " + ", ".join(m.get("name", "?") for m in tools_used) + " → " + tools_used[-1]["content"][:120]
     if "Tool results (the only facts" in sysmsg:
         return "LIVE(context): answer from the tool results in the prompt."
-    if "LIVE WEB RESULTS" in sysmsg:
+    if "LIVE WEB RESULTS (searched" in sysmsg:
         return "LIVE(web): Mockchem Industries gained 196% since its 2026 IPO, per the web results."
-    if "NO LIVE DATA" in sysmsg:
+    if "NO LIVE DATA: this question" in sysmsg:
         return "LIVE(noweb): I don't have live data for IPO returns. Check NSE or BSE."
     return "LIVE: Mock answer to '" + str(last.get("content"))[:60].replace("\n", " ") + "'. A SIP is a monthly investment."
 
