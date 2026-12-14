@@ -55,7 +55,7 @@ window.XRAY_CONFIG = {
     gsec10y: 6.4,          // 10-year G-sec yield, % (RBI)
   },
 
-  // Indian tax rules used by the Tax X-Ray (Finance (No. 2) Act 2024, still in
+  // Indian tax rules used by the Tax scan (Finance (No. 2) Act 2024, still in
   // force for FY 2026-27 as far as we know). Verify before each Budget.
   tax: {
     asOf: "2026-12-01",
@@ -168,7 +168,7 @@ window.XRAY_CONFIG = {
   // Business funnel shown in the "For NJ" section. Illustrative planning
   // assumptions, not results. Change them to match NJ's own numbers.
   business: {
-    xrays: 10000,          // X-Rays completed
+    xrays: 10000,          // scans completed
     callRate: 0.15,        // share that book a partner call
     clientRate: 0.20,      // share of calls that become NJ clients
     avgAumMoved: 800000,   // average AUM moved to NJ per new client (Rs)

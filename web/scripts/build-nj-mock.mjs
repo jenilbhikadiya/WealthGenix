@@ -1,6 +1,6 @@
 // Builds web/mock/nj-book.json: the MOCK "NJ data API" behind the E-Wealth
 // client and Partner roles. Every person, folio, SIP and transaction here is
-// FICTIONAL demo data. Each client's X-Ray snapshot is computed by the same
+// FICTIONAL demo data. Each client's scan snapshot is computed by the same
 // engine the website uses (js/engine.js + js/rulebook.js), so the numbers the
 // partner AI quotes match what the report shows.
 //   Run from the repo root:  node web/scripts/build-nj-mock.mjs
@@ -26,7 +26,7 @@ const partners = [
 
 // ---------------------------------------------------------------- clients
 // source: "nj" = held through NJ (visible to NJ directly), "shared" = outside
-// holding the client shared through an X-Ray / CAS upload (with consent).
+// holding the client shared through a scan / CAS upload (with consent).
 // sip on an MF holding = the monthly SIP running in it.
 const mf = (fund, invested, value, years, extra = {}) => ({ fund, invested, value, years, ...extra });
 const clients = [
@@ -99,7 +99,7 @@ const clients = [
       mf("nj-baf", 300000, 352000, 2, { source: "nj", sip: 5000, sipDay: 20, folio: "NJ-80552" }),
     ] },
   { id: "C2008", partner: "P1001", name: "Riya Kapoor", age: 32, city: "Surat", avatar: "RK", since: "2026-12-02", pan: "HXXPK8642H",
-    risk: "Not profiled", relationship: "lead", leadSource: "WealthGenix X-Ray (booked a call)",
+    risk: "Not profiled", relationship: "lead", leadSource: "WealthGenix scan (booked a call)",
     goal: { name: "Home down payment", amount: 5000000, years: 3 },
     holdings: CFG.samples.find(s => s.id === "riya").holdings.map(h => ({ ...h, source: "shared", sharedOn: "2026-12-02" }))
       .map((h, i) => (i < 3 ? { ...h, sip: [10000, 8000, 7000][i] } : h)) },

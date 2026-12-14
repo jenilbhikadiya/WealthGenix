@@ -1,6 +1,6 @@
 """Optional live web search for general market questions.
 
-The X-Ray's own data covers Indian mutual funds (AMFI NAVs, see marketdata.py).
+The scan's own data covers Indian mutual funds (AMFI NAVs, see marketdata.py).
 Questions about anything else that changes over time, such as "top 10 IPOs
 with the highest return in 2026", "Sensex today" or "current FD rates", need
 fresh public data. With a search backend configured, the server searches the
@@ -10,7 +10,7 @@ instead of inventing names or numbers.
 
 PRIVACY (the product promise is that portfolio data never leaves NJ):
   * The ONLY thing sent to the search provider is the visitor's own question,
-    after `safe_query()` has checked it. Nothing from the portfolio, the X-Ray,
+    after `safe_query()` has checked it. Nothing from the portfolio, the scan,
     the NJ client book, the partner, the session or the model's own words.
   * No search at all for a question about the visitor's own money
     (PORTFOLIO questions), or one that names an investor, client, partner,
@@ -125,7 +125,7 @@ def _words(text):
 
 def private_terms(analysis=None, scope=None) -> list:
     """Names and ids the server holds that must never reach a search engine:
-    the investor and their holdings from the X-Ray; for an NJ session every
+    the investor and their holdings from the scan; for an NJ session every
     partner, client, firm and holding in the NJ book."""
     terms = set()
 

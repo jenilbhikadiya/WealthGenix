@@ -6,7 +6,7 @@ import '../widgets/common.dart';
 import 'scan.dart';
 
 /// Account Aggregator consent (mocked for the demo): mobile number, then an
-/// RBI-style consent card, then the X-Ray runs on the fetched holdings (Riya).
+/// RBI-style consent card, then the scan runs on the fetched holdings (Riya).
 class AaConsentScreen extends StatefulWidget {
   const AaConsentScreen({super.key});
   @override

@@ -62,7 +62,7 @@ async function runGeneral() {
     const s = tc.setup.xray && ctx.XRAY_CONFIG.samples.find(x => x.id === tc.setup.xray);
     const a = s ? analyse(ctx, s) : null;
     const r = await timed(async () => ({ text: await ctx.XRayAI.chat(a, msgs(tc), lang), tools: [], mode: ctx.XRayAI.status.live ? "live model" : "offline writer" }));
-    out.push({ tc, ...r, setupText: (s ? `X-Ray run for ${s.name} (score ${a.score})` : "No X-Ray yet") + (lang !== "en" ? `, language ${lang}` : "") });
+    out.push({ tc, ...r, setupText: (s ? `Scan run for ${s.name} (score ${a.score})` : "No scan yet") + (lang !== "en" ? `, language ${lang}` : "") });
     process.stdout.write(".");
   }
   return { out, live: ctx.XRayAI.status };
@@ -118,7 +118,7 @@ async function runPartner() {
   return { out, live: ctx.XRayAI.status };
 }
 
-const TITLE = { general: "General (public X-Ray)", ewealth: "E-Wealth client (inside NJ E-Wealth)", partner: "Partner (NJ Partner Desk)" };
+const TITLE = { general: "General (public scan)", ewealth: "E-Wealth client (inside NJ E-Wealth)", partner: "Partner (NJ Partner Desk)" };
 const PROMPT = { general: "web/agent/agent.md", ewealth: "web/agent/agent.md + web/agent/ewealth.md", partner: "web/agent/partner.md" };
 function write(role, { out, live }) {
   const pass = out.filter(r => !check(r.tc, r.text, r.tools).length).length;

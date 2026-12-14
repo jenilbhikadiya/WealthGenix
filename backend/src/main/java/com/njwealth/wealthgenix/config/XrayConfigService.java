@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The X-Ray configuration (fund universe, benchmarks, tax rules, partners,
+ * The scan configuration (fund universe, benchmarks, tax rules, partners,
  * samples). It is generated from web/js/config.js by
  * scripts/sync-from-web.mjs, so the website and the mobile app share one set
  * of figures. {@link #illustrative()} is the demo data; {@link #current()} is

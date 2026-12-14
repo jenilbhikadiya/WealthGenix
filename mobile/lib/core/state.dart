@@ -5,7 +5,7 @@ import 'api.dart';
 import 'flavor.dart';
 import 'i18n.dart';
 
-/// One finished X-Ray: what was analysed, the engine's analysis, the AI's
+/// One finished scan: what was analysed, the engine's analysis, the AI's
 /// explanation and the NJ partner it is routed to.
 class Report {
   final Map<String, dynamic> input;
@@ -116,7 +116,7 @@ class AppState extends ChangeNotifier {
     return rep;
   }
 
-  /// Run an X-Ray on the backend. aa: the mocked Account Aggregator fetch.
+  /// Run a scan on the backend. aa: the mocked Account Aggregator fetch.
   Future<Report> runXray({Map<String, dynamic>? input, bool aa = false, List<dynamic> funds = const []}) async {
     final my = ++_run, quick = quickAi;
     quickAi = false;

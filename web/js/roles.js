@@ -1,6 +1,6 @@
 /* ==========================================================================
    NJ WealthGenix — roles
-     general  the public X-Ray (any investor; upload / AA / manual entry)
+     general  the public scan (any investor; upload / AA / manual entry)
      ewealth  WealthGenix embedded inside NJ E-Wealth for a logged-in NJ client:
               their NJ holdings come straight from NJ (mock API), no upload
      partner  the NJ partner desk: client book, per-client summary and a

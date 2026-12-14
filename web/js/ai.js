@@ -88,7 +88,7 @@
   // ------------------------------------------------------------------------
   // Question type. GENERAL ("what is an expense ratio?") gets a general answer
   // with no portfolio talk; PORTFOLIO ("is my portfolio diversified?") gets
-  // general knowledge plus the investor's X-Ray. Same rules as
+  // general knowledge plus the investor's scan. Same rules as
   // question_scope() in server.py and AiService.questionScope() in the backend.
   const PERSONAL = new RegExp([
     "\\b(my|mine|our|ours|myself)\\b",
@@ -96,7 +96,7 @@
     "\\bam i\\b", "\\bdo i (have|hold|own)\\b", "\\bdid i\\b", "\\bcan i afford\\b",
     "\\bi (have|hold|own|invested|bought)\\b", "\\bi'?ve (invested|bought|got)\\b", "\\bi'?m (invested|holding)\\b",
     "\\b(for|suit|suits|suitable for|right for|good for) me\\b",
-    "\\bx-?ray\\b", "\\bscore\\b", "\\breport\\b", "\\b(this|the) portfolio\\b", "\\bholdings?\\b",
+    "\\bx-?ray\\b", "\\bscan\\b", "\\bscore\\b", "\\breport\\b", "\\b(this|the) portfolio\\b", "\\bholdings?\\b",
     "मेरा|मेरे|मेरी|मुझे|मैंने|हमारा|हमारे|हमारी|क्या मैं|मेरे लिए|पोर्टफोलियो",
     "મારું|મારો|મારા|મારી|મને|મેં|અમારું|અમારા|અમારી|શું હું|મારા માટે|પોર્ટફોલિયો",
   ].join("|"), "i");
@@ -119,7 +119,7 @@
     return "general";
   }
   // Offline answer when no model is reachable: general questions never get
-  // portfolio numbers, even after an X-Ray.
+  // portfolio numbers, even after a scan.
   function offlineAnswer(analysis, messages, lang) {
     const q = messages[messages.length - 1].content;
     const mkt = marketOf(q);
@@ -145,7 +145,7 @@
 
 
   // Streaming chat for the Ask WealthGenix sheet. analysis may be null (no
-  // X-Ray run yet): the model then answers general questions. onToken gets
+  // scan run yet): the model then answers general questions. onToken gets
   // each piece of text as it arrives. Throws when the live model cannot be
   // reached or goes quiet for too long (error.timeout), so the chat can show
   // its error state with Retry. Aborting opts.signal (the Stop button) ends
@@ -225,7 +225,7 @@
     }
   }
 
-  // Answers before any X-Ray has run (demo mode). Templates live in i18n.js
+  // Answers before any scan has run (demo mode). Templates live in i18n.js
   // under gen.* so Hindi and Gujarati work too.
   function generalChat(q, lang) {
     const L = root.I18N, f = k => (L ? L.f(k) : k);
@@ -256,7 +256,7 @@
     if (/\bamc\b|fund house|which amcs/.test(s)) return "amc";
     if (/balanced advantage|hybrid fund|dynamic asset/.test(s)) return "baf";
     if (/international|global|overseas|foreign|fund of funds|\bfof\b|invest in (us|the us|america)/.test(s)) return "intl";
-    if (/review|my portfolio|my fund|my score|health|x-?ray|पोर्टफोलियो|मेरे फंड|પોર્ટફોલિયો|મારા ફંડ/.test(s)) return "review";
+    if (/review|my portfolio|my fund|my score|health|x-?ray|\bscan\b|स्कैन|સ્કેન|पोर्टफोलियो|मेरे फंड|પોર્ટફોલિયો|મારા ફંડ/.test(s)) return "review";
     if (/\bsip\b|एसआईपी|એસઆઈપી|monthly/.test(s)) return "sip";
     if (/start|begin|beginner|new to|शुरू|શરૂ/.test(s)) return "start";
     if (/tax|80c|elss|टैक्स|ટેક્સ|કર/.test(s)) return "tax";
@@ -550,25 +550,25 @@
       const share = Math.round(named.value / a.totals.value * 100);
       const perf = pf ? ` Over 3 years it returned ${pf.cagr3}% a year against ${pf.benchmarkCagr3}% for the ${pf.benchmark}, ${pf.verdict === "trailing" ? "so it is trailing its benchmark" : pf.verdict === "beating" ? "ahead of its benchmark" : "roughly in line"}.` : "";
       const sw = a.njSuggestions.find(x => x.replace === named.name);
-      return `${named.name} is ₹${fmt(named.value)}, ${share}% of your portfolio.${perf}` + (sw ? ` The X-Ray suggests looking at ${sw.withName} instead (${sw.uplift || sw.reason}).` : "")
+      return `${named.name} is ₹${fmt(named.value)}, ${share}% of your portfolio.${perf}` + (sw ? ` The scan suggests looking at ${sw.withName} instead (${sw.uplift || sw.reason}).` : "")
         + " This is an insight, not advice: an NJ partner can help you decide whether to keep, switch or sell it.";
     }
     if (/\b(buy|purchase|order|invest for me)\b/.test(q)) return "I can't place orders. You can buy or switch any scheme yourself in the NJ E-Wealth app, or an NJ partner can do it with you after a free call.";
-    if (/partner|\bcall\b|book|talk to|advisor|adviser/.test(q)) return `Yes. Tap "Fix this with an NJ partner" to book a free call. Your partner gets this X-Ray (score ${a.score}/100) and its top actions before the call, so you don't have to explain everything again.`;
-    if (/\bgold\b/.test(q)) { const g = a.mix.find(m => m.kind === "gold"); return g ? `Gold is ₹${fmt(g.value)}, ${g.share}% of your portfolio. Many planners keep gold at 5 to 10% as a hedge; Sovereign Gold Bonds or gold funds avoid making charges and storage worries.` : "Your X-Ray has no gold. Some investors keep 5 to 10% in gold as a hedge, through gold funds or Sovereign Gold Bonds."; }
+    if (/partner|\bcall\b|book|talk to|advisor|adviser/.test(q)) return `Yes. Tap "Fix this with an NJ partner" to book a free call. Your partner gets this scan (score ${a.score}/100) and its top actions before the call, so you don't have to explain everything again.`;
+    if (/\bgold\b/.test(q)) { const g = a.mix.find(m => m.kind === "gold"); return g ? `Gold is ₹${fmt(g.value)}, ${g.share}% of your portfolio. Many planners keep gold at 5 to 10% as a hedge; Sovereign Gold Bonds or gold funds avoid making charges and storage worries.` : "Your scan has no gold. Some investors keep 5 to 10% in gold as a hedge, through gold funds or Sovereign Gold Bonds."; }
     if (/overlap|same stock|duplicate/.test(q)) return c.overlap.fact + " Holding one fund per style gives you the same exposure with fewer fees. An NJ partner can suggest which one to keep.";
-    if (/cost|fee|expense|ter|charge/.test(q)) return c.cost.fact + " Lower-cost schemes exist in most categories, and the X-Ray's switch ideas show them where live data is available.";
+    if (/cost|fee|expense|ter|charge/.test(q)) return c.cost.fact + " Lower-cost schemes exist in most categories, and the scan's switch ideas show them where live data is available.";
     if (/nifty|benchmark|return|perform|lag/.test(q)) return c.performance.fact + " Ask me for the top funds in a category (for example \"top mid cap funds by 3-year return\") to compare with the whole market (past performance is not a guarantee of future returns).";
     if (/equity|allocation|asset mix|risk/.test(q) && !/\b(fds?|bonds?|deposit)\b/.test(q)) return c.allocation.fact;
     if (/goal|target|sip|enough/.test(q)) return c.goal.fact;
     if (/save tax|tax|80c|elss|harvest|capital gain/.test(q) && c.tax) return c.tax.fact + " Your NJ partner can time the sales before 31 March.";
-    if (/\bfds?\b|deposit|bond|fixed|interest|rating/.test(q)) return c.fixedIncome ? c.fixedIncome.fact + " NJ E-Wealth offers AAA-rated bonds and corporate FDs, and an NJ partner can help pick ones that mature before your goal." : "You have no FDs or bonds in this X-Ray. Add them in the form to check their real return and safety.";
+    if (/\bfds?\b|deposit|bond|fixed|interest|rating/.test(q)) return c.fixedIncome ? c.fixedIncome.fact + " NJ E-Wealth offers AAA-rated bonds and corporate FDs, and an NJ partner can help pick ones that mature before your goal." : "You have no FDs or bonds in this scan. Add them in the form to check their real return and safety.";
     if (/ipo|share|stock|equity/.test(q) && c.concentration) return c.concentration.fact + " You can apply to IPOs and hold diversified funds from any fund house in the same NJ E-Wealth app.";
     if (/risk|equity|debt|allocation|safe/.test(q)) return c.allocation.fact;
     if (/which fund|which scheme|suggest|recommend|where (should|to) (i )?invest|good fund/.test(q)) return (RANK_TXT.en).unavailable;
     if (/nj|switch|invest|app/.test(q)) {
       const sw = a.njSuggestions.filter(s => s.with).slice(0, 3);
-      return (sw.length ? `Based on your X-Ray and live AMFI data, options worth comparing are ${sw.map(s => `${s.withName} instead of ${s.replace}`).join("; ")}. ` : "")
+      return (sw.length ? `Based on your scan and live AMFI data, options worth comparing are ${sw.map(s => `${s.withName} instead of ${s.replace}`).join("; ")}. ` : "")
         + "You can buy any scheme, from any fund house, through the NJ E-Wealth app, and an NJ partner can confirm what suits you.";
     }
     if (/score|health|why (is|was) my|what('?s| is) wrong|explain my|my report|what should i do|do first|change anything|diversif/.test(q)) {

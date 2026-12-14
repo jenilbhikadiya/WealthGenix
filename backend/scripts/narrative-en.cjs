@@ -91,10 +91,10 @@ module.exports = {
   cTailCost: (n, t) => `NJ schemes such as ${n} run at a ${t}% expense ratio.`,
   cTailPerf: (n, r) => `For comparison, ${n} has delivered ${r}% a year over 3 years (past performance is not a guarantee of future returns).`,
   cTailFi: "NJ E-Wealth offers AAA-rated bonds and corporate FDs, and an NJ partner can help pick ones that mature before your goal.",
-  cNoFi: "You have no FDs or bonds in this X-Ray. Add them in the form to check their real return and safety.",
+  cNoFi: "You have no FDs or bonds in this scan. Add them in the form to check their real return and safety.",
   cTailConc: "You can apply to IPOs and hold diversified NJ schemes in the same NJ E-Wealth app.",
   cTailTax: "Your NJ partner can time the sales before 31 March.",
-  cNJ: l => `Based on your X-Ray, schemes worth discussing are ${l}. You can invest through the NJ E-Wealth app, and an NJ partner can confirm what suits you.`,
+  cNJ: l => `Based on your scan, schemes worth discussing are ${l}. You can invest through the NJ E-Wealth app, and an NJ partner can confirm what suits you.`,
   cScore: (s, g, d) => `Your Wealth Health Score is ${s}/100 (${g}). The biggest drag is ${d}.`,
   cDefault: (s, a) => `Your score is ${s}/100. The top fix is: ${a}. Ask me about costs, overlap, returns vs Nifty 50, allocation, tax or your goal.`,
 };

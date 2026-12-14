@@ -12,7 +12,7 @@ import '../widgets/robot.dart';
 import 'chat.dart';
 import 'lead.dart';
 
-/// The "My X-Ray" tab: the latest report, or a prompt to run one.
+/// The "My scan" tab: the latest report, or a prompt to run one.
 class ReportTab extends StatelessWidget {
   const ReportTab({super.key});
   @override
@@ -27,11 +27,11 @@ class ReportTab extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               const Robot(size: 96),
               const SizedBox(height: 20),
-              Text(t('No X-Ray yet'), style: ts(22, w: FontWeight.w700, c: p.ink, head: true)),
+              Text(t('No scan yet'), style: ts(22, w: FontWeight.w700, c: p.ink, head: true)),
               const SizedBox(height: 8),
-              Text(t('Run a free X-Ray from the Home tab.'), textAlign: TextAlign.center, style: ts(14, c: p.muted)),
+              Text(t('Run a free scan from the Home tab.'), textAlign: TextAlign.center, style: ts(14, c: p.muted)),
               const SizedBox(height: 20),
-              GradientButton(t('Run free X-Ray'), icon: Icons.arrow_forward_rounded, onTap: () => s.goTab(0)),
+              GradientButton(t('Scan your portfolio'), icon: Icons.arrow_forward_rounded, onTap: () => s.goTab(0)),
             ]),
           ),
         ),
@@ -155,12 +155,12 @@ class _ReportViewState extends State<ReportView> {
         SliverAppBar(
           pinned: true,
           automaticallyImplyLeading: canPop,
-          title: Text(t('X-Ray report')),
+          title: Text(t('Scan report')),
           actions: [
             if (isNj) IconButton(tooltip: t('Business lens'), onPressed: () => s.setLens(!s.lens),
                 isSelected: s.lens,
                 icon: const Icon(Icons.visibility_off_outlined), selectedIcon: Icon(Icons.visibility_rounded, color: p.accent)),
-            IconButton(tooltip: t('New X-Ray'), onPressed: () { s.goTab(0); if (canPop) Navigator.pop(context); }, icon: const Icon(Icons.add_rounded)),
+            IconButton(tooltip: t('New scan'), onPressed: () { s.goTab(0); if (canPop) Navigator.pop(context); }, icon: const Icon(Icons.add_rounded)),
           ],
         ),
         SliverPersistentHeader(pinned: true, delegate: _ChipBar(
@@ -258,7 +258,7 @@ class _ChipBar extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(_ChipBar o) => o.labels.join() != labels.join() || o.bg != bg;
 }
 
-/// Who the X-Ray is for, the gauge and the four headline numbers, in one card.
+/// Who the scan is for, the gauge and the four headline numbers, in one card.
 class _ScoreCard extends StatelessWidget {
   final Report report;
   const _ScoreCard({required this.report});
@@ -433,7 +433,7 @@ class _BusinessLens extends StatelessWidget {
           Text(t('NJ BUSINESS VIEW'), style: ts(12, w: FontWeight.w800, c: p.accent, ls: 1.2)),
         ]),
         const SizedBox(height: 4),
-        Text(t('What this X-Ray means for NJ. Hidden from investors in production.'), style: ts(11.5, c: p.muted)),
+        Text(t('What this scan means for NJ. Hidden from investors in production.'), style: ts(11.5, c: p.muted)),
         const SizedBox(height: 12),
         Wrap(spacing: 18, runSpacing: 12, children: [
           for (final (l, v, c) in cells)

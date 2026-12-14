@@ -434,7 +434,7 @@
    },
    {
     "key": "tax",
-    "title": "Tax X-Ray",
+    "title": "Tax scan",
     "severity": "low",
     "penalty": 0,
     "metric": 19625,
@@ -1098,9 +1098,9 @@
     "check": "general",
     "severity": "info",
     "title": "Illustrative figures",
-    "finding": "Some figures in this X-Ray are illustrative, not live market data.",
-    "meaning": "Treat the numbers as an example of what the X-Ray finds.",
-    "action": "Run the X-Ray with live data for exact figures.",
+    "finding": "Some figures in this scan are illustrative, not live market data.",
+    "meaning": "Treat the numbers as an example of what the scan finds.",
+    "action": "Run the scan with live data for exact figures.",
     "matches": 1
    }
   ],

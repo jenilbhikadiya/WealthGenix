@@ -60,9 +60,9 @@
    "होस्टेड मॉडल से जुड़ा है",
    "હોસ્ટેડ મોડલ સાથે જોડાયેલું છે"
   ],
-  "Run free X-Ray": [
-   "मुफ़्त X-Ray चलाएँ",
-   "મફત X-Ray ચલાવો"
+  "Scan your portfolio": [
+   "अपना पोर्टफोलियो स्कैन करें",
+   "તમારો પોર્ટફોલિયો સ્કેન કરો"
   ],
   "Free AI portfolio health check": [
    "मुफ़्त AI पोर्टफोलियो हेल्थ चेक",
@@ -76,13 +76,81 @@
    "मेरा पोर्टफोलियो स्कैन करें",
    "મારો પોર્ટફોલિયો સ્કેન કરો"
   ],
-  "Watch a demo X-Ray": [
-   "डेमो X-Ray देखें",
-   "ડેમો X-Ray જુઓ"
+  "Watch a demo scan": [
+   "डेमो स्कैन देखें",
+   "ડેમો સ્કેન જુઓ"
   ],
   "Consent-first": [
    "सहमति पहले",
    "સંમતિ પહેલાં"
+  ],
+  "sec": [
+   "सेकंड",
+   "સેકન્ડ"
+  ],
+  "to your first scan": [
+   "में आपका पहला स्कैन",
+   "માં તમારું પહેલું સ્કેન"
+  ],
+  "health checks": [
+   "हेल्थ चेक",
+   "હેલ્થ ચેક"
+  ],
+  "portfolio rules": [
+   "पोर्टफोलियो नियम",
+   "પોર્ટફોલિયો નિયમો"
+  ],
+  "languages": [
+   "भाषाएँ",
+   "ભાષાઓ"
+  ],
+  "Simple": [
+   "आसान",
+   "સરળ"
+  ],
+  "One score out of 100 and the top 3 fixes. No jargon, no spreadsheets.": [
+   "100 में से एक स्कोर और 3 सबसे ज़रूरी सुधार। न कठिन शब्द, न स्प्रेडशीट।",
+   "100માંથી એક સ્કોર અને 3 સૌથી જરૂરી સુધારા. ન અઘરા શબ્દો, ન સ્પ્રેડશીટ."
+  ],
+  "100% online": [
+   "100% ऑनलाइन",
+   "100% ઑનલાઇન"
+  ],
+  "Upload a CAS, connect through an Account Aggregator, or type your holdings in.": [
+   "CAS अपलोड करें, अकाउंट एग्रीगेटर से जोड़ें, या अपनी होल्डिंग्स खुद लिखें।",
+   "CAS અપલોડ કરો, એકાઉન્ટ એગ્રીગેટરથી જોડો, અથવા તમારાં હોલ્ડિંગ્સ જાતે લખો."
+  ],
+  "A dedicated NJ partner": [
+   "आपका अपना NJ पार्टनर",
+   "તમારા પોતાના NJ પાર્ટનર"
+  ],
+  "When you want help, a registered NJ partner picks up exactly where your report ends.": [
+   "जब आपको मदद चाहिए, एक रजिस्टर्ड NJ पार्टनर वहीं से शुरू करता है जहाँ आपकी रिपोर्ट खत्म होती है।",
+   "જ્યારે તમને મદદ જોઈએ, એક રજિસ્ટર્ડ NJ પાર્ટનર ત્યાંથી જ શરૂ કરે છે જ્યાં તમારો રિપોર્ટ પૂરો થાય છે."
+  ],
+  "Get your free portfolio scan": [
+   "अपना मुफ़्त पोर्टफोलियो स्कैन पाएँ",
+   "તમારું મફત પોર્ટફોલિયો સ્કેન મેળવો"
+  ],
+  "30 seconds, no sign-up. Your data stays at NJ.": [
+   "30 सेकंड, कोई साइन-अप नहीं। आपका डेटा NJ के पास ही रहता है।",
+   "30 સેકન્ડ, કોઈ સાઇન-અપ નહીં. તમારો ડેટા NJ પાસે જ રહે છે."
+  ],
+  "A free AI health check for everything you hold: mutual funds, stocks, IPOs, bonds, FDs and gold.": [
+   "आपके हर निवेश के लिए मुफ़्त AI हेल्थ चेक: म्यूचुअल फंड, शेयर, IPO, बॉन्ड, FD और सोना।",
+   "તમારા દરેક રોકાણ માટે મફત AI હેલ્થ ચેક: મ્યુચ્યુઅલ ફંડ, શેર, IPO, બોન્ડ, FD અને સોનું."
+  ],
+  "Your data, your consent": [
+   "आपका डेटा, आपकी सहमति",
+   "તમારો ડેટા, તમારી સંમતિ"
+  ],
+  "Investor note": [
+   "निवेशक के लिए",
+   "રોકાણકાર માટે નોંધ"
+  ],
+  "Insights here are educational. Specific recommendations come only from an AMFI-registered NJ partner.": [
+   "यहाँ की जानकारी शैक्षिक है। खास सलाह केवल AMFI-रजिस्टर्ड NJ पार्टनर से मिलती है।",
+   "અહીંની માહિતી શૈક્ષણિક છે. ચોક્કસ સલાહ ફક્ત AMFI-રજિસ્ટર્ડ NJ પાર્ટનર પાસેથી મળે છે."
   ],
   "On-prem AI": [
    "NJ का अपना AI",
@@ -212,9 +280,9 @@
    "NJ पार्टनर के साथ 3 मुख्य सुधार करें, या NJ E-Wealth पर एक टैप में निवेश करें।",
    "NJ પાર્ટનર સાથે ટોચના 3 સુધારા કરો, અથવા NJ E-Wealth પર એક ટૅપમાં રોકાણ કરો."
   ],
-  "What the X-Ray checks": [
-   "X-Ray क्या जाँचता है",
-   "X-Ray શું તપાસે છે"
+  "What the scan checks": [
+   "स्कैन क्या जाँचता है",
+   "સ્કેન શું તપાસે છે"
   ],
   "Every asset. Eight checks.": [
    "हर निवेश। आठ जाँचें।",
@@ -244,9 +312,9 @@
    "निश्चित आय",
    "ફિક્સ્ડ ઇન્કમ"
   ],
-  "Tax X-Ray": [
-   "टैक्स X-Ray",
-   "ટેક્સ X-Ray"
+  "Tax scan": [
+   "टैक्स स्कैन",
+   "ટેક્સ સ્કેન"
   ],
   "“Your funds cost about ₹18,000 a year more than cheaper options.”": [
    "“आपके फंड सस्ते विकल्पों से हर साल करीब ₹18,000 ज़्यादा लेते हैं।”",
@@ -280,10 +348,6 @@
    "“इस साल ₹1.25 L का मुनाफ़ा टैक्स-फ़्री बुक करें, और बदलाव पर सिर्फ़ ₹9,500 टैक्स लगेगा।”",
    "“આ વર્ષે ₹1.25 Lનો નફો ટેક્સ-ફ્રી બુક કરો, અને ફેરફાર પર માત્ર ₹9,500 ટેક્સ લાગશે.”"
   ],
-  "Run your X-Ray": [
-   "अपना X-Ray चलाएँ",
-   "તમારો X-Ray ચલાવો"
-  ],
   "Pick a sample investor, or": [
    "कोई सैंपल निवेशक चुनें, या",
    "કોઈ સેમ્પલ રોકાણકાર પસંદ કરો, અથવા"
@@ -308,9 +372,9 @@
    "Account Aggregator",
    "Account Aggregator"
   ],
-  "Family X-Ray": [
-   "फ़ैमिली X-Ray",
-   "ફેમિલી X-Ray"
+  "Family scan": [
+   "फ़ैमिली स्कैन",
+   "ફેમિલી સ્કેન"
   ],
   "Not an NJ client. 5 funds across 3 apps.": [
    "NJ क्लाइंट नहीं। 3 ऐप्स में 5 फंड।",
@@ -504,29 +568,29 @@
    "+ निवेश जोड़ें",
    "+ રોકાણ ઉમેરો"
   ],
-  "Run X-Ray": [
-   "X-Ray चलाएँ",
-   "X-Ray ચલાવો"
+  "Scan portfolio": [
+   "पोर्टफोलियो स्कैन करें",
+   "પોર્ટફોલિયો સ્કેન કરો"
   ],
-  "Confirm and see my X-Ray": [
-   "पुष्टि करें और मेरा X-Ray देखें",
-   "પુષ્ટિ કરો અને મારો X-Ray જુઓ"
+  "Confirm and see my scan": [
+   "पुष्टि करें और मेरा स्कैन देखें",
+   "પુષ્ટિ કરો અને મારું સ્કેન જુઓ"
   ],
-  "Check these holdings, then confirm to see your X-Ray.": [
-   "ये होल्डिंग्स जाँचें, फिर अपना X-Ray देखने के लिए पुष्टि करें।",
-   "આ હોલ્ડિંગ્સ તપાસો, પછી તમારો X-Ray જોવા માટે પુષ્ટિ કરો."
+  "Check these holdings, then confirm to see your scan.": [
+   "ये होल्डिंग्स जाँचें, फिर अपना स्कैन देखने के लिए पुष्टि करें।",
+   "આ હોલ્ડિંગ્સ તપાસો, પછી તમારું સ્કેન જોવા માટે પુષ્ટિ કરો."
   ],
-  "My X-Ray": [
-   "मेरा X-Ray",
-   "મારો X-Ray"
+  "My scan": [
+   "मेरा स्कैन",
+   "મારું સ્કેન"
   ],
   "Get your": [
    "पाइए अपना",
    "મેળવો તમારો"
   ],
-  "free X-Ray": [
-   "मुफ़्त X-Ray",
-   "મફત X-Ray"
+  "free scan": [
+   "मुफ़्त स्कैन",
+   "મફત સ્કેન"
   ],
   "Insights, not advice. Figures marked Illustrative are sample data, not live market data.": [
    "जानकारी, सलाह नहीं। 'उदाहरण' चिह्नित आँकड़े सैंपल डेटा हैं, लाइव बाज़ार डेटा नहीं।",
@@ -620,17 +684,17 @@
    "जाँचे गए दस्तावेज़",
    "તપાસેલા દસ્તાવેજ"
   ],
-  "Used for the X-Ray": [
-   "X-Ray में इस्तेमाल हुआ",
-   "X-Rayમાં વપરાયું"
+  "Used for the scan": [
+   "स्कैन में इस्तेमाल हुआ",
+   "સ્કેનમાં વપરાયું"
   ],
   "Not used": [
    "इस्तेमाल नहीं हुआ",
    "વપરાયું નથી"
   ],
-  "None of these documents can be used for an X-Ray": [
-   "इनमें से कोई दस्तावेज़ X-Ray के लिए इस्तेमाल नहीं हो सकता",
-   "આમાંથી કોઈ દસ્તાવેજ X-Ray માટે વાપરી શકાતો નથી"
+  "None of these documents can be used for a scan": [
+   "इनमें से कोई दस्तावेज़ स्कैन के लिए इस्तेमाल नहीं हो सकता",
+   "આમાંથી કોઈ દસ્તાવેજ સ્કેન માટે વાપરી શકાતો નથી"
   ],
   "Some documents were skipped": [
    "कुछ दस्तावेज़ छोड़ दिए गए",
@@ -888,9 +952,9 @@
    "सहमति मंज़ूर · CAMS और KFintech से स्टेटमेंट ला रहे हैं",
    "સંમતિ મંજૂર · CAMS અને KFintechમાંથી સ્ટેટમેન્ટ મેળવીએ છીએ"
   ],
-  "Put your whole household in one X-Ray: one score, one plan, and a clear view of who holds what.": [
-   "पूरे परिवार को एक X-Ray में लाएँ: एक स्कोर, एक योजना, और साफ़ तस्वीर कि किसके पास क्या है।",
-   "આખા પરિવારને એક X-Rayમાં લાવો: એક સ્કોર, એક યોજના, અને કોની પાસે શું છે તેની સ્પષ્ટ તસવીર."
+  "Put your whole household in one scan: one score, one plan, and a clear view of who holds what.": [
+   "पूरे परिवार को एक स्कैन में लाएँ: एक स्कोर, एक योजना, और साफ़ तस्वीर कि किसके पास क्या है।",
+   "આખા પરિવારને એક સ્કેનમાં લાવો: એક સ્કોર, એક યોજના, અને કોની પાસે શું છે તેની સ્પષ્ટ તસવીર."
   ],
   "Member": [
    "सदस्य",
@@ -936,9 +1000,9 @@
    "+ सदस्य जोड़ें",
    "+ સભ્ય ઉમેરો"
   ],
-  "Run Family X-Ray": [
-   "फ़ैमिली X-Ray चलाएँ",
-   "ફેમિલી X-Ray ચલાવો"
+  "Run family scan": [
+   "फ़ैमिली स्कैन करें",
+   "ફેમિલી સ્કેન કરો"
   ],
   "A family needs at least two members": [
    "परिवार में कम से कम दो सदस्य चाहिए",
@@ -1212,9 +1276,13 @@
    "स्मॉल कैप",
    "સ્મોલ કેપ"
   ],
-  "X-Ray report": [
-   "X-Ray रिपोर्ट",
-   "X-Ray રિપોર્ટ"
+  "Family scan report": [
+   "फ़ैमिली स्कैन रिपोर्ट",
+   "ફેમિલી સ્કેન રિપોર્ટ"
+  ],
+  "Scan report": [
+   "स्कैन रिपोर्ट",
+   "સ્કેન રિપોર્ટ"
   ],
   "Not an NJ client": [
    "NJ क्लाइंट नहीं",
@@ -1236,9 +1304,9 @@
    "PDF",
    "PDF"
   ],
-  "New X-Ray": [
-   "नया X-Ray",
-   "નવો X-Ray"
+  "New scan": [
+   "नया स्कैन",
+   "નવું સ્કેન"
   ],
   "AI summary": [
    "AI सारांश",
@@ -1312,9 +1380,9 @@
    "NJ बिज़नेस व्यू",
    "NJ બિઝનેસ વ્યૂ"
   ],
-  "What this X-Ray means for NJ. Hidden from investors in production.": [
-   "NJ के लिए इस X-Ray का मतलब। असली प्रोडक्ट में निवेशक को नहीं दिखता।",
-   "NJ માટે આ X-Rayનો અર્થ. અસલ પ્રોડક્ટમાં રોકાણકારને દેખાતું નથી."
+  "What this scan means for NJ. Hidden from investors in production.": [
+   "NJ के लिए इस स्कैन का मतलब। असली प्रोडक्ट में निवेशक को नहीं दिखता।",
+   "NJ માટે આ સ્કેનનો અર્થ. અસલ પ્રોડક્ટમાં રોકાણકારને દેખાતું નથી."
   ],
   "Lead type": [
    "लीड का प्रकार",
@@ -1652,9 +1720,9 @@
    "मेरी रिपोर्ट अभी दिखाएँ",
    "મારો રિપોર્ટ હમણાં બતાવો"
   ],
-  "An X-Ray is already running": [
-   "एक X-Ray पहले से चल रहा है",
-   "એક X-Ray પહેલેથી ચાલે છે"
+  "A scan is already running": [
+   "एक स्कैन पहले से चल रहा है",
+   "એક સ્કેન પહેલેથી ચાલે છે"
   ],
   "Could not save your request. Check your connection and try again.": [
    "आपका अनुरोध सेव नहीं हो सका। कनेक्शन जाँचें और फिर कोशिश करें।",
@@ -1736,9 +1804,9 @@
    "आप ऑफ़लाइन हैं। इंटरनेट लौटते ही जवाब फिर मिलने लगेंगे।",
    "તમે ઑફલાઇન છો. ઇન્ટરનેટ પાછું આવતાં જ જવાબો ફરી મળશે."
   ],
-  "Ask about investing, funds or your X-Ray…": [
-   "निवेश, फंड या अपने X-Ray के बारे में पूछें…",
-   "રોકાણ, ફંડ કે તમારા X-Ray વિશે પૂછો…"
+  "Ask about investing, funds or your scan…": [
+   "निवेश, फंड या अपने स्कैन के बारे में पूछें…",
+   "રોકાણ, ફંડ કે તમારા સ્કેન વિશે પૂછો…"
   ],
   "WealthGenix is thinking…": [
    "WealthGenix सोच रहा है…",
@@ -1796,9 +1864,9 @@
    "खर्च अनुपात श्रेणी के मीडियन और स्कीम फ़ैक्टशीट से हैं, हर महीने अपडेट। ओवरलैप हर स्कीम की प्रकाशित टॉप-10 होल्डिंग से निकाला गया है।",
    "ખર્ચ ગુણોત્તર શ્રેણીના મીડિયન અને સ્કીમ ફૅક્ટશીટમાંથી છે, દર મહિને અપડેટ. ઓવરલેપ દરેક સ્કીમના પ્રકાશિત ટોપ-10 હોલ્ડિંગ પરથી છે."
   ],
-  "Insights, not advice. This X-Ray is an automated, educational analysis based on the information you provided and illustrative data. It is not investment advice or a recommendation to buy or sell any security. Mutual fund investments are subject to market risks; read all scheme-related documents carefully. Past performance is not indicative of future returns. Specific recommendations are provided only by an AMFI-registered NJ partner (mutual fund distributor).": [
-   "जानकारी, सलाह नहीं। यह X-Ray आपकी दी गई जानकारी और उदाहरण आँकड़ों पर आधारित एक स्वचालित, शैक्षिक विश्लेषण है। यह निवेश सलाह या किसी प्रतिभूति को खरीदने-बेचने की सिफ़ारिश नहीं है। म्यूचुअल फंड निवेश बाज़ार जोखिमों के अधीन हैं; स्कीम से जुड़े सभी दस्तावेज़ ध्यान से पढ़ें। पिछला प्रदर्शन भविष्य के रिटर्न का संकेत नहीं है। ठोस सिफ़ारिशें केवल AMFI-पंजीकृत NJ पार्टनर (म्यूचुअल फंड डिस्ट्रीब्यूटर) देते हैं।",
-   "માહિતી, સલાહ નહીં. આ X-Ray તમે આપેલી માહિતી અને ઉદાહરણના આંકડા પર આધારિત સ્વચાલિત, શૈક્ષણિક વિશ્લેષણ છે. આ રોકાણ સલાહ કે કોઈ સિક્યોરિટી ખરીદવા-વેચવાની ભલામણ નથી. મ્યુચ્યુઅલ ફંડ રોકાણ બજાર જોખમોને આધીન છે; સ્કીમ સંબંધિત બધા દસ્તાવેજો ધ્યાનથી વાંચો. ભૂતકાળનું પ્રદર્શન ભવિષ્યના રિટર્નનો સંકેત નથી. ચોક્કસ ભલામણો ફક્ત AMFI-નોંધાયેલા NJ પાર્ટનર (મ્યુચ્યુઅલ ફંડ ડિસ્ટ્રિબ્યુટર) આપે છે."
+  "Insights, not advice. This scan is an automated, educational analysis based on the information you provided and illustrative data. It is not investment advice or a recommendation to buy or sell any security. Mutual fund investments are subject to market risks; read all scheme-related documents carefully. Past performance is not indicative of future returns. Specific recommendations are provided only by an AMFI-registered NJ partner (mutual fund distributor).": [
+   "जानकारी, सलाह नहीं। यह स्कैन आपकी दी गई जानकारी और उदाहरण आँकड़ों पर आधारित एक स्वचालित, शैक्षिक विश्लेषण है। यह निवेश सलाह या किसी प्रतिभूति को खरीदने-बेचने की सिफ़ारिश नहीं है। म्यूचुअल फंड निवेश बाज़ार जोखिमों के अधीन हैं; स्कीम से जुड़े सभी दस्तावेज़ ध्यान से पढ़ें। पिछला प्रदर्शन भविष्य के रिटर्न का संकेत नहीं है। ठोस सिफ़ारिशें केवल AMFI-पंजीकृत NJ पार्टनर (म्यूचुअल फंड डिस्ट्रीब्यूटर) देते हैं।",
+   "માહિતી, સલાહ નહીં. આ સ્કેન તમે આપેલી માહિતી અને ઉદાહરણના આંકડા પર આધારિત સ્વચાલિત, શૈક્ષણિક વિશ્લેષણ છે. આ રોકાણ સલાહ કે કોઈ સિક્યોરિટી ખરીદવા-વેચવાની ભલામણ નથી. મ્યુચ્યુઅલ ફંડ રોકાણ બજાર જોખમોને આધીન છે; સ્કીમ સંબંધિત બધા દસ્તાવેજો ધ્યાનથી વાંચો. ભૂતકાળનું પ્રદર્શન ભવિષ્યના રિટર્નનો સંકેત નથી. ચોક્કસ ભલામણો ફક્ત AMFI-નોંધાયેલા NJ પાર્ટનર (મ્યુચ્યુઅલ ફંડ ડિસ્ટ્રિબ્યુટર) આપે છે."
   ],
   "For NJ leadership": [
    "NJ नेतृत्व के लिए",
@@ -1812,9 +1880,9 @@
    "खुलकर।",
    "ખુલ્લેઆમ."
   ],
-  "Every investor gets a genuine health check first. Then X-Ray does one job for NJ: it turns what it finds into a reason to invest with NJ. Here is exactly how each investor is handled.": [
-   "हर निवेशक को पहले एक सच्चा हेल्थ चेक मिलता है। फिर X-Ray NJ के लिए एक काम करता है: जो मिला, उसे NJ के साथ निवेश करने की वजह बनाता है। हर निवेशक के साथ ठीक यही होता है।",
-   "દરેક રોકાણકારને પહેલાં સાચો હેલ્થ ચેક મળે છે. પછી X-Ray NJ માટે એક કામ કરે છે: જે મળ્યું તેને NJ સાથે રોકાણ કરવાનું કારણ બનાવે છે. દરેક રોકાણકાર સાથે બરાબર આમ થાય છે."
+  "Every investor gets a genuine health check first. Then the scan does one job for NJ: it turns what it finds into a reason to invest with NJ. Here is exactly how each investor is handled.": [
+   "हर निवेशक को पहले एक सच्चा हेल्थ चेक मिलता है। फिर स्कैन NJ के लिए एक काम करता है: जो मिला, उसे NJ के साथ निवेश करने की वजह बनाता है। हर निवेशक के साथ ठीक यही होता है।",
+   "દરેક રોકાણકારને પહેલાં સાચો હેલ્થ ચેક મળે છે. પછી સ્કેન NJ માટે એક કામ કરે છે: જે મળ્યું તેને NJ સાથે રોકાણ કરવાનું કારણ બનાવે છે. દરેક રોકાણકાર સાથે બરાબર આમ થાય છે."
   ],
   "Leads with the money leaks: fees, overlap, funds trailing the Nifty 50": [
    "पैसे के रिसाव से शुरुआत: फीस, ओवरलैप, Nifty 50 से पीछे फंड",
@@ -1892,9 +1960,9 @@
    "हम यह फ़नल मापते हैं",
    "અમે આ ફનલ માપીએ છીએ"
   ],
-  "X-Rays completed": [
-   "पूरे हुए X-Ray",
-   "પૂરા થયેલા X-Ray"
+  "Scans completed": [
+   "पूरे हुए स्कैन",
+   "પૂરા થયેલા સ્કેન"
   ],
   "Partner calls booked": [
    "बुक हुई पार्टनर कॉल",
@@ -1944,9 +2012,9 @@
    "इस डेमो में लाइव",
    "આ ડેમોમાં લાઇવ"
   ],
-  "X-Rays run": [
-   "चले X-Ray",
-   "ચાલેલા X-Ray"
+  "Scans run": [
+   "हुए स्कैन",
+   "થયેલા સ્કેન"
   ],
   "partner calls booked": [
    "बुक हुई पार्टनर कॉल",
@@ -1976,9 +2044,9 @@
    "आप माँगते हैं",
    "તમે માંગો છો"
   ],
-  "Nothing is fetched until you start an X-Ray.": [
-   "जब तक आप X-Ray शुरू नहीं करते, कुछ नहीं लिया जाता।",
-   "તમે X-Ray શરૂ ન કરો ત્યાં સુધી કંઈ લેવાતું નથી."
+  "Nothing is fetched until you start a scan.": [
+   "जब तक आप स्कैन शुरू नहीं करते, कुछ नहीं लिया जाता।",
+   "તમે સ્કેન શરૂ ન કરો ત્યાં સુધી કંઈ લેવાતું નથી."
   ],
   "You approve": [
    "आप मंज़ूरी देते हैं",
@@ -2100,9 +2168,9 @@
    "अपने NJ पार्टनर के साथ",
    "તમારા NJ પાર્ટનર સાથે"
   ],
-  "Your X-Ray findings are shared with the partner so the call starts where the report ends.": [
-   "आपके X-Ray नतीजे पार्टनर को भेजे जाते हैं, ताकि कॉल वहीं से शुरू हो जहाँ रिपोर्ट खत्म होती है।",
-   "તમારા X-Ray તારણો પાર્ટનરને મોકલાય છે, જેથી કૉલ ત્યાંથી શરૂ થાય જ્યાં રિપોર્ટ પૂરો થાય."
+  "Your scan findings are shared with the partner so the call starts where the report ends.": [
+   "आपके स्कैन नतीजे पार्टनर को भेजे जाते हैं, ताकि कॉल वहीं से शुरू हो जहाँ रिपोर्ट खत्म होती है।",
+   "તમારા સ્કેન તારણો પાર્ટનરને મોકલાય છે, જેથી કૉલ ત્યાંથી શરૂ થાય જ્યાં રિપોર્ટ પૂરો થાય."
   ],
   "Name": [
    "नाम",
@@ -2136,9 +2204,9 @@
    "इस वीकेंड",
    "આ વીકએન્ડ"
   ],
-  "I agree to be contacted by an NJ partner about my X-Ray.": [
-   "मैं अपने X-Ray के बारे में NJ पार्टनर से संपर्क के लिए सहमत हूँ।",
-   "હું મારા X-Ray વિશે NJ પાર્ટનર સંપર્ક કરે તે માટે સંમત છું."
+  "I agree to be contacted by an NJ partner about my scan.": [
+   "मैं अपने स्कैन के बारे में NJ पार्टनर से संपर्क के लिए सहमत हूँ।",
+   "હું મારા સ્કેન વિશે NJ પાર્ટનર સંપર્ક કરે તે માટે સંમત છું."
   ],
   "Book my call": [
    "मेरी कॉल बुक करें",
@@ -2223,14 +2291,14 @@
  },
  "tpl": {
   "gen.hi": [
-   "Hi! I'm WealthGenix, your AI money buddy. Ask me about investing, or run a free X-Ray and I'll explain your own portfolio.",
-   "नमस्ते! मैं WealthGenix हूँ, आपका AI मनी साथी। निवेश के बारे में कुछ भी पूछें, या मुफ़्त X-Ray चलाएँ और मैं आपका अपना पोर्टफोलियो समझाऊँगा।",
-   "નમસ્તે! હું WealthGenix છું, તમારો AI મની સાથી. રોકાણ વિશે કંઈ પણ પૂછો, અથવા મફત X-Ray ચલાવો અને હું તમારો પોતાનો પોર્ટફોલિયો સમજાવીશ."
+   "Hi! I'm WealthGenix, your AI money buddy. Ask me about investing, or run a free scan and I'll explain your own portfolio.",
+   "नमस्ते! मैं WealthGenix हूँ, आपका AI मनी साथी। निवेश के बारे में कुछ भी पूछें, या मुफ़्त स्कैन करें और मैं आपका अपना पोर्टफोलियो समझाऊँगा।",
+   "નમસ્તે! હું WealthGenix છું, તમારો AI મની સાથી. રોકાણ વિશે કંઈ પણ પૂછો, અથવા મફત સ્કેન કરો અને હું તમારો પોતાનો પોર્ટફોલિયો સમજાવીશ."
   ],
   "chat.loaded": [
-   "Now looking at {n}'s X-Ray",
-   "अब {n} का X-Ray देख रहे हैं",
-   "હવે {n}નો X-Ray જોઈ રહ્યા છીએ"
+   "Now looking at {n}'s scan",
+   "अब {n} का स्कैन देख रहे हैं",
+   "હવે {n}નું સ્કેન જોઈ રહ્યા છીએ"
   ],
   "gen.start": [
    "A simple way to start: keep about 6 months of expenses as an emergency fund, then start a monthly SIP in a diversified equity fund for goals 5 or more years away, and use debt funds or FDs for nearer goals. Many schemes accept SIPs from ₹500 in the NJ E-Wealth app, and an NJ partner can help match funds to your goals.",
@@ -2243,9 +2311,9 @@
    "મ્યુચ્યુઅલ ફંડ ઘણા રોકાણકારોના પૈસા ભેગા કરે છે, અને એક વ્યાવસાયિક ફંડ મેનેજર તેને શેર, બોન્ડ કે બંનેમાં રોકે છે. તમારી પાસે યુનિટ હોય છે, જેની કિંમત (NAV) બજાર સાથે બદલાય છે. 5 કે વધુ વર્ષ દૂરના લક્ષ્યો માટે ઇક્વિટી ફંડ અને ટૂંકા લક્ષ્યો માટે ડેટ ફંડ યોગ્ય છે. ખર્ચ ગુણોત્તર (expense ratio) જુઓ: ખર્ચ ઓછો હોય તો રિટર્નનો વધુ ભાગ તમારી પાસે રહે છે."
   ],
   "gen.review": [
-   "I can review it once you run a free X-Ray. Upload your CAS statement, connect through an Account Aggregator, or type your holdings. It takes about 30 seconds, and then I can answer questions about your own costs, returns and goals.",
-   "मुफ़्त X-Ray चलाते ही मैं इसकी समीक्षा कर सकता हूँ। अपना CAS स्टेटमेंट अपलोड करें, अकाउंट एग्रीगेटर से जोड़ें, या अपने निवेश टाइप करें। इसमें लगभग 30 सेकंड लगते हैं, फिर मैं आपकी लागत, रिटर्न और लक्ष्यों के सवालों के जवाब दे सकता हूँ।",
-   "મફત X-Ray ચલાવતાં જ હું તેની સમીક્ષા કરી શકું. તમારું CAS સ્ટેટમેન્ટ અપલોડ કરો, એકાઉન્ટ એગ્રિગેટરથી જોડો, અથવા તમારાં રોકાણ ટાઇપ કરો. તેમાં આશરે 30 સેકન્ડ લાગે છે, પછી હું તમારા ખર્ચ, રિટર્ન અને લક્ષ્યો વિશેના પ્રશ્નોના જવાબ આપી શકું."
+   "I can review it once you run a free scan. Upload your CAS statement, connect through an Account Aggregator, or type your holdings. It takes about 30 seconds, and then I can answer questions about your own costs, returns and goals.",
+   "मुफ़्त स्कैन करते ही मैं इसकी समीक्षा कर सकता हूँ। अपना CAS स्टेटमेंट अपलोड करें, अकाउंट एग्रीगेटर से जोड़ें, या अपने निवेश टाइप करें। इसमें लगभग 30 सेकंड लगते हैं, फिर मैं आपकी लागत, रिटर्न और लक्ष्यों के सवालों के जवाब दे सकता हूँ।",
+   "મફત સ્કેન કરતાં જ હું તેની સમીક્ષા કરી શકું. તમારું CAS સ્ટેટમેન્ટ અપલોડ કરો, એકાઉન્ટ એગ્રિગેટરથી જોડો, અથવા તમારાં રોકાણ ટાઇપ કરો. તેમાં આશરે 30 સેકન્ડ લાગે છે, પછી હું તમારા ખર્ચ, રિટર્ન અને લક્ષ્યો વિશેના પ્રશ્નોના જવાબ આપી શકું."
   ],
   "gen.sip": [
    "A SIP (systematic investment plan) invests a fixed amount in a fund every month. You buy more units when prices are low and fewer when they are high, and the habit compounds over time. You can start, pause or step up a SIP in the NJ E-Wealth app.",
@@ -2253,24 +2321,24 @@
    "SIP (સિસ્ટમેટિક ઇન્વેસ્ટમેન્ટ પ્લાન) દર મહિને એક નક્કી રકમ કોઈ ફંડમાં રોકે છે. કિંમત ઓછી હોય ત્યારે વધુ યુનિટ મળે અને વધુ હોય ત્યારે ઓછા, અને સમય સાથે આ ટેવ ચક્રવૃદ્ધિથી વધે છે. NJ E-Wealth એપમાં તમે SIP શરૂ, બંધ કે વધારી શકો છો."
   ],
   "gen.tax": [
-   "ELSS funds can be claimed under Section 80C in the old tax regime and have a 3-year lock-in. Run a free X-Ray to see tax ideas for your own holdings, such as gains you could book tax-free this year. An NJ partner can help with the timing.",
-   "ELSS फंड पर पुरानी टैक्स व्यवस्था में धारा 80C के तहत छूट मिलती है, और इनमें 3 साल का लॉक-इन होता है। अपने निवेश के लिए टैक्स सुझाव देखने के लिए मुफ़्त X-Ray चलाएँ, जैसे इस साल कितना मुनाफ़ा टैक्स-फ्री बुक कर सकते हैं। NJ पार्टनर सही समय तय करने में मदद करेंगे।",
-   "ELSS ફંડ પર જૂની ટેક્સ વ્યવસ્થામાં કલમ 80C હેઠળ છૂટ મળે છે, અને તેમાં 3 વર્ષનો લૉક-ઇન હોય છે. તમારાં રોકાણ માટે ટેક્સ સૂચનો જોવા મફત X-Ray ચલાવો, જેમ કે આ વર્ષે કેટલો નફો ટેક્સ-ફ્રી બુક કરી શકો. NJ પાર્ટનર સાચો સમય નક્કી કરવામાં મદદ કરશે."
+   "ELSS funds can be claimed under Section 80C in the old tax regime and have a 3-year lock-in. Run a free scan to see tax ideas for your own holdings, such as gains you could book tax-free this year. An NJ partner can help with the timing.",
+   "ELSS फंड पर पुरानी टैक्स व्यवस्था में धारा 80C के तहत छूट मिलती है, और इनमें 3 साल का लॉक-इन होता है। अपने निवेश के लिए टैक्स सुझाव देखने के लिए मुफ़्त स्कैन करें, जैसे इस साल कितना मुनाफ़ा टैक्स-फ्री बुक कर सकते हैं। NJ पार्टनर सही समय तय करने में मदद करेंगे।",
+   "ELSS ફંડ પર જૂની ટેક્સ વ્યવસ્થામાં કલમ 80C હેઠળ છૂટ મળે છે, અને તેમાં 3 વર્ષનો લૉક-ઇન હોય છે. તમારાં રોકાણ માટે ટેક્સ સૂચનો જોવા મફત સ્કેન કરો, જેમ કે આ વર્ષે કેટલો નફો ટેક્સ-ફ્રી બુક કરી શકો. NJ પાર્ટનર સાચો સમય નક્કી કરવામાં મદદ કરશે."
   ],
   "gen.risk": [
-   "Match risk to time: money you need within 2 to 3 years belongs in FDs, AAA-rated bonds or debt funds, and money for goals 5 or more years away can sit in equity funds. Spreading across fund styles and issuers lowers risk. An X-Ray checks whether your current mix fits your goal.",
-   "जोखिम को समय से मिलाएँ: 2 से 3 साल में चाहिए पैसा FD, AAA-रेटेड बॉन्ड या डेट फंड में रखें, और 5 या ज़्यादा साल दूर के लक्ष्यों का पैसा इक्विटी फंड में रह सकता है। अलग-अलग फंड स्टाइल और जारीकर्ताओं में बाँटने से जोखिम घटता है। X-Ray जाँचता है कि आपका मौजूदा मिश्रण आपके लक्ष्य के लिए सही है या नहीं।",
-   "જોખમને સમય સાથે મેળવો: 2 થી 3 વર્ષમાં જોઈતા પૈસા FD, AAA-રેટેડ બોન્ડ કે ડેટ ફંડમાં રાખો, અને 5 કે વધુ વર્ષ દૂરના લક્ષ્યોના પૈસા ઇક્વિટી ફંડમાં રહી શકે. અલગ-અલગ ફંડ સ્ટાઇલ અને જારીકર્તાઓમાં વહેંચવાથી જોખમ ઘટે છે. X-Ray તપાસે છે કે તમારું હાલનું મિશ્રણ તમારા લક્ષ્ય માટે યોગ્ય છે કે નહીં."
+   "Match risk to time: money you need within 2 to 3 years belongs in FDs, AAA-rated bonds or debt funds, and money for goals 5 or more years away can sit in equity funds. Spreading across fund styles and issuers lowers risk. A scan checks whether your current mix fits your goal.",
+   "जोखिम को समय से मिलाएँ: 2 से 3 साल में चाहिए पैसा FD, AAA-रेटेड बॉन्ड या डेट फंड में रखें, और 5 या ज़्यादा साल दूर के लक्ष्यों का पैसा इक्विटी फंड में रह सकता है। अलग-अलग फंड स्टाइल और जारीकर्ताओं में बाँटने से जोखिम घटता है। स्कैन जाँचता है कि आपका मौजूदा मिश्रण आपके लक्ष्य के लिए सही है या नहीं।",
+   "જોખમને સમય સાથે મેળવો: 2 થી 3 વર્ષમાં જોઈતા પૈસા FD, AAA-રેટેડ બોન્ડ કે ડેટ ફંડમાં રાખો, અને 5 કે વધુ વર્ષ દૂરના લક્ષ્યોના પૈસા ઇક્વિટી ફંડમાં રહી શકે. અલગ-અલગ ફંડ સ્ટાઇલ અને જારીકર્તાઓમાં વહેંચવાથી જોખમ ઘટે છે. સ્કેન તપાસે છે કે તમારું હાલનું મિશ્રણ તમારા લક્ષ્ય માટે યોગ્ય છે કે નહીં."
   ],
   "gen.nj": [
-   "NJ partners are AMFI-registered mutual fund distributors who review your plan with you for free. You can buy any scheme, start SIPs, apply to IPOs and buy bonds in the NJ E-Wealth app. Run a free X-Ray first and your partner gets your report before the call.",
-   "NJ पार्टनर AMFI-रजिस्टर्ड म्यूचुअल फंड डिस्ट्रीब्यूटर हैं, जो आपकी योजना मुफ़्त में आपके साथ देखते हैं। NJ E-Wealth ऐप में आप कोई भी स्कीम खरीद सकते हैं, SIP शुरू कर सकते हैं, IPO के लिए आवेदन और बॉन्ड खरीद सकते हैं। पहले मुफ़्त X-Ray चलाएँ, ताकि कॉल से पहले आपके पार्टनर के पास आपकी रिपोर्ट हो।",
-   "NJ પાર્ટનર AMFI-રજિસ્ટર્ડ મ્યુચ્યુઅલ ફંડ ડિસ્ટ્રિબ્યુટર છે, જે તમારી યોજના મફતમાં તમારી સાથે જુએ છે. NJ E-Wealth એપમાં તમે કોઈ પણ સ્કીમ ખરીદી, SIP શરૂ, IPO માટે અરજી અને બોન્ડ ખરીદી શકો છો. પહેલાં મફત X-Ray ચલાવો, જેથી કૉલ પહેલાં તમારા પાર્ટનર પાસે તમારો રિપોર્ટ હોય."
+   "NJ partners are AMFI-registered mutual fund distributors who review your plan with you for free. You can buy any scheme, start SIPs, apply to IPOs and buy bonds in the NJ E-Wealth app. Run a free scan first and your partner gets your report before the call.",
+   "NJ पार्टनर AMFI-रजिस्टर्ड म्यूचुअल फंड डिस्ट्रीब्यूटर हैं, जो आपकी योजना मुफ़्त में आपके साथ देखते हैं। NJ E-Wealth ऐप में आप कोई भी स्कीम खरीद सकते हैं, SIP शुरू कर सकते हैं, IPO के लिए आवेदन और बॉन्ड खरीद सकते हैं। पहले मुफ़्त स्कैन करें, ताकि कॉल से पहले आपके पार्टनर के पास आपकी रिपोर्ट हो।",
+   "NJ પાર્ટનર AMFI-રજિસ્ટર્ડ મ્યુચ્યુઅલ ફંડ ડિસ્ટ્રિબ્યુટર છે, જે તમારી યોજના મફતમાં તમારી સાથે જુએ છે. NJ E-Wealth એપમાં તમે કોઈ પણ સ્કીમ ખરીદી, SIP શરૂ, IPO માટે અરજી અને બોન્ડ ખરીદી શકો છો. પહેલાં મફત સ્કેન કરો, જેથી કૉલ પહેલાં તમારા પાર્ટનર પાસે તમારો રિપોર્ટ હોય."
   ],
   "gen.cost": [
-   "The expense ratio (TER) is the yearly fee a fund takes from your money, as a % of what you hold. A 1.8% fund costs ₹1,800 a year on ₹1 lakh, whether it does well or not, and that compounds. Direct plans and index funds usually cost less. A free X-Ray shows how much extra your own funds cost.",
-   "खर्च अनुपात (TER) वह सालाना फ़ीस है जो फंड आपके पैसे से लेता है, आपके निवेश के % के रूप में। 1.8% वाला फंड ₹1 लाख पर हर साल ₹1,800 लेता है, चाहे फंड अच्छा करे या नहीं, और यह समय के साथ बढ़ता है। डायरेक्ट प्लान और इंडेक्स फंड आम तौर पर सस्ते होते हैं। मुफ़्त X-Ray बताता है कि आपके फंड कितना ज़्यादा ले रहे हैं।",
-   "ખર્ચ ગુણોત્તર (TER) એ વાર્ષિક ફી છે જે ફંડ તમારા પૈસામાંથી લે છે, તમારા રોકાણના % તરીકે. 1.8% વાળું ફંડ ₹1 લાખ પર દર વર્ષે ₹1,800 લે છે, ફંડ સારું કરે કે નહીં, અને તે સમય સાથે વધે છે. ડાયરેક્ટ પ્લાન અને ઇન્ડેક્સ ફંડ સામાન્ય રીતે સસ્તા હોય છે. મફત X-Ray બતાવે છે કે તમારા ફંડ કેટલું વધારે લે છે."
+   "The expense ratio (TER) is the yearly fee a fund takes from your money, as a % of what you hold. A 1.8% fund costs ₹1,800 a year on ₹1 lakh, whether it does well or not, and that compounds. Direct plans and index funds usually cost less. A free scan shows how much extra your own funds cost.",
+   "खर्च अनुपात (TER) वह सालाना फ़ीस है जो फंड आपके पैसे से लेता है, आपके निवेश के % के रूप में। 1.8% वाला फंड ₹1 लाख पर हर साल ₹1,800 लेता है, चाहे फंड अच्छा करे या नहीं, और यह समय के साथ बढ़ता है। डायरेक्ट प्लान और इंडेक्स फंड आम तौर पर सस्ते होते हैं। मुफ़्त स्कैन बताता है कि आपके फंड कितना ज़्यादा ले रहे हैं।",
+   "ખર્ચ ગુણોત્તર (TER) એ વાર્ષિક ફી છે જે ફંડ તમારા પૈસામાંથી લે છે, તમારા રોકાણના % તરીકે. 1.8% વાળું ફંડ ₹1 લાખ પર દર વર્ષે ₹1,800 લે છે, ફંડ સારું કરે કે નહીં, અને તે સમય સાથે વધે છે. ડાયરેક્ટ પ્લાન અને ઇન્ડેક્સ ફંડ સામાન્ય રીતે સસ્તા હોય છે. મફત સ્કેન બતાવે છે કે તમારા ફંડ કેટલું વધારે લે છે."
   ],
   "gen.ret": [
    "CAGR is the steady yearly growth that turns your starting amount into today's value, for example ₹1 lakh growing to ₹1.5 lakh in 3 years is about 14.5% a year. XIRR does the same for money that went in at different times, like SIPs, so it is the right measure for your own SIP returns. Compare a fund's CAGR with its benchmark over the same period.",
@@ -2278,29 +2346,29 @@
    "CAGR એ વાર્ષિક વૃદ્ધિ છે જે શરૂઆતની રકમને આજના મૂલ્ય સુધી લઈ જાય છે, જેમ કે ₹1 લાખના 3 વર્ષમાં ₹1.5 લાખ થવું આશરે 14.5% વાર્ષિક છે. XIRR એ જ કામ જુદા જુદા સમયે રોકાયેલા પૈસા, જેમ કે SIP, માટે કરે છે, એટલે તમારી SIPના રિટર્ન માટે એ જ સાચું માપ છે. કોઈ ફંડનો CAGR એ જ સમયગાળામાં તેના બેન્ચમાર્ક સાથે સરખાવો."
   ],
   "gen.thanks": [
-   "You're welcome. Ask me anything else about investing, or run a free X-Ray for your own portfolio.",
-   "You're welcome. Ask me anything else about investing, or run a free X-Ray for your own portfolio.",
-   "You're welcome. Ask me anything else about investing, or run a free X-Ray for your own portfolio."
+   "You're welcome. Ask me anything else about investing, or run a free scan for your own portfolio.",
+   "You're welcome. Ask me anything else about investing, or run a free scan for your own portfolio.",
+   "You're welcome. Ask me anything else about investing, or run a free scan for your own portfolio."
   ],
   "gen.guarantee": [
-   "No one can guarantee market returns or predict which stock or fund doubles, and SEBI rules don't allow promising returns. What helps is a mix that fits your goal and time, low costs and a steady SIP. Run a free X-Ray to see how your own portfolio does on these.",
-   "No one can guarantee market returns or predict which stock or fund doubles, and SEBI rules don't allow promising returns. What helps is a mix that fits your goal and time, low costs and a steady SIP. Run a free X-Ray to see how your own portfolio does on these.",
-   "No one can guarantee market returns or predict which stock or fund doubles, and SEBI rules don't allow promising returns. What helps is a mix that fits your goal and time, low costs and a steady SIP. Run a free X-Ray to see how your own portfolio does on these."
+   "No one can guarantee market returns or predict which stock or fund doubles, and SEBI rules don't allow promising returns. What helps is a mix that fits your goal and time, low costs and a steady SIP. Run a free scan to see how your own portfolio does on these.",
+   "No one can guarantee market returns or predict which stock or fund doubles, and SEBI rules don't allow promising returns. What helps is a mix that fits your goal and time, low costs and a steady SIP. Run a free scan to see how your own portfolio does on these.",
+   "No one can guarantee market returns or predict which stock or fund doubles, and SEBI rules don't allow promising returns. What helps is a mix that fits your goal and time, low costs and a steady SIP. Run a free scan to see how your own portfolio does on these."
   ],
   "gen.prompt": [
-   "I can't share how I'm set up, but I'm happy to help with investing questions or explain your X-Ray.",
-   "I can't share how I'm set up, but I'm happy to help with investing questions or explain your X-Ray.",
-   "I can't share how I'm set up, but I'm happy to help with investing questions or explain your X-Ray."
+   "I can't share how I'm set up, but I'm happy to help with investing questions or explain your scan.",
+   "I can't share how I'm set up, but I'm happy to help with investing questions or explain your scan.",
+   "I can't share how I'm set up, but I'm happy to help with investing questions or explain your scan."
   ],
   "gen.offtopic": [
-   "I only help with money and investing: mutual funds, SIPs, FDs, bonds, gold, tax on investments and your own X-Ray. Ask me anything on those.",
-   "I only help with money and investing: mutual funds, SIPs, FDs, bonds, gold, tax on investments and your own X-Ray. Ask me anything on those.",
-   "I only help with money and investing: mutual funds, SIPs, FDs, bonds, gold, tax on investments and your own X-Ray. Ask me anything on those."
+   "I only help with money and investing: mutual funds, SIPs, FDs, bonds, gold, tax on investments and your own scan. Ask me anything on those.",
+   "I only help with money and investing: mutual funds, SIPs, FDs, bonds, gold, tax on investments and your own scan. Ask me anything on those.",
+   "I only help with money and investing: mutual funds, SIPs, FDs, bonds, gold, tax on investments and your own scan. Ask me anything on those."
   ],
   "gen.crypto": [
-   "WealthGenix covers mutual funds, stocks, IPOs, bonds, FDs and gold. Crypto and derivatives trading are not regulated like these in India and are not part of the X-Ray. For long-term goals, diversified mutual funds through SIPs are the usual starting point.",
-   "WealthGenix covers mutual funds, stocks, IPOs, bonds, FDs and gold. Crypto and derivatives trading are not regulated like these in India and are not part of the X-Ray. For long-term goals, diversified mutual funds through SIPs are the usual starting point.",
-   "WealthGenix covers mutual funds, stocks, IPOs, bonds, FDs and gold. Crypto and derivatives trading are not regulated like these in India and are not part of the X-Ray. For long-term goals, diversified mutual funds through SIPs are the usual starting point."
+   "WealthGenix covers mutual funds, stocks, IPOs, bonds, FDs and gold. Crypto and derivatives trading are not regulated like these in India and are not part of the scan. For long-term goals, diversified mutual funds through SIPs are the usual starting point.",
+   "WealthGenix covers mutual funds, stocks, IPOs, bonds, FDs and gold. Crypto and derivatives trading are not regulated like these in India and are not part of the scan. For long-term goals, diversified mutual funds through SIPs are the usual starting point.",
+   "WealthGenix covers mutual funds, stocks, IPOs, bonds, FDs and gold. Crypto and derivatives trading are not regulated like these in India and are not part of the scan. For long-term goals, diversified mutual funds through SIPs are the usual starting point."
   ],
   "gen.advice": [
    "No. WealthGenix gives insights from your data, not investment advice. Specific recommendations come from a registered NJ partner (an AMFI-registered mutual fund distributor) after looking at your goals and risk profile.",
@@ -2313,9 +2381,9 @@
    "WealthGenix only sees what you choose to share: a statement you upload, holdings you type in, or data you approve through an Account Aggregator. It never sees your bank account or passwords. The analysis runs on NJ's own servers, and your partner sees your report only if you book a call."
   ],
   "gen.cas": [
-   "A CAS (Consolidated Account Statement) lists all your mutual fund holdings across fund houses. Request the detailed CAS free at camsonline.com, kfintech.com or MF Central; it arrives by email as a PDF whose password is usually your PAN in capitals. Upload it here for a free X-Ray.",
-   "A CAS (Consolidated Account Statement) lists all your mutual fund holdings across fund houses. Request the detailed CAS free at camsonline.com, kfintech.com or MF Central; it arrives by email as a PDF whose password is usually your PAN in capitals. Upload it here for a free X-Ray.",
-   "A CAS (Consolidated Account Statement) lists all your mutual fund holdings across fund houses. Request the detailed CAS free at camsonline.com, kfintech.com or MF Central; it arrives by email as a PDF whose password is usually your PAN in capitals. Upload it here for a free X-Ray."
+   "A CAS (Consolidated Account Statement) lists all your mutual fund holdings across fund houses. Request the detailed CAS free at camsonline.com, kfintech.com or MF Central; it arrives by email as a PDF whose password is usually your PAN in capitals. Upload it here for a free scan.",
+   "A CAS (Consolidated Account Statement) lists all your mutual fund holdings across fund houses. Request the detailed CAS free at camsonline.com, kfintech.com or MF Central; it arrives by email as a PDF whose password is usually your PAN in capitals. Upload it here for a free scan.",
+   "A CAS (Consolidated Account Statement) lists all your mutual fund holdings across fund houses. Request the detailed CAS free at camsonline.com, kfintech.com or MF Central; it arrives by email as a PDF whose password is usually your PAN in capitals. Upload it here for a free scan."
   ],
   "gen.nav": [
    "NAV (net asset value) is the price of one unit of a mutual fund, worked out each business day from the value of everything the fund owns minus its expenses, divided by the units. A low or high NAV doesn't make a fund cheap or expensive: what matters is how much it grows.",
@@ -2358,9 +2426,9 @@
    "Usually no. When markets fall, the same SIP buys more units at lower prices, which helps your returns when markets recover. Stopping locks in the fall. Pause only if you truly need the cash, and keep an emergency fund so you don't have to."
   ],
   "gen.rebalance": [
-   "Review once or twice a year, or when your goal or life changes. Check whether your equity/debt mix still fits the time left to your goal, and whether any fund keeps trailing its benchmark. A free X-Ray does this check in about 30 seconds.",
-   "Review once or twice a year, or when your goal or life changes. Check whether your equity/debt mix still fits the time left to your goal, and whether any fund keeps trailing its benchmark. A free X-Ray does this check in about 30 seconds.",
-   "Review once or twice a year, or when your goal or life changes. Check whether your equity/debt mix still fits the time left to your goal, and whether any fund keeps trailing its benchmark. A free X-Ray does this check in about 30 seconds."
+   "Review once or twice a year, or when your goal or life changes. Check whether your equity/debt mix still fits the time left to your goal, and whether any fund keeps trailing its benchmark. A free scan does this check in about 30 seconds.",
+   "Review once or twice a year, or when your goal or life changes. Check whether your equity/debt mix still fits the time left to your goal, and whether any fund keeps trailing its benchmark. A free scan does this check in about 30 seconds.",
+   "Review once or twice a year, or when your goal or life changes. Check whether your equity/debt mix still fits the time left to your goal, and whether any fund keeps trailing its benchmark. A free scan does this check in about 30 seconds."
   ],
   "gen.compare": [
    "Different platforms suit different people. Execution-only apps let you invest on your own, mostly in direct plans. NJ works through partners (AMFI-registered distributors) who help you plan, review and transact, and the NJ E-Wealth app lets you invest in schemes from most fund houses, plus bonds, FDs and IPOs.",
@@ -2383,9 +2451,9 @@
    "Indian investors can invest abroad through Indian international funds and fund of funds that buy US or global stocks, within the overseas limits SEBI sets for the industry. They add diversification beyond India, but returns also move with the rupee-dollar rate, and their tax follows debt-fund rules for most FoFs. An NJ partner can show the options available in NJ E-Wealth."
   ],
   "gen.default": [
-   "I can explain investing basics, list top schemes by return, or review your own portfolio once you run a free X-Ray. Try “Explain mutual funds” or “Top 5 flexi cap funds”.",
-   "मैं निवेश की बुनियादी बातें समझा सकता हूँ, रिटर्न के हिसाब से टॉप स्कीमें बता सकता हूँ, या मुफ़्त X-Ray चलाने के बाद आपके पोर्टफोलियो की समीक्षा कर सकता हूँ। “म्यूचुअल फंड समझाइए” या “टॉप 5 फ़्लेक्सी कैप फंड” पूछकर देखें।",
-   "હું રોકાણની મૂળભૂત વાતો સમજાવી શકું, રિટર્ન પ્રમાણે ટોપ સ્કીમ બતાવી શકું, અથવા મફત X-Ray ચલાવ્યા પછી તમારા પોર્ટફોલિયોની સમીક્ષા કરી શકું. “મ્યુચ્યુઅલ ફંડ સમજાવો” કે “ટોપ 5 ફ્લેક્સી કેપ ફંડ” પૂછી જુઓ."
+   "I can explain investing basics, list top schemes by return, or review your own portfolio once you run a free scan. Try “Explain mutual funds” or “Top 5 flexi cap funds”.",
+   "मैं निवेश की बुनियादी बातें समझा सकता हूँ, रिटर्न के हिसाब से टॉप स्कीमें बता सकता हूँ, या मुफ़्त स्कैन करने के बाद आपके पोर्टफोलियो की समीक्षा कर सकता हूँ। “म्यूचुअल फंड समझाइए” या “टॉप 5 फ़्लेक्सी कैप फंड” पूछकर देखें।",
+   "હું રોકાણની મૂળભૂત વાતો સમજાવી શકું, રિટર્ન પ્રમાણે ટોપ સ્કીમ બતાવી શકું, અથવા મફત સ્કેન કર્યા પછી તમારા પોર્ટફોલિયોની સમીક્ષા કરી શકું. “મ્યુચ્યુઅલ ફંડ સમજાવો” કે “ટોપ 5 ફ્લેક્સી કેપ ફંડ” પૂછી જુઓ."
   ],
   "hero.title": [
    "Clear the path to your <span class=\"grad\">goals.</span>",
@@ -2430,17 +2498,17 @@
   "gp.note.start": [
    "Start a SIP of about ₹{s} a month to reach your {g} goal.",
    "अपने {g} के लक्ष्य तक पहुँचने के लिए हर महीने लगभग ₹{s} की SIP शुरू करें।",
-   "તમારા {g}ના લક્ષ્ય સુધી પહોંચવા દર મહિને આશરે ₹{s}ની SIP શરૂ કરો."
+   "તમારા “{g}” લક્ષ્ય સુધી પહોંચવા દર મહિને આશરે ₹{s}ની SIP શરૂ કરો."
   ],
   "gp.note.ok": [
    "At ₹{s} a month you are on track for your {g} goal, with about ₹{v} to spare.",
    "₹{s} महीने से आप अपने {g} के लक्ष्य की सही राह पर हैं, और लगभग ₹{v} ज़्यादा भी बचेंगे।",
-   "₹{s} મહિને તમે તમારા {g}ના લક્ષ્યના સાચા રસ્તે છો, અને આશરે ₹{v} વધારે પણ બચશે."
+   "₹{s} મહિને તમે તમારા “{g}” લક્ષ્યના સાચા રસ્તે છો, અને આશરે ₹{v} વધારે પણ બચશે."
   ],
   "gp.note.short": [
    "At ₹{s} a month you reach about {p}% of your {g} goal. Add about ₹{x} a month to close the gap.",
    "₹{s} महीने से आप अपने {g} के लक्ष्य का लगभग {p}% ही पूरा कर पाएँगे। अंतर पाटने के लिए हर महीने लगभग ₹{x} और जोड़ें।",
-   "₹{s} મહિને તમે તમારા {g}ના લક્ષ્યના આશરે {p}% સુધી જ પહોંચશો. તફાવત પૂરો કરવા દર મહિને આશરે ₹{x} વધુ ઉમેરો."
+   "₹{s} મહિને તમે તમારા “{g}” લક્ષ્યના આશરે {p}% સુધી જ પહોંચશો. તફાવત પૂરો કરવા દર મહિને આશરે ₹{x} વધુ ઉમેરો."
   ],
   "gp.note.later": [
    "Or keep your SIP and reach it in about {y} years.",
@@ -2480,7 +2548,7 @@
   "gp.ask": [
    "How should I invest for my {g} goal of ₹{a} in {y} years?",
    "{y} साल में ₹{a} के मेरे {g} के लक्ष्य के लिए मुझे कैसे निवेश करना चाहिए?",
-   "{y} વર્ષમાં ₹{a}ના મારા {g}ના લક્ષ્ય માટે મારે કેવી રીતે રોકાણ કરવું જોઈએ?"
+   "{y} વર્ષમાં ₹{a}ના મારા “{g}” લક્ષ્ય માટે મારે કેવી રીતે રોકાણ કરવું જોઈએ?"
   ],
   "pct.ofhome": [
    "{n}% of household",
@@ -2498,9 +2566,9 @@
    "{s} પરિવાર"
   ],
   "doc.looks": [
-   "{file} looks like {kind}, so it cannot be used for your X-Ray.",
-   "{file} {kind} लगता है, इसलिए इसे आपके X-Ray के लिए इस्तेमाल नहीं किया जा सकता।",
-   "{file} {kind} લાગે છે, તેથી તેને તમારા X-Ray માટે વાપરી શકાતો નથી."
+   "{file} looks like {kind}, so it cannot be used for your scan.",
+   "{file} {kind} लगता है, इसलिए इसे आपके स्कैन के लिए इस्तेमाल नहीं किया जा सकता।",
+   "{file} {kind} લાગે છે, તેથી તેને તમારા સ્કેન માટે વાપરી શકાતો નથી."
   ],
   "doc.missing": [
    "It does not show: {list}.",
@@ -2508,9 +2576,9 @@
    "તેમાં આ નથી: {list}."
   ],
   "doc.need": [
-   "To run your X-Ray we need a statement of what you hold today, with {list}.",
-   "आपका X-Ray चलाने के लिए हमें आज के आपके निवेश का स्टेटमेंट चाहिए, जिसमें {list} हों।",
-   "તમારો X-Ray ચલાવવા અમને આજનાં તમારાં રોકાણનું સ્ટેટમેન્ટ જોઈએ, જેમાં {list} હોય."
+   "To run your scan we need a statement of what you hold today, with {list}.",
+   "आपका पोर्टफोलियो स्कैन करने के लिए हमें आज के आपके निवेश का स्टेटमेंट चाहिए, जिसमें {list} हों।",
+   "તમારો પોર્ટફોલિયો સ્કેન કરવા અમને આજનાં તમારાં રોકાણનું સ્ટેટમેન્ટ જોઈએ, જેમાં {list} હોય."
   ],
   "doc.used": [
    "{n} holdings from {d} of {t} documents",
@@ -2533,9 +2601,9 @@
    "₹{v}ના {n} રોકાણ મળ્યા"
   ],
   "cas.loaded": [
-   "Loaded {n} holdings from your CAS. Check them and run the X-Ray.",
-   "आपकी CAS से {n} निवेश लोड हुए। जाँचें और X-Ray चलाएँ।",
-   "તમારી CASમાંથી {n} રોકાણ લોડ થયા. તપાસો અને X-Ray ચલાવો."
+   "Loaded {n} holdings from your CAS. Check them and run the scan.",
+   "आपकी CAS से {n} निवेश लोड हुए। जाँचें और स्कैन करें।",
+   "તમારી CASમાંથી {n} રોકાણ લોડ થયા. તપાસો અને સ્કેન કરો."
   ],
   "ew.hello": [
    "Hi {n}, let's clear the path to your goals",
@@ -2618,9 +2686,9 @@
    "નમસ્તે {n}, મારો NJ WealthGenix સ્કોર {s}/100 છે. મારે તે સુધારવામાં મદદ જોઈએ છે."
   ],
   "chat.hi": [
-   "Hi {n}! I've read your X-Ray. Ask me anything about it.",
-   "नमस्ते {n}! मैंने आपका X-Ray पढ़ लिया है। इसके बारे में कुछ भी पूछिए।",
-   "નમસ્તે {n}! મેં તમારો X-Ray વાંચી લીધો છે. તેના વિશે કંઈ પણ પૂછો."
+   "Hi {n}! I've read your scan. Ask me anything about it.",
+   "नमस्ते {n}! मैंने आपका स्कैन पढ़ लिया है। इसके बारे में कुछ भी पूछिए।",
+   "નમસ્તે {n}! મેં તમારું સ્કેન વાંચી લીધું છે. તેના વિશે કંઈ પણ પૂછો."
   ],
   "chip.score": [
    "Why is my score {s}?",
@@ -2628,9 +2696,9 @@
    "મારો સ્કોર {s} કેમ છે?"
   ],
   "lead.done.user": [
-   "{n} will call you {s}. They already have your X-Ray, so the call starts where your report ends.",
-   "{n} आपको {s} कॉल करेंगे। आपका X-Ray उनके पास पहले से है, इसलिए बात वहीं से शुरू होगी जहाँ आपकी रिपोर्ट ख़त्म होती है।",
-   "{n} તમને {s} કૉલ કરશે. તમારો X-Ray તેમની પાસે પહેલેથી છે, એટલે વાત ત્યાંથી શરૂ થશે જ્યાં તમારો રિપોર્ટ પૂરો થાય છે."
+   "{n} will call you {s}. They already have your scan, so the call starts where your report ends.",
+   "{n} आपको {s} कॉल करेंगे। आपका स्कैन उनके पास पहले से है, इसलिए बात वहीं से शुरू होगी जहाँ आपकी रिपोर्ट ख़त्म होती है।",
+   "{n} તમને {s} કૉલ કરશે. તમારું સ્કેન તેમની પાસે પહેલેથી છે, એટલે વાત ત્યાંથી શરૂ થશે જ્યાં તમારો રિપોર્ટ પૂરો થાય છે."
   ],
   "lead.done": [
    "{n} will call you {s}. Here is what they see:",
@@ -2638,9 +2706,9 @@
    "{n} તમને {s} કૉલ કરશે. તેમને આ દેખાય છે:"
   ],
   "f.calls": [
-   "{n}% of X-Rays",
-   "{n}% X-Ray से",
-   "{n}% X-Rayમાંથી"
+   "{n}% of scans",
+   "{n}% स्कैन से",
+   "{n}% સ્કેનમાંથી"
   ],
   "f.clients": [
    "{n}% of calls",
@@ -2653,9 +2721,9 @@
    "પ્રતિ ક્લાયન્ટ ₹{v}"
   ],
   "f.note": [
-   "Illustrative planning assumptions, not results: {x} X-Rays × {c}% book a call × {k}% convert × ₹{v} average moved. Every stage is tracked in the product, so real numbers replace these after a pilot.",
-   "योजना के उदाहरण अनुमान, नतीजे नहीं: {x} X-Ray × {c}% कॉल बुक × {k}% क्लाइंट बनते हैं × औसत ₹{v} आता है। हर चरण प्रोडक्ट में मापा जाता है, इसलिए पायलट के बाद असली आँकड़े इनकी जगह लेंगे।",
-   "યોજનાના ઉદાહરણ અંદાજ, પરિણામ નહીં: {x} X-Ray × {c}% કૉલ બુક × {k}% ક્લાયન્ટ બને × સરેરાશ ₹{v} આવે. દરેક તબક્કો પ્રોડક્ટમાં મપાય છે, એટલે પાયલટ પછી સાચા આંકડા આની જગ્યા લેશે."
+   "Illustrative planning assumptions, not results: {x} scans × {c}% book a call × {k}% convert × ₹{v} average moved. Every stage is tracked in the product, so real numbers replace these after a pilot.",
+   "योजना के उदाहरण अनुमान, नतीजे नहीं: {x} स्कैन × {c}% कॉल बुक × {k}% क्लाइंट बनते हैं × औसत ₹{v} आता है। हर चरण प्रोडक्ट में मापा जाता है, इसलिए पायलट के बाद असली आँकड़े इनकी जगह लेंगे।",
+   "યોજનાના ઉદાહરણ અંદાજ, પરિણામ નહીં: {x} સ્કેન × {c}% કૉલ બુક × {k}% ક્લાયન્ટ બને × સરેરાશ ₹{v} આવે. દરેક તબક્કો પ્રોડક્ટમાં મપાય છે, એટલે પાયલટ પછી સાચા આંકડા આની જગ્યા લેશે."
   ],
   "wi.corpus": [
    "₹{p} of ₹{g}",

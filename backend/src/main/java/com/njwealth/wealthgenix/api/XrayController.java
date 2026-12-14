@@ -68,7 +68,7 @@ public class XrayController {
                 "ai", obj("live", ai.live(), "model", ai.model()));
     }
 
-    /** Run an X-Ray. Body: { input, lang?, demo?, explain?, quickAi?, funds? }, { aa: true, name?, ... } for the
+    /** Run a scan. Body: { input, lang?, demo?, explain?, quickAi?, funds? }, { aa: true, name?, ... } for the
      *  mocked Account Aggregator fetch, or { sampleId, ... } (test fixtures only, not offered in the apps).
      *  quickAi: true skips the model and uses the offline writer (when the model is slow). */
     @PostMapping("/xray")

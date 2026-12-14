@@ -1,6 +1,6 @@
 # NJ WealthGenix
 
-A free AI portfolio health check (the "X-Ray") that turns investors into NJ clients.
+A free AI portfolio health check (the "scan") that turns investors into NJ clients.
 
 | Folder | What it is | Run |
 |---|---|---|

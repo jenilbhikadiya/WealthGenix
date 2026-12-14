@@ -296,7 +296,7 @@
    },
    {
     "key": "tax",
-    "title": "Tax X-Ray",
+    "title": "Tax scan",
     "severity": "low",
     "penalty": 0,
     "metric": 15625,
@@ -784,7 +784,7 @@
     "check": "general",
     "severity": "info",
     "title": "No emergency money visible",
-    "finding": "We do not see a liquid fund, overnight fund or bank FD in this X-Ray.",
+    "finding": "We do not see a liquid fund, overnight fund or bank FD in this scan.",
     "meaning": "Keep about 6 months of expenses somewhere you can reach in a day, so an emergency never forces you to sell investments at a bad time. You may already hold this in a bank account.",
     "action": "If you do not have one, build an emergency fund first.",
     "matches": 1
@@ -806,9 +806,9 @@
     "check": "general",
     "severity": "info",
     "title": "Illustrative figures",
-    "finding": "Some figures in this X-Ray are illustrative, not live market data.",
-    "meaning": "Treat the numbers as an example of what the X-Ray finds.",
-    "action": "Run the X-Ray with live data for exact figures.",
+    "finding": "Some figures in this scan are illustrative, not live market data.",
+    "meaning": "Treat the numbers as an example of what the scan finds.",
+    "action": "Run the scan with live data for exact figures.",
     "matches": 1
    },
    {

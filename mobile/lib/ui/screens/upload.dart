@@ -156,14 +156,14 @@ class _Result extends StatelessWidget {
             if ((res['notes'] as List).contains('cost'))
               Text(t('Your depository statement does not show what you paid for some shares. Edit those in the form for an accurate gain.'), style: ts(12, c: p.muted)),
             const SizedBox(height: 10),
-            Text(t('Check these holdings, then confirm to see your X-Ray.'), style: ts(12, c: p.muted)),
+            Text(t('Check these holdings, then confirm to see your scan.'), style: ts(12, c: p.muted)),
             const SizedBox(height: 10),
             Row(children: [
               Expanded(child: OutlinedButton(
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ManualScreen(holdings: holdings.map(strip).toList(), name: res['investor'] as String?, funds: funds))),
                 child: Text(t('Edit in the form')))),
               const SizedBox(width: 10),
-              Expanded(child: FilledButton(onPressed: () => runAndShow(context, () => s.runXray(input: input(), funds: funds)), child: Text(t('Confirm and see my X-Ray'), textAlign: TextAlign.center))),
+              Expanded(child: FilledButton(onPressed: () => runAndShow(context, () => s.runXray(input: input(), funds: funds)), child: Text(t('Confirm and see my scan'), textAlign: TextAlign.center))),
             ]),
           ]),
         )
@@ -174,7 +174,7 @@ class _Result extends StatelessWidget {
           child: Row(children: [
             Icon(Icons.error_outline_rounded, color: p.bad),
             const SizedBox(width: 10),
-            Expanded(child: Text(t(locked.isNotEmpty && help == null ? status(locked.first['status']) : 'None of these documents can be used for an X-Ray'), style: ts(14, w: FontWeight.w700, c: p.ink))),
+            Expanded(child: Text(t(locked.isNotEmpty && help == null ? status(locked.first['status']) : 'None of these documents can be used for a scan'), style: ts(14, w: FontWeight.w700, c: p.ink))),
           ]),
         ),
       if (docs.length > 1 || holdings.isEmpty || help != null) ...[

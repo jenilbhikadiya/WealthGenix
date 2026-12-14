@@ -8,7 +8,7 @@ import 'report.dart';
 import 'for_nj.dart';
 import 'settings.dart';
 
-/// Bottom navigation: Home, My X-Ray, For NJ (NJ flavor only), Settings.
+/// Bottom navigation: Home, My scan, For NJ (NJ flavor only), Settings.
 class Shell extends StatelessWidget {
   const Shell({super.key});
   @override
@@ -35,7 +35,7 @@ class Shell extends StatelessWidget {
           NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded), label: t('Home')),
           NavigationDestination(
               icon: Badge(isLabelVisible: s.report != null, smallSize: 8, child: const Icon(Icons.monitor_heart_outlined)),
-              selectedIcon: const Icon(Icons.monitor_heart_rounded), label: t('My X-Ray')),
+              selectedIcon: const Icon(Icons.monitor_heart_rounded), label: t('My scan')),
           if (isNj) NavigationDestination(icon: const Icon(Icons.insights_outlined), selectedIcon: const Icon(Icons.insights_rounded), label: t('For NJ')),
           NavigationDestination(icon: const Icon(Icons.tune_outlined), selectedIcon: const Icon(Icons.tune_rounded), label: t('Settings')),
         ],

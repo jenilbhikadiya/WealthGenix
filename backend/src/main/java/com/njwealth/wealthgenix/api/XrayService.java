@@ -12,7 +12,7 @@ import java.util.*;
 
 import static com.njwealth.wealthgenix.engine.Js.*;
 
-/** Runs an X-Ray: rules engine, then the AI explanation, then the partner to route to. */
+/** Runs a scan: rules engine, then the AI explanation, then the partner to route to. */
 @Service
 public class XrayService {
     private final XrayConfigService config;

@@ -151,10 +151,10 @@
  "cTailCost": "NJ schemes such as {0} run at a {1}% expense ratio.",
  "cTailPerf": "For comparison, {0} has delivered {1}% a year over 3 years (past performance is not a guarantee of future returns).",
  "cTailFi": "NJ E-Wealth offers AAA-rated bonds and corporate FDs, and an NJ partner can help pick ones that mature before your goal.",
- "cNoFi": "You have no FDs or bonds in this X-Ray. Add them in the form to check their real return and safety.",
+ "cNoFi": "You have no FDs or bonds in this scan. Add them in the form to check their real return and safety.",
  "cTailConc": "You can apply to IPOs and hold diversified NJ schemes in the same NJ E-Wealth app.",
  "cTailTax": "Your NJ partner can time the sales before 31 March.",
- "cNJ": "Based on your X-Ray, schemes worth discussing are {0}. You can invest through the NJ E-Wealth app, and an NJ partner can confirm what suits you.",
+ "cNJ": "Based on your scan, schemes worth discussing are {0}. You can invest through the NJ E-Wealth app, and an NJ partner can confirm what suits you.",
  "cScore": "Your Wealth Health Score is {0}/100 ({1}). The biggest drag is {2}.",
  "cDefault": "Your score is {0}/100. The top fix is: {1}. Ask me about costs, overlap, returns vs Nifty 50, allocation, tax or your goal."
 }

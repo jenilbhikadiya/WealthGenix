@@ -92,7 +92,7 @@ class H(BaseHTTPRequestHandler):
         if "Return ONLY a JSON object" in last and "Rejected documents" in last:
             msg["content"] = "Sure! Here is the JSON:\n```json\n{\"message\": \"This is a bank statement, not a CAS.\", \"needs\": \"fund names, units\", \"upload\": \"Get CAS from camsonline.com\",}\n```"
         elif "Return ONLY a JSON object" in last:
-            msg["content"] = ("Sure! Here's the X-Ray JSON you asked for:\n```json\n{\n  \"headline\": \"**Riya, your score is 54/100**\",\n  \"summary\": \"Your portfolio has some problems.\",\n"
+            msg["content"] = ("Sure! Here's the scan JSON you asked for:\n```json\n{\n  \"headline\": \"**Riya, your score is 54/100**\",\n  \"summary\": \"Your portfolio has some problems.\",\n"
                               "  \"insights\": \"Costs are high and funds overlap.\",\n  \"actions\": [\"Cut costs\", \"Merge overlapping funds\", {\"title\": \"Review your goal\"}],\n"
                               "  \"nj_message\": [\"Talk to NJ\"],\n  \"partner_pitch\": \"Book a call.\",\n}\n```\nLet me know if you need anything else!")
         elif body.get("tools") and ntool == 0:
