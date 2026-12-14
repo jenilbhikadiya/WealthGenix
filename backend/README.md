@@ -18,7 +18,7 @@ cd backend
 mvn spring-boot:run                # http://localhost:8081
 # or
 mvn package && java -jar target/wealthgenix-backend-1.0.0.jar
-mvn test                           # 17 tests: engine parity, statement parsing, API
+mvn test                           # engine parity, statement parsing, API, login and saved scans
 ```
 
 ## Settings (environment variables)
@@ -34,7 +34,12 @@ Same names as the website's `.env`.
 | `XRAY_AGENT_FILE` | bundled | Path to the agent/system prompt file (defaults to a copy of `web/agent/agent.md`) |
 | `XRAY_LIVE_DATA` | `false` | `true` = merge live AMFI NAV returns every 6 hours |
 | `XRAY_LEADS_FILE` | `data/leads.jsonl` | Where booked calls are stored |
-| `XRAY_CORS_ORIGINS` | `*` | Allowed origins for `/api/**` |
+| `XRAY_CORS_ORIGINS` | `*` | Allowed origins for `/api/**` (set it to the website's URL when hosted) |
+| `XRAY_DB_URL` | `jdbc:h2:file:./data/wealthgenix` | Database for users, login sessions and saved scans (H2 file by default; any JDBC URL works) |
+| `XRAY_DB_USER` / `XRAY_DB_PASSWORD` | `sa` / empty | Database login |
+| `XRAY_DEMO_MOBILE` | `9876543210` | The one mobile number that can log in for now |
+| `XRAY_DEMO_OTP` | `1234` | Its fixed OTP (no SMS is sent yet) |
+| `XRAY_SESSION_DAYS` | `30` | How long a login lasts |
 
 ## API (`/api/v1`)
 
@@ -51,6 +56,27 @@ Same names as the website's `.env`.
 | GET | `/funds/search?q=` | Fund search (live data mode) |
 | POST/GET | `/leads` | Book a partner call / list leads |
 | GET | `/stats` | scans run, calls booked, AUM opportunity |
+| POST | `/auth/otp` | `{mobile}` → OTP sent (demo: fixed OTP, no SMS; other numbers get 403) |
+| POST | `/auth/verify` | `{mobile, otp}` → `{token, user}`. 5 wrong tries end the OTP |
+| GET | `/auth/me` | `Authorization: Bearer <token>` → user |
+| POST | `/auth/logout` | Ends the session |
+| GET | `/scans` | The user's saved scans, newest first (summary: score, value, holdings, source, date) |
+| POST | `/scans/match` | `{input}` → `{fingerprint, scan}`: the saved scan of this exact portfolio, or `null` |
+| POST | `/scans` | `{input, result, source, lang}` → summary. The same portfolio again updates its row |
+| GET | `/scans/{id}` | Summary + `input` + the stored `result` (analysis, AI text, partner). Nothing is re-run |
+| DELETE | `/scans/{id}` | Delete a saved scan |
+
+### Login and saved scans
+
+Mobile OTP login with one static demo user for now (`9876543210` / `1234`). A
+verified OTP returns a random bearer token; only its SHA-256 is stored. Every
+scan the user runs is saved with the portfolio input and the full result. The
+**fingerprint** is a SHA-256 of the normalised input (keys and holdings sorted,
+text trimmed and lower-cased, numbers rounded to 2 decimals, `name`/`avatar`/`id`
+ignored), so the same holdings from Account Aggregator, a CAS upload or the
+manual form match each other. The apps call `/scans/match` before scanning: a
+match opens the stored report without running the engine or the AI model.
+`source` is one of `aa`, `upload`, `manual`, `sample`, `family`, `ewealth`, `other`.
 
 ## Keeping in step with the website
 
