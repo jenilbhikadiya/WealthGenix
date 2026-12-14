@@ -22,7 +22,9 @@
       document.documentElement.setAttribute("data-theme", t);
     })();
   </script>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23D7182F'/><path d='M5 17h6l3-8 4 15 3-7h6' fill='none' stroke='%23FFFFFF' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+  <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png" />
+  <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png" />
 </head>
 <body>
   <div class="progress-bar" id="scrollProgress"></div>
@@ -33,8 +35,8 @@
   <!-- ============================== NAV ============================== -->
   <header class="nav" id="nav">
     <a class="logo" href="#top" aria-label="NJ WealthGenix, back to top">
-      <span class="logo-mark"><svg viewBox="0 0 32 32"><path d="M5 17h6l3-8 4 15 3-7h6"/></svg></span>
-      <span class="logo-text">NJ Wealth<b>Genix</b></span>
+      <img class="logo-banner" src="assets/brand/logo-banner.svg" alt="NJ WealthGenix" width="210" height="40" />
+      <img class="logo-icon" src="assets/brand/favicon.svg" alt="" width="36" height="36" />
     </a>
     <nav class="nav-links">
       <a href="#report" id="navReport" hidden>My scan</a>
@@ -561,7 +563,7 @@
   <footer class="footer">
     <div class="foot-inner">
       <div class="foot-brand">
-        <div class="logo"><span class="logo-mark"><svg viewBox="0 0 32 32"><path d="M5 17h6l3-8 4 15 3-7h6"/></svg></span><span class="logo-text">NJ Wealth<b>Genix</b></span></div>
+        <div class="logo"><img class="logo-banner logo-banner-tag" src="assets/brand/logo-banner-tagline.svg" alt="NJ WealthGenix, clear the path to your goals" width="262" height="68" /></div>
         <p class="muted">A free AI health check for everything you hold: mutual funds, stocks, IPOs, bonds, FDs and gold.</p>
       </div>
       <nav class="foot-links foot-col" aria-label="Scan">
@@ -600,8 +602,7 @@
   <!-- ============================== LOGIN (mobile OTP, js/account.js) ============================== -->
   <div class="login-screen" id="login" hidden>
     <div class="login-card glass" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
-      <span class="logo-mark login-mark"><svg viewBox="0 0 32 32"><path d="M5 17h6l3-8 4 15 3-7h6"/></svg></span>
-      <span class="logo-text login-brand" data-noi18n>NJ Wealth<b>Genix</b></span>
+      <img class="logo-banner login-logo" src="assets/brand/logo-banner-tagline.svg" alt="NJ WealthGenix, clear the path to your goals" width="248" height="64" />
       <form id="loginMobileForm" class="login-step" novalidate>
         <h3 id="loginTitle">Log in with your mobile</h3>
         <p class="login-sub">We'll send a one-time password (OTP). Your saved scans open right after you log in.</p>
