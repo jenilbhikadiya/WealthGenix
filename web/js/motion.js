@@ -39,11 +39,14 @@
     let scrolling = 0, lastT = 0;
     addEventListener("scroll", () => { clearTimeout(scrolling); scrolling = setTimeout(() => { scrolling = 0; }, 180); }, { passive: true });
     const link = 130;
+    let lastLight = null, rgb = "";
     (function frame(t) {
       requestAnimationFrame(frame);
       if (scrolling || document.hidden || t - lastT < 32) return;
       lastT = t;
-      const light = isLight(), dot = light ? "rgba(13,148,136,.35)" : "rgba(120,220,210,.55)", rgb = light ? "13,148,136" : "45,212,191", op = light ? .12 : .16;
+      const light = isLight();
+      if (light !== lastLight) { lastLight = light; rgb = (getComputedStyle(document.documentElement).getPropertyValue("--particle-rgb") || "").trim() || (light ? "215,24,47" : "255,120,130"); }
+      const dot = `rgba(${rgb},${light ? .32 : .5})`, op = light ? .11 : .15;
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = dot;
       for (const p of pts) {
@@ -138,10 +141,17 @@
         ticking = false;
         const y = scrollY;
         nav.classList.toggle("hide", y > last && y > 300);
+        nav.classList.toggle("scrolled", y > 8);
         last = y;
         bar.style.transform = `scaleX(${Math.min(1, y / Math.max(1, document.documentElement.scrollHeight - innerHeight))})`;
       });
     }, { passive: true });
+    // One clear call to action: the header's "Run free X-Ray" only appears
+    // once the hero's own "Scan my portfolio" button has scrolled away.
+    const heroCta = document.querySelector(".hero-cta");
+    if (heroCta && "IntersectionObserver" in root) {
+      new IntersectionObserver(([e]) => nav.classList.toggle("show-cta", !e.isIntersecting), { rootMargin: "-80px 0px 0px 0px" }).observe(heroCta);
+    } else nav.classList.add("show-cta");
     // Hero card: show tags after the first scan sweep.
     const card = document.getElementById("heroCard");
     if (card) setTimeout(() => card.classList.add("scanned"), 1700);
@@ -170,6 +180,16 @@
     });
   }
 
-  document.addEventListener("DOMContentLoaded", () => { themeToggle(); particles(); splitText(); reveals(); tilt(); magnetic(); chrome(); });
+  // Stat counters ([data-count]) count up the first time they scroll into view.
+  function counters() {
+    const els = [...document.querySelectorAll("[data-count]")];
+    if (!els.length) return;
+    const run = el => countUp(el, +el.dataset.count, { dur: 1400 });
+    if (!("IntersectionObserver" in root)) return els.forEach(run);
+    const cio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { cio.unobserve(e.target); run(e.target); } }), { threshold: 0.6 });
+    els.forEach(el => cio.observe(el));
+  }
+
+  document.addEventListener("DOMContentLoaded", () => { themeToggle(); particles(); splitText(); reveals(); tilt(); magnetic(); chrome(); counters(); });
   root.Motion = { observe, tilt, magnetic, countUp, typeText, reduced, split };
 })(window);
