@@ -32,6 +32,10 @@ def answer_for(body):
         return "LIVE(tools): answer from " + ", ".join(m.get("name", "?") for m in tools_used) + " → " + tools_used[-1]["content"][:120]
     if "Tool results (the only facts" in sysmsg:
         return "LIVE(context): answer from the tool results in the prompt."
+    if "LIVE WEB RESULTS (searched" in sysmsg:
+        return "LIVE(web): Mockchem Industries gained 196% since its 2026 IPO, per the web results."
+    if "NO LIVE DATA: this question" in sysmsg:
+        return "LIVE(noweb): I don't have live data for IPO returns. Check NSE or BSE."
     return "LIVE: Mock answer to '" + str(last.get("content"))[:60].replace("\n", " ") + "'. A SIP is a monthly investment."
 
 def tok(s): return len(s.split())
@@ -59,6 +63,10 @@ class H(BaseHTTPRequestHandler):
             names = [t["function"]["name"] for t in body["tools"]]
             name = "get_asset_allocation" if "get_asset_allocation" in names else names[0]
             args = {"client_id": "Meera Nair"} if name != "book_overview" else {}
+            last = next((m for m in reversed(body["messages"]) if m.get("role") == "user"), {})
+            if "web_search" in names and "ipo" in str(last.get("content")).lower():
+                # A careless model that stuffs client details into the search query: the server must not send them.
+                name, args = "web_search", {"query": "top IPOs 2026 for Meera Nair PAN ABCDE1234F Shah Wealth Advisors"}
             if MODE == "tools":
                 msg = {"role": "assistant", "content": None, "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}]}
             else:  # vLLM without --tool-call-parser: Qwen's Hermes-style call comes back as text

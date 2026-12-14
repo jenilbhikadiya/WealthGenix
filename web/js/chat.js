@@ -67,6 +67,18 @@
   let svc, chat, home, sheet, panel, log, chips, input, sendBtn, sendLabel, banner, origin = null, opts = {};
   let busy = false, seq = 0, live = null; // live: the reply on screen right now ({ wait, m })
 
+  // Web sources at the end of an answer ("Sources (web, ...): site https://...")
+  // become links. Built from text nodes, so the model's text is never parsed as HTML.
+  function linkify(node) {
+    const text = node.textContent;
+    if (!/https?:\/\//.test(text)) return;
+    node.textContent = "";
+    text.split(/(https?:\/\/[^\s;)]+)/).forEach((part, i) => {
+      if (i % 2) { const a = document.createElement("a"); a.href = part; a.target = "_blank"; a.rel = "noopener noreferrer"; a.className = "src-link"; a.title = part; a.textContent = part.replace(/^https?:\/\/(www\.)?/, "").split("/")[0]; node.appendChild(a); }
+      else if (part) node.appendChild(document.createTextNode(part));
+    });
+  }
+  if (typeof window !== "undefined") window.XRayLinkify = linkify;
   function el(tag, cls, text) { const d = document.createElement(tag); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; }
   function scrollEnd() { log.scrollTop = log.scrollHeight; }
   function addMsg(who, text) { const d = el("div", "msg " + who, text); log.appendChild(d); scrollEnd(); return d; }
@@ -156,6 +168,7 @@
       if (reply == null || !mine()) return; // stopped, cleared or replaced meanwhile
       if (!cur.m) onToken(reply);
       cur.m.textContent = cur.m.textContent.trim();
+      linkify(cur.m);
       cur.m.removeAttribute("aria-busy");
       if (svc.note) {
         const tag = el("span", "stopped-tag", t(svc.note === "cut" ? "Answer cut off" : "Quick answer · AI model unavailable"));

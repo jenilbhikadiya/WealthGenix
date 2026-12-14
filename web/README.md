@@ -156,6 +156,50 @@ The **For NJ** section shows openly how each investor type is handled (acquire, 
 
 Leads booked from the report are appended to `web/leads.jsonl`.
 
+## Live web search (IPOs, stocks, rates, news)
+
+AMFI data covers mutual funds only. For other questions that need current data, such as
+"top 10 IPOs with the highest return in 2026", "Sensex today" or "current FD rates", the
+server can search the web (`websearch.py`) in all three roles:
+
+- **General chat** (`/api/chat`): a GENERAL question about IPOs, stocks, indices, gold, rates or
+  news, with a time or ranking word ("2026", "today", "top", "price"), is searched before the model
+  answers. The top results and the text of the top 2 pages go to the model, which must use only those
+  figures, and the answer ends with `Sources (web, date): site link`.
+- **E-Wealth and Partner** (`/api/nj/ask`): the same pre-search, plus `web_search` and `fetch_page`
+  tools in the tool loop when a backend is configured.
+- **No backend configured** (or the search fails): the model is told it has no live data, so it says so,
+  names no companies or figures, and points to NSE, BSE, RBI or SEBI.
+- **Mutual fund rankings** still come from AMFI (`/api/funds/top`), never from the web.
+
+Set it up in `.env`:
+
+| Variable | What it does |
+|---|---|
+| `XRAY_SEARCH_PROVIDER` | `tavily`, `brave`, `serper` or `searxng`. Empty = no web search |
+| `XRAY_SEARCH_API_KEY` | Key for Tavily, Brave Search API or Serper |
+| `XRAY_SEARCH_URL` | SearXNG base URL (self-hosted; enable the `json` format in its `settings.yml`) |
+| `XRAY_SEARCH_COUNTRY` | Result country bias, default `in`. India questions also get " India" added |
+| `XRAY_SEARCH_RESULTS` / `XRAY_SEARCH_FETCH` | Results per search (5) and pages read per answer (2) |
+
+**Privacy: only the question leaves NJ.** The search provider receives the visitor's question
+text and nothing else: no portfolio, X-Ray, holdings, NJ client or partner data, names, PAN or ids.
+The server enforces it in code, not by asking the model:
+
+- No search for a PORTFOLIO question ("should I put *my* money in IPOs?").
+- No search if the question contains any name the server knows (the investor, their holdings, every
+  client, partner, firm and holding in the NJ book) or a PAN, Aadhaar, phone, e-mail, folio/account
+  number, ARN, EUIN or client id. The chat then answers without live data.
+- When the model calls `web_search`, its query is used only if every word is already in the visitor's
+  question (or is a plain word like "India" or the year); otherwise the question itself is searched.
+- `fetch_page` opens only links that the search returned for this question, so the model cannot make
+  the server call an internal address. Requests carry no cookies and a generic User-Agent.
+- For the strictest setup use a self-hosted SearXNG: then even the question goes only to the public
+  search engines SearXNG queries, without any API account.
+
+Tests (offline, with a fake SearXNG that logs every request it gets):
+`python3 -m unittest tests.test_web_search`.
+
 ## Before a real launch
 
 - Replace the illustrative fund data in `js/config.js` with live NAV/TER/returns
