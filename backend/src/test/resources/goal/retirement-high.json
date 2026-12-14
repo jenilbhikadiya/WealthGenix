@@ -1,0 +1,70 @@
+{
+ "input": {
+  "type": "retirement",
+  "cost": 20000000,
+  "years": 25,
+  "saved": 1000000,
+  "sip": 30000,
+  "stepUp": 5,
+  "risk": "high"
+ },
+ "plan": {
+  "type": "retirement",
+  "years": 25,
+  "risk": "high",
+  "inflation": 6,
+  "stepUp": 5,
+  "saved": 1000000,
+  "sip": 30000,
+  "cost": 20000000,
+  "target": 85837414,
+  "expectedReturn": 11.3,
+  "equity": 85,
+  "debt": 15,
+  "needSip": 29500,
+  "projected": 89351143,
+  "progress": 104,
+  "shortfall": 0,
+  "onTrack": true,
+  "yearsNeeded": null,
+  "extraSip": 0,
+  "mix": [
+   {
+    "category": "Index",
+    "asset": "equity",
+    "weight": 17,
+    "sip": 5100,
+    "why": "Low-cost core that tracks the Nifty 50."
+   },
+   {
+    "category": "Flexi Cap",
+    "asset": "equity",
+    "weight": 30,
+    "sip": 8900,
+    "why": "The manager can move between large, mid and small companies."
+   },
+   {
+    "category": "Mid Cap",
+    "asset": "equity",
+    "weight": 26,
+    "sip": 7700,
+    "why": "Faster growth for long goals, with bigger swings."
+   },
+   {
+    "category": "Small Cap",
+    "asset": "equity",
+    "weight": 13,
+    "sip": 3800,
+    "why": "The highest growth and the biggest falls; only for a small slice."
+   },
+   {
+    "category": "Corporate Bond",
+    "asset": "debt",
+    "weight": 15,
+    "sip": 4500,
+    "why": "The stable part of the plan: high-quality bonds that cushion market falls."
+   }
+  ],
+  "rankPeriod": 5
+ }
+}

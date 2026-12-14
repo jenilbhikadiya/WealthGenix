@@ -1,0 +1,50 @@
+{
+ "input": {
+  "type": "house",
+  "cost": 1500000,
+  "years": 3,
+  "inflation": 7,
+  "saved": 500000,
+  "sip": 20000,
+  "stepUp": 0,
+  "risk": "low"
+ },
+ "plan": {
+  "type": "house",
+  "years": 3,
+  "risk": "low",
+  "inflation": 7,
+  "stepUp": 0,
+  "saved": 500000,
+  "sip": 20000,
+  "cost": 1500000,
+  "target": 1837565,
+  "expectedReturn": 7,
+  "equity": 0,
+  "debt": 100,
+  "needSip": 30600,
+  "projected": 1419723,
+  "progress": 77,
+  "shortfall": 417841,
+  "onTrack": false,
+  "yearsNeeded": 5,
+  "extraSip": 10600,
+  "mix": [
+   {
+    "category": "Arbitrage",
+    "asset": "debt",
+    "weight": 50,
+    "sip": 10000,
+    "why": "Low-risk returns for 1 to 3 years, taxed like equity."
+   },
+   {
+    "category": "Corporate Bond",
+    "asset": "debt",
+    "weight": 50,
+    "sip": 10000,
+    "why": "The stable part of the plan: high-quality bonds that cushion market falls."
+   }
+  ],
+  "rankPeriod": 3
+ }
+}

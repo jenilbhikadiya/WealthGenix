@@ -68,7 +68,6 @@ class AppState extends ChangeNotifier {
   }
 
   List<Map<String, dynamic>> get funds => ((boot?['funds'] as List?) ?? []).cast<Map<String, dynamic>>();
-  List<Map<String, dynamic>> get samples => ((boot?['samples'] as List?) ?? []).cast<Map<String, dynamic>>();
   Map<String, dynamic> get business => (boot?['business'] as Map?)?.cast<String, dynamic>() ?? {};
   bool get aiLive => (boot?['ai']?['live'] as bool?) ?? false;
   String? get aiModel => boot?['ai']?['model'] as String?;
@@ -115,17 +114,11 @@ class AppState extends ChangeNotifier {
     return rep;
   }
 
-  /// Run a scan on the backend.
-  Future<Report> runXray({Map<String, dynamic>? input, String? sampleId, List<dynamic> funds = const []}) async {
+  /// Run a scan on the backend. aa: the mocked Account Aggregator fetch.
+  Future<Report> runXray({Map<String, dynamic>? input, bool aa = false, List<dynamic> funds = const []}) async {
     final my = ++_run, quick = quickAi;
     quickAi = false;
-    return _take(my, await api.xray(input: input, sampleId: sampleId, lang: lang, demo: demo, funds: funds, quickAi: quick), funds);
-  }
-
-  Future<Report> runFamily(List<Map<String, dynamic>> members) async {
-    final my = ++_run, quick = quickAi;
-    quickAi = false;
-    return _take(my, await api.family(members, lang: lang, demo: demo, quickAi: quick));
+    return _take(my, await api.xray(input: input, aa: aa, lang: lang, demo: demo, funds: funds, quickAi: quick), funds);
   }
 
   /// Rewrite the current report in the chosen language.
