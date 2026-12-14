@@ -23,6 +23,7 @@
 
   let current = null; // { input, analysis, ai, partner }
   const ROLE = window.NJRoles ? window.NJRoles.role : "general";
+  const ACC = window.WGAccount; // login + saved scans (js/account.js)
   let EW = null; // E-Wealth session: { client, partner } from the mock NJ data API
 
   // ---------------------------------------------------------- app links
@@ -153,7 +154,7 @@
     $("#addRow").onclick = () => addRow({ fund: "nj-elss", invested: 100000, value: 120000, years: 2 });
     $("#manualForm").addEventListener("submit", e => {
       e.preventDefault();
-      run(formInput());
+      run(formInput(), { source: "manual" });
     });
   }
   const initials = name => name.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
@@ -277,7 +278,7 @@
         <p class="muted small">${t("Check these holdings, then confirm to see your scan.")}</p>
         <div class="form-actions"><button type="button" class="btn btn-ghost" id="casEdit">${t("Edit in the form")}</button><button type="button" class="btn btn-primary magnetic" id="casRun">${t("Confirm and see my scan")}</button></div>`;
       const strip = h => { const { name, kind, fund, invested, value, years, viaNJ, rate, rating, maturity, issuer } = h; return kind === "mf" ? { fund, invested, value, years, viaNJ } : { kind, name, issuer, invested, value, years, viaNJ, rate, rating, maturity }; };
-      $("#casRun").onclick = () => run(formInput(res.holdings.map(strip), res.investor || undefined));
+      $("#casRun").onclick = () => run(formInput(res.holdings.map(strip), res.investor || undefined), { source: "upload" });
       $("#casEdit").onclick = () => {
         $("#holdingRows").innerHTML = ""; refreshFundSelects();
         res.holdings.forEach(h => addRow(strip(h)));
@@ -441,7 +442,7 @@
       toast(t("Consent approved · fetching statements from CAMS & KFintech"));
       // Hackathon mock: the AA response is one fixed portfolio, shown as the user's own.
       const nm = (($("#manualForm [name=name]") || {}).value || "").trim();
-      setTimeout(() => run({ ...structuredClone(CFG.aaMock), id: "aa", name: nm || t("Your portfolio"), avatar: "AA" }, { aa: true }), 900);
+      setTimeout(() => run({ ...structuredClone(CFG.aaMock), id: "aa", name: nm || t("Your portfolio"), avatar: "AA" }, { source: "aa" }), 900);
     };
   }
 
@@ -476,11 +477,18 @@
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
   let running = false; // one scan at a time: double clicks and a second tap are ignored
-  async function run(input) {
+  // opts.source: aa | upload | manual (saved with the scan).
+  // Logged in: a portfolio scanned before opens its saved report (no engine,
+  // no AI call); a new or changed portfolio is scanned and then saved.
+  async function run(input, opts = {}) {
     if (!input.holdings.length) return toast(t("Add at least one holding"));
     if (running) return toast(t("A scan is already running"));
     running = true;
     try {
+      if (ACC && ACC.active) {
+        const hit = await ACC.match(input);
+        if (hit) { await openSaved(hit.id, { matched: true }); return; }
+      }
       // Switch ideas use the live AMFI ranking; never hold the scan up for long.
       if (window.XRayData && window.XRayData.loadPicks) await Promise.race([window.XRayData.loadPicks(), wait(4000)]);
       const analysis = E.analyse(input, CFG);
@@ -493,6 +501,11 @@
       const ai = await aiPromise;
       const partner = EW ? EW.partner : CFG.partners.find(p => p.city.toLowerCase() === String(input.city || "").toLowerCase()) || CFG.partners[0];
       current = { input, analysis, ai, partner };
+      if (ACC && ACC.active) {
+        const scan = current;
+        ACC.save({ input, result: { analysis, ai, partner }, source: opts.source || "other", lang: L.lang })
+          .then(s => { if (s) { scan.savedId = s.id; scan.savedAt = s.createdAt; } });
+      }
       if (!USER) { bump("runs"); bump("aum", Math.round(analysis.totals.value * (1 - analysis.njShare / 100))); }
       showReport(true);
       render();
@@ -505,6 +518,27 @@
   }
 
   // ---------------------------------------------------------- render report
+  // ---------------------------------------------------------- saved scans
+  // Opens a stored result exactly as it was saved: the rules engine and the AI
+  // model are not run again.
+  async function openSaved(id, opts = {}) {
+    let scan;
+    try { scan = await ACC.load(id); } catch (e) { return toast(t("Could not open this scan. Please try again.")); }
+    const r = scan.result || {};
+    if (!r.analysis || !r.ai) return toast(t("Could not open this scan. Please try again."));
+    current = { input: scan.input, analysis: r.analysis, ai: r.ai, partner: r.partner || CFG.partners[0], savedId: scan.id, savedAt: scan.createdAt };
+    showReport(true);
+    render();
+    scrollTo({ top: 0 });
+    toast(f(opts.matched ? "scan.same" : "scan.opened", { d: new Date(scan.createdAt).toLocaleDateString(L.locale(), { day: "numeric", month: "short", year: "numeric" }) }));
+  }
+  function initSaved() {
+    if (!ACC) return;
+    ACC.onOpen = id => { if (!running) openSaved(id); };
+    document.addEventListener("wg:history", () => { if (document.body.classList.contains("report-mode")) showReport(false); });
+    document.addEventListener("wg:logout", () => { current = null; showReport(false); $("#report").hidden = true; scrollTo({ top: 0 }); });
+  }
+
   function render(opts = {}) {
     const { input, analysis: a, ai, partner } = current;
     const rep = $("#report");
@@ -512,7 +546,7 @@
 
     $("#rAvatar").textContent = input.avatar || "ME";
     $("#rName").textContent = `${a.investor.name}${a.investor.age ? ", " + a.investor.age : ""}`;
-    $("#rMeta").textContent = `${t("Scan report")} · ${new Date().toLocaleDateString(L.locale(), { day: "numeric", month: "short", year: "numeric" })}${a.investor.city ? " · " + a.investor.city : ""}`;
+    $("#rMeta").textContent = `${t("Scan report")} · ${(current.savedAt ? new Date(current.savedAt) : new Date()).toLocaleDateString(L.locale(), { day: "numeric", month: "short", year: "numeric" })}${a.investor.city ? " · " + a.investor.city : ""}`;
     const st = $("#rStatus");
     st.className = "status-badge " + (a.status === "nj_client" ? "nj" : a.status === "mixed" ? "mixed" : "non");
     st.textContent = a.status === "nj_client" ? "✓ " + t("NJ client") : a.status === "mixed" ? f("pct.withnj", { n: a.njShare }) : t("Not an NJ client");
@@ -918,7 +952,7 @@
     wireStoreLinks();
     initLang(); initTabs(); initManual(); initCAS(); initAA(); Goal.init(); initWhatIf(); initChat(); initLead();
     if (!USER) initBusiness();
-    initReportScreen();
+    initReportScreen(); initSaved();
     $("#pdfBtn").onclick = () => window.print();
     await initAI();
     window.ChatUI.refreshStatus();
@@ -928,5 +962,6 @@
     if (ds.mode === "live") toast(f("live.loaded", { d: L.date(ds.asOf) }));
     if (ROLE === "partner") return window.PartnerDesk && window.PartnerDesk.init({ toast });
     if (ROLE === "ewealth") return initEwealth();
+    if (ACC) await ACC.boot(); // login first; saved scans load after it
   });
 })();

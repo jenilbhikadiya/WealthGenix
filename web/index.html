@@ -59,6 +59,16 @@
           <p>The whole site and the AI's answers switch to this language.</p>
         </div>
       </div>
+      <div class="acct-wrap" id="acctWrap" hidden>
+        <button class="acct-btn" id="acctBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Your account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
+        <div class="lang-menu glass acct-menu" id="acctMenu" hidden>
+          <small>Logged in</small>
+          <b id="acctName" data-noi18n></b>
+          <span class="acct-mobile" id="acctMobile" data-noi18n></span>
+          <button type="button" id="acctScans">My scans</button>
+          <button type="button" id="acctLogout">Log out</button>
+        </div>
+      </div>
       <!-- nj-only --><span class="ai-pill" id="aiPill"><i></i><span>Checking AI…</span></span><!-- /nj-only -->
       <a class="btn btn-primary btn-sm magnetic nav-cta" href="#scan" id="navCta">Scan your portfolio</a>
     </div>
@@ -67,6 +77,19 @@
   <main id="top">
     <!-- E-Wealth client role: filled by app.js (initEwealth) -->
     <section class="section ew-home" id="ewHome" hidden></section>
+
+    <!-- ============================== SAVED SCANS (after login, js/account.js) ============================== -->
+    <section class="section history" id="history" hidden>
+      <div class="history-head">
+        <div>
+          <span class="eyebrow">Your previous scans</span>
+          <h2>Pick up where you <span class="grad">left off</span></h2>
+          <p class="history-sub">Opening a saved scan shows its report straight away. Nothing is scanned again, and the AI is not asked again.</p>
+        </div>
+        <a href="#scan" class="btn btn-primary magnetic" id="historyNew">Scan a new portfolio</a>
+      </div>
+      <div class="history-list" id="historyList" aria-live="polite"></div>
+    </section>
 
     <!-- Partner role: NJ partner desk (js/partner.js) -->
     <section class="section pd" id="partnerDesk" hidden>
@@ -106,7 +129,7 @@
         <ul class="hero-trust reveal" style="--d:.8s">
           <li><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z"/></svg>Consent-first</li>
           <li><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>On-prem AI</li>
-          <li><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>No sign-up</li>
+          <li><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>Just your mobile OTP</li>
         </ul>
         <dl class="hero-stats reveal" style="--d:.95s">
           <div><dt><span data-count="30">30</span><small>sec</small></dt><dd>to your first scan</dd></div>
@@ -584,6 +607,33 @@
     </div>
   </div>
 
+  <!-- ============================== LOGIN (mobile OTP, js/account.js) ============================== -->
+  <div class="login-screen" id="login" hidden>
+    <div class="login-card glass" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+      <span class="logo-mark login-mark"><svg viewBox="0 0 32 32"><path d="M5 17h6l3-8 4 15 3-7h6"/></svg></span>
+      <span class="logo-text login-brand" data-noi18n>NJ Wealth<b>Genix</b></span>
+      <form id="loginMobileForm" class="login-step" novalidate>
+        <h3 id="loginTitle">Log in with your mobile</h3>
+        <p class="login-sub">We'll send a one-time password (OTP). Your saved scans open right after you log in.</p>
+        <label class="login-field"><span class="cc" data-noi18n>+91</span><input id="loginMobile" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="14" placeholder="10-digit mobile number" aria-label="Mobile number" required /></label>
+        <button class="btn btn-primary btn-lg" type="submit" id="loginSend">Send OTP</button>
+      </form>
+      <form id="loginOtpForm" class="login-step" novalidate hidden>
+        <h3>Enter the OTP</h3>
+        <p class="login-sub" id="loginSentTo"></p>
+        <div class="otp-boxes" id="otpBoxes"></div>
+        <button class="btn btn-primary btn-lg" type="submit" id="loginVerify">Verify and continue</button>
+        <div class="login-links"><button type="button" class="link-btn" id="loginChange">Change number</button><button type="button" class="link-btn" id="loginResend">Resend OTP</button></div>
+      </form>
+      <p class="login-error" id="loginError" role="alert" hidden></p>
+      <!-- nj-only --><p class="login-hint" id="loginHint">Demo login: mobile <b data-noi18n>9876543210</b>, OTP <b data-noi18n>1234</b></p><!-- /nj-only -->
+      <div class="login-offline" id="loginOffline" hidden>
+        <p>Can't reach the WealthGenix server right now.</p>
+        <div class="login-links"><button type="button" class="link-btn" id="loginRetry">Try again</button><button type="button" class="link-btn" id="loginSkip">Continue without saving scans</button></div>
+      </div>
+    </div>
+  </div>
+
   <!-- ============================== LEAD MODAL ============================== -->
   <div class="modal" id="leadModal" hidden>
     <div class="modal-card glass">
@@ -637,6 +687,7 @@
   <script src="js/mascot.js"></script>
   <script src="js/chat.js"></script>
   <script src="js/partner.js"></script>
+  <script src="js/account.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

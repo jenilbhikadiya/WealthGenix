@@ -80,9 +80,15 @@ def flavor_html(html: str, flavor: str) -> str:
     return html
 
 
-def flavor_js(flavor: str) -> str:
-    return (f'window.XRAY_FLAVOR = "{flavor}";\n'
-            'document.documentElement.setAttribute("data-flavor", window.XRAY_FLAVOR);\n')
+def flavor_js(flavor: str, backend: str | None = None) -> str:
+    """The flavor, plus the Spring Boot backend URL for login and saved scans
+    (XRAY_BACKEND_URL; empty = same host on port 8081, see js/account.js)."""
+    backend = (os.environ.get("XRAY_BACKEND_URL", "") if backend is None else backend).strip().rstrip("/")
+    js = (f'window.XRAY_FLAVOR = "{flavor}";\n'
+          'document.documentElement.setAttribute("data-flavor", window.XRAY_FLAVOR);\n')
+    if backend:
+        js += f"window.XRAY_BACKEND = {json.dumps(backend)};\n"
+    return js
 
 # Appended after the user's agent file so the output always parses and the
 # compliance basics hold, whatever the agent file says.
