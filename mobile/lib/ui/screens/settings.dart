@@ -5,7 +5,7 @@ import '../../core/state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
-/// Language and theme; in the NJ presentation flavor also data mode, business lens, server address and AI status.
+/// Language and theme; in the NJ presentation flavor also data mode, server address and AI status.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
   @override
@@ -63,12 +63,6 @@ class SettingsScreen extends StatelessWidget {
                 onChanged: s.setDemo,
                 title: Text(t('Illustrative demo data')),
                 subtitle: Text(t('Off = live AMFI NAV returns when the server has live data on')),
-              ),
-              SwitchListTile(
-                value: s.lens,
-                onChanged: s.setLens,
-                title: Text(t('Business lens')),
-                subtitle: Text(t('What this scan means for NJ. Hidden from investors in production.')),
               ),
             ]),
             _Header(t('Server and AI'), null),
