@@ -154,13 +154,13 @@ public class AiService {
     // web/server.py and questionScope() in web/js/ai.js.
     static final Pattern PERSONAL = Pattern.compile(String.join("|",
             "\\b(my|mine|our|ours|myself)\\b",
-            "\\b(should|shall|must|would) i (buy|sell|keep|hold|invest|switch|redeem|stop|continue|add|exit|move|increase|reduce|start|put|change|worry)\\b",
-            "\\bam i\\b", "\\bdo i (have|hold|own)\\b", "\\bdid i\\b", "\\bcan i afford\\b",
+            "\\b(should|shall|must|would) i (buy|sell|keep|hold|invest|switch|redeem|stop|continue|add|exit|move|increase|reduce|start|put|change|worry|do)\\b",
+            "\\bam i\\b", "\\bdo i need\\b", "\\bdo i (have|hold|own)\\b", "\\bdid i\\b", "\\bcan i afford\\b",
             "\\bi (have|hold|own|invested|bought)\\b", "\\bi'?ve (invested|bought|got)\\b", "\\bi'?m (invested|holding)\\b",
             "\\b(for|suit|suits|suitable for|right for|good for) me\\b",
             "\\bx-?ray\\b", "\\bscore\\b", "\\breport\\b", "\\b(this|the) portfolio\\b", "\\bholdings?\\b",
             "मेरा|मेरे|मेरी|मुझे|मैंने|हमारा|हमारे|हमारी|क्या मैं|मेरे लिए|पोर्टफोलियो",
-            "મારું|મારા|મારી|મને|મેં|અમારું|અમારા|અમારી|શું હું|મારા માટે|પોર્ટફોલિયો"), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+            "મારું|મારો|મારા|મારી|મને|મેં|અમારું|અમારા|અમારી|શું હું|મારા માટે|પોર્ટફોલિયો"), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     static final Pattern FOLLOW_UP = Pattern.compile("^\\s*(and|also|what about|how about|why|then|so|ok|okay|और|तो|क्यों|અને|તો|કેમ)(\\s|$|[?,.!])",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 

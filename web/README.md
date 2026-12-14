@@ -180,3 +180,11 @@ A small robot (inline SVG, no image files) floats at the bottom corner of every 
 - **X-Ray report:** if the model is still writing after 6 s, the scan offers
   **Show my report now**, which uses the offline writer. The report call gives up after 45 s.
 - Limits live in `LIMIT` at the top of `js/ai.js`.
+
+## Roles: General, E-Wealth client, Partner
+
+The page has a **View as** dropdown (General / E-Wealth client / Partner), or open `/?role=ewealth` or `/?role=partner`.
+E-Wealth and Partner read NJ data directly (mock for now, `mock/nj-book.json`, built by `scripts/build-nj-mock.mjs`), through `njdata.py` and `/api/nj/*`.
+The partner copilot and E-Wealth chat use tool lookups (`POST /api/nj/ask`). Prompts: `agent/partner.md`, `agent/ewealth.md`.
+Answers default to India unless the user names another country.
+Full description: [docs/ROLES.md](../docs/ROLES.md). Role tests (300 prompts): `node scripts/role-tests.mjs http://localhost:8099`, outputs in `docs/role-tests/`.

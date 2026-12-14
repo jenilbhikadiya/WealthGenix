@@ -17,6 +17,7 @@ The agent file is sent as the system prompt on every call.
 import argparse
 import json
 import marketdata
+import njdata
 import os
 import queue
 import re
@@ -257,13 +258,13 @@ class Cancelled(Exception):
 # ---------------------------------------------------------------------------
 PERSONAL_RE = re.compile(
     r"\b(my|mine|our|ours|myself)\b"
-    r"|\b(should|shall|must|would) i (buy|sell|keep|hold|invest|switch|redeem|stop|continue|add|exit|move|increase|reduce|start|put|change|worry)\b"
-    r"|\bam i\b|\bdo i (have|hold|own)\b|\bdid i\b|\bcan i afford\b"
+    r"|\b(should|shall|must|would) i (buy|sell|keep|hold|invest|switch|redeem|stop|continue|add|exit|move|increase|reduce|start|put|change|worry|do)\b"
+    r"|\bam i\b|\bdo i need\b|\bdo i (have|hold|own)\b|\bdid i\b|\bcan i afford\b"
     r"|\bi (have|hold|own|invested|bought)\b|\bi'?ve (invested|bought|got)\b|\bi'?m (invested|holding)\b"
     r"|\b(for|suit|suits|suitable for|right for|good for) me\b"
     r"|\bx-?ray\b|\bscore\b|\breport\b|\b(this|the) portfolio\b|\bholdings?\b"
     r"|मेरा|मेरे|मेरी|मुझे|मैंने|हमारा|हमारे|हमारी|क्या मैं|मेरे लिए|पोर्टफोलियो"
-    r"|મારું|મારા|મારી|મને|મેં|અમારું|અમારા|અમારી|શું હું|મારા માટે|પોર્ટફોલિયો",
+    r"|મારું|મારો|મારા|મારી|મને|મેં|અમારું|અમારા|અમારી|શું હું|મારા માટે|પોર્ટફોલિયો",
     re.I)
 FOLLOW_UP_RE = re.compile(r"^\s*(and|also|what about|how about|why|then|so|ok|okay|और|तो|क्यों|અને|તો|કેમ)\b", re.I)
 
@@ -284,6 +285,38 @@ def is_personal(question: str, analysis=None) -> bool:
     if PERSONAL_RE.search(q):
         return True
     return any(n in q for n in _holding_names(analysis))
+
+
+FOREIGN_MARKETS = [
+    ("US", re.compile(r"\b(US|U\.S\.?|USA)\b"), re.compile(r"\b(united states|america|american|wall street|s&p ?500|nasdaq|dow jones)\b|अमेरिका|અમેરિકા", re.I)),
+    ("UK", re.compile(r"\b(UK|U\.K\.)\b"), re.compile(r"\b(united kingdom|britain|british|england|ftse)\b", re.I)),
+    ("Canada", None, re.compile(r"\bcanad(a|ian)\b", re.I)), ("Australia", None, re.compile(r"\baustralia(n)?\b", re.I)),
+    ("Singapore", None, re.compile(r"\bsingapore\b", re.I)), ("UAE", re.compile(r"\bUAE\b"), re.compile(r"\b(dubai|abu dhabi|emirates)\b", re.I)),
+    ("Japan", None, re.compile(r"\bjapan(ese)?\b", re.I)), ("China", None, re.compile(r"\bchin(a|ese)\b", re.I)),
+    ("Germany", None, re.compile(r"\bgerman(y)?\b", re.I)), ("Europe", None, re.compile(r"\beurope(an)?\b", re.I)),
+]
+
+
+def market_of(question: str) -> str:
+    """India unless the question names another country (same rule as marketOf in js/ai.js)."""
+    q = question or ""
+    if re.search(r"\bindia(n)?\b|भारत|ભારત", q, re.I):
+        return "India"
+    for name, exact, loose in FOREIGN_MARKETS:
+        if (exact and exact.search(q)) or loose.search(q):
+            return name
+    return "India"
+
+
+def market_note(history) -> str:
+    last = next((str(m.get("content") or "") for m in reversed(history) if m.get("role") == "user"), "")
+    m = market_of(last)
+    if m == "India":
+        return ("\nMARKET: INDIA. Answer for India: Indian mutual funds, Indian tax rules, RBI/SEBI/AMFI, ₹. "
+                "'Top funds' means Indian schemes. Do not mention other countries' funds.")
+    return (f"\nMARKET: {m.upper()}. The user named {m}: answer for {m}, not India, from general knowledge. "
+            "Say that WealthGenix data covers Indian schemes only, so you cannot give exact current figures or a return ranking; do not invent returns. "
+            "You may add one line on how an Indian investor can invest there (Indian international funds / fund of funds, within SEBI's overseas limits).")
 
 
 def question_scope(messages, analysis) -> str:
@@ -415,6 +448,59 @@ def llm_stream(messages, max_tokens=300, up=None):
     return without_think()
 
 
+def llm_raw(body, up=None):
+    """One OpenAI-compatible /chat/completions call; returns the parsed JSON."""
+    req = urllib.request.Request(
+        BASE_URL + "/chat/completions",
+        data=json.dumps({"model": MODEL, "temperature": TEMPERATURE, **body}).encode(),
+        headers={"Content-Type": "application/json", **({"Authorization": f"Bearer {API_KEY}"} if API_KEY else {})},
+        method="POST",
+    )
+    with (up or Upstream()).opener().open(req, timeout=TIMEOUT) as r:
+        return json.loads(r.read())
+
+
+def strip_think(text):
+    return re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()
+
+
+class ToolsUnsupported(Exception):
+    pass
+
+
+def llm_with_tools(messages, tools, execute, up=None, max_rounds=4, max_tokens=500):
+    """Function-calling loop: the model asks for tools, we run them on NJ data
+    (scoped to the session) and send the results back, until it answers.
+    Returns (reply, trace). Raises ToolsUnsupported if the endpoint rejects
+    `tools` (e.g. vLLM started without --enable-auto-tool-choice)."""
+    msgs, trace = [dict(m) for m in messages], []
+    for i in range(max_rounds):
+        body = {"messages": msgs, "max_tokens": max_tokens, "tools": tools, "tool_choice": "auto"}
+        try:
+            data = llm_raw(body, up)
+        except urllib.error.HTTPError as e:
+            if i == 0 and e.code in (400, 404, 422, 500, 501):
+                raise ToolsUnsupported(str(e))
+            raise
+        msg = data["choices"][0]["message"]
+        calls = msg.get("tool_calls") or []
+        if not calls:
+            return strip_think(msg.get("content")), trace
+        msgs.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls})
+        for tc in calls:
+            fn = tc.get("function") or {}
+            try:
+                args = json.loads(fn.get("arguments") or "{}")
+            except ValueError:
+                args = {}
+            out = execute(fn.get("name"), args)
+            trace.append({"name": fn.get("name"), "args": args})
+            msgs.append({"role": "tool", "tool_call_id": tc.get("id") or fn.get("name"), "name": fn.get("name"),
+                         "content": json.dumps(out, ensure_ascii=False)})
+    data = llm_raw({"messages": msgs + [{"role": "user", "content": "Answer now from the tool results above."}], "max_tokens": max_tokens}, up)
+    return strip_think(data["choices"][0]["message"].get("content")), trace
+
+
 def parse_json(text: str) -> dict:
     text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
     m = re.search(r"\{.*\}", text, flags=re.S)
@@ -538,11 +624,120 @@ class Handler(SimpleHTTPRequestHandler):
         finally:
             events.close()  # runs model_events' finally: cancels the upstream call
 
+    # ------------------------------------------------------------ NJ roles
+    # MOCK NJ data API for the E-Wealth client and Partner roles (njdata.py,
+    # mock/nj-book.json). The host app (NJ E-Wealth / Partner Desk) passes a
+    # session token; every lookup is limited to what that session may see.
+    def nj_scope(self, body=None):
+        role = (body or {}).get("role") or self.headers.get("X-NJ-Role", "")
+        auth = self.headers.get("Authorization", "")
+        token = (body or {}).get("token") or (auth[7:] if auth.lower().startswith("bearer ") else "")
+        return njdata.resolve_session(role, token)
+
+    def nj_get(self, path):
+        if path == "/api/nj/demo-logins":
+            if FLAVOR == "user":
+                return self.send_error(404)
+            data = njdata.book()
+            return self.send_json(200, {
+                "note": "MOCK demo sessions. Production: NJ E-Wealth / Partner Desk pass a signed SSO token.",
+                "partners": [{"name": p["name"], "firm": p["firm"], "city": p["city"], "token": p["token"]} for p in data["partners"]],
+                "ewealth": [{"name": c["profile"]["name"], "partner": c["partner"], "token": c["ewealthToken"]} for c in data["clients"] if c.get("ewealthToken")],
+            })
+        try:
+            scope = self.nj_scope()
+        except njdata.AccessDenied as e:
+            return self.send_json(401, {"error": str(e)})
+        try:
+            if path == "/api/nj/me":
+                out = {"role": scope["role"], "partner": njdata.partner_of(scope), "asOf": njdata.book()["asOf"], "mock": True}
+                if scope["role"] == "partner":
+                    out["overview"] = njdata.run_tool(scope, "book_overview", {})
+                    out["clients"] = [njdata.client_card(c) for c in njdata._clients_in_scope(scope)]
+                else:
+                    out["client"] = njdata.public_client(njdata.get_client(scope, None))
+                return self.send_json(200, out)
+            if path.startswith("/api/nj/clients/"):
+                cid = path.rsplit("/", 1)[1]
+                return self.send_json(200, njdata.public_client(njdata.get_client(scope, cid)))
+        except njdata.AccessDenied as e:
+            return self.send_json(403, {"error": str(e)})
+        return self.send_json(404, {"error": "not found"})
+
+    def nj_ask(self, body):
+        """Grounded Q&A for the E-Wealth client and Partner roles.
+        With a model: function calling over the NJ data tools.
+        Without one: the rules-based router runs the same tools and writes the answer."""
+        try:
+            scope = self.nj_scope(body)
+        except njdata.AccessDenied as e:
+            return self.send_json(401, {"error": str(e)})
+        client_id = body.get("clientId") or None
+        if client_id and scope["role"] == "partner":
+            try:
+                njdata.get_client(scope, client_id)
+            except njdata.AccessDenied as e:
+                return self.send_json(403, {"error": str(e)})
+        history = [{"role": m["role"], "content": str(m.get("content") or "")[:2000]} for m in body.get("messages", [])
+                   if isinstance(m, dict) and m.get("role") in ("user", "assistant")][-10:]
+        question = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
+        if not question:
+            return self.send_json(400, {"error": "no question"})
+        lang = body.get("lang", "en")
+        execute = lambda name, args: njdata.run_tool(scope, name, args)  # noqa: E731
+
+        def offline(note=None):
+            plan = njdata.route(scope, question, client_id, history)
+            if not plan:
+                return self.send_json(200, {"reply": None, "mode": "offline", "tools": [], "note": note,
+                                            "help": njdata.help_text(scope, (njdata.get_client(scope, client_id)["profile"]["name"] if client_id else None))})
+            results = [execute(n, a) for n, a in plan["calls"]]
+            return self.send_json(200, {"reply": njdata.write_offline(scope, plan, results), "mode": "offline", "intent": plan["intent"],
+                                        "tools": [{"name": n, "args": a} for n, a in plan["calls"]], "note": note})
+
+        if not BASE_URL or body.get("offline"):
+            return offline()
+        role_file = ROOT / "agent" / ("partner.md" if scope["role"] == "partner" else "ewealth.md")
+        role_text = role_file.read_text(encoding="utf-8") if role_file.exists() else ""
+        system = njdata.system_prompt(scope, client_id, agent_prompt() if scope["role"] == "ewealth" else GUARDRAILS, role_text, lang_note(lang, chat=True))
+        system += market_note(history)
+        messages = [{"role": "system", "content": system}, *history]
+        tools = njdata.tools_for(scope)
+        if scope["role"] == "ewealth":  # the investor's own id is filled in by the server
+            inner = execute
+            execute = lambda name, args: inner(name, {**args, "client_id": None})  # noqa: E731
+        try:
+            def work(up, emit):
+                try:
+                    emit("done", ("live-tools",) + llm_with_tools(messages, tools, execute, up=up))
+                except ToolsUnsupported:
+                    # Endpoint without function calling: look the data up ourselves and give it to the model as context.
+                    plan = njdata.route(scope, question, client_id, history) or {"calls": (
+                        [("book_overview", {})] if scope["role"] == "partner" and not client_id else
+                        [(n, {"client_id": client_id}) for n in ("get_client_profile", "get_asset_allocation", "get_alerts", "get_xray", "get_sips")])}
+                    facts = {n: execute(n, a) for n, a in plan["calls"]}
+                    ctx = [{"role": "system", "content": system + "\nTool results (the only facts you may use):\n" + json.dumps(facts, ensure_ascii=False)}, *history]
+                    data = llm_raw({"messages": ctx, "max_tokens": 500}, up)
+                    emit("done", ("live-context", strip_think(data["choices"][0]["message"].get("content")),
+                                  [{"name": n, "args": a} for n, a in plan["calls"]]))
+            for kind, value in self.model_events(work):
+                if kind == "done":
+                    mode, reply, trace = value
+                    return self.send_json(200, {"reply": reply, "mode": mode, "tools": trace, "model": MODEL})
+        except Cancelled:
+            self.log_message("nj ask: the visitor left, model call cancelled")
+            return
+        except Exception as e:  # model unreachable: fall back to the grounded offline answer
+            self.log_message("nj ask: model error %r, answering offline", e)
+            return offline(note="model unavailable")
+
     def do_GET(self):
         if self.path.split("?")[0] == "/api/health":
             return self.send_json(200, {"ai": bool(BASE_URL), "model": MODEL if BASE_URL else None,
                                         "agent": AGENT_FILE.name})
         path = self.path.split("?")[0]
+        if path.startswith("/api/nj/"):
+            return self.nj_get(path)
         if path == "/api/funds/top":
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             try:
@@ -565,7 +760,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(200, marketdata.scheme(int(path.rsplit("/", 1)[1])))
             except Exception as e:
                 return self.send_json(502, {"error": str(e)})
-        blocked = ("/.env", "/leads", "/agent", "/server.py", "/marketdata.py", "/build.py", "/__pycache__", "/dist", "/.cache")
+        blocked = ("/.env", "/mock", "/njdata.py", "/leads", "/agent", "/server.py", "/marketdata.py", "/build.py", "/__pycache__", "/dist", "/.cache")
         if path.startswith(blocked):
             return self.send_error(404)
         if path == "/js/flavor.js":
@@ -603,6 +798,9 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(503, {"error": "live data disabled"})
             funds = [f for f in body.get("funds", []) if isinstance(f, dict) and f.get("id")][:40]
             return self.send_json(200, marketdata.market(funds, body.get("benchmark")))
+
+        if path == "/api/nj/ask":
+            return self.nj_ask(body)
 
         if not BASE_URL:
             return self.send_json(503, {"error": "No model configured. Set XRAY_LLM_BASE_URL in .env."})
@@ -643,7 +841,7 @@ class Handler(SimpleHTTPRequestHandler):
                                   if is_personal(last) else ""))
                 messages = [
                     {"role": "system", "content": agent_prompt() + context + SCOPE_NOTE[scope]
-                        + market_context()
+                        + market_context() + market_note(history)
                         + "\nAnswer in at most 80 words (a ranked list may run to 120). Plain text, no markdown." + lang_note(body.get("lang", "en"), chat=True)},
                     *tag_last_user(history, scope),
                 ]

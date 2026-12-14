@@ -1,0 +1,697 @@
+"""
+NJ WealthGenix: MOCK "NJ data API" and the grounded AI for the E-Wealth
+client and Partner roles.
+
+Everything in mock/nj-book.json is FICTIONAL demo data (see that file's _note).
+In production these functions would call NJ's own back office (the systems
+behind NJ E-Wealth and NJ Partner Desk) instead of reading a JSON file.
+
+Three pieces:
+  1. Access: resolve_session() turns a token into a scope. A partner sees
+     only the clients mapped to them; an E-Wealth client sees only their own
+     data. Every tool call is checked against that scope.
+  2. Tools: small, typed lookups over the data (asset allocation, holdings,
+     SIPs, ...). The model calls them (OpenAI-style function calling) and
+     answers only from what they return, so it cannot invent numbers.
+  3. Offline router: with no model configured, a rules-based router picks the
+     same tools and writes the answer from their results, so the demo works
+     without a model and the answers are still grounded.
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+BOOK_FILE = ROOT / "mock" / "nj-book.json"
+_cache = {"mtime": None, "data": None}
+
+
+def book() -> dict:
+    m = BOOK_FILE.stat().st_mtime
+    if _cache["mtime"] != m:
+        _cache["data"] = json.loads(BOOK_FILE.read_text(encoding="utf-8"))
+        _cache["mtime"] = m
+    return _cache["data"]
+
+
+class AccessDenied(Exception):
+    pass
+
+
+# ---------------------------------------------------------------- formatting
+def inr(n) -> str:
+    """Indian rupee format: ₹12.3 L, ₹1.2 Cr, ₹45,000."""
+    n = float(n or 0)
+    a = abs(n)
+    if a >= 1e7:
+        s = f"₹{a / 1e7:.2f} Cr"
+    elif a >= 1e5:
+        s = f"₹{a / 1e5:.1f} L"
+    else:
+        s = "₹" + _group(int(round(a)))
+    return ("-" if n < 0 else "") + s
+
+
+def _group(n: int) -> str:
+    s = str(n)
+    if len(s) <= 3:
+        return s
+    head, tail = s[:-3], s[-3:]
+    parts = []
+    while len(head) > 2:
+        parts.insert(0, head[-2:])
+        head = head[:-2]
+    if head:
+        parts.insert(0, head)
+    return ",".join(parts) + "," + tail
+
+
+def pct(x) -> str:
+    return f"{x:g}%"
+
+
+# ---------------------------------------------------------------- access
+def resolve_session(role: str, token: str) -> dict:
+    """Mock login. Production: verify the SSO token NJ E-Wealth / Partner Desk
+    hands to the embedded page (signed, short-lived, bound to one user)."""
+    data = book()
+    token = (token or "").strip()
+    if role == "partner":
+        p = next((p for p in data["partners"] if p["token"] == token), None)
+        if not p:
+            raise AccessDenied("Unknown partner session")
+        return {"role": "partner", "partner": p["id"]}
+    if role == "ewealth":
+        c = next((c for c in data["clients"] if c.get("ewealthToken") and c["ewealthToken"] == token), None)
+        if not c:
+            raise AccessDenied("Unknown E-Wealth session")
+        return {"role": "ewealth", "client": c["id"]}
+    raise AccessDenied("Unknown role")
+
+
+def _clients_in_scope(scope: dict) -> list:
+    data = book()
+    if scope["role"] == "partner":
+        return [c for c in data["clients"] if c["partner"] == scope["partner"]]
+    return [c for c in data["clients"] if c["id"] == scope["client"]]
+
+
+def get_client(scope: dict, client_id: str | None) -> dict:
+    if scope["role"] == "ewealth":
+        client_id = scope["client"]  # an investor can only ever see their own data
+    c = next((c for c in _clients_in_scope(scope) if c["id"] == client_id), None)
+    if not c:
+        raise AccessDenied(f"Client {client_id} is not in this {'book' if scope['role'] == 'partner' else 'account'}")
+    return c
+
+
+def partner_of(scope: dict) -> dict | None:
+    pid = scope.get("partner") or (get_client(scope, None)["partner"] if scope["role"] == "ewealth" else None)
+    p = next((p for p in book()["partners"] if p["id"] == pid), None)
+    return {k: v for k, v in p.items() if k != "token"} if p else None
+
+
+# ---------------------------------------------------------------- alerts
+def alerts(c: dict) -> list:
+    """Things a partner should look at, derived from the data (not the model)."""
+    out, s, prof = [], c["summary"], c["profile"]
+    eq = s["underlying"]["equity"]["share"]
+    stopped = [x for x in c["sips"] if x["status"] == "stopped"]
+    bounced = [t for t in c["transactions"] if t["status"] == "bounced"]
+    if stopped or bounced:
+        names = ", ".join(sorted({x["scheme"] for x in stopped} | {t["scheme"] for t in bounced}))
+        out.append({"key": "sip_stopped", "severity": "high", "title": "SIP stopped or bounced",
+                    "detail": f"{len(bounced)} bounced instalment(s); SIP affected: {names}."})
+    limit = {"Conservative": 35, "Moderate": 70, "Moderately Aggressive": 85}.get(prof["riskProfile"])
+    very_high = [h["name"] for h in c["holdings"] if h.get("risk") == "Very High"]
+    if limit is not None and eq > limit:
+        out.append({"key": "risk_mismatch", "severity": "high", "title": "Riskier than the risk profile",
+                    "detail": f"{pct(eq)} in equity against a {prof['riskProfile']} profile (guide: up to {limit}%)."
+                              + (f" Very High risk schemes: {', '.join(very_high)}." if prof["riskProfile"] == "Conservative" and very_high else "")})
+    if s["underlying"]["cash"]["share"] >= 25:
+        out.append({"key": "idle_cash", "severity": "medium", "title": "Large idle cash",
+                    "detail": f"{inr(s['underlying']['cash']['value'])} ({pct(s['underlying']['cash']['share'])}) sits in overnight/liquid funds while the goal is {prof['goal']['years']} years away."})
+    if s["outsideValue"] > 0:
+        out.append({"key": "outside_assets", "severity": "medium", "title": "Money held outside NJ",
+                    "detail": f"{inr(s['outsideValue'])} ({pct(round(100 - s['njShare'], 1))}) is held outside NJ (shared through a WealthGenix X-Ray)."})
+    g = c["xray"].get("goal") or {}
+    if g.get("progress") is not None and g["progress"] < 85:
+        out.append({"key": "goal_at_risk", "severity": "high" if g["progress"] < 70 else "medium", "title": "Goal at risk",
+                    "detail": f"On track for {g['progress']}% of '{prof['goal']['name']}' ({inr(prof['goal']['amount'])} in {prof['goal']['years']} years); about {inr(g.get('extraSipNeeded', 0))}/month more SIP would close the gap."})
+    cost = next((k for k in c["xray"]["checks"] if k["key"] == "cost"), None)
+    if cost and cost["severity"] in ("high", "medium"):
+        out.append({"key": "high_cost", "severity": cost["severity"], "title": "High fund costs", "detail": cost["fact"]})
+    if c["xray"]["score"] < 70:
+        out.append({"key": "low_score", "severity": "high", "title": "Low Wealth Health Score", "detail": f"Score {c['xray']['score']}/100 ({c['xray']['grade']})."})
+    return out
+
+
+def client_card(c: dict) -> dict:
+    """The one-line view of a client used in the book list."""
+    return {"id": c["id"], "name": c["profile"]["name"], "avatar": c["profile"]["avatar"], "city": c["profile"]["city"],
+            "age": c["profile"]["age"], "relationship": c["relationship"], "riskProfile": c["profile"]["riskProfile"],
+            "totalValue": c["summary"]["totalValue"], "njValue": c["summary"]["njValue"], "outsideValue": c["summary"]["outsideValue"],
+            "sipMonthly": c["summary"]["sipMonthly"], "score": c["xray"]["score"], "grade": c["xray"]["grade"],
+            "alerts": [a["key"] for a in alerts(c)]}
+
+
+def public_client(c: dict) -> dict:
+    """Full client record for the UI (tokens stripped)."""
+    out = {k: v for k, v in c.items() if k not in ("ewealthToken",)}
+    out["alerts"] = alerts(c)
+    return out
+
+
+# ---------------------------------------------------------------- tools
+FILTERS = ["all", "attention", "sip_stopped", "outside_assets", "low_score", "goal_at_risk", "risk_mismatch", "idle_cash", "high_cost", "leads"]
+
+TOOLS = [
+    {"name": "book_overview", "partner_only": True,
+     "description": "Totals for the partner's whole client book: number of clients and leads, AUM with NJ, money outside NJ, monthly SIP book, average Wealth Health Score and how many clients have each alert.",
+     "parameters": {"type": "object", "properties": {}}},
+    {"name": "list_clients", "partner_only": True,
+     "description": "List the partner's clients, optionally only those with one alert. Use for questions like 'which clients have stopped SIPs' or 'who has money outside NJ'.",
+     "parameters": {"type": "object", "properties": {
+         "filter": {"type": "string", "enum": FILTERS, "description": "Alert to filter by; 'all' for everyone."},
+         "sort": {"type": "string", "enum": ["value", "outside", "score", "sip"], "description": "Sort order (largest first; score = lowest first)."},
+         "limit": {"type": "integer", "minimum": 1, "maximum": 20}}}},
+    {"name": "get_client_profile",
+     "description": "A client's profile: age, city, client since, risk profile, goal, SWP, relationship (client or lead) and the totals.",
+     "parameters": {"type": "object", "properties": {"client_id": {"type": "string"}}, "required": ["client_id"]}},
+    {"name": "get_asset_allocation",
+     "description": "Which asset classes the client invests in: by product (Equity, Debt, Hybrid, Gold) with value, share and the categories inside each, plus the look-through split into equity, debt, cash and gold.",
+     "parameters": {"type": "object", "properties": {"client_id": {"type": "string"}}, "required": ["client_id"]}},
+    {"name": "get_holdings",
+     "description": "The client's holdings with value, invested amount, gain, category, risk, expense ratio and whether each is held through NJ or outside NJ.",
+     "parameters": {"type": "object", "properties": {
+         "client_id": {"type": "string"},
+         "asset_class": {"type": "string", "enum": ["Equity", "Debt", "Hybrid", "Gold"]},
+         "held_via": {"type": "string", "enum": ["all", "nj", "outside"]},
+         "kind": {"type": "string", "enum": ["mf", "stock", "ipo", "bond", "fd", "gold"], "description": "Only this product type."},
+         "name": {"type": "string", "description": "Only holdings whose name contains this text."}}, "required": ["client_id"]}},
+    {"name": "get_sips",
+     "description": "The client's SIPs: scheme, amount, debit day, status (active or stopped), next due date, and the monthly total of active SIPs.",
+     "parameters": {"type": "object", "properties": {"client_id": {"type": "string"}}, "required": ["client_id"]}},
+    {"name": "get_transactions",
+     "description": "The client's recent transactions (SIP instalments, SWPs), including bounced ones.",
+     "parameters": {"type": "object", "properties": {
+         "client_id": {"type": "string"}, "status": {"type": "string", "enum": ["all", "processed", "bounced"]}}, "required": ["client_id"]}},
+    {"name": "get_xray",
+     "description": "The client's WealthGenix X-Ray: Wealth Health Score, the result of each check (cost, overlap, performance, allocation, goal, tax), the top issues from the rulebook and the suggested actions and NJ alternatives.",
+     "parameters": {"type": "object", "properties": {"client_id": {"type": "string"}}, "required": ["client_id"]}},
+    {"name": "get_goal_progress",
+     "description": "Progress towards the client's goal at current SIPs: target, projected value, % reached, shortfall and extra SIP needed.",
+     "parameters": {"type": "object", "properties": {"client_id": {"type": "string"}}, "required": ["client_id"]}},
+    {"name": "get_alerts",
+     "description": "Alerts for the client: SIP stopped or bounced, risk profile mismatch, idle cash, money outside NJ, goal at risk, high cost, low score.",
+     "parameters": {"type": "object", "properties": {"client_id": {"type": "string"}}, "required": ["client_id"]}},
+]
+
+
+def tools_for(scope: dict) -> list:
+    """OpenAI 'tools' array for this role. E-Wealth clients don't get book tools
+    and their client_id is filled in by the server."""
+    out = []
+    for t in TOOLS:
+        if t.get("partner_only") and scope["role"] != "partner":
+            continue
+        params = json.loads(json.dumps(t["parameters"]))
+        if scope["role"] == "ewealth":
+            params["properties"].pop("client_id", None)
+            params.pop("required", None)
+        out.append({"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": params}})
+    return out
+
+
+def run_tool(scope: dict, name: str, args: dict | None) -> dict:
+    args = args or {}
+    spec = next((t for t in TOOLS if t["name"] == name), None)
+    if not spec:
+        return {"error": f"unknown tool {name}"}
+    if spec.get("partner_only") and scope["role"] != "partner":
+        return {"error": "not available for this role"}
+    try:
+        if name == "book_overview":
+            cs = _clients_in_scope(scope)
+            cl = [c for c in cs if c["relationship"] == "client"]
+            counts = {}
+            for c in cs:
+                for a in alerts(c):
+                    counts[a["key"]] = counts.get(a["key"], 0) + 1
+            return {"clients": len(cl), "leads": len(cs) - len(cl),
+                    "aumWithNJ": sum(c["summary"]["njValue"] for c in cl),
+                    "outsideNJ": sum(c["summary"]["outsideValue"] for c in cs),
+                    "sipBookMonthly": sum(c["summary"]["sipMonthly"] for c in cl if True),
+                    "avgScore": round(sum(c["xray"]["score"] for c in cl) / max(1, len(cl))),
+                    "alertCounts": counts, "asOf": book()["asOf"]}
+        if name == "list_clients":
+            flt = args.get("filter") or "all"
+            cs = _clients_in_scope(scope)
+            if flt == "leads":
+                cs = [c for c in cs if c["relationship"] == "lead"]
+            elif flt == "attention":
+                cs = [c for c in cs if any(a["severity"] == "high" for a in alerts(c))]
+            elif flt != "all":
+                cs = [c for c in cs if any(a["key"] == flt for a in alerts(c))]
+            key = {"value": lambda c: -c["summary"]["totalValue"], "outside": lambda c: -c["summary"]["outsideValue"],
+                   "score": lambda c: c["xray"]["score"], "sip": lambda c: -c["summary"]["sipMonthly"]}.get(args.get("sort") or "value")
+            cs = sorted(cs, key=key)[: int(args.get("limit") or 20)]
+            rows = []
+            for c in cs:
+                row = client_card(c)
+                if flt == "attention":
+                    row["why"] = "; ".join(a["title"] for a in alerts(c) if a["severity"] == "high")
+                elif flt not in ("all", "leads"):
+                    row["why"] = next(a["detail"] for a in alerts(c) if a["key"] == flt)
+                rows.append(row)
+            return {"filter": flt, "count": len(rows), "clients": rows}
+
+        c = get_client(scope, args.get("client_id"))
+        if name == "get_client_profile":
+            return {"client_id": c["id"], "relationship": c["relationship"], "leadSource": c["leadSource"], **c["profile"],
+                    "totalValue": c["summary"]["totalValue"], "invested": c["summary"]["invested"],
+                    "njValue": c["summary"]["njValue"], "outsideValue": c["summary"]["outsideValue"], "sipMonthly": c["summary"]["sipMonthly"]}
+        if name == "get_asset_allocation":
+            return {"client_id": c["id"], "name": c["profile"]["name"], "totalValue": c["summary"]["totalValue"],
+                    "byAssetClass": c["summary"]["assetClasses"], "lookThrough": c["summary"]["underlying"],
+                    "riskProfile": c["profile"]["riskProfile"]}
+        if name == "get_holdings":
+            hs = c["holdings"]
+            if args.get("asset_class"):
+                hs = [h for h in hs if h["assetClass"] == args["asset_class"]]
+            if args.get("kind"):
+                hs = [h for h in hs if h["kind"] == args["kind"]]
+            if args.get("name"):
+                hs = [h for h in hs if str(args["name"]).lower() in h["name"].lower()]
+            via = args.get("held_via") or "all"
+            if via != "all":
+                hs = [h for h in hs if (h["source"] == "nj") == (via == "nj")]
+            keep = ("name", "kind", "amc", "product", "category", "assetClass", "risk", "ter", "cagr3", "sip", "rating", "rate", "value", "invested", "gain", "gainPct", "heldVia", "sharedOn", "folio")
+            return {"client_id": c["id"], "name": c["profile"]["name"], "count": len(hs),
+                    "holdings": [{k: h.get(k) for k in keep if h.get(k) is not None} for h in hs]}
+        if name == "get_sips":
+            return {"client_id": c["id"], "name": c["profile"]["name"], "activeMonthlyTotal": c["summary"]["sipMonthly"], "sips": c["sips"]}
+        if name == "get_transactions":
+            st = args.get("status") or "all"
+            tx = [t for t in c["transactions"] if st == "all" or t["status"] == st]
+            return {"client_id": c["id"], "name": c["profile"]["name"], "transactions": tx[:15]}
+        if name == "get_xray":
+            x = c["xray"]
+            return {"client_id": c["id"], "name": c["profile"]["name"], "score": x["score"], "grade": x["grade"],
+                    "checks": x["checks"], "issues": x["issues"][:6], "actions": x["actions"], "njSuggestions": x["njSuggestions"]}
+        if name == "get_goal_progress":
+            return {"client_id": c["id"], "name": c["profile"]["name"], **(c["xray"].get("goal") or {}), "sipMonthly": c["summary"]["sipMonthly"]}
+        if name == "get_alerts":
+            return {"client_id": c["id"], "name": c["profile"]["name"], "riskProfile": c["profile"]["riskProfile"], "alerts": alerts(c)}
+    except AccessDenied as e:
+        return {"error": str(e)}
+    return {"error": "unhandled"}
+
+
+# ---------------------------------------------------------------- offline router
+NOT_IN_DATA = r"\b(pan|pan number|phone|mobile number|email|address|(my|his|her|their|annual) income|salary|nominee|bank account|aadhaar|date of birth|dob)\b"
+INTENTS = [
+    ("partner", r"who is my (nj )?(partner|advis[oe]r|distributor)|\bmy (nj )?partner\b|contact (my )?partner"),
+    ("thanks", r"^(thanks|thank you|thx|ok|okay|great|cool|got it)\b[ !.]*$"),
+    ("guarantee", r"guarantee|assured return|promise .*return|sure.?shot"),
+    ("advice", r"should i (tell|ask|advise|recommend|push)|sell (everything|all)|exit (everything|all)|redeem (everything|all)|should (he|she|they) sell"),
+    ("buy", r"\b(can|could|will) you (buy|purchase|invest|place|start)|buy .* for me|place (an |the )?order|invest for me"),
+    ("add_outside", r"how (do|can) i (add|import|link|bring)|import|mf ?central|\bcas\b|bought (on|in|through) (another|other|a different)"),
+    ("family", r"\b(wife|husband|spouse|father|mother|parents?|son|daughter|brother|sister)('s)? (portfolio|holdings|account|investments|funds|sips)|family (portfolio|x-?ray)"),
+    ("brief", r"talking point|call prep|prepare|brief|summar|overview of (this|the) client|before (my|the) (call|meeting)|what should i (discuss|talk|say)|tell me about|who is"),
+    ("outside", r"outside|other platform|not (with|through|via) nj|elsewhere|consolidat|held away|another (app|platform|distributor)"),
+    ("sips", r"\bsips?\b|systematic|monthly invest|instal"),
+    ("fixed", r"\bbonds?\b|\bfds?\b|fixed deposit|deposit"),
+    ("gold", r"\bgold\b"),
+    ("overlap", r"overlap|same stocks|duplicate|too many (similar )?funds"),
+    ("tax", r"\btax|80c|harvest|capital gain"),
+    ("risk", r"risk profile|risk appetite|risk level|my risk|high risk|very high|suitab|mismatch|too risky|risky|conservative|aggressive"),
+    ("goal", r"\bgoal|target|on track|retire|education|studies|wedding|down payment|shortfall"),
+    ("transactions", r"transaction|bounce|redeem|redemption|\bswp\b|withdraw|purchase history|debit|payments? (bounce|fail)|did any payment"),
+    ("allocation", r"asset class|एसेट क्लास|એસેટ ક્લાસ|allocation|asset mix|where .*invest|invested in|invest in\b|equity|debt|hybrid|split|diversif|exposure|idle|\bcash\b|sitting"),
+    ("cost", r"cost|expense|\bter\b|fees?|commission|cheap"),
+    ("xray", r"score|health|x-?ray|issue|problem|weak|review|improve|fix|action|switch|replace|alternative|what (should|do) i do|next step|do next|where (do|should) i start"),
+    ("returns", r"return|gain|profit|loss|perform|cagr|growth|how much (has|did)"),
+    ("stocks", r"\b(stocks?|shares?|equities)\b(?! fund)"),
+    ("holdings", r"holding|fund|scheme|portfolio|own|hold|invest"),
+]
+BOOK_FILTERS = [
+    ("sip_stopped", r"sip.*(stop|bounc|miss|fail)|(stop|bounc|miss).*sip"),
+    ("outside_assets", r"outside|elsewhere|not (with|through|via) nj|other platform|consolidat|held away"),
+    ("risk_mismatch", r"risk.*(mismatch|profile)|too risky|unsuitab|riskier"),
+    ("idle_cash", r"idle|cash|liquid|overnight"),
+    ("goal_at_risk", r"goal|off track|behind"),
+    ("high_cost", r"cost|expens|\bter\b"),
+    ("attention", r"needs? attention|who should i call|call (first|this week)|priorit|urgent"),
+    ("low_score", r"low(est)? score|weak|unhealthy|poor"),
+    ("leads", r"\blead|prospect|new client|x-?ray lead"),
+]
+GENERIC_RX = re.compile(r"\b(top|best|highest|leading|rank)\b.*\b(funds?|schemes?|mfs?|etfs?|stocks?)\b|\b(suggest|recommend)\b(?!.*\b(switch|replace)\b)|\bgood fund\b|\bwhat (is|are) (an? )?(elss|sip|nav|mutual fund|index fund|expense ratio|ter|cagr|xirr|nifty|sensex|arbitrage|debt fund|flexi ?cap|large ?cap|small ?cap|mid ?cap)\b"
+                        r"|\b(america|american|united states|britain|canada|australia|singapore|dubai|japan|china|germany|europe)\b", re.I)
+BOOK_Q = r"\b(which|what|who|how many|list|show|all|any)\b.*\b(clients?|customers?|investors?|leads?|book|everyone|anyone)\b|\bmy (book|clients|aum)\b|\btotal aum\b|\bsip book\b"
+
+
+def _first_name(c):
+    return c["profile"]["name"].split()[0]
+
+
+def find_client_by_name(scope, q: str):
+    s = q.lower()
+    for c in _clients_in_scope(scope):
+        parts = c["profile"]["name"].lower().split()
+        if any(re.search(rf"\b{re.escape(p)}\b", s) for p in parts if len(p) >= 3):
+            return c
+    return None
+
+
+def route(scope: dict, question: str, client_id: str | None, history=None) -> dict | None:
+    """Pick tools for a question without a model. Returns {client, calls:[(name,args)], intent}
+    or None when the question is not about the data."""
+    q = (question or "").lower().strip()
+    if not q:
+        return None
+    # Market-wide questions ("top 10 funds", "what is an ELSS", anything about another country) are not about the data.
+    if (GENERIC_RX.search(q) or re.search(r"\b(US|USA|UK|U\.S\.)\b", question)) and not re.search(r"\b(client|his|her|their|my (sip|holding|portfolio|money|fund|investment|goal|account))\b|\b(i|we) (hold|own|have)\b", q):
+        return None
+    if scope["role"] == "ewealth":
+        me = get_client(scope, None)
+        mine = set(me["profile"]["name"].lower().split())
+        if any(re.search(rf"\b{re.escape(w)}('s)?\b", q) for c in book()["clients"] if c["id"] != me["id"]
+               for w in c["profile"]["name"].lower().split() if len(w) >= 3 and w not in mine):
+            return {"intent": "own_only", "calls": []}
+    if scope["role"] == "partner":
+        for p in book()["partners"]:
+            if p["id"] != scope["partner"] and any(re.search(rf"\b{re.escape(w)}\b", q) for w in p["name"].lower().split() if len(w) >= 4):
+                return {"intent": "other_partner", "calls": []}
+    named = find_client_by_name(scope, q) if scope["role"] == "partner" else None
+    is_book = scope["role"] == "partner" and not named and (re.search(BOOK_Q, q) or not client_id)
+    if is_book:
+        for key, rx in BOOK_FILTERS:
+            if re.search(rx, q):
+                sort = "outside" if key == "outside_assets" else "score" if key in ("low_score", "attention") else "value"
+                return {"intent": "book_filter", "calls": [("list_clients", {"filter": key, "sort": sort})]}
+        if re.search(r"overview|summary|total|aum|how many|book|sip book|average|how is my|how am i doing", q):
+            return {"intent": "book", "calls": [("book_overview", {})]}
+        if re.search(r"\b(list|show|all)\b.*clients?|my clients|who are", q):
+            return {"intent": "book_list", "calls": [("list_clients", {"filter": "all"})]}
+        if not client_id:
+            if re.search(r"\b(he|she|his|her|him|they|their|this client)\b", q):
+                return {"intent": "no_client", "calls": []}
+            other = next((c for c in book()["clients"] if c["partner"] != scope["partner"]
+                          and any(re.search(rf"\b{re.escape(w)}\b", q) for w in c["profile"]["name"].lower().split() if len(w) >= 3)), None)
+            if other or re.search(r"\bclient\b", q):
+                return {"intent": "not_found", "calls": []}
+            return None
+    target = (named or (get_client(scope, client_id) if (client_id or scope["role"] == "ewealth") else None))
+    if not target:
+        return None
+    cid = target["id"]
+    if re.search(NOT_IN_DATA, q):
+        return {"intent": "not_available", "client": cid, "calls": []}
+    hold = next((h for h in target["holdings"] if (k := " ".join(h["name"].lower().split()[:2])) and len(k) >= 5
+                 and (k in q or (len(h["name"].split()[0]) >= 6 and re.search(rf"\b{re.escape(h['name'].split()[0].lower())}\b", q)))), None)
+    # A short follow-up ("and his SIPs?") still matches by keywords; nothing matched = not a data question.
+    for intent, rx in INTENTS:
+        if hold and intent in ("allocation", "returns", "holdings", "stocks", "fixed", "gold", "cost") and not re.search(r"\ball\b|\bmy (holdings|funds|portfolio)\b", q):
+            intent, rx = "one_holding", "."
+        if re.search(rx, q):
+            calls = {
+                "partner": [("get_client_profile", {})],
+                "thanks": [], "guarantee": [], "buy": [], "add_outside": [], "family": [],
+                "advice": [("get_alerts", {}), ("get_goal_progress", {}), ("get_holdings", {})],
+                "overlap": [("get_xray", {})], "tax": [("get_xray", {})],
+                "stocks": [("get_holdings", {"kind": "stock"})],
+                "one_holding": [("get_holdings", {})],
+                "brief": [("get_client_profile", {}), ("get_asset_allocation", {}), ("get_alerts", {}), ("get_xray", {})],
+                "allocation": [("get_asset_allocation", {})],
+                "fixed": [("get_holdings", {"asset_class": "Debt"})],
+                "gold": [("get_holdings", {"asset_class": "Gold"})],
+                "outside": [("get_holdings", {"held_via": "outside"})],
+                "sips": [("get_sips", {}), ("get_alerts", {})],
+                "transactions": [("get_transactions", {})],
+                "goal": [("get_goal_progress", {})],
+                "risk": [("get_alerts", {}), ("get_asset_allocation", {}), ("get_holdings", {})],
+                "cost": [("get_xray", {})],
+                "xray": [("get_xray", {})],
+                "returns": [("get_holdings", {})],
+                "holdings": [("get_holdings", {})],
+            }[intent]
+            if intent == "one_holding":
+                calls = [("get_holdings", {"name": hold["name"]})]
+            for name, a in calls:
+                if scope["role"] == "partner":
+                    a["client_id"] = cid
+            return {"intent": intent, "client": cid, "calls": calls}
+    if named:  # "what about Kavita?" -> brief
+        calls = [("get_client_profile", {"client_id": cid}), ("get_asset_allocation", {"client_id": cid}), ("get_alerts", {"client_id": cid}), ("get_xray", {"client_id": cid})]
+        return {"intent": "brief", "client": cid, "calls": calls}
+    return None
+
+
+def _who(scope, r):
+    return "You" if scope["role"] == "ewealth" else r.get("name", "This client").split()[0]
+
+
+def write_offline(scope: dict, plan: dict, results: list) -> str:
+    """Turn tool results into a plain-language answer (no model)."""
+    res = {name: out for (name, _), out in zip(plan["calls"], results)}
+    err = next((o["error"] for o in res.values() if isinstance(o, dict) and o.get("error")), None)
+    if err:
+        return f"I can't show that: {err}."
+    you = scope["role"] == "ewealth"
+    intent = plan["intent"]
+
+    if intent == "thanks":
+        return "You're welcome. Ask me anything else about " + ("your portfolio." if you else "this client or your book.")
+    if intent == "guarantee":
+        return ("No one can guarantee mutual fund or market returns, and SEBI rules don't allow promising them. What the data can show is past returns and whether "
+                + ("your" if you else "the client's") + " current SIPs are on track for the goal; ask about the goal to see that.")
+    if intent == "buy":
+        return ("I can't place orders. Open the scheme in NJ E-Wealth and tap Invest or Start SIP (the app checks it against your risk profile), or ask your NJ partner to help."
+                if you else "I can't place orders. Once the client agrees, place it through NJ Partner Desk or the client's E-Wealth app, after the usual risk-profile check.")
+    if intent == "add_outside":
+        return ("Use 'Add holdings from outside NJ': upload your CAS (from CAMS / KFintech or MF Central; the password is usually your PAN) or type the funds in. "
+                "WealthGenix adds them to your NJ holdings and re-runs the X-Ray. Only you see them unless you share the report with your partner."
+                if you else "Ask the client to run a WealthGenix X-Ray with their CAS or MF Central statement and share it with you; the shared holdings then show as 'Outside NJ' here.")
+    if intent == "family":
+        return ("I can only see your own NJ account. A family member can open WealthGenix from their own E-Wealth login, or you can run a Family X-Ray with their consent and their statements."
+                if you else "Family members appear here only if they are your clients too. Pick them from the client list.")
+    if intent == "other_partner":
+        return "You can only see your own client book. Other partners' clients and data are not visible to you."
+    if intent == "advice":
+        al, g, h = res["get_alerts"]["alerts"], res["get_goal_progress"], res["get_holdings"]
+        who = "you" if you else h["name"].split()[0]
+        lines = [f"Selling everything is rarely the answer, and it can trigger capital gains tax and exit loads. Here is what the data shows for {who}:"]
+        for a in al[:3]:
+            lines.append(f"- {a['title']}: {a['detail']}")
+        if not al:
+            lines.append("- No alerts: the portfolio is in line with the risk profile and goal.")
+        vh = [x["name"] for x in h["holdings"] if x.get("risk") == "Very High"]
+        if vh and any(a["key"] == "risk_mismatch" for a in al):
+            lines.append(f"- The holdings that don't fit the risk profile are {', '.join(vh)}: those are the ones to review, not the whole portfolio.")
+        lines.append("Talk it through with your NJ partner before you sell anything." if you else
+                     "As the distributor, frame it as a suitability review of those specific holdings; the decision is the client's after that conversation.")
+        return "\n".join(lines)
+    if intent in ("overlap", "tax"):
+        x = res["get_xray"]
+        k = next((c for c in x["checks"] if c["key"] == intent), None)
+        if not k:
+            return "The X-Ray has no " + intent + " finding for " + ("you." if you else "this client.")
+        extra = next((i["finding"] for i in x["issues"] if i["category"].lower().startswith(intent[:3])), "")
+        return k["fact"] + (" " + extra if extra and intent == "overlap" and extra not in k["fact"] else "") + (" Your partner can help time this before 31 March." if intent == "tax" and you else "")
+    if intent == "not_available":
+        return ("WealthGenix doesn't show that. It only reads holdings, SIPs, transactions, the risk profile and the goal from NJ, and personal details like PAN, contact details, income or bank accounts are masked or left out. "
+                + ("You can see them in your E-Wealth profile." if you else "Check the client's KYC record in Partner Desk, or ask the client."))
+    if intent == "own_only":
+        return "I can only see your own NJ account, not anyone else's. For a family member's portfolio, they can open WealthGenix in their own E-Wealth login, or you can run a Family X-Ray with their consent."
+    if intent == "no_client":
+        return "Which client do you mean? Open a client from the list, or name them in the question (for example 'Kavita's SIPs')."
+    if intent == "not_found":
+        return "I can't find that client in your book. You can only see clients mapped to you, plus leads who shared their X-Ray with you."
+    if intent == "book":
+        b = res["book_overview"]
+        ac = b["alertCounts"]
+        lines = [f"Your book as of {b['asOf']}: {b['clients']} clients and {b['leads']} lead(s), {inr(b['aumWithNJ'])} with NJ, {inr(b['sipBookMonthly'])}/month in active SIPs, average Wealth Health Score {b['avgScore']}/100.",
+                 f"{inr(b['outsideNJ'])} of client money sits outside NJ (shared through X-Rays)."]
+        need = [f"{n} with {lbl}" for k, lbl in [("sip_stopped", "a stopped or bounced SIP"), ("risk_mismatch", "a risk-profile mismatch"), ("goal_at_risk", "a goal at risk"), ("idle_cash", "idle cash"), ("outside_assets", "money outside NJ")] if (n := ac.get(k))]
+        if need:
+            lines.append("Needs attention: " + "; ".join(need) + ".")
+        return "\n".join(lines)
+    if intent in ("book_filter", "book_list"):
+        r = res["list_clients"]
+        label = {"all": "clients", "sip_stopped": "clients with a stopped or bounced SIP", "outside_assets": "clients with money outside NJ",
+                 "risk_mismatch": "clients whose portfolio is riskier than their risk profile", "idle_cash": "clients with large idle cash",
+                 "goal_at_risk": "clients whose goal is at risk", "high_cost": "clients paying high fund costs", "low_score": "clients with a low Wealth Health Score",
+                 "leads": "leads", "attention": "clients who need attention (high-severity alerts)"}[r["filter"]]
+        if not r["count"]:
+            return f"None of your clients are {label.replace('clients ', '', 1)} right now." if r["filter"] != "all" else "Your book is empty."
+        rows = [f"{i + 1}. {c['name']} ({c['city']}): {inr(c['totalValue'])}, score {c['score']}" + (f". {c['why']}" if c.get("why") else "")
+                for i, c in enumerate(r["clients"])]
+        return f"{r['count']} {label if r['count'] != 1 else label.replace('clients', 'client', 1).replace('leads', 'lead')}:\n" + "\n".join(rows)
+
+    if intent in ("fixed", "gold"):
+        h = res["get_holdings"]
+        what = "bonds, FDs or debt funds" if intent == "fixed" else "gold"
+        if not h["count"]:
+            return f"{'You have' if you else h['name'].split()[0] + ' has'} no {what} in the NJ data."
+        rows = []
+        for i, x in enumerate(h["holdings"]):
+            extra = []
+            if x.get("rating"):
+                extra.append(f"rated {x['rating']}")
+            if x.get("rate"):
+                extra.append(f"{x['rate']}% a year")
+            if x.get("risk"):
+                extra.append(f"{x['risk']} risk")
+            rows.append(f"{i + 1}. {x['name']} ({x['category']}{', ' + ', '.join(extra) if extra else ''}): {inr(x['value'])}")
+        warn = [x for x in h["holdings"] if x.get("rating") in ("BBB", "A", "Below BBB", "Unrated")]
+        tail = ""
+        if warn:
+            tail = "\n" + "; ".join(f"{x['name']} is rated {x['rating']}: below AAA, so higher credit risk than a bank FD or AAA bond" for x in warn) + "."
+        total = sum(x["value"] for x in h["holdings"])
+        return f"{inr(total)} in {what}:\n" + "\n".join(rows) + tail
+    if intent == "partner":
+        p = partner_of(scope)
+        if you:
+            return f"Your NJ partner is {p['name']} of {p['firm']} ({p['city']}, {p['arn']}). Tap 'Fix this with an NJ partner' in your X-Ray to book a call; they get your report before the call."
+        return f"You are {p['name']} ({p['firm']}, {p['arn']}), and {res['get_client_profile']['name']} is mapped to you."
+    if intent == "allocation":
+        a = res["get_asset_allocation"]
+        who = "You invest" if you else f"{a['name'].split()[0]} invests"
+        parts = [f"{x['assetClass']} {pct(x['share'])} ({inr(x['value'])}: {', '.join(x['products'])})" for x in a["byAssetClass"]]
+        lt = a["lookThrough"]
+        look = ", ".join(f"{k} {pct(v['share'])}" for k, v in lt.items() if v["share"] > 0)
+        cash = lt.get("cash", {}).get("share", 0)
+        idle = (f"\n{pct(cash)} ({inr(lt['cash']['value'])}) is in overnight/liquid funds, which is idle cash for a long-term goal." if cash >= 25 else "")
+        return (f"{who} in {len(parts)} asset class{'es' if len(parts) != 1 else ''} worth {inr(a['totalValue'])} in all: " + "; ".join(parts) + "."
+                + f"\nLooking through the funds, the money is {look}. Risk profile: {a['riskProfile']}." + idle)
+    if intent == "one_holding":
+        h = res["get_holdings"]
+        if not h["count"]:
+            return "I couldn't find that holding."
+        x = h["holdings"][0]
+        bits = [f"{x['name']} ({x.get('category') or x.get('product')}) is worth {inr(x['value'])}, {'+' if x['gain'] >= 0 else ''}{pct(x['gainPct'])} on {inr(x['invested'])} invested"]
+        if x.get("cagr3") is not None and x.get("kind") == "mf":
+            bits.append(f"its 3-year return is {pct(x['cagr3'])} a year")
+        if x.get("ter") is not None and x.get("kind") == "mf":
+            bits.append(f"expense ratio {pct(x['ter'])}")
+        if x.get("rating"):
+            bits.append(f"rated {x['rating']}")
+        if x.get("sip"):
+            bits.append(f"SIP {inr(x['sip']['amount'])}/month ({x['sip']['status']})")
+        bits.append(f"held {'through NJ' if x['heldVia'] == 'NJ' else 'outside NJ'}")
+        return ", ".join(bits) + "."
+    if intent in ("holdings", "outside", "returns", "stocks"):
+        h = res["get_holdings"]
+        if not h["count"]:
+            return (("No holdings outside NJ have been added. Use 'Add holdings from outside NJ' to include funds you bought elsewhere." if you else "No holdings outside NJ have been shared.") if intent == "outside" else "No direct stocks in the NJ data." if intent == "stocks" else "No holdings found.")
+        rows = []
+        for i, x in enumerate(h["holdings"][:10]):
+            extra = f", {x['category']}" if x.get("category") and x.get("category") != x.get("product") else ""
+            rows.append(f"{i + 1}. {x['name']}{extra}: {inr(x['value'])} ({'+' if x['gain'] >= 0 else ''}{pct(x['gainPct'])} on {inr(x['invested'])}), {x['heldVia']}")
+        head = {"outside": f"{inr(sum(x['value'] for x in h['holdings']))} is held outside NJ in {h['count']} holding(s):",
+                "stocks": f"{inr(sum(x['value'] for x in h['holdings']))} in {h['count']} direct stock(s):",
+                "returns": f"Gains on each holding ({'yours' if you else h['name'].split()[0] + chr(39) + 's'}):",
+                "holdings": f"{'You hold' if you else h['name'].split()[0] + ' holds'} {h['count']} investment(s):"}[intent]
+        return head + "\n" + "\n".join(rows)
+    if intent == "sips":
+        s = res["get_sips"]
+        if not s["sips"]:
+            c = get_client(scope, s["client_id"])
+            swp = c["profile"].get("swpMonthly")
+            tail = f" There is an SWP paying out {inr(swp)} a month." if swp else ""
+            return ("No SIPs are running." if you else f"{s['name'].split()[0]} has no SIPs.") + tail
+        rows = [f"{i + 1}. {x['scheme']}: {inr(x['amount'])} on day {x['day']}, {x['status']}" + (f", next {x['nextDue']}" if x.get("nextDue") else "") for i, x in enumerate(s["sips"])]
+        stopped = [x for x in s["sips"] if x["status"] != "active"]
+        why = next((a["detail"] for a in res.get("get_alerts", {}).get("alerts", []) if a["key"] == "sip_stopped"), None)
+        tail = f"\n{len(stopped)} SIP(s) are not running: worth a conversation." if stopped and not you else (f"\n{len(stopped)} SIP(s) have stopped. Restart them from the SIP section of NJ E-Wealth or ask your partner." if stopped else "")
+        return f"Active SIPs total {inr(s['activeMonthlyTotal'])} a month:\n" + "\n".join(rows) + (f"\nWhy: {why}" if why else "") + tail
+    if intent == "transactions":
+        t = res["get_transactions"]["transactions"]
+        if not t:
+            return "No recent transactions."
+        bounced = [x for x in t if x["status"] == "bounced"]
+        rows = [f"{x['date']}: {x['type']} {inr(x['amount'])} in {x['scheme']} ({x['status']})" for x in t[:8]]
+        return ("Recent transactions:\n" + "\n".join(rows) + (f"\n{len(bounced)} instalment(s) bounced." if bounced else ""))
+    if intent == "goal":
+        g = res["get_goal_progress"]
+        gl = g.get("goal") or {}
+        line = (f"Goal '{gl.get('name')}': {inr(gl.get('amount'))} in {gl.get('years')} years. At {inr(g.get('sipMonthly'))}/month of SIPs the projection is {inr(g.get('projected'))}, "
+                f"{g.get('progress')}% of the target")
+        if g.get("shortfall"):
+            line += f", short by {inr(g['shortfall'])}. About {inr(g.get('extraSipNeeded'))}/month more SIP would close the gap."
+        else:
+            line += ", so the goal is on track."
+        return line
+    if intent == "risk":
+        al = [a for a in res["get_alerts"]["alerts"] if a["key"] == "risk_mismatch"]
+        a = res["get_asset_allocation"]
+        eq = a["lookThrough"]["equity"]["share"]
+        vh = [x["name"] for x in res["get_holdings"]["holdings"] if x.get("risk") == "Very High"]
+        vh_line = f" Very High risk holdings: {', '.join(vh)}." if vh and not al else ""
+        if a["riskProfile"] == "Not profiled":
+            return (f"There is no risk profile on record. Equity is {pct(eq)} of the portfolio.{vh_line} "
+                    + ("Complete the risk profile in E-Wealth so suggestions can be checked against it." if you else "Do the client's risk profiling first: AMFI requires it before you recommend schemes."))
+        if al:
+            return f"Risk profile: {a['riskProfile']}. {al[0]['detail']} " + ("Review this with your NJ partner." if you else "Re-check suitability with the client before any new purchase.")
+        return f"Risk profile: {a['riskProfile']}. Equity is {pct(eq)} of the portfolio, which is within the usual range for that profile.{vh_line}"
+    if intent in ("xray", "cost"):
+        x = res["get_xray"]
+        if intent == "cost":
+            k = next((c for c in x["checks"] if c["key"] == "cost"), None)
+            return (k["fact"] if k else "No cost data.") + (" " + x["issues"][0]["finding"] if x["issues"] and x["issues"][0]["category"] == "Cost" else "")
+        top = "\n".join(f"{i + 1}. {a['title']}: {a['detail']}" for i, a in enumerate(x["actions"][:3]))
+        iss = "; ".join(i["finding"] for i in x["issues"][:2])
+        sw = "; ".join(f"{s['replace']} → {s['with']} ({s['uplift']})" for s in x["njSuggestions"][:2])
+        return (f"Wealth Health Score {x['score']}/100 ({x['grade']}). Biggest issues: {iss or 'none'}\nTop actions:\n{top}"
+                + (f"\nNJ alternatives to look at: {sw}." if sw else ""))
+    if intent == "brief":
+        p, a, al, x = res["get_client_profile"], res["get_asset_allocation"], res["get_alerts"]["alerts"], res["get_xray"]
+        first = p["name"].split()[0]
+        mix = ", ".join(f"{y['assetClass']} {pct(y['share'])}" for y in a["byAssetClass"])
+        out = [f"{p['name']}, {p['age']}, {p['city']}. {'Lead from ' + p['leadSource'] if p['relationship'] == 'lead' else 'Client since ' + p['clientSince']}. Risk profile: {p['riskProfile']}.",
+               f"Portfolio {inr(p['totalValue'])} ({inr(p['njValue'])} with NJ{', ' + inr(p['outsideValue']) + ' outside' if p['outsideValue'] else ''}); {mix}. SIPs {inr(p['sipMonthly'])}/month. Score {x['score']}/100.",
+               f"Goal: {p['goal']['name']}, {inr(p['goal']['amount'])} in {p['goal']['years']} years."]
+        if al:
+            out.append("Talking points:\n" + "\n".join(f"{i + 1}. {z['title']}: {z['detail']}" for i, z in enumerate(al[:4])))
+        elif x["actions"]:
+            out.append("Talking points:\n" + "\n".join(f"{i + 1}. {z['title']}: {z['detail']}" for i, z in enumerate(x["actions"][:3])))
+        if you:
+            return "\n".join(out[1:])
+        return "\n".join(out) + f"\nKeep the conversation to suitability for {first}'s risk profile and goal."
+    return "I found the data but couldn't phrase an answer. Try asking about asset classes, holdings, SIPs, goal or score."
+
+
+def help_text(scope: dict, client_name: str | None) -> str:
+    if scope["role"] == "partner":
+        who = client_name.split()[0] if client_name else "a client"
+        return ("I answer from your NJ client data. Try: 'Which asset classes does " + who + " invest in?', 'Show " + who + "'s SIPs', "
+                "'Is the portfolio within the risk profile?', 'Give me talking points for my call', or about the whole book: "
+                "'Which clients have stopped SIPs?', 'Who has money outside NJ?'")
+    return ("I can answer from your NJ E-Wealth account: try 'Which asset classes am I invested in?', 'Show my SIPs', "
+            "'Am I on track for my goal?' or 'What should I fix first?'")
+
+
+# ---------------------------------------------------------------- model prompt
+def system_prompt(scope: dict, client_id: str | None, agent_text: str, role_text: str, lang_note: str = "") -> str:
+    p = partner_of(scope)
+    if scope["role"] == "partner":
+        ctx = f"\nYou are talking to NJ partner {p['name']} ({p['firm']}, {p['arn']}), not to an investor."
+        if client_id:
+            c = get_client(scope, client_id)
+            ctx += f"\nThe partner has client {c['profile']['name']} (client_id {c['id']}) open. 'This client', 'he', 'she' or 'they' means this client."
+        else:
+            ctx += "\nNo client is open: questions are about the whole book unless a client is named (use list_clients to find their client_id)."
+        base = role_text
+    else:
+        c = get_client(scope, None)
+        ctx = (f"\nYou are inside NJ E-Wealth, talking to the account holder {c['profile']['name']}. Their NJ partner is {p['name']} ({p['arn']})."
+               " Their NJ holdings come directly from NJ (no CAS upload needed). Use the tools for any question about their own money.")
+        base = agent_text + "\n\n" + role_text
+    return (base + ctx + f"\nData as of {book()['asOf']}. All data is a MOCK demo book."
+            "\nDefault market: India. 'Top funds', tax rules, rates and products mean India unless the user names another country; "
+            "if they name one (for example the US), answer for that country and say WealthGenix data covers Indian schemes only."
+            "\nNever state a number that is not in a tool result. If the tools don't have it, say so."
+            "\nAnswer in at most 120 words. Plain text, no markdown tables." + lang_note)

@@ -258,7 +258,7 @@
 
   function init(o = {}) {
     opts = o;
-    svc = new ChatService(root.XRayAI);
+    svc = new ChatService(o.ai || root.XRayAI);
     chat = $("#chat"); log = $("#chatLog"); chips = $("#chatChips"); input = $("#chatInput");
     sendBtn = $("#chatSend") || $("#chatForm button");
     sendLabel = $(".lbl", sendBtn) || sendBtn;
