@@ -72,7 +72,7 @@ Mobile OTP login with one static demo user for now (`9876543210` / `1234`). A
 verified OTP returns a random bearer token; only its SHA-256 is stored. Every
 scan the user runs is saved with the portfolio input and the full result. The
 **fingerprint** is a SHA-256 of the normalised input (keys and holdings sorted,
-text trimmed and lower-cased, numbers rounded to 2 decimals, `avatar`/`id`
+text trimmed and lower-cased, numbers rounded to 2 decimals, `name`/`avatar`/`id`
 ignored), so the same holdings from Account Aggregator, a CAS upload or the
 manual form match each other. The apps call `/scans/match` before scanning: a
 match opens the stored report without running the engine or the AI model.

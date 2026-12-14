@@ -11,10 +11,11 @@ import java.util.*;
  * whichever way it arrived (Account Aggregator, CAS upload, typed in) and in
  * whatever order its holdings are listed. Normalising: object keys sorted,
  * lists sorted, text trimmed and lower-cased, numbers rounded to 2 decimals,
- * empty values and display-only fields (avatar, id) dropped.
+ * empty values and display-only fields (name, avatar, id) dropped: a new
+ * name on the same holdings is not a new portfolio.
  */
 public final class Fingerprint {
-    private static final Set<String> IGNORED = Set.of("avatar", "id", "tagline", "sampleLabel");
+    private static final Set<String> IGNORED = Set.of("avatar", "id", "name", "tagline", "sampleLabel");
 
     private Fingerprint() {}
 

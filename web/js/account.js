@@ -194,7 +194,6 @@
     $("#acctWrap").hidden = false;
     $("#acctMobile").textContent = u.masked || "";
     $("#acctName").textContent = u.name || u.masked || "";
-    $("#navHistory").hidden = false;
     $("#history").hidden = false;
     refresh();
     resolveReady(true);
@@ -204,7 +203,6 @@
     session = null; store.set(SESSION_KEY, null);
     scans = [];
     if ($("#acctWrap")) $("#acctWrap").hidden = true;
-    if ($("#navHistory")) $("#navHistory").hidden = true;
     if ($("#history")) $("#history").hidden = true;
     if ($("#login")) { $("#loginMobile").value = ""; showLogin(true); }
   }
