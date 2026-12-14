@@ -18,3 +18,6 @@ The Nj mark is redrawn in SVG; text is outlined to paths (Liberation Sans Bold).
 
 Rebuild: `pip install fonttools && python3 artifacts/14_december/logo/generate.py && node artifacts/14_december/logo/rasterize.js`
 (generate.py copies the web SVGs to web/assets/brand/; rasterize.js writes every favicon, launcher icon, iOS icon and splash PNG.)
+
+Also on the OTP login card (banner with tagline). The before shots were taken on main before the
+OTP login and account menu landed, so the header in them has fewer buttons.

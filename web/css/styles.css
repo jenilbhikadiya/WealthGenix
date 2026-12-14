@@ -1297,7 +1297,7 @@ html[data-role="partner"] .foot-inner { grid-template-columns: 1.4fr 1.3fr; }
 /* NJ WealthGenix logo (artifacts/14_december/logo): NJ-family red banner with
    white keylines and the Nj mark. Full banner in the nav and footer; on small
    phones the nav keeps only the square icon. */
-.logo { gap: 0; }
+.logo { gap: 0; flex-shrink: 0; }
 .logo-banner { display: block; height: 40px; width: auto; border-radius: 3px; box-shadow: 0 6px 16px -8px rgba(var(--primary-rgb), .6); }
 .logo-icon { display: none; height: 36px; width: 36px; }
 .footer .logo-banner-tag { height: 68px; box-shadow: none; }
@@ -1310,9 +1310,7 @@ html[data-role="partner"] .foot-inner { grid-template-columns: 1.4fr 1.3fr; }
 .login-screen { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: 18px; background: var(--bg); background-image: var(--hero-band); overflow-y: auto; animation: fadeIn .3s; }
 body.login-open { overflow: hidden; }
 .login-card { width: min(420px, 100%); padding: 34px 30px 28px; display: grid; gap: 14px; justify-items: center; text-align: center; background: var(--modal-bg); animation: modalIn .5s var(--ease); }
-.login-mark { width: 52px; height: 52px; border-radius: 16px; }
-.login-mark svg { width: 30px; height: 30px; }
-.login-brand { font-size: 20px; margin-top: -4px; }
+.login-card .login-logo { height: 64px; margin-bottom: 4px; }
 .login-step { width: 100%; display: grid; gap: 14px; }
 .login-step h3 { font-size: 22px; margin: 6px 0 0; }
 .login-sub { color: var(--muted); font-size: 14px; margin: 0; line-height: 1.5; }
