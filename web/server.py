@@ -94,6 +94,12 @@ GUARDRAILS = """
   answered from your general knowledge of the Indian market. Quote a scheme's return only from the live AMFI market
   data below; otherwise say the investor can ask "top funds by 1-year return" for live figures. Never say you only
   know a handful of schemes.
+- Rankings and "best/top funds" lists come ONLY from the live AMFI market data below. If there is none, say live market
+  data isn't available right now; never rank the funds in the investor's report or any demo/sample scheme as if they
+  were the market.
+- Never push NJ Mutual Fund's own schemes. NJ is the platform, not the product: suggest any scheme from any fund house
+  that the real data supports, say the investor can buy it (or any scheme) on the NJ E-Wealth app, and that an NJ
+  partner can check which one fits. Do not tag schemes "(NJ)" or add NJ schemes to a list they did not earn a place in.
 - Never guarantee returns. You provide insights, not investment advice.
 - Cite only sources listed in analysis.data.sources, with their as-of date. You cannot browse the web.
 - If analysis.data.mode is "illustrative", say the figures are illustrative.
@@ -105,7 +111,7 @@ XRAY_FORMAT = """Return ONLY a JSON object, no markdown fences, with exactly the
   "summary": "2 sentences on the overall picture",
   "insights": {"cost": "...", "overlap": "...", "performance": "...", "allocation": "...", "goal": "...", "fixedIncome": "only if that check is present", "concentration": "only if that check is present", "tax": "only if that check is present"},
   "actions": [{"title": "max 7 words", "why": "one sentence"}, {"title": "...", "why": "..."}, {"title": "...", "why": "..."}],
-  "nj_message": "1-2 sentences steering toward NJ appropriate to the investor's status",
+  "nj_message": "1-2 sentences on getting this fixed with NJ (the NJ E-Wealth app to buy any scheme, and a free NJ partner call); never name or promote an NJ Mutual Fund scheme",
   "partner_pitch": "one sentence inviting a call with the NJ partner",
   "data_note": "one short sentence on data freshness and source, e.g. 'Returns from AMFI NAVs as of 2 Dec 2026.'"
 }
@@ -162,10 +168,13 @@ def market_context() -> str:
     for period in (1, 3):
         r = marketdata.top(period, 10)
         if r.get("state") == "ready" and r.get("list"):
-            rows = "; ".join(f"{x['name']} ({x['category']}{', NJ' if x['nj'] else ''}) {x['ret']}%" for x in r["list"])
+            rows = "; ".join(f"{x['name']} ({x['category']}) {x['ret']}%" for x in r["list"])
             parts.append(f"Top 10 active equity/hybrid schemes in India by {period}-year return, Direct Growth, "
                          f"AMFI NAVs as of {r['asOf']}, from {r['total']} schemes: {rows}.")
-    return ("\nLive market data (AMFI):\n" + "\n".join(parts)) if parts else ""
+    if not parts:
+        return ("\nLive market data (AMFI): NOT AVAILABLE right now. If asked for top or best funds, say the live ranking "
+                "isn't available at the moment and to try again shortly; do not list any schemes as a ranking.")
+    return "\nLive market data (AMFI):\n" + "\n".join(parts)
 
 
 SEV_RANK = {"high": 0, "medium": 1, "low": 2, "info": 3, "good": 4}
@@ -945,7 +954,7 @@ class Handler(SimpleHTTPRequestHandler):
         role_file = ROOT / "agent" / ("partner.md" if scope["role"] == "partner" else "ewealth.md")
         role_text = role_file.read_text(encoding="utf-8") if role_file.exists() else ""
         system = njdata.system_prompt(scope, client_id, agent_prompt() if scope["role"] == "ewealth" else GUARDRAILS, role_text, lang_note(lang, chat=True))
-        system += market_note(history)
+        system += market_context() + market_note(history)
         messages = [{"role": "system", "content": system}, *history]
         tools = njdata.tools_for(scope)
         if scope["role"] == "ewealth":  # the investor's own id is filled in by the server

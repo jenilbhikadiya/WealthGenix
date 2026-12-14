@@ -290,7 +290,7 @@
     ["What this X-Ray means for NJ. Hidden from investors in production.", "NJ के लिए इस X-Ray का मतलब। असली प्रोडक्ट में निवेशक को नहीं दिखता।", "NJ માટે આ X-Rayનો અર્થ. અસલ પ્રોડક્ટમાં રોકાણકારને દેખાતું નથી."],
     ["Lead type", "लीड का प्रकार", "લીડનો પ્રકાર"],
     ["AUM opportunity", "AUM अवसर", "AUM તક"],
-    ["NJ switch ideas", "NJ में बदलाव के सुझाव", "NJમાં ફેરફારના સૂચનો"],
+    ["Switch ideas", "बदलाव के सुझाव", "ફેરફારના સૂચનો"],
     ["Routed to", "किसे भेजा", "કોને મોકલ્યું"],
     ["Opening line", "बातचीत की शुरुआत", "વાતચીતની શરૂઆત"],
     ["Acquire", "नया क्लाइंट", "નવો ક્લાયન્ટ"],
@@ -325,14 +325,14 @@
     ["What-if simulator", "क्या-होगा-अगर सिम्युलेटर", "શું-થાય-જો સિમ્યુલેટર"],
     ["move the sliders: the score and goal update live", "स्लाइडर खिसकाएँ: स्कोर और लक्ष्य तुरंत बदलेंगे", "સ્લાઇડર ખસેડો: સ્કોર અને લક્ષ્ય તરત બદલાશે"],
     ["Monthly SIP", "मासिक SIP", "માસિક SIP"],
-    ["Switch to the NJ options suggested below", "नीचे सुझाए NJ विकल्पों में बदलें", "નીચે સૂચવેલા NJ વિકલ્પોમાં બદલો"],
+    ["Switch to the options suggested below", "नीचे सुझाए विकल्पों में बदलें", "નીચે સૂચવેલા વિકલ્પોમાં બદલો"],
     ["Reset", "रीसेट", "રીસેટ"],
     ["Goal reached", "लक्ष्य पूरा", "લક્ષ્ય પૂરું"],
     ["Projected corpus", "अनुमानित रकम", "અંદાજિત રકમ"],
     ["Your top 3 actions", "आपके 3 मुख्य कदम", "તમારાં 3 મુખ્ય પગલાં"],
-    ["Better-performing NJ schemes for you", "आपके लिए बेहतर NJ स्कीम", "તમારા માટે વધુ સારી NJ સ્કીમ"],
-    ["Better options with NJ for you", "NJ के साथ आपके लिए बेहतर विकल्प", "NJ સાથે તમારા માટે વધુ સારા વિકલ્પો"],
-    ["Round out your NJ portfolio", "अपना NJ पोर्टफोलियो पूरा करें", "તમારો NJ પોર્ટફોલિયો પૂરો કરો"],
+    ["Better options you can buy on NJ E-Wealth", "बेहतर विकल्प, जिन्हें आप NJ E-Wealth पर खरीद सकते हैं", "વધુ સારા વિકલ્પો, જે તમે NJ E-Wealth પર ખરીદી શકો"],
+    ["Review", "समीक्षा करें", "સમીક્ષા કરો"],
+    ["Compare", "तुलना करें", "સરખામણી કરો"],
     ["You hold", "आपके पास", "તમારી પાસે"],
     ["Consider", "विचार करें", "વિચારો"],
     ["Why:", "क्यों:", "કેમ:"],
@@ -418,7 +418,7 @@
     ["Openly.", "खुलकर।", "ખુલ્લેઆમ."],
     ["Every investor gets a genuine health check first. Then X-Ray does one job for NJ: it turns what it finds into a reason to invest with NJ. Here is exactly how each investor is handled.", "हर निवेशक को पहले एक सच्चा हेल्थ चेक मिलता है। फिर X-Ray NJ के लिए एक काम करता है: जो मिला, उसे NJ के साथ निवेश करने की वजह बनाता है। हर निवेशक के साथ ठीक यही होता है।", "દરેક રોકાણકારને પહેલાં સાચો હેલ્થ ચેક મળે છે. પછી X-Ray NJ માટે એક કામ કરે છે: જે મળ્યું તેને NJ સાથે રોકાણ કરવાનું કારણ બનાવે છે. દરેક રોકાણકાર સાથે બરાબર આમ થાય છે."],
     ["Leads with the money leaks: fees, overlap, funds trailing the Nifty 50", "पैसे के रिसाव से शुरुआत: फीस, ओवरलैप, Nifty 50 से पीछे फंड", "પૈસાના લીકેજથી શરૂઆત: ફી, ઓવરલેપ, Nifty 50થી પાછળ ફંડ"],
-    ["Puts an NJ option next to each weak holding: a better scheme, AAA bonds or FDs, IPOs on NJ E-Wealth", "हर कमज़ोर निवेश के आगे NJ विकल्प: बेहतर स्कीम, AAA बॉन्ड या FD, NJ E-Wealth पर IPO", "દરેક નબળા રોકાણ સામે NJ વિકલ્પ: વધુ સારી સ્કીમ, AAA બોન્ડ કે FD, NJ E-Wealth પર IPO"],
+    ["Puts a better option next to each weak holding, from any fund house and bought on NJ E-Wealth: a stronger scheme by live AMFI data, AAA bonds or FDs, IPOs", "हर कमज़ोर निवेश के आगे बेहतर विकल्प, किसी भी फंड हाउस से, NJ E-Wealth पर खरीदें: लाइव AMFI डेटा से बेहतर स्कीम, AAA बॉन्ड या FD, IPO", "દરેક નબળા રોકાણ સામે વધુ સારો વિકલ્પ, કોઈ પણ ફંડ હાઉસમાંથી, NJ E-Wealth પર ખરીદો: લાઇવ AMFI ડેટાથી વધુ સારી સ્કીમ, AAA બોન્ડ કે FD, IPO"],
     ["button opens the NJ E-Wealth app", "बटन NJ E-Wealth ऐप खोलता है", "બટન NJ E-Wealth ઍપ ખોલે છે"],
     ["One-tap free call with a named NJ partner", "नामित NJ पार्टनर के साथ एक टैप में मुफ़्त कॉल", "નામવાળા NJ પાર્ટનર સાથે એક ટૅપમાં મફત કૉલ"],
     ["Outcome for NJ", "NJ को क्या मिलता है", "NJને શું મળે છે"],
@@ -426,7 +426,7 @@
     ["Partly with NJ", "आंशिक रूप से NJ के साथ", "આંશિક રીતે NJ સાથે"],
     ["Credits the NJ funds that are working", "अच्छे चल रहे NJ फंड को श्रेय देता है", "સારા ચાલતા NJ ફંડને શ્રેય આપે છે"],
     ["Shows what the rest of the portfolio is costing", "बाकी पोर्टफोलियो की कीमत दिखाता है", "બાકીના પોર્ટફોલિયોની કિંમત બતાવે છે"],
-    ["Suggests moving those funds into NJ schemes", "उन फंड को NJ स्कीम में लाने का सुझाव", "એ ફંડ NJ સ્કીમમાં લાવવાનું સૂચન"],
+    ["Suggests better schemes from any fund house, bought on NJ E-Wealth", "किसी भी फंड हाउस की बेहतर स्कीम सुझाता है, जो NJ E-Wealth पर खरीदी जाए", "કોઈ પણ ફંડ હાઉસની વધુ સારી સ્કીમ સૂચવે છે, જે NJ E-Wealth પર ખરીદાય"],
     ["Partner gets the exact switch list before the call", "पार्टनर को कॉल से पहले बदलाव की पूरी सूची मिलती है", "પાર્ટનરને કૉલ પહેલાં ફેરફારની પૂરી યાદી મળે છે"],
     ["AUM moved to NJ", "NJ में आया AUM", "NJમાં આવેલું AUM"],
     ["Existing NJ client", "मौजूदा NJ क्लाइंट", "હાલના NJ ક્લાયન્ટ"],
@@ -632,12 +632,12 @@
       } else if (a.status === "mixed") {
         headline = W.hMixed(first, a.score);
         summary = W.sMixed(a.njShare, extra > 0 ? fmt(extra) : null, trailing.length);
-        nj_message = W.mMixed(a.topNJ[0].name, a.topNJ[0].cagr3);
+        nj_message = W.mMixed();
       } else {
         headline = W.hNon(first, a.score, Math.min(3, a.actions.length));
         summary = W.sNon(a.totals.funds, fmt(a.totals.value), trailing.length, trailing[0] && trailing[0].benchmark, c.overlap.data.pairs.length > 0,
           !!(c.fixedIncome && c.fixedIncome.severity !== "good"), !!(c.concentration && c.concentration.severity !== "good"), fmt(extra));
-        nj_message = W.mNon(a.topNJ[0].name, a.topNJ[0].cagr3);
+        nj_message = W.mNon();
       }
       const cd = c.cost.data, od = c.overlap.data, al = c.allocation.data, gd = c.goal.data;
       const insights = {
@@ -723,8 +723,8 @@
     sNon: (n, v, tr, bm, ov, fi, cc, x) => `आपके ${n} निवेश हैं, कुल ₹${v}। ${tr ? `${tr} निवेश ${bm} से पीछे है, ` : ""}${ov ? "कई फंड एक जैसे शेयर रखते हैं, " : ""}${fi ? "कुछ FD या बॉन्ड टैक्स के बाद महँगाई से कम कमाते हैं या क्रेडिट जोखिम रखते हैं, " : ""}${cc ? "कुछ शेयर या IPO का वज़न ज़्यादा है, " : ""}और आप ज़रूरत से करीब ₹${x} सालाना ज़्यादा फीस दे रहे हैं।`,
     mNJreview: f => `NJ पार्टनर के साथ एक छोटा रिव्यू ${f} को फिर से आगे ला सकता है।`,
     mNJkeep: () => "ऐसे ही चलते रहें। आपके NJ पार्टनर SIP बढ़ाने और ज़िंदगी बदलने पर योजना को सही राह पर रखने में मदद कर सकते हैं।",
-    mMixed: (n, r) => `NJ के साथ एक जगह लाने से आपका ज़्यादा पैसा ${n} (3 साल में ${r}% सालाना) जैसी स्कीमों में जा सकता है।`,
-    mNon: (n, r) => `NJ पार्टनर एक ही बातचीत में यह ठीक कर सकते हैं, और ${n} जैसी स्कीमों ने 3 साल में ${r}% सालाना दिया है।`,
+    mMixed: () => `बाकी निवेश भी एक जगह लाएँ: NJ E-Wealth ऐप पर किसी भी फंड हाउस की कोई भी स्कीम खरीदें, और NJ पार्टनर कमज़ोर फंड के बेहतर विकल्प चुनने में मदद करेंगे।`,
+    mNon: () => `NJ पार्टनर एक ही बातचीत में यह ठीक कर सकते हैं, और आप NJ E-Wealth ऐप पर किसी भी फंड हाउस की कोई भी स्कीम खरीद सकते हैं।`,
     iCost: (x, y) => `आप मिलते-जुलते फंड से हर साल करीब ₹${x} ज़्यादा दे रहे हैं। ऐसे ही छोड़ा तो 10 साल में यह करीब ₹${y} हो जाएगा।`,
     iCostOk: r => `आपका औसत खर्च अनुपात ${r}% है, जो कम है। आपके रिटर्न का ज़्यादा हिस्सा आपके पास रहता है।`,
     iOverlap: (a, b, p, cm) => `${a} और ${b} की टॉप होल्डिंग ${p}% एक जैसी हैं (${cm}…)। आप कई फंड मैनेजरों को एक ही शेयर खरीदने के पैसे दे रहे हैं।`,
@@ -802,16 +802,13 @@
     pOther: () => "मुफ़्त 15 मिनट की कॉल बुक करें। आपके NJ पार्टनर ये नतीजे और सुधार की योजना समझाएँगे।",
     // chat
     cTailOverlap: "हर स्टाइल का एक फंड कम फीस में वही फ़ायदा देता है। NJ पार्टनर बता सकते हैं कि कौन-सा रखें।",
-    cTailCost: (n, t) => `${n} जैसी NJ स्कीमों का खर्च अनुपात ${t}% है।`,
-    cTailPerf: (n, r) => `तुलना के लिए, ${n} ने 3 साल में ${r}% सालाना दिया है (पिछला प्रदर्शन भविष्य की गारंटी नहीं है)।`,
+    cTailCost: () => `ज़्यादातर कैटेगरी में कम खर्च वाली स्कीमें मौजूद हैं; X-Ray के बदलाव के सुझाव लाइव डेटा से उन्हें दिखाते हैं।`,
+    cTailPerf: () => `पूरे बाज़ार से तुलना के लिए किसी कैटेगरी के टॉप फंड पूछें, जैसे "3 साल के रिटर्न से टॉप मिड कैप फंड" (पिछला प्रदर्शन भविष्य की गारंटी नहीं है)।`,
     cTailFi: "NJ E-Wealth पर AAA-रेटेड बॉन्ड और कॉर्पोरेट FD मिलते हैं, और NJ पार्टनर लक्ष्य से पहले मैच्योर होने वाले विकल्प चुनने में मदद करेंगे।",
     cNoFi: "इस X-Ray में कोई FD या बॉन्ड नहीं है। उनका असली रिटर्न और सुरक्षा जाँचने के लिए फ़ॉर्म में जोड़ें।",
     cTailConc: "आप उसी NJ E-Wealth ऐप में IPO के लिए आवेदन और NJ स्कीमों में निवेश कर सकते हैं।",
     cTailTax: "आपके NJ पार्टनर 31 मार्च से पहले बिक्री का सही समय तय कर सकते हैं।",
-    cRank: (n, c, p, k, src) => `${p} साल के रिटर्न के हिसाब से टॉप ${n} ${c ? c + " " : ""}म्यूचुअल फंड स्कीमें (WealthGenix की ${k} स्कीमों में से, ${src}):`,
-    cRankSrc: (src, d) => src === "live" ? `AMFI NAV, ${d} तक` : src === "mixed" ? `AMFI NAV, ${d} तक; बाकी के लिए उदाहरण डेटा` : "उदाहरण के लिए डेमो डेटा",
-    cRankBuy: "पिछला रिटर्न भविष्य की गारंटी नहीं है। इनमें से कोई भी स्कीम खरीदने के लिए NJ E-Wealth ऐप का इस्तेमाल करें, और NJ पार्टनर बताएँगे कि आपके लक्ष्य और जोखिम के लिए कौन-सी सही है।",
-    cNJ: l => `आपके X-Ray के हिसाब से इन स्कीमों पर बात की जा सकती है: ${l}। आप NJ E-Wealth ऐप से निवेश कर सकते हैं, और NJ पार्टनर बताएँगे कि आपके लिए क्या ठीक है।`,
+    cNJ: l => `${l ? `आपके X-Ray और लाइव AMFI डेटा के हिसाब से तुलना के लायक विकल्प: ${l}। ` : ""}आप NJ E-Wealth ऐप से किसी भी फंड हाउस की कोई भी स्कीम खरीद सकते हैं, और NJ पार्टनर बताएँगे कि आपके लिए क्या ठीक है।`,
     cScore: (s, g, d) => `आपका वेल्थ हेल्थ स्कोर ${s}/100 (${g}) है। सबसे बड़ा असर ${d} का है।`,
     cDefault: (s, a) => `आपका स्कोर ${s}/100 है। सबसे पहला सुधार: ${a}। लागत, ओवरलैप, Nifty 50 से तुलना, आवंटन, टैक्स या लक्ष्य के बारे में पूछें।`,
   };
@@ -826,8 +823,8 @@
     sNon: (n, v, tr, bm, ov, fi, cc, x) => `તમારા ${n} રોકાણ છે, કુલ ₹${v}. ${tr ? `${tr} રોકાણ ${bm}થી પાછળ છે, ` : ""}${ov ? "ઘણાં ફંડ એક જ શેર રાખે છે, " : ""}${fi ? "કેટલીક FD કે બોન્ડ ટેક્સ પછી મોંઘવારીથી ઓછું કમાય છે અથવા ક્રેડિટ જોખમ ધરાવે છે, " : ""}${cc ? "કેટલાક શેર કે IPOનું વજન વધારે છે, " : ""}અને તમે જરૂર કરતાં વર્ષે આશરે ₹${x} વધુ ફી ચૂકવો છો.`,
     mNJreview: f => `NJ પાર્ટનર સાથે એક નાનો રિવ્યૂ ${f}ને ફરી આગળ લાવી શકે.`,
     mNJkeep: () => "આમ જ ચાલુ રાખો. તમારા NJ પાર્ટનર SIP વધારવામાં અને જીવન બદલાય ત્યારે યોજનાને સાચા માર્ગે રાખવામાં મદદ કરી શકે.",
-    mMixed: (n, r) => `NJ સાથે એક જગ્યાએ લાવવાથી તમારા વધુ પૈસા ${n} (3 વર્ષમાં ${r}% વાર્ષિક) જેવી સ્કીમમાં જઈ શકે.`,
-    mNon: (n, r) => `NJ પાર્ટનર એક જ વાતચીતમાં આ સુધારી શકે, અને ${n} જેવી સ્કીમે 3 વર્ષમાં ${r}% વાર્ષિક આપ્યું છે.`,
+    mMixed: () => `બાકીનું રોકાણ પણ એક જગ્યાએ લાવો: NJ E-Wealth ઍપ પર કોઈ પણ ફંડ હાઉસની કોઈ પણ સ્કીમ ખરીદો, અને NJ પાર્ટનર નબળા ફંડના વધુ સારા વિકલ્પ પસંદ કરવામાં મદદ કરશે.`,
+    mNon: () => `NJ પાર્ટનર એક જ વાતચીતમાં આ સુધારી શકે, અને તમે NJ E-Wealth ઍપ પર કોઈ પણ ફંડ હાઉસની કોઈ પણ સ્કીમ ખરીદી શકો છો.`,
     iCost: (x, y) => `તમે સમાન ફંડ કરતાં દર વર્ષે આશરે ₹${x} વધુ ચૂકવો છો. એમ જ રહેવા દો તો 10 વર્ષમાં આ આશરે ₹${y} થઈ જશે.`,
     iCostOk: r => `તમારો સરેરાશ ખર્ચ ગુણોત્તર ${r}% છે, જે ઓછો છે. તમારા રિટર્નનો વધુ ભાગ તમારી પાસે રહે છે.`,
     iOverlap: (a, b, p, cm) => `${a} અને ${b}ના ટોપ હોલ્ડિંગ ${p}% સરખા છે (${cm}…). તમે ઘણા ફંડ મેનેજરોને એક જ શેર ખરીદવાના પૈસા ચૂકવો છો.`,
@@ -904,45 +901,40 @@
     pNJ: () => "તમારા પાર્ટનર તમારી યોજના જાણે છે. તેને સાચા માર્ગે રાખવા નાનો રિવ્યૂ બુક કરો.",
     pOther: () => "મફત 15 મિનિટનો કૉલ બુક કરો. તમારા NJ પાર્ટનર આ તારણો અને સુધારાની યોજના સમજાવશે.",
     cTailOverlap: "દરેક સ્ટાઇલનું એક ફંડ ઓછી ફીમાં એ જ ફાયદો આપે છે. NJ પાર્ટનર કહી શકે કે કયું રાખવું.",
-    cTailCost: (n, t) => `${n} જેવી NJ સ્કીમનો ખર્ચ ગુણોત્તર ${t}% છે.`,
-    cTailPerf: (n, r) => `સરખામણી માટે, ${n}એ 3 વર્ષમાં ${r}% વાર્ષિક આપ્યું છે (ભૂતકાળનું પ્રદર્શન ભવિષ્યની ગેરંટી નથી).`,
+    cTailCost: () => `મોટા ભાગની કેટેગરીમાં ઓછા ખર્ચવાળી સ્કીમ છે; X-Ray ના ફેરફારના સૂચનો લાઇવ ડેટાથી તે બતાવે છે.`,
+    cTailPerf: () => `આખા બજાર સાથે સરખામણી માટે કોઈ કેટેગરીના ટોપ ફંડ પૂછો, જેમ કે "3 વર્ષના રિટર્ન મુજબ ટોપ મિડ કેપ ફંડ" (ભૂતકાળનું પ્રદર્શન ભવિષ્યની ગેરંટી નથી).`,
     cTailFi: "NJ E-Wealth પર AAA-રેટેડ બોન્ડ અને કોર્પોરેટ FD મળે છે, અને NJ પાર્ટનર લક્ષ્ય પહેલાં પાકે તેવા વિકલ્પો પસંદ કરવામાં મદદ કરશે.",
     cNoFi: "આ X-Rayમાં કોઈ FD કે બોન્ડ નથી. તેનું સાચું રિટર્ન અને સુરક્ષા તપાસવા ફોર્મમાં ઉમેરો.",
     cTailConc: "તમે એ જ NJ E-Wealth ઍપમાં IPO માટે અરજી અને NJ સ્કીમમાં રોકાણ કરી શકો છો.",
     cTailTax: "તમારા NJ પાર્ટનર 31 માર્ચ પહેલાં વેચાણનો યોગ્ય સમય નક્કી કરી શકે.",
-    cRank: (n, c, p, k, src) => `${p} વર્ષના રિટર્ન મુજબ ટોપ ${n} ${c ? c + " " : ""}મ્યુચ્યુઅલ ફંડ સ્કીમ (WealthGenix ની ${k} સ્કીમમાંથી, ${src}):`,
-    cRankSrc: (src, d) => src === "live" ? `AMFI NAV, ${d} સુધી` : src === "mixed" ? `AMFI NAV, ${d} સુધી; બાકી માટે ઉદાહરણ ડેટા` : "ઉદાહરણ માટે ડેમો ડેટા",
-    cRankBuy: "ભૂતકાળનું રિટર્ન ભવિષ્યની ગેરંટી નથી. આમાંથી કોઈ પણ સ્કીમ ખરીદવા NJ E-Wealth ઍપનો ઉપયોગ કરો, અને NJ પાર્ટનર કહેશે કે તમારા લક્ષ્ય અને જોખમ માટે કઈ યોગ્ય છે.",
-    cNJ: l => `તમારા X-Ray મુજબ આ સ્કીમ પર વાત થઈ શકે: ${l}. તમે NJ E-Wealth ઍપથી રોકાણ કરી શકો છો, અને NJ પાર્ટનર કહેશે કે તમારા માટે શું યોગ્ય છે.`,
+    cNJ: l => `${l ? `તમારા X-Ray અને લાઇવ AMFI ડેટા મુજબ સરખાવવા જેવા વિકલ્પો: ${l}. ` : ""}તમે NJ E-Wealth ઍપથી કોઈ પણ ફંડ હાઉસની કોઈ પણ સ્કીમ ખરીદી શકો છો, અને NJ પાર્ટનર કહેશે કે તમારા માટે શું યોગ્ય છે.`,
     cScore: (s, g, d) => `તમારો વેલ્થ હેલ્થ સ્કોર ${s}/100 (${g}) છે. સૌથી મોટી અસર ${d}ની છે.`,
     cDefault: (s, a) => `તમારો સ્કોર ${s}/100 છે. પહેલો સુધારો: ${a}. ખર્ચ, ઓવરલેપ, Nifty 50 સાથે સરખામણી, ફાળવણી, ટેક્સ કે લક્ષ્ય વિશે પૂછો.`,
   };
 
-  function rankText(W, rq, h) {
-    const AI = window.XRayAI, r = AI.rankFunds(rq), d = r.live && window.XRayData ? window.XRayData.fmtDate(r.asOf) : r.asOf;
-    return W.cRank(r.list.length, r.cat ? h.t(r.cat) : "", r.period, r.total, W.cRankSrc(r.src, d)) + "\n"
-      + r.list.map((f, i) => `${i + 1}. ${f.name}${f.nj ? " (NJ)" : ""}: ${f.ret}%`).join("\n") + "\n" + W.cRankBuy;
-  }
-  function makeChat(W, writer) {
+  // Rankings come only from live AMFI data (XRayAI.rankAnswer); these sync
+  // paths never rank sample schemes, they say live data is unavailable.
+  const rankText = lang => window.XRayAI.rankUnavailable(lang);
+  function makeChat(W, writer, lang) {
     return function (a, q, h) {
-      const s = (q || "").toLowerCase(), w = writer(a, h), c = Object.fromEntries(a.checks.map(x => [x.key, x])), best = a.topNJ[0];
+      const s = (q || "").toLowerCase(), w = writer(a, h), c = Object.fromEntries(a.checks.map(x => [x.key, x]));
       const has = re => re.test(s);
       const AI = window.XRayAI, rq = AI && (AI.rankQuery(q) || (has(/suggest|recommend|which fund|which scheme|कौन-सा फंड|कौन सी स्कीम|सुझा|કયું ફંડ|કઈ સ્કીમ|સૂચવ/) && AI.rankQuery(q, true)));
-      if (rq) return rankText(W, rq, h);
+      if (rq) return rankText(lang);
       if (has(/overlap|same stock|duplicate|ओवरलैप|एक जैसे|ઓવરલેપ|સરખા/)) return w.facts.overlap + " " + W.cTailOverlap;
-      if (has(/cost|fee|expense|लागत|फीस|खर्च|ખર્ચ|ફી/)) return w.facts.cost + " " + W.cTailCost(best.name, best.ter);
+      if (has(/cost|fee|expense|लागत|फीस|खर्च|ખર્ચ|ફી/)) return w.facts.cost + " " + W.cTailCost();
       if (has(/tax|80c|elss|टैक्स|કર|ટેક્સ/) && c.tax) return w.facts.tax + " " + W.cTailTax;
-      if (has(/nifty|benchmark|return|perform|रिटर्न|प्रदर्शन|રિટર્ન|પ્રદર્શન/)) return w.facts.performance + " " + W.cTailPerf(best.name, best.cagr3);
+      if (has(/nifty|benchmark|return|perform|रिटर्न|प्रदर्शन|રિટર્ન|પ્રદર્શન/)) return w.facts.performance + " " + W.cTailPerf();
       if (has(/goal|target|sip|लक्ष्य|લક્ષ્ય/)) return w.facts.goal;
       if (has(/\bfd\b|deposit|bond|बॉन्ड|ब्याज|બોન્ડ|વ્યાજ/)) return c.fixedIncome ? w.facts.fixedIncome + " " + W.cTailFi : W.cNoFi;
       if (has(/ipo|stock|share|शेयर|શેર/) && c.concentration) return w.facts.concentration + " " + W.cTailConc;
       if (has(/risk|equity|allocation|जोखिम|आवंटन|જોખમ|ફાળવણી/)) return w.facts.allocation;
-      if (has(/nj|switch|invest|scheme|स्कीम|निवेश|સ્કીમ|રોકાણ/)) return W.cNJ(a.topNJ.slice(0, 3).map(f => `${f.name} (${f.cagr3}%)`).join(", "));
+      if (has(/nj|switch|invest|scheme|स्कीम|निवेश|સ્કીમ|રોકાણ/)) return W.cNJ(a.njSuggestions.filter(x => x.with).slice(0, 3).map(x => `${x.withName} (${x.toVal})`).join(", "));
       if (has(/score|health|स्कोर|સ્કોર/)) { const top = a.checks.slice().sort((x, y) => y.penalty - x.penalty)[0]; return W.cScore(a.score, h.t(a.grade), h.t(top.title)); }
       return W.cDefault(a.score, w.actions[0] ? w.actions[0].title : "—");
     };
   }
   I.NARR.hi = makeWriter(HI); I.NARR.gu = makeWriter(GU);
-  I.NARR.hiChat = makeChat(HI, I.NARR.hi); I.NARR.guChat = makeChat(GU, I.NARR.gu);
-  I.NARR.hiRank = (rq, h) => rankText(HI, rq, h); I.NARR.guRank = (rq, h) => rankText(GU, rq, h);
+  I.NARR.hiChat = makeChat(HI, I.NARR.hi, "hi"); I.NARR.guChat = makeChat(GU, I.NARR.gu, "gu");
+  I.NARR.hiRank = () => rankText("hi"); I.NARR.guRank = () => rankText("gu");
 })(window.I18N);

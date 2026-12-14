@@ -200,7 +200,7 @@ TOOLS = [
      "parameters": {"type": "object", "properties": {
          "client_id": {"type": "string"}, "status": {"type": "string", "enum": ["all", "processed", "bounced"]}}, "required": ["client_id"]}},
     {"name": "get_xray",
-     "description": "The client's WealthGenix X-Ray: Wealth Health Score, the result of each check (cost, overlap, performance, allocation, goal, tax), the top issues from the rulebook and the suggested actions and NJ alternatives.",
+     "description": "The client's WealthGenix X-Ray: Wealth Health Score, the result of each check (cost, overlap, performance, allocation, goal, tax), the top issues from the rulebook and the suggested actions and switch ideas (any fund house, bought on NJ E-Wealth).",
      "parameters": {"type": "object", "properties": {"client_id": {"type": "string"}}, "required": ["client_id"]}},
     {"name": "get_goal_progress",
      "description": "Progress towards the client's goal at current SIPs: target, projected value, % reached, shortfall and extra SIP needed.",
@@ -697,7 +697,7 @@ def write_offline(scope: dict, plan: dict, results: list) -> str:
         iss = "; ".join(i["finding"] for i in x["issues"][:2])
         sw = "; ".join(f"{s['replace']} → {s['with']} ({s['uplift']})" for s in x["njSuggestions"][:2])
         return (f"Wealth Health Score {x['score']}/100 ({x['grade']}). Biggest issues: {iss or 'none'}\nTop actions:\n{top}"
-                + (f"\nNJ alternatives to look at: {sw}." if sw else ""))
+                + (f"\nOptions to compare (any fund house, can be bought on NJ E-Wealth): {sw}." if sw else ""))
     if intent == "brief":
         p, a, al, x = res["get_client_profile"], res["get_asset_allocation"], res["get_alerts"]["alerts"], res["get_xray"]
         first = p["name"].split()[0]
@@ -744,5 +744,6 @@ def system_prompt(scope: dict, client_id: str | None, agent_text: str, role_text
     return (base + ctx + f"\nData as of {book()['asOf']}. All data is a MOCK demo book."
             "\nDefault market: India. 'Top funds', tax rules, rates and products mean India unless the user names another country; "
             "if they name one (for example the US), answer for that country and say WealthGenix data covers Indian schemes only."
-            "\nNever state a number that is not in a tool result. If the tools don't have it, say so."
+            "\nNever state a number that is not in a tool result or the live market data. If neither has it, say so."
+            "\nNJ is the platform, not the product: never push NJ Mutual Fund's own schemes. Any scheme can be bought on NJ E-Wealth."
             "\nAnswer in at most 120 words. Plain text, no markdown tables." + lang_note)

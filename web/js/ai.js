@@ -230,7 +230,7 @@
   function generalChat(q, lang) {
     const L = root.I18N, f = k => (L ? L.f(k) : k);
     const rq = rankQuery(q) || (/which fund|which scheme|suggest|recommend|good fund|कौन-सा फंड|कौन सी स्कीम|सुझा|કયું ફંડ|કઈ સ્કીમ|સૂચવ/i.test(q) && rankQuery(q, true));
-    if (rq) return lang !== "en" && L && L.rank ? L.rank(rq, lang) : rankReply(rankFunds(rq));
+    if (rq) return rankUnavailable(lang);
     return f("gen." + generalTopic(q));
   }
   function generalTopic(q) {
@@ -344,11 +344,11 @@
     } else if (a.status === "mixed") {
       headline = `${first}, your portfolio scores ${a.score}/100. Your NJ fund is pulling its weight; the rest is leaking value.`;
       summary = `${a.njShare}% of your money is with NJ and it is doing well. The other funds carry ${c.cost.data.extraPerYear > 0 ? `₹${fmt(c.cost.data.extraPerYear)} a year in excess fees` : "avoidable risks"}${trailing.length ? ` and ${trailing.length} of them trail the benchmark` : ""}.`;
-      nj_message = `Consolidating with NJ could put more of your money in schemes like ${a.topNJ[0].name} (${a.topNJ[0].cagr3}% 3-year return).`;
+      nj_message = `Bring the rest under one roof: buy any scheme on the NJ E-Wealth app, and an NJ partner can help pick better options for the funds that are leaking value.`;
     } else {
       headline = `${first}, your portfolio scores ${a.score}/100, and we found ${Math.min(3, a.actions.length)} money leaks.`;
       summary = `You hold ${a.totals.funds} ${a.mix && a.mix.length > 1 ? "investments" : "funds"} worth ₹${fmt(a.totals.value)}. ${trailing.length ? `${trailing.length} ${trailing.length === 1 ? "trails" : "trail"} the ${trailing[0].benchmark}, ` : ""}${c.overlap.data.pairs.length ? "several own the same stocks, " : ""}${c.fixedIncome && c.fixedIncome.severity !== "good" ? "some FDs or bonds earn less than inflation after tax or carry credit risk, " : ""}${c.concentration && c.concentration.severity !== "good" ? "a few stock or IPO bets carry too much weight, " : ""}and you pay about ₹${fmt(c.cost.data.extraPerYear)} a year more than you need to.`;
-      nj_message = `An NJ partner can fix this in one conversation, and schemes like ${a.topNJ[0].name} have delivered ${a.topNJ[0].cagr3}% a year over 3 years.`;
+      nj_message = `An NJ partner can fix this in one conversation, and you can buy any scheme, from any fund house, on the NJ E-Wealth app.`;
     }
 
     const insights = {
@@ -386,7 +386,7 @@
         if (d.harvestSave) bits.push(`Selling and rebuying ₹${fmt(d.harvest)} of long-term gains before 31 March uses this year's ₹${fmt(d.rules.ltcgExemption)} tax-free limit and saves about ₹${fmt(d.harvestSave)} of tax later`);
         if (d.lossSave) bits.push(`booking the loss on ${d.lossHoldings[0].name} cuts about ₹${fmt(d.lossSave)} more`);
         if (d.save80C) bits.push(`an ELSS SIP could use the ₹${fmt(d.gap80C)} left in your 80C limit`);
-        if (d.switchRows.length) bits.push(d.switchTax ? `moving to NJ schemes costs about ₹${fmt(d.switchTax)} in tax, which the higher return earns back in about ${d.paybackMonths} month${d.paybackMonths > 1 ? "s" : ""}` : `moving to NJ schemes costs no tax this year`);
+        if (d.switchRows.length) bits.push(d.switchTax ? `moving to the suggested schemes costs about ₹${fmt(d.switchTax)} in tax, which the higher return earns back in about ${d.paybackMonths} month${d.paybackMonths > 1 ? "s" : ""}` : `moving to the suggested schemes costs no tax this year`);
         return bits.length ? bits.slice(0, 3).join("; ").replace(/^./, x => x.toUpperCase()) + "." : "No tax leaks this year. Your NJ partner can plan next year's harvesting.";
       })() } : {}),
       goal: c.goal.data.progress >= 100
@@ -399,7 +399,7 @@
       const pad = [
         { title: "Step up your SIP by 10% each year", why: "A yearly step-up keeps the plan ahead of inflation and salary growth." },
         { title: "Review once a year with your NJ partner", why: "A short annual review keeps your mix matched to your goal." },
-        { title: "Add a tax-saving NJ ELSS SIP", why: "Save tax under the old regime while staying invested in equity." },
+        { title: "Add a tax-saving ELSS SIP", why: "Save tax under the old regime while staying invested in equity." },
       ][actions.length];
       actions.push(pad);
     }
@@ -415,8 +415,10 @@
   }
 
   // ------------------------------------------------------------------------
-  // "Top / best schemes" questions. Any AMC's scheme may be named; buying is
-  // always pointed to the NJ E-Wealth app.
+  // "Top / best schemes" questions. Answered ONLY from the live AMFI ranking of
+  // every Indian scheme (rankAnswer); never from the demo/sample schemes in
+  // config.js, and no NJ scheme is added or tagged. Any AMC's scheme may be
+  // named; buying is pointed to the NJ E-Wealth app (NJ is the platform).
   const CATS = ["Large Cap", "Mid Cap", "Small Cap", "Flexi Cap", "Value", "ELSS", "Thematic", "Index", "Balanced Advantage", "Arbitrage", "Corporate Bond", "Overnight", "Liquid"];
   function rankQuery(q, suggest) {
     const s = (q || "").toLowerCase();
@@ -430,29 +432,6 @@
     const cat = CATS.find(c => s.includes(c.toLowerCase()) || s.includes(c.toLowerCase().replace(" ", "")));
     return { n, period, cat };
   }
-  function rankFunds({ n, period, cat }) {
-    const CFG = root.XRAY_CONFIG, key = "cagr" + period;
-    const pool = CFG.funds.filter(f => !f.fromCas && typeof f[key] === "number" && (!cat || f.category === cat));
-    const list = pool.slice().sort((a, b) => b[key] - a[key]).slice(0, n)
-      .map(f => ({ name: f.name, category: f.category, nj: !!f.nj, ret: f[key],
-        real: !!(f.isLive || (period === 1 ? f.cagr1Live : f.illustrativeCagr3 != null)) }));
-    const real = list.filter(f => f.real).length;
-    const src = !real ? "illus" : real === list.length ? "live" : "mixed";
-    return { list, total: pool.length, period, cat, src, live: src !== "illus", asOf: src !== "illus" ? CFG.dataStatus.asOf : null };
-  }
-  const rankLines = r => r.list.map((f, i) => `${i + 1}. ${f.name}${f.nj ? " (NJ)" : ""}: ${f.ret}%`).join("\n");
-  function rankReply(r) {
-    if (!r.list.length) return `WealthGenix has no ${r.cat || ""} schemes with ${r.period}-year returns to compare yet. An NJ partner can share the full list, and you can buy any scheme in the NJ E-Wealth app.`;
-    const d = r.asOf && root.XRayData ? root.XRayData.fmtDate(r.asOf) : r.asOf;
-    const src = r.src === "live" ? `AMFI NAVs as of ${d}` : r.src === "mixed" ? `AMFI NAVs as of ${d} where available, illustrative for the rest` : "illustrative demo data";
-    const head = r.list.length === 1
-      ? `The top ${r.cat ? r.cat + " " : ""}scheme by ${r.period}-year return WealthGenix tracks (${src}):`
-      : `Top ${r.list.length} ${r.cat ? r.cat + " " : ""}mutual fund schemes by ${r.period}-year return, from the ${r.total} schemes WealthGenix tracks (${src}):`;
-    return `${head}\n${rankLines(r)}\n`
-      + "Past returns do not guarantee future returns. To buy any of these, use the NJ E-Wealth app, and an NJ partner can check which ones fit your goal and risk.";
-  }
-
-
   // ------------------------------------------------------------------------
   // Market. Every answer defaults to INDIA ("top 10 MFs" = Indian schemes).
   // Only when the question names another country do we answer for that one.
@@ -523,44 +502,42 @@
       tail: "Past returns do not guarantee future returns. You can buy any of these in the NJ E-Wealth app, and an NJ partner can check which ones fit your goal and risk.",
       warm: (x, t) => `I'm loading today's returns for every mutual fund in India from AMFI${t ? ` (${x} of ${t} schemes so far)` : ""}. Ask again in a minute for the full ranking. You can buy any scheme in the NJ E-Wealth app.`,
       none: c => `I couldn't find ${c ? c + " " : ""}schemes with enough history for that period. Try another period, or ask an NJ partner. You can buy any scheme in the NJ E-Wealth app.`,
-      sample: "Live market data isn't reachable from this server right now, so this list uses the WealthGenix sample schemes, not the whole Indian market.",
+      unavailable: "I can't rank funds right now: live market data (AMFI NAVs for every mutual fund in India) isn't available, and I won't guess or pass off demo funds as the market. Please try again in a few minutes. Meanwhile you can compare any scheme's returns and costs on the NJ E-Wealth app, and an NJ partner can help you choose.",
     },
     hi: {
       head: (k, c, p, t, d) => `${p} साल के रिटर्न के हिसाब से भारत के टॉप ${k} ${c ? c + " " : ""}म्यूचुअल फंड (डायरेक्ट प्लान, ग्रोथ; ${t} स्कीमों में से, AMFI NAV ${d} तक):`,
       tail: "पिछला रिटर्न भविष्य की गारंटी नहीं है। इनमें से कोई भी स्कीम NJ E-Wealth ऐप में खरीदें, और NJ पार्टनर बताएँगे कि आपके लक्ष्य और जोखिम के लिए कौन-सी सही है।",
       warm: (x, t) => `मैं AMFI से भारत के हर म्यूचुअल फंड का आज का रिटर्न लोड कर रहा हूँ${t ? ` (अब तक ${t} में से ${x} स्कीम)` : ""}। पूरी रैंकिंग के लिए एक मिनट बाद फिर पूछें। आप कोई भी स्कीम NJ E-Wealth ऐप में खरीद सकते हैं।`,
       none: c => `उस अवधि के लिए पर्याप्त इतिहास वाली ${c ? c + " " : ""}स्कीमें नहीं मिलीं। दूसरी अवधि आज़माएँ या NJ पार्टनर से पूछें।`,
-      sample: "इस सर्वर से अभी लाइव बाज़ार डेटा नहीं मिल रहा, इसलिए यह सूची WealthGenix की सैंपल स्कीमों से है, पूरे भारतीय बाज़ार से नहीं।",
+      unavailable: "अभी मैं फंड की रैंकिंग नहीं दे सकता: लाइव बाज़ार डेटा (भारत के हर म्यूचुअल फंड का AMFI NAV) उपलब्ध नहीं है, और मैं अंदाज़ा नहीं लगाऊँगा या डेमो फंड को बाज़ार की तरह नहीं दिखाऊँगा। कुछ मिनट बाद फिर पूछें। तब तक आप NJ E-Wealth ऐप पर किसी भी स्कीम का रिटर्न और खर्च देख सकते हैं, और NJ पार्टनर चुनने में मदद करेंगे।",
     },
     gu: {
       head: (k, c, p, t, d) => `${p} વર્ષના રિટર્ન મુજબ ભારતના ટોપ ${k} ${c ? c + " " : ""}મ્યુચ્યુઅલ ફંડ (ડાયરેક્ટ પ્લાન, ગ્રોથ; ${t} સ્કીમમાંથી, AMFI NAV ${d} સુધી):`,
       tail: "ભૂતકાળનું રિટર્ન ભવિષ્યની ગેરંટી નથી. આમાંથી કોઈ પણ સ્કીમ NJ E-Wealth ઍપમાં ખરીદો, અને NJ પાર્ટનર કહેશે કે તમારા લક્ષ્ય અને જોખમ માટે કઈ યોગ્ય છે.",
       warm: (x, t) => `હું AMFI પરથી ભારતના દરેક મ્યુચ્યુઅલ ફંડનું આજનું રિટર્ન લોડ કરી રહ્યો છું${t ? ` (અત્યાર સુધી ${t}માંથી ${x} સ્કીમ)` : ""}. આખી રેન્કિંગ માટે એક મિનિટ પછી ફરી પૂછો. તમે કોઈ પણ સ્કીમ NJ E-Wealth ઍપમાં ખરીદી શકો છો.`,
       none: c => `એ સમયગાળા માટે પૂરતા ઇતિહાસવાળી ${c ? c + " " : ""}સ્કીમ મળી નથી. બીજો સમયગાળો અજમાવો કે NJ પાર્ટનરને પૂછો.`,
-      sample: "આ સર્વર પરથી હમણાં લાઇવ બજાર ડેટા મળતો નથી, એટલે આ યાદી WealthGenix ની સેમ્પલ સ્કીમમાંથી છે, આખા ભારતીય બજારમાંથી નહીં.",
+      unavailable: "હમણાં હું ફંડની રેન્કિંગ આપી શકતો નથી: લાઇવ બજાર ડેટા (ભારતના દરેક મ્યુચ્યુઅલ ફંડની AMFI NAV) ઉપલબ્ધ નથી, અને હું અનુમાન નહીં કરું કે ડેમો ફંડને બજાર તરીકે નહીં બતાવું. થોડી મિનિટ પછી ફરી પૂછો. ત્યાં સુધી તમે NJ E-Wealth ઍપ પર કોઈ પણ સ્કીમનું રિટર્ન અને ખર્ચ જોઈ શકો છો, અને NJ પાર્ટનર પસંદ કરવામાં મદદ કરશે.",
     },
   };
+  const rankUnavailable = (lang = "en") => (RANK_TXT[lang] || RANK_TXT.en).unavailable;
   async function rankAnswer(rq, lang = "en") {
-    const T = RANK_TXT[lang] || RANK_TXT.en, L = root.I18N;
+    const T = RANK_TXT[lang] || RANK_TXT.en;
     const r = await liveRank(rq);
     if (r && r.warming) return T.warm(r.done, r.total);
     if (r && r.list) {
       if (!r.list.length) return T.none(rq.cat);
       const d = root.XRayData && r.asOf ? root.XRayData.fmtDate(r.asOf) : r.asOf;
       return T.head(r.list.length, rq.cat || "", r.period, r.total, d) + "\n"
-        + r.list.map((f, i) => `${i + 1}. ${f.name}${f.nj ? " (NJ)" : ""} (${f.category}): ${f.ret}%`).join("\n") + "\n" + T.tail;
+        + r.list.map((f, i) => `${i + 1}. ${f.name} (${f.category}): ${f.ret}%`).join("\n") + "\n" + T.tail;
     }
-    // No market data (opened as a file, or the server can't reach AMFI): say so, then the sample list.
-    const sample = lang !== "en" && L && L.rank ? L.rank(rq, lang) : rankReply(rankFunds(rq));
-    return T.sample + "\n" + sample;
+    // No market data (opened as a file, demo mode, or the server can't reach AMFI): say so honestly.
+    return T.unavailable;
   }
 
   function offlineChat(a, q) {
-    const rq = rankQuery(q);
-    if (rq) return rankReply(rankFunds(rq));
+    if (rankQuery(q)) return (RANK_TXT.en).unavailable;
     q = (q || "").toLowerCase();
     const c = Object.fromEntries(a.checks.map(x => [x.key, x]));
-    const best = a.topNJ[0];
     const named = a.holdings.find(h => { const k = String(h.name || "").toLowerCase().split(/\s+/).slice(0, 2).join(" "); return k.length >= 5 && q.includes(k); });
     if (named && !/\b(fd|fds|deposit|bond)\b/.test(q)) {
       const pf = ((c.performance && c.performance.data && c.performance.data.funds) || []).find(x => x.fund === named.name);
@@ -574,16 +551,20 @@
     if (/partner|\bcall\b|book|talk to|advisor|adviser/.test(q)) return `Yes. Tap "Fix this with an NJ partner" to book a free call. Your partner gets this X-Ray (score ${a.score}/100) and its top actions before the call, so you don't have to explain everything again.`;
     if (/\bgold\b/.test(q)) { const g = a.mix.find(m => m.kind === "gold"); return g ? `Gold is ₹${fmt(g.value)}, ${g.share}% of your portfolio. Many planners keep gold at 5 to 10% as a hedge; Sovereign Gold Bonds or gold funds avoid making charges and storage worries.` : "Your X-Ray has no gold. Some investors keep 5 to 10% in gold as a hedge, through gold funds or Sovereign Gold Bonds."; }
     if (/overlap|same stock|duplicate/.test(q)) return c.overlap.fact + " Holding one fund per style gives you the same exposure with fewer fees. An NJ partner can suggest which one to keep.";
-    if (/cost|fee|expense|ter|charge/.test(q)) return c.cost.fact + ` NJ schemes such as ${best.name} run at a ${best.ter}% expense ratio.`;
-    if (/nifty|benchmark|return|perform|lag/.test(q)) return c.performance.fact + ` For comparison, ${best.name} has delivered ${best.cagr3}% a year over 3 years (past performance is not a guarantee of future returns).`;
+    if (/cost|fee|expense|ter|charge/.test(q)) return c.cost.fact + " Lower-cost schemes exist in most categories, and the X-Ray's switch ideas show them where live data is available.";
+    if (/nifty|benchmark|return|perform|lag/.test(q)) return c.performance.fact + " Ask me for the top funds in a category (for example \"top mid cap funds by 3-year return\") to compare with the whole market (past performance is not a guarantee of future returns).";
     if (/equity|allocation|asset mix|risk/.test(q) && !/\b(fds?|bonds?|deposit)\b/.test(q)) return c.allocation.fact;
     if (/goal|target|sip|enough/.test(q)) return c.goal.fact;
     if (/save tax|tax|80c|elss|harvest|capital gain/.test(q) && c.tax) return c.tax.fact + " Your NJ partner can time the sales before 31 March.";
     if (/\bfds?\b|deposit|bond|fixed|interest|rating/.test(q)) return c.fixedIncome ? c.fixedIncome.fact + " NJ E-Wealth offers AAA-rated bonds and corporate FDs, and an NJ partner can help pick ones that mature before your goal." : "You have no FDs or bonds in this X-Ray. Add them in the form to check their real return and safety.";
-    if (/ipo|share|stock|equity/.test(q) && c.concentration) return c.concentration.fact + " You can apply to IPOs and hold diversified NJ schemes in the same NJ E-Wealth app.";
+    if (/ipo|share|stock|equity/.test(q) && c.concentration) return c.concentration.fact + " You can apply to IPOs and hold diversified funds from any fund house in the same NJ E-Wealth app.";
     if (/risk|equity|debt|allocation|safe/.test(q)) return c.allocation.fact;
-    if (/which fund|which scheme|suggest|recommend|where (should|to) (i )?invest|good fund/.test(q)) return rankReply(rankFunds(rankQuery(q, true)));
-    if (/nj|switch|invest|app/.test(q)) return `Based on your X-Ray, NJ schemes worth discussing are ${a.topNJ.slice(0, 3).map(f => `${f.name} (${f.cagr3}%)`).join(", ")}. You can buy any scheme through the NJ E-Wealth app, and an NJ partner can confirm what suits you.`;
+    if (/which fund|which scheme|suggest|recommend|where (should|to) (i )?invest|good fund/.test(q)) return (RANK_TXT.en).unavailable;
+    if (/nj|switch|invest|app/.test(q)) {
+      const sw = a.njSuggestions.filter(s => s.with).slice(0, 3);
+      return (sw.length ? `Based on your X-Ray and live AMFI data, options worth comparing are ${sw.map(s => `${s.withName} instead of ${s.replace}`).join("; ")}. ` : "")
+        + "You can buy any scheme, from any fund house, through the NJ E-Wealth app, and an NJ partner can confirm what suits you.";
+    }
     if (/score|health|why (is|was) my|what('?s| is) wrong|explain my|my report|what should i do|do first|change anything|diversif/.test(q)) {
       const worst = a.checks.filter(x => x.severity === "high" || x.severity === "medium").sort((x, y) => y.penalty - x.penalty).slice(0, 2);
       return `Your Wealth Health Score is ${a.score}/100 (${a.grade}).` + (worst.length ? ` The biggest drags: ${worst.map(x => x.fact).join(" ")}` : " Nothing major is wrong.")
@@ -592,5 +573,5 @@
     return `Your score is ${a.score}/100. The top fix is: ${a.actions[0] ? a.actions[0].title : "keep doing what you are doing"}. Ask me about costs, overlap, returns vs Nifty 50, allocation or your goal.`;
   }
 
-  root.XRayAI = { health, explain, chat, chatStream, timedFetch, LIMIT, generalTopic, questionScope, isPersonal, offline, docHelp, docHelpOffline, rankQuery, rankFunds, rankIntent, rankAnswer, marketOf, foreignAnswer, get status() { return status; }, FORCE_OFFLINE };
+  root.XRayAI = { health, explain, chat, chatStream, timedFetch, LIMIT, generalTopic, questionScope, isPersonal, offline, docHelp, docHelpOffline, rankQuery, rankIntent, rankAnswer, rankUnavailable, marketOf, foreignAnswer, get status() { return status; }, FORCE_OFFLINE };
 })(window);

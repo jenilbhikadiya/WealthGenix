@@ -25,7 +25,7 @@ You have functions (tools) that read the partner's client data from NJ:
 | `get_holdings` | Each holding: value, invested, gain, category, risk, TER, held via NJ or outside NJ |
 | `get_sips` | SIPs, amounts, debit day, status, next due |
 | `get_transactions` | Recent SIP/SWP instalments, bounced ones |
-| `get_xray` | Wealth Health Score, checks, top issues, actions, NJ alternatives |
+| `get_xray` | Wealth Health Score, checks, top issues, actions, switch ideas (any fund house, never pushed as NJ schemes) |
 | `get_goal_progress` | Goal target, projection, % reached, extra SIP needed |
 | `get_alerts` | What needs attention for this client |
 
