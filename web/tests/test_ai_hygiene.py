@@ -24,6 +24,12 @@ import server  # noqa: E402
 DUMB = ("Assistant: **Sure!** Here is the answer.\n\n### Answer\n* A SIP is a *monthly* investment.\n* It is **simple**.\n"
         "A SIP is a monthly investment. A SIP is a monthly investment.\n\n(Question type: GENERAL)<|im_end|>")
 CLEAN = "Sure! Here is the answer.\n\nAnswer\n• A SIP is a monthly investment.\n• It is simple."
+# The chat keeps a small markdown subset (lists, tables, bold) for js/md.js.
+CLEAN_MD = "**Sure!** Here is the answer.\n\n### Answer\n- A SIP is a monthly investment.\n- It is **simple**."
+TABLE = ("Top 3 by AUM:\n\n## Largest\n| # | Scheme | AUM |\n|---|---|---|\n| 1 | Alpha Fund | ₹91,200 cr. |\n"
+         "| 2 | Beta Fund (Direct) | ₹64,850 cr |\n\n---\n* Check the factsheet.\n+ AUM changes monthly.\n1. First step\n2. Second step")
+TABLE_MD = ("Top 3 by AUM:\n\n### Largest\n| # | Scheme | AUM |\n|---|---|---|\n| 1 | Alpha Fund | ₹91,200 cr. |\n"
+            "| 2 | Beta Fund (Direct) | ₹64,850 cr |\n\n- Check the factsheet.\n- AUM changes monthly.\n1. First step\n2. Second step")
 
 
 class Cleaning(unittest.TestCase):
@@ -37,6 +43,17 @@ class Cleaning(unittest.TestCase):
             c = server.StreamCleaner()
             out = "".join(c.feed(DUMB[i:i + n]) for i in range(0, len(DUMB), n)) + c.flush()
             self.assertEqual(out, CLEAN, f"chunks of {n}")
+
+    def test_chat_keeps_lists_tables_and_bold(self):
+        self.assertEqual(server.clean_reply(DUMB, md=True), CLEAN_MD)
+        self.assertEqual(server.clean_reply(TABLE, md=True), TABLE_MD)
+
+    def test_stream_cleaner_keeps_structure_for_any_chunking(self):
+        for text, want in ((DUMB, CLEAN_MD), (TABLE, TABLE_MD)):
+            for n in (1, 2, 5, 13, 80):
+                c = server.StreamCleaner(md=True)
+                out = "".join(c.feed(text[i:i + n]) for i in range(0, len(text), n)) + c.flush()
+                self.assertEqual(out, want, f"chunks of {n}")
 
     def test_strip_think(self):
         self.assertEqual(server.strip_think("<think>plan</think>\n\nHi"), "Hi")
@@ -106,7 +123,7 @@ class EndToEnd(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.port = {m: cls.start(m) for m in ("dumb", "think", "reasoning", "hermes", "strict", "error")}
+        cls.port = {m: cls.start(m) for m in ("dumb", "think", "reasoning", "hermes", "strict", "error", "md", "ok")}
 
     @classmethod
     def tearDownClass(cls):
@@ -130,11 +147,34 @@ class EndToEnd(unittest.TestCase):
             code, j = self.post(mode, "/api/chat", self.Q)
             self.assertEqual(code, 200, mode)
             self.assertTrue(j["reply"], mode)
-            self.assertNotRegex(j["reply"], r"<think>|<\|im_end\|>|\*\*|Question type", mode)
+            self.assertNotRegex(j["reply"], r"<think>|<\|im_end\|>|Question type|```|^#", mode)
             code, text = self.post(mode, "/api/chat", {**self.Q, "stream": True}, raw=True)
             self.assertEqual(code, 200, mode)
             self.assertTrue(text.strip(), mode)
-            self.assertNotRegex(text, r"<think>|<\|im_end\|>|\*\*|Question type", mode)
+            self.assertNotRegex(text, r"<think>|<\|im_end\|>|Question type|```|^#", mode)
+
+    def test_chat_answer_keeps_its_table_and_list(self):
+        q = {"messages": [{"role": "user", "content": "suggest top 3 schemes in india with largest aum"}]}
+        code, j = self.post("md", "/api/chat", q)
+        self.assertEqual(code, 200)
+        code, text = self.post("md", "/api/chat", {**q, "stream": True}, raw=True)
+        self.assertEqual(code, 200)
+        for reply in (j["reply"], text):
+            lines = reply.split("\n")
+            self.assertIn("| # | Scheme | Category | AUM | Source |", lines)
+            self.assertIn("|---|---|---|---|---|", lines)
+            self.assertEqual(sum(1 for x in lines if x.startswith("| ") and "cr" in x), 3)
+            self.assertIn("- A bigger fund isn't always a better one.", lines)
+            self.assertIn("### Largest schemes (mock data)", lines)
+            self.assertNotIn("---\n-", reply.replace("|---", ""))  # the horizontal rule is dropped
+        self.assertEqual(j["reply"], text.strip())
+
+    def test_aum_question_without_web_search_is_answered_honestly(self):
+        q = {"messages": [{"role": "user", "content": "suggest top 10 scheme in india with largest aum"}]}
+        code, j = self.post("ok", "/api/chat", q)
+        self.assertEqual(code, 200)
+        self.assertTrue(j["reply"].startswith("LIVE(noaum):"), j["reply"])
+        self.assertIn("\n- AMFI's monthly AUM data", j["reply"])
 
     def test_model_down_is_an_error_the_browser_can_fall_back_on(self):
         self.assertEqual(self.post("error", "/api/chat", self.Q)[0], 502)

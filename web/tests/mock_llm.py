@@ -2,13 +2,15 @@
 
     python3 tests/mock_llm.py PORT [MODE]
 
-MODE: ok | think | reasoning | hermes | tools | fence | error | strict | dumb
+MODE: ok | think | reasoning | hermes | tools | fence | error | strict | dumb | md
   think/reasoning  Qwen3 thinking (inline <think> or reasoning_content); skipped when
                    chat_template_kwargs.enable_thinking is false, as vLLM/SGLang do
   hermes           tool calls come back as <tool_call> text (vLLM without a tool parser)
   strict           rejects chat_template_kwargs with HTTP 400
   dumb             a small sloppy model: markdown, echoed tags, <|im_end|>, repeats,
                    broken JSON, wrong tool names and arguments, repeated lookups
+  md               chat answers as a structured markdown answer (heading, table, bullets,
+                   a horizontal rule), as asked by njdata.CHAT_FORMAT
 """
 import json, os, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -16,6 +18,20 @@ MODE = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("MOCK_MODE", "ok")
 LOG = open(os.devnull, "w")
 THINK = ("Okay, the user is asking something. Let me think step by step about the portfolio, the rules, the numbers, "
          "the market and how to word this nicely for an Indian investor. ") * 12  # ~300 words
+
+# A structured answer with the usual small-model extras (## heading, * bullets, ---).
+# Scheme names are made up: this is a test fixture, not market data.
+MD_ANSWER = ("Here are the 3 largest schemes in the mock web results, by **AUM**:\n\n"
+             "## Largest schemes (mock data)\n"
+             "| # | Scheme | Category | AUM | Source |\n|---|---|---|---|---|\n"
+             "| 1 | Mockwell Flexi Cap Fund | Flexi Cap | ₹91,200 cr | mockamc.example |\n"
+             "| 2 | Testline Large Cap Fund | Large Cap | ₹64,850 cr | testline.example |\n"
+             "| 3 | Samplegrove Liquid Fund | Liquid | ₹58,300 cr | samplegrove.example |\n\n"
+             "---\n"
+             "* AUM changes every month, so check the latest factsheet.\n"
+             "* A bigger fund isn't always a better one.\n\n"
+             "Contact an NJ advisor for free to compare size, cost and returns.")
+
 
 def answer_for(body):
     msgs = body.get("messages", [])
@@ -34,6 +50,12 @@ def answer_for(body):
         return "LIVE(context): answer from the tool results in the prompt."
     if "LIVE WEB RESULTS (searched" in sysmsg:
         return "LIVE(web): Mockchem Industries gained 196% since its 2026 IPO, per the web results."
+    if MODE == "md":
+        return MD_ANSWER
+    if "NO LIVE AUM DATA" in sysmsg:
+        return ("LIVE(noaum): I don't have live **AUM (fund size)** data, so I can't rank schemes by size.\n\n"
+                "Where to check:\n- AMFI's monthly AUM data (amfiindia.com)\n- Each scheme's latest factsheet\n\n"
+                "You can also ask me for the top funds by 3-year return.")
     if "NO LIVE DATA: this question" in sysmsg:
         return "LIVE(noweb): I don't have live data for IPO returns. Check NSE or BSE."
     return "LIVE: Mock answer to '" + str(last.get("content"))[:60].replace("\n", " ") + "'. A SIP is a monthly investment."

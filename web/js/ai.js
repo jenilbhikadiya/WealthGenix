@@ -229,6 +229,7 @@
   // under gen.* so Hindi and Gujarati work too.
   function generalChat(q, lang) {
     const L = root.I18N, f = k => (L ? L.f(k) : k);
+    if (isAum(q) && /\b(top|best|largest|biggest|highest|most|list|which|rank|ranking|suggest)\b|सबसे|टॉप|સૌથી|ટોપ/i.test(q)) return aumUnavailable(lang);
     const rq = rankQuery(q) || (/which fund|which scheme|suggest|recommend|good fund|कौन-सा फंड|कौन सी स्कीम|सुझा|કયું ફંડ|કઈ સ્કીમ|સૂચવ/i.test(q) && rankQuery(q, true));
     if (rq) return rankUnavailable(lang);
     return f("gen." + generalTopic(q));
@@ -472,10 +473,17 @@
   // ranking. "gold fund" / "bond funds" are still funds. Mirrors NOT_MF in websearch.py.
   const NON_MF = /\b(ipos?|stocks?|shares?|equities|bonds?|fds?|fixed[ -]?incomes?|fixed deposits?|term deposits?|deposits?|ncds?|debentures?|t-?bills?|treasury bills?|g-?secs?|government securities|gilts?|ppf|nsc|scss|kvp|post office|small savings|savings schemes?|sgbs?|sovereign gold|gold|silver|crypto|bitcoin|reits?|invits?|real estate|property|insurance|nps|annuit(y|ies))\b(?!\s+(mutual\s+)?(funds?|schemes?|etfs?)\b)|आईपीओ|शेयर|एफडी|बॉन्ड|આઈપીઓ|શેર|એફડી|બોન્ડ/i;
   const FUND_WORD = /\bfunds?\b|\bschemes?\b|\bmf\b|\betfs?\b|फंड|स्कीम|ફંડ|સ્કીમ/i;
+  // Fund size (AUM) is not in the AMFI NAV data, so "largest funds by AUM" is
+  // never answered with the return ranking: it goes to the model (live web
+  // results when search is on) or gets an honest "no live AUM data" answer.
+  // Mirrors AUM in websearch.py.
+  const AUM = /\b(aum|aaum|assets? under management|fund size|corpus size|size of (the )?(fund|scheme)s?|(largest|biggest) (\w+ ){0,3}(mutual )?(funds?|schemes?|amcs?|fund houses?)|(funds?|schemes?|amcs?) (with|by) (the )?(largest|biggest|highest|most) (aum|assets|size|corpus))\b|एयूएम|સૌથી મોટા|सबसे बड़े/i;
+  const isAum = q => AUM.test(String(q || ""));
   function rankIntent(messages) {
     const users = (messages || []).filter(m => m.role === "user").map(m => m.content || "");
     const q = users[users.length - 1] || "";
     if (marketOf(q) !== "India") return null; // another country: not the Indian ranking
+    if (isAum(q)) return null; // fund size, not returns
     if (NON_MF.test(q) && !FUND_WORD.test(q.replace(NON_MF, ""))) return null; // "top 10 fixed incomes", "suggest some FDs"
     if (/\b(replace|switch|sell|exit|redeem)\b/i.test(q) && !rankQuery(q)) return null; // about their own funds
     const own = rankQuery(q) || (SUGGEST.test(q) && rankQuery(q, true));
@@ -505,27 +513,35 @@
   const RANK_TXT = {
     en: {
       head: (k, c, p, t, d) => `Top ${k} ${c ? c + " " : ""}mutual funds in India by ${p}-year return (Direct Plan, Growth; ranked from ${t} schemes, AMFI NAVs as of ${d}):`,
+      cols: p => ["#", "Scheme", "Category", `${p}Y return`],
+      aum: "I don't have live **AUM (fund size)** data, so I can't rank schemes by size without guessing. AUM changes every month.\n\nWhere to check the latest AUM:\n- AMFI's monthly AUM data on amfiindia.com\n- Each scheme's latest factsheet on its fund house's website\n\nI can rank every Indian scheme by return instead: ask \"top 10 funds by 3-year return\". A bigger fund isn't always a better one: contact an NJ advisor for free to compare any scheme's size, cost and returns.",
       tail: "Past returns do not guarantee future returns. Contact an NJ advisor for free to invest in any of these and check which ones fit your goal and risk.",
       warm: (x, t) => `I'm loading today's returns for every mutual fund in India from AMFI${t ? ` (${x} of ${t} schemes so far)` : ""}. Ask again in a minute for the full ranking. An NJ advisor can help you invest in any scheme.`,
       none: c => `I couldn't find ${c ? c + " " : ""}schemes with enough history for that period. Try another period, or contact an NJ advisor for free.`,
-      unavailable: "I can't rank funds right now: live market data (AMFI NAVs for every mutual fund in India) isn't available, and I won't guess or pass off demo funds as the market. Please try again in a few minutes. Meanwhile an NJ advisor can compare any scheme's returns and costs with you and help you choose.",
+      unavailable: "I can't rank funds right now: **live market data** (AMFI NAVs for every mutual fund in India) **isn't available**, and I won't guess or pass off demo funds as the market.\n\n- Please try again in a few minutes.\n- Meanwhile, an NJ advisor can compare any scheme's returns and costs with you and help you choose.",
     },
     hi: {
       head: (k, c, p, t, d) => `${p} साल के रिटर्न के हिसाब से भारत के टॉप ${k} ${c ? c + " " : ""}म्यूचुअल फंड (डायरेक्ट प्लान, ग्रोथ; ${t} स्कीमों में से, AMFI NAV ${d} तक):`,
+      cols: p => ["#", "स्कीम", "कैटेगरी", `${p} साल रिटर्न`],
+      aum: "मेरे पास लाइव **AUM (फंड का आकार)** डेटा नहीं है, इसलिए मैं अंदाज़ा लगाए बिना स्कीमों को आकार के हिसाब से रैंक नहीं कर सकता। AUM हर महीने बदलता है।\n\nताज़ा AUM यहाँ देखें:\n- amfiindia.com पर AMFI का मासिक AUM डेटा\n- फंड हाउस की वेबसाइट पर हर स्कीम की ताज़ा फ़ैक्टशीट\n\nइसकी जगह मैं भारत की हर स्कीम को रिटर्न के हिसाब से रैंक कर सकता हूँ: पूछें \"3 साल के रिटर्न के हिसाब से टॉप 10 फंड\"। बड़ा फंड हमेशा बेहतर नहीं होता: किसी भी स्कीम का आकार, खर्च और रिटर्न मिलाने के लिए मुफ़्त में NJ सलाहकार से संपर्क करें।",
       tail: "पिछला रिटर्न भविष्य की गारंटी नहीं है। इनमें से किसी में निवेश के लिए मुफ़्त में NJ सलाहकार से संपर्क करें, वे बताएँगे कि आपके लक्ष्य और जोखिम के लिए कौन-सी सही है।",
       warm: (x, t) => `मैं AMFI से भारत के हर म्यूचुअल फंड का आज का रिटर्न लोड कर रहा हूँ${t ? ` (अब तक ${t} में से ${x} स्कीम)` : ""}। पूरी रैंकिंग के लिए एक मिनट बाद फिर पूछें। किसी भी स्कीम में निवेश के लिए NJ सलाहकार मदद कर सकते हैं।`,
       none: c => `उस अवधि के लिए पर्याप्त इतिहास वाली ${c ? c + " " : ""}स्कीमें नहीं मिलीं। दूसरी अवधि आज़माएँ या NJ पार्टनर से पूछें।`,
-      unavailable: "अभी मैं फंड की रैंकिंग नहीं दे सकता: लाइव बाज़ार डेटा (भारत के हर म्यूचुअल फंड का AMFI NAV) उपलब्ध नहीं है, और मैं अंदाज़ा नहीं लगाऊँगा या डेमो फंड को बाज़ार की तरह नहीं दिखाऊँगा। कुछ मिनट बाद फिर पूछें। तब तक NJ सलाहकार आपके साथ किसी भी स्कीम का रिटर्न और खर्च देखकर चुनने में मदद कर सकते हैं।",
+      unavailable: "अभी मैं फंड की रैंकिंग नहीं दे सकता: **लाइव बाज़ार डेटा** (भारत के हर म्यूचुअल फंड का AMFI NAV) **उपलब्ध नहीं है**, और मैं अंदाज़ा नहीं लगाऊँगा या डेमो फंड को बाज़ार की तरह नहीं दिखाऊँगा।\n\n- कुछ मिनट बाद फिर पूछें।\n- तब तक NJ सलाहकार आपके साथ किसी भी स्कीम का रिटर्न और खर्च देखकर चुनने में मदद कर सकते हैं।",
     },
     gu: {
       head: (k, c, p, t, d) => `${p} વર્ષના રિટર્ન મુજબ ભારતના ટોપ ${k} ${c ? c + " " : ""}મ્યુચ્યુઅલ ફંડ (ડાયરેક્ટ પ્લાન, ગ્રોથ; ${t} સ્કીમમાંથી, AMFI NAV ${d} સુધી):`,
+      cols: p => ["#", "સ્કીમ", "કેટેગરી", `${p} વર્ષ રિટર્ન`],
+      aum: "મારી પાસે લાઇવ **AUM (ફંડનું કદ)** ડેટા નથી, એટલે હું અનુમાન વિના સ્કીમોને કદ પ્રમાણે રેન્ક કરી શકતો નથી. AUM દર મહિને બદલાય છે.\n\nતાજું AUM અહીં જુઓ:\n- amfiindia.com પર AMFIનો માસિક AUM ડેટા\n- ફંડ હાઉસની વેબસાઇટ પર દરેક સ્કીમની તાજી ફેક્ટશીટ\n\nતેના બદલે હું ભારતની દરેક સ્કીમને રિટર્ન પ્રમાણે રેન્ક કરી શકું: પૂછો \"3 વર્ષના રિટર્ન પ્રમાણે ટોપ 10 ફંડ\". મોટું ફંડ હંમેશાં વધુ સારું નથી હોતું: કોઈ પણ સ્કીમનું કદ, ખર્ચ અને રિટર્ન સરખાવવા મફતમાં NJ સલાહકારનો સંપર્ક કરો.",
       tail: "ભૂતકાળનું રિટર્ન ભવિષ્યની ગેરંટી નથી. આમાંથી કોઈમાં રોકાણ માટે મફતમાં NJ સલાહકારનો સંપર્ક કરો, તેઓ કહેશે કે તમારા લક્ષ્ય અને જોખમ માટે કઈ યોગ્ય છે.",
       warm: (x, t) => `હું AMFI પરથી ભારતના દરેક મ્યુચ્યુઅલ ફંડનું આજનું રિટર્ન લોડ કરી રહ્યો છું${t ? ` (અત્યાર સુધી ${t}માંથી ${x} સ્કીમ)` : ""}. આખી રેન્કિંગ માટે એક મિનિટ પછી ફરી પૂછો. કોઈ પણ સ્કીમમાં રોકાણ માટે NJ સલાહકાર મદદ કરી શકે છે.`,
       none: c => `એ સમયગાળા માટે પૂરતા ઇતિહાસવાળી ${c ? c + " " : ""}સ્કીમ મળી નથી. બીજો સમયગાળો અજમાવો કે NJ પાર્ટનરને પૂછો.`,
-      unavailable: "હમણાં હું ફંડની રેન્કિંગ આપી શકતો નથી: લાઇવ બજાર ડેટા (ભારતના દરેક મ્યુચ્યુઅલ ફંડની AMFI NAV) ઉપલબ્ધ નથી, અને હું અનુમાન નહીં કરું કે ડેમો ફંડને બજાર તરીકે નહીં બતાવું. થોડી મિનિટ પછી ફરી પૂછો. ત્યાં સુધી NJ સલાહકાર તમારી સાથે કોઈ પણ સ્કીમનું રિટર્ન અને ખર્ચ જોઈને પસંદ કરવામાં મદદ કરી શકે છે.",
+      unavailable: "હમણાં હું ફંડની રેન્કિંગ આપી શકતો નથી: **લાઇવ બજાર ડેટા** (ભારતના દરેક મ્યુચ્યુઅલ ફંડની AMFI NAV) **ઉપલબ્ધ નથી**, અને હું અનુમાન નહીં કરું કે ડેમો ફંડને બજાર તરીકે નહીં બતાવું.\n\n- થોડી મિનિટ પછી ફરી પૂછો.\n- ત્યાં સુધી NJ સલાહકાર તમારી સાથે કોઈ પણ સ્કીમનું રિટર્ન અને ખર્ચ જોઈને પસંદ કરવામાં મદદ કરી શકે છે.",
     },
   };
   const rankUnavailable = (lang = "en") => (RANK_TXT[lang] || RANK_TXT.en).unavailable;
+  const aumUnavailable = (lang = "en") => (RANK_TXT[lang] || RANK_TXT.en).aum;
+  const cell = x => String(x == null ? "" : x).replace(/\|/g, "/");
   async function rankAnswer(rq, lang = "en") {
     const T = RANK_TXT[lang] || RANK_TXT.en;
     const r = await liveRank(rq);
@@ -533,14 +549,18 @@
     if (r && r.list) {
       if (!r.list.length) return T.none(rq.cat);
       const d = root.XRayData && r.asOf ? root.XRayData.fmtDate(r.asOf) : r.asOf;
-      return T.head(r.list.length, rq.cat || "", r.period, r.total, d) + "\n"
-        + r.list.map((f, i) => `${i + 1}. ${f.name} (${f.category}): ${f.ret}%`).join("\n") + "\n" + T.tail;
+      // A table (scheme, category, return); js/md.js shows it, the text still reads well as is.
+      const cols = T.cols(r.period);
+      return T.head(r.list.length, rq.cat || "", r.period, r.total, d) + "\n\n"
+        + "| " + cols.join(" | ") + " |\n|" + cols.map(() => "---").join("|") + "|\n"
+        + r.list.map((f, i) => `| ${i + 1} | ${cell(f.name)} | ${cell(f.category)} | ${f.ret}% |`).join("\n") + "\n\n" + T.tail;
     }
     // No market data (opened as a file, demo mode, or the server can't reach AMFI): say so honestly.
     return T.unavailable;
   }
 
   function offlineChat(a, q) {
+    if (isAum(q)) return aumUnavailable("en");
     if (rankQuery(q)) return (RANK_TXT.en).unavailable;
     q = (q || "").toLowerCase();
     const c = Object.fromEntries(a.checks.map(x => [x.key, x]));
@@ -579,5 +599,5 @@
     return `Your score is ${a.score}/100. The top fix is: ${a.actions[0] ? a.actions[0].title : "keep doing what you are doing"}. Ask me about costs, overlap, returns vs Nifty 50, allocation or your goal.`;
   }
 
-  root.XRayAI = { health, explain, chat, chatStream, timedFetch, LIMIT, generalTopic, questionScope, isPersonal, offline, docHelp, docHelpOffline, rankQuery, rankIntent, rankAnswer, rankUnavailable, marketOf, foreignAnswer, get status() { return status; }, FORCE_OFFLINE };
+  root.XRayAI = { health, explain, chat, chatStream, timedFetch, LIMIT, generalTopic, questionScope, isPersonal, offline, docHelp, docHelpOffline, rankQuery, rankIntent, rankAnswer, rankUnavailable, aumUnavailable, isAum, marketOf, foreignAnswer, get status() { return status; }, FORCE_OFFLINE };
 })(window);

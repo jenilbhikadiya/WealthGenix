@@ -53,6 +53,17 @@ class Rules(unittest.TestCase):
         self.assertEqual(websearch.india_bias("top 10 fixed incomes for current year"),
                          "top 10 fixed incomes for current year India " + str(websearch.date.today().year))
 
+    def test_fund_size_questions_need_the_web(self):
+        # jenil 2026-12-14: "suggest top 10 scheme in india with largest aum" got the return ranking.
+        for q in ("suggest top 10 scheme in india with largest aum", "top 10 largest mutual funds", "biggest AMCs in India",
+                  "funds with the highest AUM", "which flexi cap fund has the largest assets under management"):
+            self.assertTrue(websearch.is_aum(q), q)
+            self.assertTrue(websearch.needs_web(q), q)
+        self.assertTrue(websearch.is_aum("what is AUM"))
+        self.assertFalse(websearch.needs_web("what is AUM"))
+        for q in ("top 5 large cap funds", "top 10 funds by 3 year return", "best flexi cap fund"):
+            self.assertFalse(websearch.is_aum(q), q)
+
     def test_private_details_are_never_sent(self):
         private = websearch.private_terms(RIYA, scope={})
         self.assertEqual(websearch.safe_query(IPO_Q, private), IPO_Q)
@@ -153,6 +164,13 @@ class Live(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertIn("LIVE(web)", text)
         self.assertIn("Sources (web", text)
+
+    def test_aum_question_is_searched(self):
+        q = "suggest top 10 scheme in india with largest aum"
+        code, j = self.post("ok", "/api/chat", {"messages": [{"role": "user", "content": q}]})
+        self.assertEqual(code, 200)
+        self.assertIn("LIVE(web)", j["reply"])
+        self.assertIn(q + " India" if "india" not in q else q, self.queries()[-1:])
 
     def test_model_id_is_never_shown(self):
         with urllib.request.urlopen(f"http://127.0.0.1:{self.port['ok']}/api/health", timeout=5) as r:

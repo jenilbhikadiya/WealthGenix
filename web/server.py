@@ -106,6 +106,10 @@ GUARDRAILS = """
 - Rankings and "best/top funds" lists come ONLY from the live AMFI market data below. If there is none, say live market
   data isn't available right now; never rank the funds in the investor's report or any demo/sample scheme as if they
   were the market.
+- The AMFI market data ranks schemes by RETURN only. It has no AUM (fund size). For "largest / biggest funds" or
+  "by AUM" questions, use AUM figures from the LIVE WEB RESULTS with their source and date; if there are none, say
+  live AUM data isn't available here and where to check it (AMFI's monthly data, each fund's factsheet). Never give an
+  AUM figure from memory and never present a return ranking as a size ranking.
 - Never push NJ Mutual Fund's own schemes. NJ is the platform, not the product: suggest any scheme from any fund house
   that the real data supports, and tell the investor to contact an NJ advisor for free to invest in it (or any scheme)
   and check which one fits. Never tell them to open, download or buy in the NJ E-Wealth app. Do not tag schemes "(NJ)" or add NJ schemes to a list they did not earn a place in.
@@ -179,7 +183,7 @@ def market_context() -> str:
         r = marketdata.top(period, 10)
         if r.get("state") == "ready" and r.get("list"):
             rows = "; ".join(f"{x['name']} ({x['category']}) {x['ret']}%" for x in r["list"])
-            parts.append(f"Top 10 active equity/hybrid schemes in India by {period}-year return, Direct Growth, "
+            parts.append(f"Top 10 active equity/hybrid schemes in India by {period}-year RETURN (not by AUM or size), Direct Growth, "
                          f"AMFI NAVs as of {r['asOf']}, from {r['total']} schemes: {rows}.")
     if not parts:
         return ("\nLive market data (AMFI): NOT AVAILABLE right now. If asked for top or best funds, say the live ranking "
@@ -587,7 +591,7 @@ def llm_with_tools(messages, tools, execute, up=None, max_rounds=4, max_tokens=5
                          "content": json.dumps(out, ensure_ascii=False)})
         if not fresh:
             break  # a model stuck repeating the same lookup: make it answer
-    data = llm_raw({"messages": msgs + [{"role": "user", "content": "Answer now from the tool results above, in plain sentences. Do not call any tool."}], "max_tokens": max_tokens}, up)
+    data = llm_raw({"messages": msgs + [{"role": "user", "content": "Answer now from the tool results above, in the short structured format asked for (lists or a table where there are several items). Do not call any tool."}], "max_tokens": max_tokens}, up)
     return strip_think(TOOL_CALL_TEXT.sub("", data["choices"][0]["message"].get("content") or "")), trace
 
 
@@ -608,27 +612,35 @@ def _norm_sentence(x):
     return re.sub(r"\W+", " ", x.lower()).strip()
 
 
-def clean_line(line):
-    """Markdown to plain text for one line (the chat shows text, not HTML)."""
-    line = re.sub(r"^\s{0,3}#{1,6}\s*", "", line)                      # headings
-    line = re.sub(r"^\s*[*+-]\s+", "• ", line)                         # bullets
-    line = re.sub(r"(\*\*|__)(.+?)\1", r"\2", line)                     # bold
+def clean_line(line, md=False):
+    """One line of the model's answer, tidied for display.
+    md=False: markdown to plain text (report fields).
+    md=True: the chat's small markdown subset is kept so the browser (js/md.js)
+    can show lists, tables and bold: bullets become "- ", headings become a
+    "### " line, italics, inline code and stray markup are dropped."""
+    head = re.match(r"^\s{0,3}#{1,6}\s*(.*?)\s*#*\s*$", line)
+    if head and line.lstrip().startswith("#"):
+        line = ("### " if md and head.group(1) else "") + head.group(1)        # headings
+    line = re.sub(r"^\s*[*+•▪◦-]\s+", "- " if md else "• ", line)              # bullets
+    if not md:
+        line = re.sub(r"(\*\*|__)(.+?)\1", r"\2", line)                       # bold
     line = re.sub(r"(?<![\w*])\*(?!\s)([^*\n]+?)(?<!\s)\*(?![\w*])", r"\1", line)  # italics
-    line = re.sub(r"`([^`\n]+)`", r"\1", line)                          # inline code
-    line = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", r"\1 (\2)", line)  # links
+    line = re.sub(r"`([^`\n]+)`", r"\1", line)                                # inline code
+    line = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", r"\1 (\2)", line)     # links
     return line.rstrip()
 
 
-def clean_reply(text):
-    """The model's chat answer, cleaned for display (see the note above)."""
+def clean_reply(text, md=False):
+    """The model's answer, cleaned for display (see the note above). md=True
+    for the chat: lists, tables and bold stay (see clean_line)."""
     text = SPECIAL_TOKENS.sub("", strip_think(text or ""))
     text = re.sub(r"```[a-z]*\n?|```", "", text)
     text = ECHO_TAG.sub("", text)
     text = ROLE_PREFIX.sub("", text)
     out, seen = [], set()
     for line in text.split("\n"):
-        line = clean_line(line)
-        if line.strip() == "" or re.fullmatch(r"\s*[-*_=]{3,}\s*", line):
+        line = clean_line(line, md)
+        if line.strip() == "" or re.fullmatch(r"\s*([-*_=]\s*){3,}", line):
             if out and out[-1] != "":
                 out.append("")
             continue
@@ -649,8 +661,8 @@ class StreamCleaner:
     line) at a time, so a tag, a token or a repeated sentence is caught before
     it reaches the visitor."""
 
-    def __init__(self):
-        self.buf, self.seen, self.started, self.sep = "", set(), False, ""
+    def __init__(self, md=False):
+        self.buf, self.seen, self.started, self.sep, self.md = "", set(), False, "", md
 
     def _emit(self, chunk, final=False):
         out = []
@@ -662,11 +674,16 @@ class StreamCleaner:
             piece = ECHO_TAG.sub("", re.sub(r"```[a-z]*|```", "", piece))
             if not self.started:
                 piece = ROLE_PREFIX.sub("", piece)
-            for sent in SENT_SPLIT.split(clean_line(piece)):
+            line = clean_line(piece, self.md)
+            if re.fullmatch(r"\s*([-*_=]\s*){3,}", line):
+                continue  # a horizontal rule
+            for sent in SENT_SPLIT.split(line):
                 key = _norm_sentence(sent)
                 if not key:
                     if sent.strip() and self.started:
-                        out.append(" " + sent.strip())  # punctuation or an emoji on its own
+                        # punctuation, an emoji or a table's |---| row: on its own line if it started one
+                        out.append((self.sep or " ") + sent.strip())
+                        self.sep = ""
                     continue
                 if len(key) > 12 and key in self.seen:
                     continue  # a repeated sentence
@@ -849,7 +866,7 @@ class Handler(SimpleHTTPRequestHandler):
         piece. The browser never sees the model URL or key. If the visitor
         presses Stop the upstream call is cancelled, so the model stops too."""
         def work(up, emit):
-            raw, opened, cleaner = llm_stream(messages, max_tokens=max_tokens, up=up), False, StreamCleaner()
+            raw, opened, cleaner = llm_stream(messages, max_tokens=max_tokens, up=up), False, StreamCleaner(md=True)
 
             def cleaned():
                 for piece in raw:
@@ -868,7 +885,7 @@ class Handler(SimpleHTTPRequestHandler):
                 # The stream ended without any answer text (e.g. all reasoning):
                 # ask once more without streaming, with room to spare.
                 self.log_message("chat stream had no answer text; retrying without streaming")
-                text = clean_reply(llm(messages, max_tokens=max_tokens * 2, up=up))
+                text = clean_reply(llm(messages, max_tokens=max_tokens * 2, up=up), md=True)
                 if not text:
                     raise RuntimeError("the model's answer was empty after cleaning")
                 emit("open")
@@ -914,7 +931,7 @@ class Handler(SimpleHTTPRequestHandler):
         q = websearch.safe_query(question, private)
         if q is None or not websearch.configured():
             self.log_message("web: %s", "question not sent (private details)" if q is None else "no search backend, answering without live data")
-            return websearch.NO_LIVE_DATA, "", None
+            return (websearch.NO_LIVE_AUM if websearch.is_aum(question) else websearch.NO_LIVE_DATA), "", None
         res = websearch.gather(websearch.india_bias(q, market_of(question)))
         if not res.get("ok"):
             self.log_message("web: %s", res.get("error"))
@@ -1054,7 +1071,7 @@ class Handler(SimpleHTTPRequestHandler):
             for kind, value in self.model_events(work):
                 if kind == "done":
                     mode, reply, trace = value
-                    reply = clean_reply(reply)
+                    reply = clean_reply(reply, md=True)
                     if not reply:
                         self.log_message("nj ask: the model gave no answer text, answering offline")
                         return offline(note="model gave no answer")
@@ -1190,14 +1207,15 @@ class Handler(SimpleHTTPRequestHandler):
                 messages = [
                     {"role": "system", "content": agent_prompt() + context + SCOPE_NOTE[scope]
                         + market_context() + market_note(history) + web_text
-                        + "\nAnswer in at most 80 words (a ranked list may run to 120). Plain text, no markdown." + lang_note(body.get("lang", "en"), chat=True)},
+                        + njdata.CHAT_FORMAT + lang_note(body.get("lang", "en"), chat=True)},
                     *tag_last_user(history, scope),
                 ]
                 # Hindi and Gujarati take about 3x the tokens of English for the same answer.
-                budget = 900 if body.get("lang") in LANGS else 450
+                # A table or list takes more tokens than a paragraph of the same length.
+                budget = 1200 if body.get("lang") in LANGS else 700
                 if body.get("stream"):
                     return self.stream_chat(messages, max_tokens=budget, tail=web_tail)
-                text = clean_reply(self.ask_model(messages, max_tokens=budget))
+                text = clean_reply(self.ask_model(messages, max_tokens=budget), md=True)
                 if not text:
                     raise RuntimeError("the model's answer was empty after cleaning")
                 return self.send_json(200, {"reply": text + web_tail, "model": LABEL, "web": bool(web_tail)})

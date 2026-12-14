@@ -616,8 +616,9 @@ def write_offline(scope: dict, plan: dict, results: list) -> str:
         look = ", ".join(f"{k} {pct(v['share'])}" for k, v in lt.items() if v["share"] > 0)
         cash = lt.get("cash", {}).get("share", 0)
         idle = (f"\n{pct(cash)} ({inr(lt['cash']['value'])}) is in overnight/liquid funds, which is idle cash for a long-term goal." if cash >= 25 else "")
-        return (f"{who} in {len(parts)} asset class{'es' if len(parts) != 1 else ''} worth {inr(a['totalValue'])} in all: " + "; ".join(parts) + "."
-                + f"\nLooking through the funds, the money is {look}. Risk profile: {a['riskProfile']}." + idle)
+        return (f"{who} in {len(parts)} asset class{'es' if len(parts) != 1 else ''} worth {inr(a['totalValue'])} in all:\n"
+                + "\n".join("- " + x for x in parts)
+                + f"\n\nLooking through the funds, the money is {look}. Risk profile: {a['riskProfile']}." + idle)
     if intent == "one_holding":
         h = res["get_holdings"]
         if not h["count"]:
@@ -726,6 +727,22 @@ def help_text(scope: dict, client_name: str | None) -> str:
 
 
 # ---------------------------------------------------------------- model prompt
+# How every chat answer is laid out (web chat, E-Wealth and partner copilot).
+# The browser shows this small markdown subset as lists and tables (js/md.js),
+# and server.clean_reply(md=True) keeps it, so answers are never one run-on paragraph.
+CHAT_FORMAT = (
+    "\nFORMAT. The chat shows simple markdown. Start with a one-sentence direct answer, then structure the rest:"
+    "\n- Rankings, top-N lists and comparisons with figures: a markdown table with a header row, one item per row, "
+    "for example | # | Scheme | Category | 3Y return |. Add a column (AUM, source) only when you actually have those figures. "
+    "A numbered list (1. Scheme (Category): figure) is also fine."
+    "\n- Several points, steps or options: a numbered list or '- ' bullets, ONE point per line."
+    "\n- **Bold** the key term or the main number. At most one short '### ' heading."
+    "\n- A simple one-fact question: 1 to 3 plain sentences, no list."
+    "\n- Never squeeze a list into one line or one paragraph. No HTML, no code blocks."
+    "\n- End with the source and its date when you give market figures."
+    "\nLength: about 80 words of prose; a list or table may run to 160 words.")
+
+
 def system_prompt(scope: dict, client_id: str | None, agent_text: str, role_text: str, lang_note: str = "") -> str:
     p = partner_of(scope)
     if scope["role"] == "partner":
@@ -746,4 +763,4 @@ def system_prompt(scope: dict, client_id: str | None, agent_text: str, role_text
             "if they name one (for example the US), answer for that country and say WealthGenix data covers Indian schemes only."
             "\nNever state a number that is not in a tool result or the live market data. If neither has it, say so."
             "\nNJ is the platform, not the product: never push NJ Mutual Fund's own schemes. Any scheme can be bought through their NJ advisor; the call to action is 'Contact your NJ advisor', never 'open the E-Wealth app'."
-            "\nAnswer in at most 120 words. Plain text, no markdown tables." + lang_note)
+            + CHAT_FORMAT + lang_note)
