@@ -31,6 +31,7 @@ python3 server.py
 | `XRAY_LLM_BASE_URL` | OpenAI-compatible base URL, e.g. `https://host/v1` (vLLM, Ollama, LM Studio, TGI…) |
 | `XRAY_LLM_API_KEY` | API key (sent as `Authorization: Bearer …`) |
 | `XRAY_LLM_MODEL` | Model name, e.g. `Qwen2.5-72B-Instruct` |
+| `XRAY_LLM_LABEL` | Name visitors see in "Powered by ..." (default `NJ AI`); the model id is never shown |
 | `XRAY_AGENT_FILE` | Agent / system prompt file (default `agent/agent.md`) |
 | `XRAY_LLM_TIMEOUT` | Seconds of silence from the model before the server gives up (default `60`) |
 | `XRAY_LLM_THINKING` | `1` lets Qwen3 "think" before answering. Default `0`: thinking is switched off with `chat_template_kwargs` (vLLM, SGLang), because it eats the answer's token budget and short chat replies came back empty |

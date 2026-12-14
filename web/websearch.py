@@ -70,18 +70,22 @@ LIVE_TOPIC = re.compile(
     r"\b(ipos?|nfos?|listings?|listed|stocks?|shares?|equities|sensex|nifty|bank ?nifty|indices|index|markets?|"
     r"gold|silver|crude|oil|rupee|dollar|usd|inr|forex|crypto|bitcoin|btc|ethereum|"
     r"rbi|repo|interest rates?|fd rates?|fixed deposit rates?|inflation|cpi|gdp|budget|tax slabs?|sebi|"
-    r"bonds? yields?|g-?sec|yield|dividends?|bonus|split|buyback|results?|earnings|quarterly|news|companies|company)\b"
+    r"bonds?|bond yields?|g-?secs?|gilts?|yields?|fixed[ -]?incomes?|fixed deposits?|fds?|term deposits?|deposits?|ncds?|debentures?|"
+    r"t-?bills?|treasury bills?|government securities|govt securities|sovereign gold bonds?|sgbs?|ppf|nsc|scss|kvp|"
+    r"post office|small savings|savings schemes?|senior citizens?|rbi floating rate|frsb|reits?|invits?|annuit(y|ies)|"
+    r"dividends?|bonus|split|buyback|results?|earnings|quarterly|news|companies|company)\b"
     r"|आईपीओ|शेयर|सेंसेक्स|निफ्टी|सोना|बाजार|આઈપીઓ|શેર|સેન્સેક્સ|નિફ્ટી|સોનું|બજાર", re.I)
 TIME_CUE = re.compile(
     r"\b(20[2-3]\d|today|todays|tonight|now|latest|current(ly)?|recent(ly)?|upcoming|live|so far|ytd|year to date|"
     r"this (week|month|year|quarter|fy)|last (week|month|year|quarter)|yesterday|tomorrow|news)\b"
     r"|आज|अभी|इस साल|नवीनतम|આજે|હમણાં|આ વર્ષે", re.I)
-RANK_CUE = re.compile(r"\b(top|best|highest|biggest|largest|worst|lowest|most|list|which|ranking|ranked|gainers?|losers?)\b"
+RANK_CUE = re.compile(r"\b(top|best|highest|biggest|largest|worst|lowest|most|list|which|ranking|ranked|gainers?|losers?|suggest|recommend(ed)?|options?|good)\b"
                       r"|सबसे|टॉप|સૌથી|ટોપ", re.I)
-PRICE_CUE = re.compile(r"\b(price|rate|level|value|trading|quote|worth|close|closing|gmp|subscription|subscribed|allotment)\b"
+PRICE_CUE = re.compile(r"\b(price|rates?|yields?|interest|coupon|level|value|trading|quote|worth|close|closing|gmp|subscription|subscribed|allotment)\b"
                        r"|भाव|कीमत|ભાવ|કિંમત", re.I)
 MF_WORDS = re.compile(r"\b(mutual funds?|funds?|schemes?|sips?|navs?|amc|elss|etf)\b|फंड|ફંડ", re.I)
-NOT_MF = re.compile(r"\b(ipos?|stocks?|shares?|gold price|sensex|nifty 50 level|news)\b|आईपीओ|શેર|આઈપીઓ", re.I)
+NOT_MF = re.compile(r"\b(ipos?|stocks?|shares?|gold price|sensex|nifty 50 level|news|bonds?|fds?|fixed deposits?|ncds?|debentures?|"
+                    r"t-?bills?|ppf|nsc|scss|kvp|post office|small savings|savings schemes?|senior citizens?|sgbs?|sovereign gold|reits?|invits?|interest rates?)\b(?!\s+(mutual\s+)?funds?\b)|आईपीओ|શેર|આઈપીઓ", re.I)  # "bond funds" stay on AMFI
 
 
 def needs_web(question: str) -> bool:
@@ -179,8 +183,13 @@ def model_query(model_q: str, question: str, private=()) -> str | None:
 
 
 def india_bias(query: str, market: str = "India") -> str:
+    """Adds "India" (unless another market was named) and today's year when the
+    question says "this/current year" or "now", so the engine finds fresh pages."""
     if market == "India" and not re.search(r"\bindia|nse|bse|sensex|nifty|भारत|ભારત", query, re.I):
-        return query + " India"
+        query += " India"
+    year = str(date.today().year)
+    if year not in query and re.search(r"\b(this|current|present) (year|fy)\b|\b(now|right now|currently|today|latest)\b|इस साल|આ વર્ષે", query, re.I):
+        query += " " + year
     return query
 
 

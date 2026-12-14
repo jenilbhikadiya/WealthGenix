@@ -467,10 +467,16 @@
   // last ranking question with the new detail.
   const SUGGEST = /which fund|which scheme|suggest|recommend|good fund|कौन-सा फंड|कौन सी स्कीम|सुझा|કયું ફંડ|કઈ સ્કીમ|સૂચવ/i;
   const FOLLOW = /india|inida|indian|overall|whole|entire|all (the )?(funds|schemes|market)|market|actual|real|भारत|सभी|पूरे|ભારત|બધા|આખા/i;
+  // Not mutual funds: bonds, FDs, stocks, IPOs, gold... These go to the
+  // model (with live web results when search is on), never to the AMFI fund
+  // ranking. "gold fund" / "bond funds" are still funds. Mirrors NOT_MF in websearch.py.
+  const NON_MF = /\b(ipos?|stocks?|shares?|equities|bonds?|fds?|fixed[ -]?incomes?|fixed deposits?|term deposits?|deposits?|ncds?|debentures?|t-?bills?|treasury bills?|g-?secs?|government securities|gilts?|ppf|nsc|scss|kvp|post office|small savings|savings schemes?|sgbs?|sovereign gold|gold|silver|crypto|bitcoin|reits?|invits?|real estate|property|insurance|nps|annuit(y|ies))\b(?!\s+(mutual\s+)?(funds?|schemes?|etfs?)\b)|आईपीओ|शेयर|एफडी|बॉन्ड|આઈપીઓ|શેર|એફડી|બોન્ડ/i;
+  const FUND_WORD = /\bfunds?\b|\bschemes?\b|\bmf\b|\betfs?\b|फंड|स्कीम|ફંડ|સ્કીમ/i;
   function rankIntent(messages) {
     const users = (messages || []).filter(m => m.role === "user").map(m => m.content || "");
     const q = users[users.length - 1] || "";
     if (marketOf(q) !== "India") return null; // another country: not the Indian ranking
+    if (NON_MF.test(q) && !FUND_WORD.test(q.replace(NON_MF, ""))) return null; // "top 10 fixed incomes", "suggest some FDs"
     if (/\b(replace|switch|sell|exit|redeem)\b/i.test(q) && !rankQuery(q)) return null; // about their own funds
     const own = rankQuery(q) || (SUGGEST.test(q) && rankQuery(q, true));
     if (own) return own;

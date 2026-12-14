@@ -43,6 +43,16 @@ class Rules(unittest.TestCase):
                   "Should I invest in IPOs?", "how is LTCG taxed"):
             self.assertFalse(websearch.needs_web(q), q)
 
+    def test_fixed_income_and_other_assets_need_the_web(self):
+        # jenil 2026-12-14: "suggest me top 10 fixed incomes for current year" got no search.
+        for q in ("suggest me top 10 fixed incomes for current year", "best bonds to buy now", "top corporate bonds 2026",
+                  "which NCDs are open this month", "senior citizen savings scheme rate", "treasury bill yield", "top REITs in india"):
+            self.assertTrue(websearch.needs_web(q), q)
+        for q in ("best corporate bond funds 2026", "top gilt funds now", "top 10 large cap funds", "how does a bond work", "what is an FD"):
+            self.assertFalse(websearch.needs_web(q), q)
+        self.assertEqual(websearch.india_bias("top 10 fixed incomes for current year"),
+                         "top 10 fixed incomes for current year India " + str(websearch.date.today().year))
+
     def test_private_details_are_never_sent(self):
         private = websearch.private_terms(RIYA, scope={})
         self.assertEqual(websearch.safe_query(IPO_Q, private), IPO_Q)
@@ -143,6 +153,23 @@ class Live(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertIn("LIVE(web)", text)
         self.assertIn("Sources (web", text)
+
+    def test_model_id_is_never_shown(self):
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port['ok']}/api/health", timeout=5) as r:
+            self.assertEqual(json.loads(r.read())["model"], "NJ AI")
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port['ok']}/js/app.js", timeout=5) as r:
+            self.assertEqual(r.headers.get("Cache-Control"), "no-cache")  # a git pull is picked up without a hard refresh
+
+    def test_fixed_income_question_is_searched_in_every_role(self):
+        q = "suggest me top 10 fixed incomes for current year"
+        code, j = self.post("ok", "/api/chat", {"messages": [{"role": "user", "content": q}]})
+        self.assertEqual(code, 200)
+        self.assertIn("Sources (web", j["reply"])
+        for role, tok in (("partner", "demo-partner-priya"), ("ewealth", "demo-ewealth-meera")):
+            code, j = self.post("ok", "/api/nj/ask", {"role": role, "token": tok, "messages": [{"role": "user", "content": q}]})
+            self.assertEqual(code, 200, role)
+            self.assertIn("Sources (web", j["reply"], role)
+        self.assertTrue(all(x.startswith(q) for x in self.queries()), self.queries())
 
     def test_portfolio_question_is_never_searched(self):
         body = {"analysis": RIYA, "messages": [{"role": "user", "content": "Should I put my money in the best IPOs of 2026?"}]}
