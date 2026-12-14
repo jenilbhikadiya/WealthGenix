@@ -27,9 +27,9 @@
     ["Connected to the hosted model", "होस्टेड मॉडल से जुड़ा है", "હોસ્ટેડ મોડલ સાથે જોડાયેલું છે"],
     ["Run free X-Ray", "मुफ़्त X-Ray चलाएँ", "મફત X-Ray ચલાવો"],
     ["Free AI portfolio health check", "मुफ़्त AI पोर्टफोलियो हेल्थ चेक", "મફત AI પોર્ટફોલિયો હેલ્થ ચેક"],
-    ["Bring everything you hold, anywhere: mutual funds, stocks and IPOs, bonds, FDs and gold. In 30 seconds our AI finds hidden costs, risky bets, money losing to inflation, laggards behind the Nifty 50, and how far you are from your goals.",
-     "आपका सारा निवेश, कहीं भी हो, साथ लाइए: म्यूचुअल फंड, शेयर और IPO, बॉन्ड, FD और सोना। 30 सेकंड में हमारा AI छिपी लागत, जोखिम भरे दाँव, महँगाई से हारता पैसा, Nifty 50 से पीछे चल रहे निवेश, और आपके लक्ष्य से दूरी बताता है।",
-     "તમારું બધું રોકાણ, ગમે ત્યાં હોય, સાથે લાવો: મ્યુચ્યુઅલ ફંડ, શેર અને IPO, બોન્ડ, FD અને સોનું. 30 સેકન્ડમાં અમારું AI છુપાયેલો ખર્ચ, જોખમી દાવ, મોંઘવારી સામે હારતા પૈસા, Nifty 50થી પાછળ રહેલા રોકાણ અને તમારા લક્ષ્યથી કેટલું અંતર છે તે શોધે છે."],
+    ["Bring everything you hold, anywhere: mutual funds, stocks and IPOs, bonds, FDs and gold. In 30 seconds our AI shows what stands between you and your goals: high costs, risky bets, money losing to inflation, laggards behind the Nifty 50, and how far you still have to go. Then it lays out your next steps.",
+     "आपका सारा निवेश, कहीं भी हो, साथ लाइए: म्यूचुअल फंड, शेयर और IPO, बॉन्ड, FD और सोना। 30 सेकंड में हमारा AI बताता है कि आपके लक्ष्य की राह में क्या रुकावट है: ज़्यादा लागत, जोखिम भरे दाँव, महँगाई से हारता पैसा, Nifty 50 से पीछे चल रहे निवेश, और लक्ष्य अभी कितना दूर है। फिर आगे के कदम साफ़-साफ़ बताता है।",
+     "તમારું બધું રોકાણ, ગમે ત્યાં હોય, સાથે લાવો: મ્યુચ્યુઅલ ફંડ, શેર અને IPO, બોન્ડ, FD અને સોનું. 30 સેકન્ડમાં અમારું AI બતાવે છે કે તમારા લક્ષ્યના રસ્તામાં શું અડચણ છે: વધુ ખર્ચ, જોખમી દાવ, મોંઘવારી સામે હારતા પૈસા, Nifty 50થી પાછળ રહેલા રોકાણ, અને લક્ષ્ય હજી કેટલું દૂર છે. પછી આગળનાં પગલાં સ્પષ્ટ બતાવે છે."],
     ["Scan my portfolio", "मेरा पोर्टफोलियो स्कैन करें", "મારો પોર્ટફોલિયો સ્કેન કરો"],
     ["Watch a demo X-Ray", "डेमो X-Ray देखें", "ડેમો X-Ray જુઓ"],
     ["Consent-first", "सहमति पहले", "સંમતિ પહેલાં"],
@@ -49,7 +49,9 @@
     ["Gold", "सोना", "સોનું"],
     ["Stocks", "शेयर", "શેર"],
     ["IPOs", "IPO", "IPO"],
-    ["Hidden costs", "छिपी लागत", "છુપાયેલો ખર્ચ"],
+    ["Lower costs", "कम लागत", "ઓછો ખર્ચ"],
+    ["Clear the path to your goals.", "अपने लक्ष्यों तक का रास्ता साफ़ करें।", "તમારા લક્ષ્યો સુધીનો રસ્તો સાફ કરો."],
+    ["Clear the path to every client's goals.", "हर क्लाइंट के लक्ष्यों तक का रास्ता साफ़ करें।", "દરેક ક્લાયન્ટના લક્ષ્યો સુધીનો રસ્તો સાફ કરો."],
     ["Returns vs Nifty 50", "Nifty 50 बनाम रिटर्न", "Nifty 50 સામે રિટર્ન"],
     ["Goal gap", "लक्ष्य की कमी", "લક્ષ્યની ખોટ"],
     ["Wealth Health Score", "वेल्थ हेल्थ स्कोर", "વેલ્થ હેલ્થ સ્કોર"],
@@ -553,7 +555,7 @@
     "gen.baf": ["A balanced advantage (dynamic asset allocation) fund moves between equity and debt by itself: it buys more equity when markets look cheap and less when they look expensive. It suits investors who want equity growth with smaller falls, for goals about 3 to 5 years or more away.", "A balanced advantage (dynamic asset allocation) fund moves between equity and debt by itself: it buys more equity when markets look cheap and less when they look expensive. It suits investors who want equity growth with smaller falls, for goals about 3 to 5 years or more away.", "A balanced advantage (dynamic asset allocation) fund moves between equity and debt by itself: it buys more equity when markets look cheap and less when they look expensive. It suits investors who want equity growth with smaller falls, for goals about 3 to 5 years or more away."],
     "gen.intl": ["Indian investors can invest abroad through Indian international funds and fund of funds that buy US or global stocks, within the overseas limits SEBI sets for the industry. They add diversification beyond India, but returns also move with the rupee-dollar rate, and their tax follows debt-fund rules for most FoFs. An NJ partner can show the options available in NJ E-Wealth.", "Indian investors can invest abroad through Indian international funds and fund of funds that buy US or global stocks, within the overseas limits SEBI sets for the industry. They add diversification beyond India, but returns also move with the rupee-dollar rate, and their tax follows debt-fund rules for most FoFs. An NJ partner can show the options available in NJ E-Wealth.", "Indian investors can invest abroad through Indian international funds and fund of funds that buy US or global stocks, within the overseas limits SEBI sets for the industry. They add diversification beyond India, but returns also move with the rupee-dollar rate, and their tax follows debt-fund rules for most FoFs. An NJ partner can show the options available in NJ E-Wealth."],
     "gen.default": ["I can explain investing basics, list top schemes by return, or review your own portfolio once you run a free X-Ray. Try “Explain mutual funds” or “Top 5 flexi cap funds”.", "मैं निवेश की बुनियादी बातें समझा सकता हूँ, रिटर्न के हिसाब से टॉप स्कीमें बता सकता हूँ, या मुफ़्त X-Ray चलाने के बाद आपके पोर्टफोलियो की समीक्षा कर सकता हूँ। “म्यूचुअल फंड समझाइए” या “टॉप 5 फ़्लेक्सी कैप फंड” पूछकर देखें।", "હું રોકાણની મૂળભૂત વાતો સમજાવી શકું, રિટર્ન પ્રમાણે ટોપ સ્કીમ બતાવી શકું, અથવા મફત X-Ray ચલાવ્યા પછી તમારા પોર્ટફોલિયોની સમીક્ષા કરી શકું. “મ્યુચ્યુઅલ ફંડ સમજાવો” કે “ટોપ 5 ફ્લેક્સી કેપ ફંડ” પૂછી જુઓ."],
-    "hero.title": ['See what your portfolio is <span class="grad">hiding.</span>', 'देखिए आपका पोर्टफोलियो क्या <span class="grad">छिपा रहा है।</span>', 'જુઓ તમારો પોર્ટફોલિયો શું <span class="grad">છુપાવે છે.</span>'],
+    "hero.title": ['Clear the path to your <span class="grad">goals.</span>', 'अपने लक्ष्यों तक का <span class="grad">रास्ता साफ़ करें।</span>', 'તમારા લક્ષ્યો સુધીનો <span class="grad">રસ્તો સાફ કરો.</span>'],
     "n.holdings": ["{n} holdings", "{n} निवेश", "{n} રોકાણ"],
     "n.years": ["{n}y", "{n} साल", "{n} વર્ષ"],
     "n.years.long": ["{n} years", "{n} साल", "{n} વર્ષ"],
@@ -571,6 +573,7 @@
     "doc.inzip": ["in {z}", "{z} में", "{z}માં"],
     "cas.found": ["Found {n} holdings worth ₹{v}", "₹{v} के {n} निवेश मिले", "₹{v}ના {n} રોકાણ મળ્યા"],
     "cas.loaded": ["Loaded {n} holdings from your CAS. Check them and run the X-Ray.", "आपकी CAS से {n} निवेश लोड हुए। जाँचें और X-Ray चलाएँ।", "તમારી CASમાંથી {n} રોકાણ લોડ થયા. તપાસો અને X-Ray ચલાવો."],
+    "ew.hello": ["Hi {n}, let's clear the path to your goals", "नमस्ते {n}, चलिए आपके लक्ष्यों तक का रास्ता साफ़ करें", "નમસ્તે {n}, ચાલો તમારા લક્ષ્યો સુધીનો રસ્તો સાફ કરીએ"],
     "as.of": ["as of {d}", "{d} तक", "{d} સુધી"],
     "rules.title": ["Rule checks: {n} rules run on your portfolio", "नियम जाँच: आपके पोर्टफोलियो पर {n} नियम चले", "નિયમ તપાસ: તમારા પોર્ટફોલિયો પર {n} નિયમ ચાલ્યા"],
     "rules.sub": ["{n} flagged · {g} going well", "{n} पर ध्यान दें · {g} अच्छे", "{n} પર ધ્યાન આપો · {g} સારા"],
@@ -610,6 +613,7 @@
   P(/^₹(.+) uninsured$/, m => `₹${m[1]} बीमा से बाहर`, m => `₹${m[1]} વીમા બહાર`);
   P(/^Overlap (\d+%)$/, m => `ओवरलैप ${m[1]}`, m => `ઓવરલેપ ${m[1]}`);
   P(/^(\d+) money leaks$/, m => `${m[1]} पैसों के रिसाव`, m => `${m[1]} પૈસાના લીકેજ`);
+  P(/^(\d+) quick fixes$/, m => `${m[1]} आसान सुधार`, m => `${m[1]} સરળ સુધારા`);
   P(/^worth ₹(.+) a year$/, m => `सालाना ₹${m[1]} के`, m => `વર્ષે ₹${m[1]}ના`);
   P(/^(Mutual funds|Stocks|IPOs|Bonds|Fixed deposits|Gold) ([\d.]+%)$/, (m, t) => `${t(m[1])} ${m[2]}`, (m, t) => `${t(m[1])} ${m[2]}`);
 

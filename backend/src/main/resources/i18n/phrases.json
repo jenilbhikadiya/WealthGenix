@@ -68,9 +68,9 @@
    "मुफ़्त AI पोर्टफोलियो हेल्थ चेक",
    "મફત AI પોર્ટફોલિયો હેલ્થ ચેક"
   ],
-  "Bring everything you hold, anywhere: mutual funds, stocks and IPOs, bonds, FDs and gold. In 30 seconds our AI finds hidden costs, risky bets, money losing to inflation, laggards behind the Nifty 50, and how far you are from your goals.": [
-   "आपका सारा निवेश, कहीं भी हो, साथ लाइए: म्यूचुअल फंड, शेयर और IPO, बॉन्ड, FD और सोना। 30 सेकंड में हमारा AI छिपी लागत, जोखिम भरे दाँव, महँगाई से हारता पैसा, Nifty 50 से पीछे चल रहे निवेश, और आपके लक्ष्य से दूरी बताता है।",
-   "તમારું બધું રોકાણ, ગમે ત્યાં હોય, સાથે લાવો: મ્યુચ્યુઅલ ફંડ, શેર અને IPO, બોન્ડ, FD અને સોનું. 30 સેકન્ડમાં અમારું AI છુપાયેલો ખર્ચ, જોખમી દાવ, મોંઘવારી સામે હારતા પૈસા, Nifty 50થી પાછળ રહેલા રોકાણ અને તમારા લક્ષ્યથી કેટલું અંતર છે તે શોધે છે."
+  "Bring everything you hold, anywhere: mutual funds, stocks and IPOs, bonds, FDs and gold. In 30 seconds our AI shows what stands between you and your goals: high costs, risky bets, money losing to inflation, laggards behind the Nifty 50, and how far you still have to go. Then it lays out your next steps.": [
+   "आपका सारा निवेश, कहीं भी हो, साथ लाइए: म्यूचुअल फंड, शेयर और IPO, बॉन्ड, FD और सोना। 30 सेकंड में हमारा AI बताता है कि आपके लक्ष्य की राह में क्या रुकावट है: ज़्यादा लागत, जोखिम भरे दाँव, महँगाई से हारता पैसा, Nifty 50 से पीछे चल रहे निवेश, और लक्ष्य अभी कितना दूर है। फिर आगे के कदम साफ़-साफ़ बताता है।",
+   "તમારું બધું રોકાણ, ગમે ત્યાં હોય, સાથે લાવો: મ્યુચ્યુઅલ ફંડ, શેર અને IPO, બોન્ડ, FD અને સોનું. 30 સેકન્ડમાં અમારું AI બતાવે છે કે તમારા લક્ષ્યના રસ્તામાં શું અડચણ છે: વધુ ખર્ચ, જોખમી દાવ, મોંઘવારી સામે હારતા પૈસા, Nifty 50થી પાછળ રહેલા રોકાણ, અને લક્ષ્ય હજી કેટલું દૂર છે. પછી આગળનાં પગલાં સ્પષ્ટ બતાવે છે."
   ],
   "Scan my portfolio": [
    "मेरा पोर्टफोलियो स्कैन करें",
@@ -148,9 +148,17 @@
    "IPO",
    "IPO"
   ],
-  "Hidden costs": [
-   "छिपी लागत",
-   "છુપાયેલો ખર્ચ"
+  "Lower costs": [
+   "कम लागत",
+   "ઓછો ખર્ચ"
+  ],
+  "Clear the path to your goals.": [
+   "अपने लक्ष्यों तक का रास्ता साफ़ करें।",
+   "તમારા લક્ષ્યો સુધીનો રસ્તો સાફ કરો."
+  ],
+  "Clear the path to every client's goals.": [
+   "हर क्लाइंट के लक्ष्यों तक का रास्ता साफ़ करें।",
+   "દરેક ક્લાયન્ટના લક્ષ્યો સુધીનો રસ્તો સાફ કરો."
   ],
   "Returns vs Nifty 50": [
    "Nifty 50 बनाम रिटर्न",
@@ -2120,9 +2128,9 @@
    "હું રોકાણની મૂળભૂત વાતો સમજાવી શકું, રિટર્ન પ્રમાણે ટોપ સ્કીમ બતાવી શકું, અથવા મફત X-Ray ચલાવ્યા પછી તમારા પોર્ટફોલિયોની સમીક્ષા કરી શકું. “મ્યુચ્યુઅલ ફંડ સમજાવો” કે “ટોપ 5 ફ્લેક્સી કેપ ફંડ” પૂછી જુઓ."
   ],
   "hero.title": [
-   "See what your portfolio is <span class=\"grad\">hiding.</span>",
-   "देखिए आपका पोर्टफोलियो क्या <span class=\"grad\">छिपा रहा है।</span>",
-   "જુઓ તમારો પોર્ટફોલિયો શું <span class=\"grad\">છુપાવે છે.</span>"
+   "Clear the path to your <span class=\"grad\">goals.</span>",
+   "अपने लक्ष्यों तक का <span class=\"grad\">रास्ता साफ़ करें।</span>",
+   "તમારા લક્ષ્યો સુધીનો <span class=\"grad\">રસ્તો સાફ કરો.</span>"
   ],
   "n.holdings": [
    "{n} holdings",
@@ -2338,6 +2346,11 @@
    "About ₹{v} more a month would close the gap.",
    "हर महीने करीब ₹{v} और लगाने से कमी पूरी होगी।",
    "દર મહિને આશરે ₹{v} વધુ રોકવાથી ખોટ પૂરી થશે."
+  ],
+  "ew.hello": [
+   "Hi {n}, let's clear the path to your goals",
+   "नमस्ते {n}, चलिए आपके लक्ष्यों तक का रास्ता साफ़ करें",
+   "નમસ્તે {n}, ચાલો તમારા લક્ષ્યો સુધીનો રસ્તો સાફ કરીએ"
   ]
  }
 }

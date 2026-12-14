@@ -854,7 +854,7 @@
       <div class="ew-bar"><button type="button" class="ew-back" aria-label="Back to NJ E-Wealth" data-host="close">‹</button><b>NJ E-Wealth</b><span>WealthGenix</span><span class="mock-tag" title="Fictional demo data from the mock NJ data API">Mock NJ data</span></div>
       <div class="ew-hello glass">
         <small class="muted">${t("Synced from your NJ E-Wealth account")} · ${esc(f("as.of", { d: L.date(me.asOf) }))}</small>
-        <h2>${esc(`Hi ${first}, your NJ portfolio is ready for its X-Ray`)}</h2>
+        <h2>${esc(f("ew.hello", { n: first }))}</h2>
         <p>${esc(`We read ${c.holdings.length} holdings worth ₹${fmt(s.totalValue)} straight from your NJ account. No statement upload needed.`)}</p>
         <div class="ew-kpis">
           <div><small>${t("Portfolio")}</small><b>₹${fmt(s.totalValue)}</b></div>
