@@ -335,6 +335,7 @@ def top(period=3, n=10, category=None):
     pool.sort(key=lambda r: r[key], reverse=True)
     return {
         "state": "ready", "period": period, "category": category, "asOf": _top["asOf"], "total": len(pool),
-        "list": [{"name": r["name"], "amc": r["amc"], "category": r["category"], "nj": r["nj"], "ret": r[key]} for r in pool[:n]],
+        "list": [{"code": r["code"], "name": r["name"], "amc": r["amc"], "category": r["category"], "ret": r[key],
+                  "cagr1": r.get("cagr1"), "cagr3": r.get("cagr3"), "cagr5": r.get("cagr5"), "navDate": r.get("navDate")} for r in pool[:n]],
         "sources": [SOURCE_NAVALL, SOURCE_AMFI],
     }

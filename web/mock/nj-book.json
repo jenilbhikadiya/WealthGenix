@@ -932,7 +932,7 @@
       "key": "tax",
       "title": "Tax X-Ray",
       "severity": "low",
-      "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax; switching to the suggested NJ schemes costs no tax, as the gains fit within the ₹1.25 L exemption."
+      "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax."
      }
     ],
     "actions": [
@@ -1033,22 +1033,28 @@
     },
     "njSuggestions": [
      {
+      "replace": "Vertex Midcap Opportunities",
+      "with": "Top Mid Cap schemes on NJ E-Wealth",
+      "reason": "high cost",
+      "uplift": "Review"
+     },
+     {
       "replace": "Atlas Infrastructure Fund",
-      "with": "NJ Flexi Cap Fund",
+      "with": "Top Thematic schemes on NJ E-Wealth",
       "reason": "trailing benchmark",
-      "uplift": "+13% a year"
+      "uplift": "Review"
      },
      {
       "replace": "Crest Tax Saver Fund",
-      "with": "NJ ELSS Tax Saver Scheme",
+      "with": "Top ELSS schemes on NJ E-Wealth",
       "reason": "trailing benchmark",
-      "uplift": "+9.9% a year"
+      "uplift": "Review"
      },
      {
       "replace": "Meridian Corporate Bond Fund",
-      "with": "NJ Arbitrage Fund",
+      "with": "Top Corporate Bond schemes on NJ E-Wealth",
       "reason": "high cost",
-      "uplift": "+1.1% a year"
+      "uplift": "Review"
      }
     ]
    },
@@ -1498,7 +1504,20 @@
      "extraSipNeeded": 122700,
      "expectedReturn": 9.3
     },
-    "njSuggestions": []
+    "njSuggestions": [
+     {
+      "replace": "Pinnacle Small Cap Fund",
+      "with": "Top Small Cap schemes on NJ E-Wealth",
+      "reason": "high cost",
+      "uplift": "Review"
+     },
+     {
+      "replace": "Atlas Infrastructure Fund",
+      "with": "Top Thematic schemes on NJ E-Wealth",
+      "reason": "trailing benchmark",
+      "uplift": "Review"
+     }
+    ]
    },
    "engineInput": {
     "id": "C2003",
@@ -1998,7 +2017,20 @@
      "extraSipNeeded": 700,
      "expectedReturn": 11.9
     },
-    "njSuggestions": []
+    "njSuggestions": [
+     {
+      "replace": "Vertex Midcap Opportunities",
+      "with": "Top Mid Cap schemes on NJ E-Wealth",
+      "reason": "high cost",
+      "uplift": "Review"
+     },
+     {
+      "replace": "Infosys",
+      "with": "Top Flexi Cap schemes on NJ E-Wealth",
+      "reason": "trailing the Nifty 50",
+      "uplift": "Review"
+     }
+    ]
    },
    "engineInput": {
     "id": "C2004",
@@ -2967,7 +2999,26 @@
      "extraSipNeeded": 20300,
      "expectedReturn": 11.2
     },
-    "njSuggestions": []
+    "njSuggestions": [
+     {
+      "replace": "Vertex Midcap Opportunities",
+      "with": "Top Mid Cap schemes on NJ E-Wealth",
+      "reason": "high cost",
+      "uplift": "Review"
+     },
+     {
+      "replace": "Pinnacle Small Cap Fund",
+      "with": "Top Small Cap schemes on NJ E-Wealth",
+      "reason": "high cost",
+      "uplift": "Review"
+     },
+     {
+      "replace": "Reliance Industries",
+      "with": "Top Flexi Cap schemes on NJ E-Wealth",
+      "reason": "trailing the Nifty 50",
+      "uplift": "Review"
+     }
+    ]
    },
    "engineInput": {
     "id": "C2006",
@@ -3489,7 +3540,20 @@
      "extraSipNeeded": 0,
      "expectedReturn": 11.5
     },
-    "njSuggestions": []
+    "njSuggestions": [
+     {
+      "replace": "Apex Bluechip Fund",
+      "with": "Top Large Cap schemes on NJ E-Wealth",
+      "reason": "duplicate holdings",
+      "uplift": "Review"
+     },
+     {
+      "replace": "Horizon Large Cap Fund",
+      "with": "Top Large Cap schemes on NJ E-Wealth",
+      "reason": "trailing benchmark",
+      "uplift": "Review"
+     }
+    ]
    },
    "engineInput": {
     "id": "C2007",
@@ -3904,7 +3968,7 @@
       "key": "tax",
       "title": "Tax X-Ray",
       "severity": "low",
-      "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax; switching to the suggested NJ schemes costs about ₹9,500 in tax, earned back in about 1 month by the higher return."
+      "fact": "Book about ₹1.25 L of long-term gains this year tax-free (₹1.25 L limit), saving ₹15,625 of future tax."
      }
     ],
     "actions": [
@@ -4006,27 +4070,33 @@
     "njSuggestions": [
      {
       "replace": "Apex Bluechip Fund",
-      "with": "NJ Flexi Cap Fund",
+      "with": "Top Large Cap schemes on NJ E-Wealth",
       "reason": "duplicate holdings",
-      "uplift": "+6.7% a year"
+      "uplift": "Review"
      },
      {
       "replace": "Horizon Large Cap Fund",
-      "with": "NJ Flexi Cap Fund",
+      "with": "Top Large Cap schemes on NJ E-Wealth",
       "reason": "trailing benchmark",
-      "uplift": "+7.4% a year"
+      "uplift": "Review"
      },
      {
       "replace": "Summit Top 100 Fund",
-      "with": "NJ Flexi Cap Fund",
+      "with": "Top Large Cap schemes on NJ E-Wealth",
       "reason": "trailing benchmark",
-      "uplift": "+7.8% a year"
+      "uplift": "Review"
      },
      {
       "replace": "Zenith Value Fund",
-      "with": "NJ Flexi Cap Fund",
+      "with": "Top Value schemes on NJ E-Wealth",
       "reason": "trailing benchmark",
-      "uplift": "+15.5% a year"
+      "uplift": "Review"
+     },
+     {
+      "replace": "Pinnacle Small Cap Fund",
+      "with": "Top Small Cap schemes on NJ E-Wealth",
+      "reason": "high cost",
+      "uplift": "Review"
      }
     ]
    },
@@ -4745,7 +4815,14 @@
      "extraSipNeeded": 28500,
      "expectedReturn": 11.8
     },
-    "njSuggestions": []
+    "njSuggestions": [
+     {
+      "replace": "Vertex Midcap Opportunities",
+      "with": "Top Mid Cap schemes on NJ E-Wealth",
+      "reason": "high cost",
+      "uplift": "Review"
+     }
+    ]
    },
    "engineInput": {
     "id": "C3002",

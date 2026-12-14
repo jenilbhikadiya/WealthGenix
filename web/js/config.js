@@ -76,7 +76,6 @@ window.XRAY_CONFIG = {
   // What NJ offers beyond mutual funds (shown as NJ alternatives).
   // Illustrative descriptions: confirm the exact products available on NJ E-Wealth.
   njProducts: {
-    arbitrage: "nj-arb",
     aaaBond: { name: "AAA-rated / government bonds via NJ E-Wealth", rating: "AAA", note: "Pick bonds that mature before your goal, with your NJ partner." },
     corpFD:  { name: "AAA-rated corporate FDs via NJ E-Wealth", rating: "AAA", note: "Spread deposits so each stays within insurance limits or is AAA-rated." },
     ipo:     { name: "Apply for IPOs on NJ E-Wealth", note: "Apply to IPOs with UPI in the same app as your funds, bonds and FDs, so your partner sees the full picture." },
@@ -175,14 +174,8 @@ window.XRAY_CONFIG = {
     avgAumMoved: 800000,   // average AUM moved to NJ per new client (Rs)
   },
 
-  // Which NJ scheme to suggest when a fund in a category is underperforming.
-  njAlternatives: {
-    "Large Cap": "nj-flexi", "Flexi Cap": "nj-flexi", "Mid Cap": "nj-flexi",
-    "Small Cap": "nj-flexi", "Value": "nj-flexi", "Thematic": "nj-flexi",
-    "Index": "nj-flexi", "ELSS": "nj-elss", "Balanced Advantage": "nj-baf",
-    "Corporate Bond": "nj-arb", "Arbitrage": "nj-arb", "Liquid": "nj-overnight",
-    "Overnight": "nj-overnight", "Direct equity": "nj-flexi", "IPO": "nj-flexi",
-  },
+  // Switch ideas come from live AMFI data (js/data.js loadPicks -> marketPicks),
+  // from any fund house. No NJ scheme is hard-wired as the answer.
 
   // ------------------------------------------------------------------------
   // Sample investors for the demo.

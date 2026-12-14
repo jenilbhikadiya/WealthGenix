@@ -77,5 +77,38 @@
     return f;
   }
 
-  root.XRayData = { load, search, addScheme, fmtDate };
+  // Switch ideas: the best real scheme by 3-year return in each SEBI category,
+  // from any fund house, ranked from AMFI data by the server (/api/funds/top).
+  // Stored as CFG.marketPicks[category] = fund id. With no live ranking the
+  // engine names no scheme (see engine.js "Switch ideas").
+  CFG.marketPicks = {};
+  let picksPromise = null;
+  function loadPicks() {
+    if (OFFLINE) return Promise.resolve(CFG.marketPicks);
+    if (picksPromise) return picksPromise;
+    const cats = Object.keys(CFG.categoryTER);
+    picksPromise = Promise.all(cats.map(async cat => {
+      try {
+        const r = await get(`api/funds/top?period=3&n=1&category=${encodeURIComponent(cat)}`, {}, 8000);
+        if (!r.ok) return;
+        const j = await r.json();
+        const s = j.state === "ready" && j.list && j.list[0];
+        if (!s || s.cagr3 == null || !s.code) return;
+        const id = "amfi-" + s.code;
+        if (!CFG.funds.some(f => f.id === id)) CFG.funds.push({
+          id, name: s.name, amc: s.amc || "", nj: /\bNJ\b/.test(s.amc || ""), category: cat, type: TYPE(cat),
+          equity: EQUITY_SHARE[cat] ?? .9, ter: CFG.categoryTER[cat] ?? 1, terKnown: false,
+          cagr1: s.cagr1, cagr3: s.cagr3, cagr5: s.cagr5, risk: "", top: [], isLive: true, asOf: s.navDate || j.asOf, amfiCode: s.code, marketPick: true,
+        });
+        CFG.marketPicks[cat] = id;
+      } catch (_) { /* no live ranking for this category */ }
+    })).then(() => {
+      // A ranking still building (or unreachable) is asked for again next time.
+      if (!Object.keys(CFG.marketPicks).length) picksPromise = null;
+      return CFG.marketPicks;
+    });
+    return picksPromise;
+  }
+
+  root.XRayData = { load, loadPicks, search, addScheme, fmtDate };
 })(window);

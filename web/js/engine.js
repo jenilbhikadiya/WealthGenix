@@ -224,30 +224,45 @@
       fact: concIssues.length ? `${concIssues.join("; ")}.` : `Your direct stocks and IPOs are a sensible slice of the portfolio.`,
       data: { bigOnes, ipoShare: round(ipoShare * 100), ipoLosers, doubled } });
 
-    // ---------------------------------------------------------- NJ recommendations
+    // ---------------------------------------------------------- Switch ideas
+    // NJ is the platform, not the product: an idea is the best real scheme in
+    // the same SEBI category from ANY fund house (cfg.marketPicks, built from
+    // live AMFI data by js/data.js), bought on NJ E-Wealth. Without live data
+    // we name no scheme: the card says to compare that category on NJ E-Wealth.
+    // (The key stays njSuggestions for the UI, server and mock book.)
+    const picks = cfg.marketPicks || {};
+    const pickFor = cat => { const id = picks[cat]; return id ? fundById(cfg, id) : null; };
+    const generic = (kind, replace, cat, reason) => ({ kind, replace, with: null, withName: `Top ${cat} schemes on NJ E-Wealth`, category: cat,
+      fromVal: "", toVal: "Compare", uplift: "Review", metricName: "",
+      reason, note: `Compare live returns and costs for every ${cat} scheme in India on NJ E-Wealth; an NJ partner can help pick one.` });
     const njSuggestions = [];
-    const seen = new Set();
     perf.forEach(p => {
-      if (p.nj || njSuggestions.some(s => s.replace === p.fund)) return;
+      if (njSuggestions.some(s => s.replace === p.fund)) return;
       const overlapping = overlapFunds.has(p.fund);
       const costly = (costRows.find(c => c.fund === p.fund) || {}).extraPerYear > 0;
       if (p.verdict !== "trailing" && !overlapping && !costly) return;
-      const alt = fundById(cfg, cfg.njAlternatives[p.category]);
-      if (!alt || alt.cagr3 <= p.cagr3) return;
-      const alt2 = p.kind === "mf" ? alt : fundById(cfg, cfg.njAlternatives["Flexi Cap"]);
-      if (p.kind !== "mf" && (!alt2 || p.verdict !== "trailing")) return;
-      njSuggestions.push({ kind: p.kind, replace: p.fund, replaceCagr3: p.cagr3, with: alt2.id, withName: alt2.name,
-        withCagr3: alt2.cagr3, withTer: alt2.ter, upliftPct: round(alt2.cagr3 - p.cagr3, 1),
-        fromVal: `${p.cagr3}%`, toVal: `${alt2.cagr3}%`, uplift: `+${round(alt2.cagr3 - p.cagr3, 1)}% a year`, metricName: p.kind === "mf" ? "3-year return" : "return a year",
-        reason: p.verdict === "trailing" ? (p.kind === "mf" ? "trailing benchmark" : "trailing the Nifty 50") : overlapping ? "duplicate holdings" : "high cost" });
-      seen.add(alt.id);
+      if (p.kind !== "mf" && p.verdict !== "trailing") return;
+      const cat = p.kind === "mf" ? p.category : "Flexi Cap";
+      const reason = p.verdict === "trailing" ? (p.kind === "mf" ? "trailing benchmark" : "trailing the Nifty 50") : overlapping ? "duplicate holdings" : "high cost";
+      const alt = pickFor(cat);
+      if (!alt) {
+        // No live ranking: name no scheme. Only worth a card when the fund lags or costs too much (overlap is fixed by merging).
+        if (p.verdict === "trailing" || costly) njSuggestions.push({ ...generic(p.kind, p.fund, cat, reason), fromVal: `${p.cagr3}%` });
+        return;
+      }
+      if (alt.name === p.fund || alt.cagr3 <= p.cagr3) return;
+      njSuggestions.push({ kind: p.kind, replace: p.fund, replaceCagr3: p.cagr3, with: alt.id, withName: alt.name, withAmc: alt.amc, category: cat,
+        withCagr3: alt.cagr3, withTer: alt.terKnown === false ? null : alt.ter, upliftPct: round(alt.cagr3 - p.cagr3, 1), asOf: alt.asOf,
+        fromVal: `${p.cagr3}%`, toVal: `${alt.cagr3}%`, uplift: `+${round(alt.cagr3 - p.cagr3, 1)}% a year`, metricName: p.kind === "mf" ? "3-year return" : "return a year",
+        reason });
     });
     const prod = cfg.njProducts || {};
     fiRows.filter((r, i, all) => !r.nj && all.findIndex(x => x.name === r.name) === i).forEach(r => {
-      if (r.real < 0 && prod.arbitrage) {
-        const arb = fundById(cfg, prod.arbitrage);
-        if (arb) njSuggestions.push({ kind: r.kind, replace: r.name, with: arb.id, withName: arb.name, fromVal: `${r.postTax}%`, toVal: `${arb.cagr3}%`,
-          uplift: "Lower tax", metricName: "after tax vs 3-year return", reason: `earns ${r.postTax}% after ${slab}% tax, below ${ref.inflation}% inflation; arbitrage funds are taxed as equity`, withTer: arb.ter });
+      if (r.real < 0) {
+        const arb = pickFor("Arbitrage"), why = `earns ${r.postTax}% after ${slab}% tax, below ${ref.inflation}% inflation; arbitrage funds are taxed as equity`;
+        if (arb) njSuggestions.push({ kind: r.kind, replace: r.name, with: arb.id, withName: arb.name, withAmc: arb.amc, category: "Arbitrage", fromVal: `${r.postTax}%`, toVal: `${arb.cagr3}%`,
+          withCagr3: arb.cagr3, uplift: "Lower tax", metricName: "after tax vs 3-year return", reason: why, withTer: arb.terKnown === false ? null : arb.ter, asOf: arb.asOf });
+        else njSuggestions.push({ ...generic(r.kind, r.name, "Arbitrage", why), fromVal: `${r.postTax}%`, uplift: "Lower tax" });
       } else if ((r.lowRating || r.beyondGoal) && prod.aaaBond) {
         njSuggestions.push({ kind: r.kind, replace: r.name, with: null, withName: prod.aaaBond.name, fromVal: r.rating, toVal: prod.aaaBond.rating,
           uplift: "Safer", metricName: "credit rating", reason: r.lowRating ? `rated ${r.rating}, which carries default risk` : `matures in ${r.maturity} years, after your goal`, note: prod.aaaBond.note });
@@ -289,7 +304,7 @@
         harvestSave > 0 && `Book about ₹${fmt(harvest)} of long-term gains this year tax-free (₹${fmt(T.ltcgExemption)} limit), saving ₹${fmt(harvestSave)} of future tax`,
         lossSave > 0 && `selling ${lossRows.map(l => l.name).join(", ")} at a loss offsets gains and saves about ₹${fmt(lossSave)}`,
         save80C > 0 && `₹${fmt(gap80C)} of your 80C limit is unused (about ₹${fmt(save80C)} tax under the old regime)`,
-        switchRows.length && (switchTax > 0 ? `switching to the suggested NJ schemes costs about ₹${fmt(switchTax)} in tax, earned back in about ${paybackMonths} month${paybackMonths > 1 ? "s" : ""} by the higher return` : `switching to the suggested NJ schemes costs no tax, as the gains fit within the ₹${fmt(T.ltcgExemption)} exemption`),
+        switchRows.length && (switchTax > 0 ? `switching to the suggested schemes costs about ₹${fmt(switchTax)} in tax, earned back in about ${paybackMonths} month${paybackMonths > 1 ? "s" : ""} by the higher return` : `switching to the suggested schemes costs no tax, as the gains fit within the ₹${fmt(T.ltcgExemption)} exemption`),
       ].filter(Boolean);
       checks.push({ key: "tax", title: "Tax X-Ray", severity: taxSave >= 25000 ? "medium" : taxSave > 0 ? "low" : "good", penalty: 0,
         metric: taxSave, metricLabel: "tax you could save",
@@ -300,7 +315,6 @@
     }
 
     const njUnderperformers = perf.filter(p => p.nj && p.verdict === "trailing");
-    const topNJ = cfg.funds.filter(f => f.nj).sort((a, b) => b.cagr3 - a.cagr3);
 
     // Top 3 actions, ranked by penalty.
     const actions = checks.filter(c => c.penalty > 0).sort((a, b) => b.penalty - a.penalty).slice(0, 3).map(c => {
@@ -326,7 +340,6 @@
         return { kind: k, label, value: v, share: totalValue ? round(v / totalValue * 100, 1) : 0, njValue: hs.filter(h => h.f.nj).reduce((s, h) => s + h.value, 0), count: hs.length };
       }).filter(m => m.count),
       score, grade, checks, actions, njSuggestions, njUnderperformers,
-      topNJ: topNJ.map(f => ({ id: f.id, name: f.name, category: f.category, cagr3: f.cagr3, cagr5: f.cagr5, ter: f.ter, risk: f.risk })),
       holdings: holdings.map(h => ({ id: h.f.id, kind: h.kind, ...(h.owner ? { owner: h.owner } : {}), name: h.f.name, amc: h.f.amc, nj: h.f.nj, category: h.f.category, value: h.value, invested: h.invested, equity: h.f.equity, ...(h.f.rating ? { rating: h.f.rating, rate: h.f.cagr3, maturity: h.f.maturity } : {}) })),
       benchmarks: cfg.benchmarks,
       data: (() => {

@@ -162,6 +162,7 @@
   // Chat adapter for the E-Wealth role: questions about the investor's own
   // money go to the grounded NJ data tools; everything else (general
   // questions, "top funds" rankings) uses the normal WealthGenix chat.
+  const OWN_MONEY = /\bmy (funds?|schemes?|portfolio|holdings?|sips?|investments?|money|x-?ray)\b|\b(i|we) (hold|own|have|invested)\b|\bshould i (switch|sell|exit|redeem|replace)\b|\b(switch|replace)\b.*\b(mine|my)\b/i;
   function ewealthAI(base) {
     const local = async (text, onToken, signal) => {
       const parts = text.match(/\S+\s*/g) || [text];
@@ -172,7 +173,8 @@
         value: async (analysis, messages, lang, onToken = () => {}, opts = {}) => {
           const last = messages.filter(m => m.role === "user").pop();
           // "Top funds" rankings use the market data; "which fund should I switch?" is about their own money.
-          if (base.rankIntent(messages) && !/\b(my|i|me|mine)\b/i.test(last ? last.content : "")) return base.chatStream(analysis, messages, lang, onToken, opts);
+          // ("tell me the top 10 funds" is still a market question; "my funds" / "should I switch" is not.)
+          if (base.rankIntent(messages) && !OWN_MONEY.test(last ? last.content : "")) return base.chatStream(analysis, messages, lang, onToken, opts);
           if (last && base.marketOf(last.content) !== "India") return base.chatStream(analysis, messages, lang, onToken, opts);
           try {
             const r = await root.NJRoles.ask({ messages, lang, signal: opts.signal });

@@ -379,7 +379,7 @@
         const w = map.get(nm);
         return w ? { fund: w, invested: h.invested, value: h.value, years: h.years, owner: h.owner } : h;
       });
-      // Money moved into the same NJ scheme is one holding, not several look-alikes.
+      // Money moved into the same scheme is one holding, not several look-alikes.
       const merged = [];
       inp.holdings.forEach(h => {
         const same = (h.kind || "mf") === "mf" && merged.find(m => (m.kind || "mf") === "mf" && m.fund === h.fund);
@@ -455,6 +455,8 @@
     if (running) return toast(t("An X-Ray is already running"));
     running = true;
     try {
+      // Switch ideas use the live AMFI ranking; never hold the X-Ray up for long.
+      if (window.XRayData && window.XRayData.loadPicks) await Promise.race([window.XRayData.loadPicks(), wait(4000)]);
       const analysis = E.analyse(input, CFG);
       // Run the rulebook (js/rulebook.js): the AI explains the rules that fired.
       if (window.XRayRules) analysis.rules = window.XRayRules.evaluate(analysis, CFG);
@@ -598,26 +600,20 @@
     // actions
     $("#actions").innerHTML = ai.actions.slice(0, 3).map((x, i) => `<li style="--d:${i * .15}s"><b>${esc(x.title)}</b><p>${esc(x.why)}</p></li>`).join("");
 
-    // NJ switch suggestions
-    const sw = a.njSuggestions.length ? a.njSuggestions : (a.status === "nj_client" ? [] : []);
-    const top = a.status === "nj_client" ? a.topNJ.filter(f => !a.holdings.some(h => h.id === f.id)).slice(0, 2) : [];
-    $("#switchBlock").hidden = !sw.length && !top.length;
-    $("#switchBlock .sub-h").textContent = t(sw.length ? "Better options with NJ for you" : "Round out your NJ portfolio");
+    // Switch ideas: real schemes from any fund house (live AMFI data), bought on NJ E-Wealth
+    const sw = a.njSuggestions;
+    $("#switchBlock").hidden = !sw.length;
+    $("#switchBlock .sub-h").textContent = t("Better options you can buy on NJ E-Wealth");
     $("#switchGrid").innerHTML = sw.map((s, i) => `<div class="switch">
-        <span class="uplift">${esc(s.uplift || `+${s.upliftPct}% a year`)}</span>
+        <span class="uplift">${esc(t(s.uplift || `+${s.upliftPct}% a year`))}</span>
         <span class="kind-tag">${esc(t(KINDS[s.kind] || "Mutual fund"))}</span>
         <div class="from-to">
-          <div class="side old"><small>You hold</small><b>${esc(s.replace)}</b><em class="${String(s.fromVal || "").length > 8 ? "long" : ""}">${esc(s.fromVal || s.replaceCagr3 + "%")}</em></div>
+          <div class="side old"><small>You hold</small><b>${esc(s.replace)}</b><em class="${String(s.fromVal || "").length > 8 ? "long" : ""}">${esc(s.fromVal || (s.replaceCagr3 != null ? s.replaceCagr3 + "%" : ""))}</em></div>
           <span class="arrow"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-          <div class="side new"><small>Consider</small><b>${esc(s.withName)}</b><em class="${String(s.toVal || "").length > 8 ? "long" : ""}">${esc(s.toVal || s.withCagr3 + "%")}</em></div>
+          <div class="side new"><small>${s.withAmc ? esc(s.withAmc) : "Consider"}</small><b>${esc(s.withName)}</b><em class="${String(s.toVal || "").length > 8 ? "long" : ""}">${esc(t(s.toVal || s.withCagr3 + "%"))}</em></div>
         </div>
-        <p class="why">${ai.reasons && ai.reasons[i] ? esc(ai.reasons[i]) : `${t("Why:")} ${esc(s.reason.replace(/\.$/, ""))}.${s.withCagr3 != null ? ` ${esc(s.withName)}: ${s.withCagr3}% a year over 3 years, ${s.withTer}% expense ratio.` : s.note ? " " + esc(s.note) : ""}`}</p>
+        <p class="why">${ai.reasons && ai.reasons[i] ? esc(ai.reasons[i]) : `${t("Why:")} ${esc(s.reason.replace(/\.$/, ""))}.${s.withCagr3 != null ? ` ${esc(s.withName)}: ${s.withCagr3}% a year over 3 years (AMFI NAVs${s.asOf ? " as of " + esc(L.date(s.asOf)) : ""})${s.withTer != null ? `, ${s.withTer}% expense ratio` : ""}.` : s.note ? " " + esc(s.note) : ""}`}</p>
         <a class="btn btn-primary btn-sm magnetic" href="${appLink()}" target="_blank" rel="noopener" ${s.with ? `data-invest="${s.with}"` : ""}>${s.with ? f("invest.in", { n: esc(s.withName.replace(/ (Fund|Scheme)$/, "")) }) : t(s.kind === "ipo" ? "Apply on NJ E-Wealth" : "Explore on NJ E-Wealth")}<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      </div>`).join("") + top.map(f => `<div class="switch">
-        <span class="uplift">${f.cagr3}% 3y</span>
-        <div class="side new"><small>${esc(f.category)} · ${esc(f.risk)} risk</small><b>${esc(f.name)}</b><em>${f.cagr3}%</em></div>
-        <p class="why">${L.f("top.why", { r: f.cagr5, t: f.ter })}</p>
-        <a class="btn btn-primary btn-sm magnetic" href="${appLink()}" target="_blank" rel="noopener">${t("Invest via NJ E-Wealth")}<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </div>`).join("");
 
     // partner card
@@ -793,7 +789,7 @@
       <div class="biz-cells">
         <div><small>Lead type</small><b style="color:${type[1]}">${type[0]}</b></div>
         <div><small>AUM opportunity</small><b>${a.status === "nj_client" ? t("SIP step-up") : "₹" + fmt(opp)}</b></div>
-        <div><small>NJ switch ideas</small><b>${a.njSuggestions.length}</b></div>
+        <div><small>Switch ideas</small><b>${a.njSuggestions.length}</b></div>
         <div><small>Routed to</small><b>${esc(partner.name)}</b></div>
         <div><small>Opening line</small><b style="font-size:13px">${esc(ai.actions[0] ? ai.actions[0].title : "Annual review")}</b></div>
       </div></div></div>`;
@@ -906,6 +902,7 @@
     await initAI();
     window.ChatUI.refreshStatus();
     await window.XRayData.load();
+    window.XRayData.loadPicks(); // best real scheme per category, for switch ideas (background)
     const ds = CFG.dataStatus;
     if (ds.mode === "live") toast(f("live.loaded", { d: L.date(ds.asOf) }));
     if (ROLE === "partner") return window.PartnerDesk && window.PartnerDesk.init({ toast });
