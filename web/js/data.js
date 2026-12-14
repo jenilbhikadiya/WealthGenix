@@ -68,9 +68,11 @@
     const r = await get("api/funds/" + code, {}, 25000);
     if (!r.ok) throw new Error("scheme unavailable");
     const s = await r.json();
+    const metal = /\b(gold|silver)\b/i.test(`${s.sebiCategory || ""} ${s.name || ""}`);
     const f = {
-      id, name: s.name, amc: s.fundHouse || "", nj: !!s.nj, category: s.category, type: TYPE(s.category),
-      equity: EQUITY_SHARE[s.category] ?? .9, ter: CFG.categoryTER[s.category] ?? 1, terKnown: false,
+      id, name: s.name, amc: s.fundHouse || "", nj: !!s.nj, category: s.category, sebiCategory: s.sebiCategory || "",
+      // Gold and silver ETFs / FoFs hold metal, not shares (AMFI files them under "Other Scheme").
+      type: metal ? "gold" : TYPE(s.category), equity: metal ? 0 : EQUITY_SHARE[s.category] ?? .9, ter: CFG.categoryTER[s.category] ?? 1, terKnown: false,
       cagr1: s.cagr1, cagr3: s.cagr3 ?? s.cagr1 ?? 0, cagr5: s.cagr5, risk: "", top: [], isLive: true, asOf: s.navDate, stale: s.stale, amfiCode: code,
     };
     CFG.funds.push(f);
