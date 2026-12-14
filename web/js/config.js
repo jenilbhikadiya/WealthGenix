@@ -76,9 +76,9 @@ window.XRAY_CONFIG = {
   // What NJ offers beyond mutual funds (shown as NJ alternatives).
   // Illustrative descriptions: confirm the exact products available on NJ E-Wealth.
   njProducts: {
-    aaaBond: { name: "AAA-rated / government bonds via NJ E-Wealth", rating: "AAA", note: "Pick bonds that mature before your goal, with your NJ partner." },
-    corpFD:  { name: "AAA-rated corporate FDs via NJ E-Wealth", rating: "AAA", note: "Spread deposits so each stays within insurance limits or is AAA-rated." },
-    ipo:     { name: "Apply for IPOs on NJ E-Wealth", note: "Apply to IPOs with UPI in the same app as your funds, bonds and FDs, so your partner sees the full picture." },
+    aaaBond: { name: "AAA-rated / government bonds via an NJ Wealth partner", rating: "AAA", note: "Pick bonds that mature before your goal, with your NJ partner." },
+    corpFD:  { name: "AAA-rated corporate FDs via an NJ Wealth partner", rating: "AAA", note: "Spread deposits so each stays within insurance limits or is AAA-rated." },
+    ipo:     { name: "Apply for IPOs through an NJ Wealth partner", note: "Apply to IPOs with UPI through your NJ Wealth partner, who sees your funds, bonds and FDs in one picture." },
   },
 
   // Expected long-run returns used for goal projections (% per year).

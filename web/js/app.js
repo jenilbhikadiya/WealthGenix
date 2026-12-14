@@ -1,13 +1,12 @@
 /* ==========================================================================
    NJ WealthGenix — app controller
    Flavor (js/flavor.js, set by server.py / build.py):
-     "nj"   NJ presentation: For NJ pages, business lens, AA mock, demo shortcuts
+     "nj"   NJ presentation: For NJ pages, AA mock, demo shortcuts
      "user" real users: the investor product only. The NJ-only markup is not
             on the page, and the demo URL options below are ignored.
    URL options (NJ presentation flavor only; handy for demos and the video):
      ?demo=1                  force the deterministic offline AI writer
      ?fast=1                  shorten the scanning animation
-     ?lens=0                  start with the business lens off
    ========================================================================== */
 (function () {
   "use strict";
@@ -39,7 +38,6 @@
     return "web";
   }
   function appLink() { return CFG.appLinks[platform()] || CFG.appLinks.web; }
-  function appLabel() { return t(platform() === "web" ? "Open NJ E-Wealth" : "Get NJ E-Wealth app"); }
   function wireStoreLinks(scope = document) {
     $$("[data-app]", scope).forEach(a => { a.href = CFG.appLinks[a.dataset.app] || appLink(); });
   }
@@ -294,8 +292,8 @@
   // The user describes one goal; the rules engine (E.goalPlan) works out the
   // cost by then, the SIP needed and an asset mix by horizon and risk. Each
   // fund category then gets real schemes from the live AMFI ranking
-  // (/api/funds/top), from any fund house except NJ's own, bought via NJ
-  // E-Wealth or an NJ partner. With no live ranking no scheme is named.
+  // (/api/funds/top), from any fund house except NJ's own, invested through
+  // an NJ Wealth partner. With no live ranking no scheme is named.
   const GOAL_NAMES = { education: "Child's education", retirement: "Retirement", house: "Buying a home", car: "Buying a car", wedding: "Wedding", emergency: "Emergency fund", travel: "Travel", other: "Something else" };
   const Goal = (() => {
     let plan = null, ideas = {}, seq = 0;
@@ -329,7 +327,7 @@
     function fundList(m) {
       const list = ideas[m.category];
       if (list === undefined) return `<li class="muted">${t("Loading live AMFI ranking…")}</li>`;
-      if (!list) return `<li class="muted">${t("Live AMFI ranking is unavailable right now, so no scheme is named. Your NJ partner or NJ E-Wealth can show current options.")}</li>`;
+      if (!list) return `<li class="muted">${t("Live AMFI ranking is unavailable right now, so no scheme is named. An NJ Wealth partner can show current options.")}</li>`;
       if (!list.length) return `<li class="muted">${t("No scheme in this category has enough history yet.")}</li>`;
       return list.map(s => `<li><b>${esc(s.name)}</b><span>${s.amc ? esc(s.amc) + " · " : ""}${f("gp.ret", { n: s.ret.toFixed(1), p: s.period })}</span></li>`).join("");
     }
@@ -361,12 +359,10 @@
             <ul>${fundList(m)}</ul>
           </div>`).join("")}</div>
         <div class="gp-cta">
-          <a class="btn btn-primary magnetic" data-app target="_blank" rel="noopener">${t("Start these SIPs on NJ E-Wealth")}</a>
-          <button class="btn btn-ghost" type="button" data-lead-goal>${t("Plan it with an NJ partner")}</button>
+          <button class="btn btn-primary magnetic" type="button" data-lead-goal>${t("Contact an NJ Wealth partner")}</button>
           <button class="btn btn-ghost" type="button" id="gpAsk">${t("Ask about this plan")}</button>
         </div>
         <p class="disclaimer">${t("Insights, not advice. Goal costs and SIPs use long-run assumptions (equity 12%, debt 7% a year), not guaranteed returns. Funds are ranked only by past returns from AMFI data, which do not predict future returns. Mutual fund investments are subject to market risks; read all scheme-related documents carefully. Specific recommendations come only from an AMFI-registered NJ partner.")}</p>`;
-      wireStoreLinks(box);
       $("#gpAsk").onclick = () => { window.ChatUI.open($("#gpAsk")); window.ChatUI.ask(f("gp.ask", { g, a: fmt(p.target), y: p.years })); };
       box.hidden = false;
     }
@@ -562,7 +558,7 @@
     if (a.status === "nj_client") {
       ban.innerHTML = `<div class="inner good"><span class="ico">🏆</span><div><b>Great choice. Your money is with NJ.</b><p>${esc(ai.nj_message)}</p></div><button class="btn btn-ghost btn-sm" data-lead>Book a review</button></div>`;
     } else {
-      ban.innerHTML = `<div class="inner push"><span class="ico">💡</span><div><b>${a.status === "mixed" ? "Your NJ fund is working. The rest can do better." : "There is a better way to grow this money."}</b><p>${esc(ai.nj_message)}</p></div><a class="btn btn-gold btn-sm magnetic" target="_blank" rel="noopener" href="${appLink()}">${appLabel()}</a></div>`;
+      ban.innerHTML = `<div class="inner push"><span class="ico">💡</span><div><b>${a.status === "mixed" ? "Your NJ fund is working. The rest can do better." : "There is a better way to grow this money."}</b><p>${esc(ai.nj_message)}</p></div><button type="button" class="btn btn-gold btn-sm magnetic" data-lead>${t("Contact an NJ Wealth partner")}</button></div>`;
     }
 
     // findings
@@ -622,10 +618,10 @@
     // actions
     $("#actions").innerHTML = ai.actions.slice(0, 3).map((x, i) => `<li style="--d:${i * .15}s"><b>${esc(x.title)}</b><p>${esc(x.why)}</p></li>`).join("");
 
-    // Switch ideas: real schemes from any fund house (live AMFI data), bought on NJ E-Wealth
+    // Switch ideas: real schemes from any fund house (live AMFI data), to act on with an NJ Wealth partner
     const sw = a.njSuggestions;
     $("#switchBlock").hidden = !sw.length;
-    $("#switchBlock .sub-h").textContent = t("Better options you can buy on NJ E-Wealth");
+    $("#switchBlock .sub-h").textContent = t("Better options to discuss with an NJ Wealth partner");
     $("#switchGrid").innerHTML = sw.map((s, i) => `<div class="switch">
         <span class="uplift">${esc(t(s.uplift || `+${s.upliftPct}% a year`))}</span>
         <span class="kind-tag">${esc(t(KINDS[s.kind] || "Mutual fund"))}</span>
@@ -635,7 +631,7 @@
           <div class="side new"><small>${s.withAmc ? esc(s.withAmc) : "Consider"}</small><b>${esc(s.withName)}</b><em class="${String(s.toVal || "").length > 8 ? "long" : ""}">${esc(t(s.toVal || s.withCagr3 + "%"))}</em></div>
         </div>
         <p class="why">${ai.reasons && ai.reasons[i] ? esc(ai.reasons[i]) : `${t("Why:")} ${esc(s.reason.replace(/\.$/, ""))}.${s.withCagr3 != null ? ` ${esc(s.withName)}: ${s.withCagr3}% a year over 3 years (AMFI NAVs${s.asOf ? " as of " + esc(L.date(s.asOf)) : ""})${s.withTer != null ? `, ${s.withTer}% expense ratio` : ""}.` : s.note ? " " + esc(s.note) : ""}`}</p>
-        <a class="btn btn-primary btn-sm magnetic" href="${appLink()}" target="_blank" rel="noopener" ${s.with ? `data-invest="${s.with}"` : ""}>${s.with ? f("invest.in", { n: esc(s.withName.replace(/ (Fund|Scheme)$/, "")) }) : t(s.kind === "ipo" ? "Apply on NJ E-Wealth" : "Explore on NJ E-Wealth")}<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <button type="button" class="btn btn-primary btn-sm magnetic" data-lead ${s.with ? `data-invest="${s.with}"` : ""}>${t("Contact an NJ Wealth partner")}<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>`).join("");
 
     // partner card
@@ -650,7 +646,6 @@
         <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/${partner.whatsapp}?text=${encodeURIComponent(f("wa.text", { n: partner.name.split(" ")[0], s: a.score }))}">WhatsApp</a>
       </div>`;
     wireStoreLinks(rep);
-    if (!USER) renderLens(a, partner, ai);
 
     // chat
     window.ChatUI.setReport(a, {
@@ -813,24 +808,6 @@
     io.observe($("#funnel"));
     showStats();
     $("#liveReset").onclick = () => { try { localStorage.removeItem(STATS_KEY); } catch (_) {} showStats(); };
-    let lensOn = demoParam("lens") !== "0";
-    const lb = $("#lensBtn");
-    const apply = () => { lb.setAttribute("aria-pressed", lensOn); $("#bizLens").classList.toggle("off", !lensOn); };
-    lb.onclick = () => { lensOn = !lensOn; apply(); };
-    apply();
-  }
-  function renderLens(a, partner, ai) {
-    const opp = Math.round(a.totals.value * (1 - a.njShare / 100));
-    const type = a.status === "nj_client" ? [t("Retain & grow"), "var(--ok)"] : a.status === "mixed" ? [t("Consolidate"), "var(--primary-2)"] : [t("Acquire"), "var(--accent)"];
-    $("#bizLens").innerHTML = `<div class="inner"><div class="biz-box">
-      <div class="biz-top"><b>NJ BUSINESS VIEW</b><small>What this scan means for NJ. Hidden from investors in production.</small></div>
-      <div class="biz-cells">
-        <div><small>Lead type</small><b style="color:${type[1]}">${type[0]}</b></div>
-        <div><small>AUM opportunity</small><b>${a.status === "nj_client" ? t("SIP step-up") : "₹" + fmt(opp)}</b></div>
-        <div><small>Switch ideas</small><b>${a.njSuggestions.length}</b></div>
-        <div><small>Routed to</small><b>${esc(partner.name)}</b></div>
-        <div><small>Opening line</small><b style="font-size:13px">${esc(ai.actions[0] ? ai.actions[0].title : "Annual review")}</b></div>
-      </div></div></div>`;
   }
 
   // ---------------------------------------------------------- report screen

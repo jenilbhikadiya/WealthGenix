@@ -276,9 +276,9 @@
    "सुधारें",
    "સુધારો"
   ],
-  "Act on the top 3 fixes with an NJ partner, or invest in one tap on NJ E-Wealth.": [
-   "NJ पार्टनर के साथ 3 मुख्य सुधार करें, या NJ E-Wealth पर एक टैप में निवेश करें।",
-   "NJ પાર્ટનર સાથે ટોચના 3 સુધારા કરો, અથવા NJ E-Wealth પર એક ટૅપમાં રોકાણ કરો."
+  "Act on the top 3 fixes with an NJ Wealth partner, who helps you invest in the right schemes.": [
+   "NJ वेल्थ पार्टनर के साथ 3 मुख्य सुधार करें, जो सही स्कीमों में निवेश करने में मदद करते हैं।",
+   "NJ વેલ્થ પાર્ટનર સાથે ટોચના 3 સુધારા કરો, જે યોગ્ય સ્કીમમાં રોકાણ કરવામાં મદદ કરે છે."
   ],
   "What the scan checks": [
    "स्कैन क्या जाँचता है",
@@ -1132,9 +1132,9 @@
    "लाइव AMFI रैंकिंग लोड हो रही है…",
    "લાઇવ AMFI રેન્કિંગ લોડ થાય છે…"
   ],
-  "Live AMFI ranking is unavailable right now, so no scheme is named. Your NJ partner or NJ E-Wealth can show current options.": [
-   "लाइव AMFI रैंकिंग अभी उपलब्ध नहीं है, इसलिए कोई स्कीम नहीं बताई गई। आपका NJ पार्टनर या NJ E-Wealth मौजूदा विकल्प दिखा सकते हैं।",
-   "લાઇવ AMFI રેન્કિંગ હમણાં ઉપલબ્ધ નથી, તેથી કોઈ સ્કીમ દર્શાવી નથી. તમારા NJ પાર્ટનર અથવા NJ E-Wealth હાલના વિકલ્પો બતાવી શકે."
+  "Live AMFI ranking is unavailable right now, so no scheme is named. An NJ Wealth partner can show current options.": [
+   "लाइव AMFI रैंकिंग अभी उपलब्ध नहीं है, इसलिए कोई स्कीम नहीं बताई गई। NJ वेल्थ पार्टनर मौजूदा विकल्प दिखा सकते हैं।",
+   "લાઇવ AMFI રેન્કિંગ હમણાં ઉપલબ્ધ નથી, તેથી કોઈ સ્કીમ દર્શાવી નથી. NJ વેલ્થ પાર્ટનર હાલના વિકલ્પો બતાવી શકે."
   ],
   "No scheme in this category has enough history yet.": [
    "इस कैटेगरी में किसी स्कीम का अभी पर्याप्त इतिहास नहीं है।",
@@ -1184,14 +1184,6 @@
    "/महीना",
    "/મહિનો"
   ],
-  "Start these SIPs on NJ E-Wealth": [
-   "ये SIP NJ E-Wealth पर शुरू करें",
-   "આ SIP NJ E-Wealth પર શરૂ કરો"
-  ],
-  "Plan it with an NJ partner": [
-   "NJ पार्टनर के साथ योजना बनाएँ",
-   "NJ પાર્ટનર સાથે આયોજન કરો"
-  ],
   "Ask about this plan": [
    "इस योजना के बारे में पूछें",
    "આ આયોજન વિશે પૂછો"
@@ -1232,6 +1224,18 @@
    "सबसे ज़्यादा बढ़त और सबसे बड़ी गिरावट; सिर्फ़ छोटे हिस्से के लिए।",
    "સૌથી વધુ વૃદ્ધિ અને સૌથી મોટા ઘટાડા; ફક્ત નાના ભાગ માટે."
   ],
+  "I agree to be contacted by an NJ partner about my goal.": [
+   "मैं अपने लक्ष्य के बारे में NJ पार्टनर से संपर्क के लिए सहमत हूँ।",
+   "હું મારા લક્ષ્ય વિશે NJ પાર્ટનર દ્વારા સંપર્ક માટે સંમત છું."
+  ],
+  "Done": [
+   "हो गया",
+   "થઈ ગયું"
+  ],
+  "Please agree to be contacted": [
+   "कृपया संपर्क के लिए सहमति दें",
+   "કૃપા કરીને સંપર્ક માટે સંમતિ આપો"
+  ],
   "Your goal plan": [
    "आपकी लक्ष्य योजना",
    "તમારું લક્ષ્ય આયોજન"
@@ -1244,9 +1248,9 @@
    "लक्ष्य की योजना: ज़रूरी SIP और फंड आइडिया",
    "લક્ષ્યનું આયોજન: જરૂરી SIP અને ફંડના વિચારો"
   ],
-  "Pick a scheme in each category from any fund house on NJ E-Wealth, or ask your NJ partner.": [
-   "हर कैटेगरी में किसी भी फंड हाउस की स्कीम NJ E-Wealth पर चुनें, या अपने NJ पार्टनर से पूछें।",
-   "દરેક કેટેગરીમાં કોઈ પણ ફંડ હાઉસની સ્કીમ NJ E-Wealth પર પસંદ કરો, અથવા તમારા NJ પાર્ટનરને પૂછો."
+  "An NJ Wealth partner can help you pick a scheme in each category, from any fund house.": [
+   "NJ वेल्थ पार्टनर हर कैटेगरी में किसी भी फंड हाउस की स्कीम चुनने में मदद कर सकते हैं।",
+   "NJ વેલ્થ પાર્ટનર દરેક કેટેગરીમાં કોઈ પણ ફંડ હાઉસની સ્કીમ પસંદ કરવામાં મદદ કરી શકે."
   ],
   "Run a free X-Ray from the Home tab.": [
    "होम टैब से मुफ़्त X-Ray चलाएँ।",
@@ -1295,10 +1299,6 @@
   "See how your data is handled": [
    "देखें आपका डेटा कैसे संभाला जाता है",
    "જુઓ તમારો ડેટા કેવી રીતે સચવાય છે"
-  ],
-  "Business lens": [
-   "बिज़नेस लेंस",
-   "બિઝનેસ લેન્સ"
   ],
   "PDF": [
    "PDF",
@@ -1368,21 +1368,13 @@
    "रिव्यू बुक करें",
    "રિવ્યૂ બુક કરો"
   ],
-  "Open NJ E-Wealth": [
-   "NJ E-Wealth खोलें",
-   "NJ E-Wealth ખોલો"
+  "Contact an NJ Wealth partner": [
+   "NJ वेल्थ पार्टनर से संपर्क करें",
+   "NJ વેલ્થ પાર્ટનરનો સંપર્ક કરો"
   ],
-  "Get NJ E-Wealth app": [
-   "NJ E-Wealth ऐप लें",
-   "NJ E-Wealth ઍપ મેળવો"
-  ],
-  "NJ BUSINESS VIEW": [
-   "NJ बिज़नेस व्यू",
-   "NJ બિઝનેસ વ્યૂ"
-  ],
-  "What this scan means for NJ. Hidden from investors in production.": [
-   "NJ के लिए इस स्कैन का मतलब। असली प्रोडक्ट में निवेशक को नहीं दिखता।",
-   "NJ માટે આ સ્કેનનો અર્થ. અસલ પ્રોડક્ટમાં રોકાણકારને દેખાતું નથી."
+  "Invest with an NJ Wealth partner": [
+   "NJ वेल्थ पार्टनर के साथ निवेश करें",
+   "NJ વેલ્થ પાર્ટનર સાથે રોકાણ કરો"
   ],
   "Lead type": [
    "लीड का प्रकार",
@@ -1552,9 +1544,9 @@
    "आपके 3 मुख्य कदम",
    "તમારાં 3 મુખ્ય પગલાં"
   ],
-  "Better options you can buy on NJ E-Wealth": [
-   "बेहतर विकल्प, जिन्हें आप NJ E-Wealth पर खरीद सकते हैं",
-   "વધુ સારા વિકલ્પો, જે તમે NJ E-Wealth પર ખરીદી શકો"
+  "Better options to discuss with an NJ Wealth partner": [
+   "बेहतर विकल्प, जिन पर NJ वेल्थ पार्टनर से बात करें",
+   "વધુ સારા વિકલ્પો, જેની NJ વેલ્થ પાર્ટનર સાથે વાત કરો"
   ],
   "Review": [
    "समीक्षा करें",
@@ -1600,29 +1592,29 @@
    "दूसरा ऐप",
    "બીજી ઍપ"
   ],
-  "AAA-rated / government bonds via NJ E-Wealth": [
-   "NJ E-Wealth पर AAA-रेटेड / सरकारी बॉन्ड",
-   "NJ E-Wealth પર AAA-રેટેડ / સરકારી બોન્ડ"
+  "AAA-rated / government bonds via an NJ Wealth partner": [
+   "NJ वेल्थ पार्टनर के ज़रिए AAA-रेटेड / सरकारी बॉन्ड",
+   "NJ વેલ્થ પાર્ટનર દ્વારા AAA-રેટેડ / સરકારી બોન્ડ"
   ],
-  "AAA-rated corporate FDs via NJ E-Wealth": [
-   "NJ E-Wealth पर AAA-रेटेड कॉर्पोरेट FD",
-   "NJ E-Wealth પર AAA-રેટેડ કોર્પોરેટ FD"
+  "AAA-rated corporate FDs via an NJ Wealth partner": [
+   "NJ वेल्थ पार्टनर के ज़रिए AAA-रेटेड कॉर्पोरेट FD",
+   "NJ વેલ્થ પાર્ટનર દ્વારા AAA-રેટેડ કોર્પોરેટ FD"
   ],
-  "Apply for IPOs on NJ E-Wealth": [
-   "NJ E-Wealth पर IPO के लिए आवेदन करें",
-   "NJ E-Wealth પર IPO માટે અરજી કરો"
+  "Apply for IPOs through an NJ Wealth partner": [
+   "NJ वेल्थ पार्टनर के ज़रिए IPO के लिए आवेदन करें",
+   "NJ વેલ્થ પાર્ટનર દ્વારા IPO માટે અરજી કરો"
   ],
-  "Apply on NJ E-Wealth": [
-   "NJ E-Wealth पर आवेदन करें",
-   "NJ E-Wealth પર અરજી કરો"
+  "Through an NJ Wealth partner": [
+   "NJ वेल्थ पार्टनर के ज़रिए",
+   "NJ વેલ્થ પાર્ટનર દ્વારા"
   ],
-  "Explore on NJ E-Wealth": [
-   "NJ E-Wealth पर देखें",
-   "NJ E-Wealth પર જુઓ"
+  "Compare options with an NJ Wealth partner": [
+   "NJ वेल्थ पार्टनर के साथ विकल्पों की तुलना करें",
+   "NJ વેલ્થ પાર્ટનર સાથે વિકલ્પોની સરખામણી કરો"
   ],
-  "Invest via NJ E-Wealth": [
-   "NJ E-Wealth से निवेश करें",
-   "NJ E-Wealth દ્વારા રોકાણ કરો"
+  "Invest through an NJ Wealth partner": [
+   "NJ वेल्थ पार्टनर के ज़रिए निवेश करें",
+   "NJ વેલ્થ પાર્ટનર દ્વારા રોકાણ કરો"
   ],
   "Your NJ partner": [
    "आपके NJ पार्टनर",
@@ -1660,13 +1652,17 @@
    "NJ E-Wealth",
    "NJ E-Wealth"
   ],
+  "NJ Wealth partner": [
+   "NJ वेल्थ पार्टनर",
+   "NJ વેલ્થ પાર્ટનર"
+  ],
   "Invest": [
    "निवेश",
    "રોકાણ"
   ],
-  "Invest in minutes on the NJ E-Wealth app": [
-   "NJ E-Wealth ऐप पर मिनटों में निवेश करें",
-   "NJ E-Wealth ઍપ પર મિનિટોમાં રોકાણ કરો"
+  "Your partner helps you start a SIP, switch funds and keep everything on track.": [
+   "आपके पार्टनर SIP शुरू करने, फंड बदलने और सब कुछ सही रास्ते पर रखने में मदद करते हैं।",
+   "તમારા પાર્ટનર SIP શરૂ કરવામાં, ફંડ બદલવામાં અને બધું યોગ્ય રસ્તે રાખવામાં મદદ કરે છે."
   ],
   "Start a SIP, switch funds and track everything in one place.": [
    "SIP शुरू करें, फंड बदलें और सब कुछ एक जगह देखें।",
@@ -1888,13 +1884,13 @@
    "पैसे के रिसाव से शुरुआत: फीस, ओवरलैप, Nifty 50 से पीछे फंड",
    "પૈસાના લીકેજથી શરૂઆત: ફી, ઓવરલેપ, Nifty 50થી પાછળ ફંડ"
   ],
-  "Puts a better option next to each weak holding, from any fund house and bought on NJ E-Wealth: a stronger scheme by live AMFI data, AAA bonds or FDs, IPOs": [
-   "हर कमज़ोर निवेश के आगे बेहतर विकल्प, किसी भी फंड हाउस से, NJ E-Wealth पर खरीदें: लाइव AMFI डेटा से बेहतर स्कीम, AAA बॉन्ड या FD, IPO",
-   "દરેક નબળા રોકાણ સામે વધુ સારો વિકલ્પ, કોઈ પણ ફંડ હાઉસમાંથી, NJ E-Wealth પર ખરીદો: લાઇવ AMFI ડેટાથી વધુ સારી સ્કીમ, AAA બોન્ડ કે FD, IPO"
+  "Puts a better option next to each weak holding, from any fund house: a stronger scheme by live AMFI data, AAA bonds or FDs, IPOs": [
+   "हर कमज़ोर निवेश के आगे बेहतर विकल्प, किसी भी फंड हाउस से: लाइव AMFI डेटा से बेहतर स्कीम, AAA बॉन्ड या FD, IPO",
+   "દરેક નબળા રોકાણ સામે વધુ સારો વિકલ્પ, કોઈ પણ ફંડ હાઉસમાંથી: લાઇવ AMFI ડેટાથી વધુ સારી સ્કીમ, AAA બોન્ડ કે FD, IPO"
   ],
-  "button opens the NJ E-Wealth app": [
-   "बटन NJ E-Wealth ऐप खोलता है",
-   "બટન NJ E-Wealth ઍપ ખોલે છે"
+  "button on every idea": [
+   "बटन हर सुझाव पर",
+   "બટન દરેક સૂચન પર"
   ],
   "One-tap free call with a named NJ partner": [
    "नामित NJ पार्टनर के साथ एक टैप में मुफ़्त कॉल",
@@ -1920,9 +1916,9 @@
    "बाकी पोर्टफोलियो की कीमत दिखाता है",
    "બાકીના પોર્ટફોલિયોની કિંમત બતાવે છે"
   ],
-  "Suggests better schemes from any fund house, bought on NJ E-Wealth": [
-   "किसी भी फंड हाउस की बेहतर स्कीम सुझाता है, जो NJ E-Wealth पर खरीदी जाए",
-   "કોઈ પણ ફંડ હાઉસની વધુ સારી સ્કીમ સૂચવે છે, જે NJ E-Wealth પર ખરીદાય"
+  "Suggests better schemes from any fund house, to act on with an NJ Wealth partner": [
+   "किसी भी फंड हाउस की बेहतर स्कीम सुझाता है, जिन पर NJ वेल्थ पार्टनर के साथ काम करें",
+   "કોઈ પણ ફંડ હાઉસની વધુ સારી સ્કીમ સૂચવે છે, જેના પર NJ વેલ્થ પાર્ટનર સાથે આગળ વધો"
   ],
   "Partner gets the exact switch list before the call": [
    "पार्टनर को कॉल से पहले बदलाव की पूरी सूची मिलती है",
@@ -2301,9 +2297,9 @@
    "હવે {n}નું સ્કેન જોઈ રહ્યા છીએ"
   ],
   "gen.start": [
-   "A simple way to start: keep about 6 months of expenses as an emergency fund, then start a monthly SIP in a diversified equity fund for goals 5 or more years away, and use debt funds or FDs for nearer goals. Many schemes accept SIPs from ₹500 in the NJ E-Wealth app, and an NJ partner can help match funds to your goals.",
-   "शुरुआत का आसान तरीका: लगभग 6 महीने के खर्च जितना इमरजेंसी फंड रखें, फिर 5 या ज़्यादा साल दूर के लक्ष्यों के लिए किसी डाइवर्सिफ़ाइड इक्विटी फंड में मासिक SIP शुरू करें, और नज़दीकी लक्ष्यों के लिए डेट फंड या FD चुनें। NJ E-Wealth ऐप में कई स्कीमों में ₹500 से SIP शुरू हो जाती है, और NJ पार्टनर आपके लक्ष्यों के हिसाब से फंड चुनने में मदद करेंगे।",
-   "શરૂઆતની સરળ રીત: આશરે 6 મહિનાના ખર્ચ જેટલું ઇમરજન્સી ફંડ રાખો, પછી 5 કે વધુ વર્ષ દૂરના લક્ષ્યો માટે કોઈ ડાઇવર્સિફાઇડ ઇક્વિટી ફંડમાં માસિક SIP શરૂ કરો, અને નજીકના લક્ષ્યો માટે ડેટ ફંડ કે FD પસંદ કરો. NJ E-Wealth એપમાં ઘણી સ્કીમમાં ₹500થી SIP શરૂ થાય છે, અને NJ પાર્ટનર તમારા લક્ષ્યો પ્રમાણે ફંડ પસંદ કરવામાં મદદ કરશે."
+   "A simple way to start: keep about 6 months of expenses as an emergency fund, then start a monthly SIP in a diversified equity fund for goals 5 or more years away, and use debt funds or FDs for nearer goals. Many schemes accept SIPs from ₹500. Contact an NJ Wealth partner to start one and match funds to your goals.",
+   "शुरुआत का आसान तरीका: लगभग 6 महीने के खर्च जितना इमरजेंसी फंड रखें, फिर 5 या ज़्यादा साल दूर के लक्ष्यों के लिए किसी डाइवर्सिफ़ाइड इक्विटी फंड में मासिक SIP शुरू करें, और नज़दीकी लक्ष्यों के लिए डेट फंड या FD चुनें। कई स्कीमों में ₹500 से SIP शुरू हो जाती है। SIP शुरू करने और लक्ष्यों के हिसाब से फंड चुनने के लिए NJ वेल्थ पार्टनर से संपर्क करें।",
+   "શરૂઆતની સરળ રીત: આશરે 6 મહિનાના ખર્ચ જેટલું ઇમરજન્સી ફંડ રાખો, પછી 5 કે વધુ વર્ષ દૂરના લક્ષ્યો માટે કોઈ ડાઇવર્સિફાઇડ ઇક્વિટી ફંડમાં માસિક SIP શરૂ કરો, અને નજીકના લક્ષ્યો માટે ડેટ ફંડ કે FD પસંદ કરો. ઘણી સ્કીમમાં ₹500થી SIP શરૂ થાય છે. SIP શરૂ કરવા અને લક્ષ્યો પ્રમાણે ફંડ પસંદ કરવા NJ વેલ્થ પાર્ટનરનો સંપર્ક કરો."
   ],
   "gen.mf": [
    "A mutual fund pools money from many investors, and a professional manager invests it in shares, bonds or both. You own units, and their price (the NAV) moves with the market. Equity funds suit goals 5 or more years away, debt funds suit shorter ones. Check the expense ratio: lower costs leave more of the return with you.",
@@ -2316,9 +2312,9 @@
    "મફત સ્કેન કરતાં જ હું તેની સમીક્ષા કરી શકું. તમારું CAS સ્ટેટમેન્ટ અપલોડ કરો, એકાઉન્ટ એગ્રિગેટરથી જોડો, અથવા તમારાં રોકાણ ટાઇપ કરો. તેમાં આશરે 30 સેકન્ડ લાગે છે, પછી હું તમારા ખર્ચ, રિટર્ન અને લક્ષ્યો વિશેના પ્રશ્નોના જવાબ આપી શકું."
   ],
   "gen.sip": [
-   "A SIP (systematic investment plan) invests a fixed amount in a fund every month. You buy more units when prices are low and fewer when they are high, and the habit compounds over time. You can start, pause or step up a SIP in the NJ E-Wealth app.",
-   "SIP (सिस्टमैटिक इन्वेस्टमेंट प्लान) हर महीने एक तय रकम किसी फंड में लगाता है। कीमतें कम हों तो ज़्यादा यूनिट मिलती हैं और ज़्यादा हों तो कम, और समय के साथ यह आदत चक्रवृद्धि से बढ़ती है। NJ E-Wealth ऐप में आप SIP शुरू, रोक या बढ़ा सकते हैं।",
-   "SIP (સિસ્ટમેટિક ઇન્વેસ્ટમેન્ટ પ્લાન) દર મહિને એક નક્કી રકમ કોઈ ફંડમાં રોકે છે. કિંમત ઓછી હોય ત્યારે વધુ યુનિટ મળે અને વધુ હોય ત્યારે ઓછા, અને સમય સાથે આ ટેવ ચક્રવૃદ્ધિથી વધે છે. NJ E-Wealth એપમાં તમે SIP શરૂ, બંધ કે વધારી શકો છો."
+   "A SIP (systematic investment plan) invests a fixed amount in a fund every month. You buy more units when prices are low and fewer when they are high, and the habit compounds over time. An NJ Wealth partner can help you start, pause or step up a SIP.",
+   "SIP (सिस्टमैटिक इन्वेस्टमेंट प्लान) हर महीने एक तय रकम किसी फंड में लगाता है। कीमतें कम हों तो ज़्यादा यूनिट मिलती हैं और ज़्यादा हों तो कम, और समय के साथ यह आदत चक्रवृद्धि से बढ़ती है। SIP शुरू करने, रोकने या बढ़ाने में NJ वेल्थ पार्टनर मदद कर सकते हैं।",
+   "SIP (સિસ્ટમેટિક ઇન્વેસ્ટમેન્ટ પ્લાન) દર મહિને એક નક્કી રકમ કોઈ ફંડમાં રોકે છે. કિંમત ઓછી હોય ત્યારે વધુ યુનિટ મળે અને વધુ હોય ત્યારે ઓછા, અને સમય સાથે આ ટેવ ચક્રવૃદ્ધિથી વધે છે. SIP શરૂ, બંધ કે વધારવામાં NJ વેલ્થ પાર્ટનર મદદ કરી શકે છે."
   ],
   "gen.tax": [
    "ELSS funds can be claimed under Section 80C in the old tax regime and have a 3-year lock-in. Run a free scan to see tax ideas for your own holdings, such as gains you could book tax-free this year. An NJ partner can help with the timing.",
@@ -2331,9 +2327,9 @@
    "જોખમને સમય સાથે મેળવો: 2 થી 3 વર્ષમાં જોઈતા પૈસા FD, AAA-રેટેડ બોન્ડ કે ડેટ ફંડમાં રાખો, અને 5 કે વધુ વર્ષ દૂરના લક્ષ્યોના પૈસા ઇક્વિટી ફંડમાં રહી શકે. અલગ-અલગ ફંડ સ્ટાઇલ અને જારીકર્તાઓમાં વહેંચવાથી જોખમ ઘટે છે. સ્કેન તપાસે છે કે તમારું હાલનું મિશ્રણ તમારા લક્ષ્ય માટે યોગ્ય છે કે નહીં."
   ],
   "gen.nj": [
-   "NJ partners are AMFI-registered mutual fund distributors who review your plan with you for free. You can buy any scheme, start SIPs, apply to IPOs and buy bonds in the NJ E-Wealth app. Run a free scan first and your partner gets your report before the call.",
-   "NJ पार्टनर AMFI-रजिस्टर्ड म्यूचुअल फंड डिस्ट्रीब्यूटर हैं, जो आपकी योजना मुफ़्त में आपके साथ देखते हैं। NJ E-Wealth ऐप में आप कोई भी स्कीम खरीद सकते हैं, SIP शुरू कर सकते हैं, IPO के लिए आवेदन और बॉन्ड खरीद सकते हैं। पहले मुफ़्त स्कैन करें, ताकि कॉल से पहले आपके पार्टनर के पास आपकी रिपोर्ट हो।",
-   "NJ પાર્ટનર AMFI-રજિસ્ટર્ડ મ્યુચ્યુઅલ ફંડ ડિસ્ટ્રિબ્યુટર છે, જે તમારી યોજના મફતમાં તમારી સાથે જુએ છે. NJ E-Wealth એપમાં તમે કોઈ પણ સ્કીમ ખરીદી, SIP શરૂ, IPO માટે અરજી અને બોન્ડ ખરીદી શકો છો. પહેલાં મફત સ્કેન કરો, જેથી કૉલ પહેલાં તમારા પાર્ટનર પાસે તમારો રિપોર્ટ હોય."
+   "NJ partners are AMFI-registered mutual fund distributors who review your plan with you for free. Through your partner you can buy any scheme, start SIPs, apply to IPOs and buy bonds. Run a free scan first and your partner gets your report before the call.",
+   "NJ पार्टनर AMFI-रजिस्टर्ड म्यूचुअल फंड डिस्ट्रीब्यूटर हैं, जो आपकी योजना मुफ़्त में आपके साथ देखते हैं। पार्टनर के ज़रिए आप कोई भी स्कीम खरीद सकते हैं, SIP शुरू कर सकते हैं, IPO के लिए आवेदन और बॉन्ड खरीद सकते हैं। पहले मुफ़्त स्कैन करें, ताकि कॉल से पहले आपके पार्टनर के पास आपकी रिपोर्ट हो।",
+   "NJ પાર્ટનર AMFI-રજિસ્ટર્ડ મ્યુચ્યુઅલ ફંડ ડિસ્ટ્રિબ્યુટર છે, જે તમારી યોજના મફતમાં તમારી સાથે જુએ છે. પાર્ટનર દ્વારા તમે કોઈ પણ સ્કીમ ખરીદી, SIP શરૂ, IPO માટે અરજી અને બોન્ડ ખરીદી શકો છો. પહેલાં મફત સ્કેન કરો, જેથી કૉલ પહેલાં તમારા પાર્ટનર પાસે તમારો રિપોર્ટ હોય."
   ],
   "gen.cost": [
    "The expense ratio (TER) is the yearly fee a fund takes from your money, as a % of what you hold. A 1.8% fund costs ₹1,800 a year on ₹1 lakh, whether it does well or not, and that compounds. Direct plans and index funds usually cost less. A free scan shows how much extra your own funds cost.",
@@ -2431,14 +2427,14 @@
    "Review once or twice a year, or when your goal or life changes. Check whether your equity/debt mix still fits the time left to your goal, and whether any fund keeps trailing its benchmark. A free scan does this check in about 30 seconds."
   ],
   "gen.compare": [
-   "Different platforms suit different people. Execution-only apps let you invest on your own, mostly in direct plans. NJ works through partners (AMFI-registered distributors) who help you plan, review and transact, and the NJ E-Wealth app lets you invest in schemes from most fund houses, plus bonds, FDs and IPOs.",
-   "Different platforms suit different people. Execution-only apps let you invest on your own, mostly in direct plans. NJ works through partners (AMFI-registered distributors) who help you plan, review and transact, and the NJ E-Wealth app lets you invest in schemes from most fund houses, plus bonds, FDs and IPOs.",
-   "Different platforms suit different people. Execution-only apps let you invest on your own, mostly in direct plans. NJ works through partners (AMFI-registered distributors) who help you plan, review and transact, and the NJ E-Wealth app lets you invest in schemes from most fund houses, plus bonds, FDs and IPOs."
+   "Different platforms suit different people. Execution-only apps let you invest on your own, mostly in direct plans. NJ works through partners (AMFI-registered distributors) who help you plan, review and transact in schemes from most fund houses, plus bonds, FDs and IPOs. Contact an NJ Wealth partner to get started.",
+   "अलग-अलग प्लेटफ़ॉर्म अलग-अलग लोगों के लिए ठीक रहते हैं। एक्ज़िक्यूशन-ओनली ऐप में आप खुद निवेश करते हैं, ज़्यादातर डायरेक्ट प्लान में। NJ पार्टनर (AMFI-रजिस्टर्ड डिस्ट्रीब्यूटर) के ज़रिए काम करता है, जो ज़्यादातर फंड हाउस की स्कीमों, बॉन्ड, FD और IPO में योजना, समीक्षा और लेन-देन में मदद करते हैं। शुरू करने के लिए NJ वेल्थ पार्टनर से संपर्क करें।",
+   "અલગ અલગ પ્લેટફોર્મ અલગ અલગ લોકો માટે યોગ્ય હોય છે. એક્ઝિક્યુશન-ઓન્લી ઍપમાં તમે જાતે રોકાણ કરો છો, મોટે ભાગે ડાયરેક્ટ પ્લાનમાં. NJ પાર્ટનર (AMFI-રજિસ્ટર્ડ ડિસ્ટ્રિબ્યુટર) દ્વારા કામ કરે છે, જે મોટા ભાગના ફંડ હાઉસની સ્કીમ, બોન્ડ, FD અને IPOમાં યોજના, સમીક્ષા અને વ્યવહારમાં મદદ કરે છે. શરૂ કરવા NJ વેલ્થ પાર્ટનરનો સંપર્ક કરો."
   ],
   "gen.amc": [
-   "Through NJ E-Wealth you can invest in schemes from most Indian fund houses (AMCs), not just NJ Mutual Fund, plus IPOs, bonds and corporate FDs. WealthGenix compares any scheme you hold, whoever runs it.",
-   "Through NJ E-Wealth you can invest in schemes from most Indian fund houses (AMCs), not just NJ Mutual Fund, plus IPOs, bonds and corporate FDs. WealthGenix compares any scheme you hold, whoever runs it.",
-   "Through NJ E-Wealth you can invest in schemes from most Indian fund houses (AMCs), not just NJ Mutual Fund, plus IPOs, bonds and corporate FDs. WealthGenix compares any scheme you hold, whoever runs it."
+   "Through an NJ Wealth partner you can invest in schemes from most Indian fund houses (AMCs), not just NJ Mutual Fund, plus IPOs, bonds and corporate FDs. WealthGenix compares any scheme you hold, whoever runs it.",
+   "NJ वेल्थ पार्टनर के ज़रिए आप ज़्यादातर भारतीय फंड हाउस (AMC) की स्कीमों में निवेश कर सकते हैं, सिर्फ़ NJ म्यूचुअल फंड में नहीं, साथ ही IPO, बॉन्ड और कॉर्पोरेट FD में भी। WealthGenix आपकी हर स्कीम की तुलना करता है, चाहे उसे कोई भी चलाए।",
+   "NJ વેલ્થ પાર્ટનર દ્વારા તમે મોટા ભાગના ભારતીય ફંડ હાઉસ (AMC)ની સ્કીમમાં રોકાણ કરી શકો છો, માત્ર NJ મ્યુચ્યુઅલ ફંડમાં નહીં, સાથે IPO, બોન્ડ અને કોર્પોરેટ FDમાં પણ. WealthGenix તમારી દરેક સ્કીમની સરખામણી કરે છે, ભલે તે કોઈ પણ ચલાવે."
   ],
   "gen.baf": [
    "A balanced advantage (dynamic asset allocation) fund moves between equity and debt by itself: it buys more equity when markets look cheap and less when they look expensive. It suits investors who want equity growth with smaller falls, for goals about 3 to 5 years or more away.",

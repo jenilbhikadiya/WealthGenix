@@ -449,7 +449,7 @@ public final class RulesEngine {
         if (holdings.stream().anyMatch(h -> h.kind.equals("ipo") && !h.f.nj) && prod.get("ipo") != null) {
             Map<String, Object> ipo = map(prod.get("ipo"));
             njSuggestions.add(obj("kind", "ipo", "replace", "IPO applications elsewhere", "with", null, "withName", ipo.get("name"),
-                    "fromVal", "Other app", "toVal", "NJ E-Wealth", "uplift", "One place", "metricName", "", "reason", ipo.get("note")));
+                    "fromVal", "Other app", "toVal", "NJ Wealth partner", "uplift", "One place", "metricName", "", "reason", ipo.get("note")));
         }
 
         // ---------------------------------------------------------- Tax scan (informational, not scored)

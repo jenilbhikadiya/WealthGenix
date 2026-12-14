@@ -4,13 +4,13 @@ import '../../core/i18n.dart';
 import '../../core/state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
-import 'report.dart' show appLink, openUrl;
+import '../../core/api.dart';
 
 /// Goal-based investing: the user describes one goal; the backend's rules
 /// engine (POST /api/v1/goal, a port of goalPlan in web/js/engine.js) returns
 /// the cost by then, the SIP needed, an asset mix by horizon and risk, and
-/// fund categories. Schemes are picked on NJ E-Wealth or with an NJ partner;
-/// the app never pushes NJ's own schemes or sample funds.
+/// fund categories. Schemes are picked with an NJ Wealth partner (the goal
+/// becomes a lead); the app never pushes NJ's own schemes or sample funds.
 class GoalScreen extends StatefulWidget {
   const GoalScreen({super.key});
   @override
@@ -111,7 +111,6 @@ class _Plan extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final s = AppScope.of(context);
     final g = goal.toLowerCase();
     num n(String k) => (plan[k] as num?) ?? 0;
     final onTrack = plan['onTrack'] == true;
@@ -159,7 +158,7 @@ class _Plan extends StatelessWidget {
         const SizedBox(width: 16),
         Icon(Icons.square_rounded, size: 12, color: p.accent), const SizedBox(width: 4), Text(tf('gp.debt', {'n': n('debt')}), style: ts(12.5, c: p.muted)),
       ]),
-      SectionTitle(t('Goal-based investing ideas'), sub: t('Pick a scheme in each category from any fund house on NJ E-Wealth, or ask your NJ partner.')),
+      SectionTitle(t('Goal-based investing ideas'), sub: t('An NJ Wealth partner can help you pick a scheme in each category, from any fund house.')),
       for (final m in mix)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
@@ -180,10 +179,104 @@ class _Plan extends StatelessWidget {
           ),
         ),
       const SizedBox(height: 6),
-      GradientButton(t('Start these SIPs on NJ E-Wealth'), gold: true, icon: Icons.open_in_new_rounded, onTap: () => openUrl(appLink(s.boot?['appLinks']))),
+      GradientButton(t('Contact an NJ Wealth partner'), gold: true, icon: Icons.support_agent_rounded, onTap: () => showModalBottomSheet(
+          context: context, isScrollControlled: true, useSafeArea: true, builder: (_) => _GoalLead(plan: plan, goal: goal))),
       const SizedBox(height: 14),
       Text(t('Insights, not advice. Goal costs and SIPs use long-run assumptions (equity 12%, debt 7% a year), not guaranteed returns. Funds are ranked only by past returns from AMFI data, which do not predict future returns. Mutual fund investments are subject to market risks; read all scheme-related documents carefully. Specific recommendations come only from an AMFI-registered NJ partner.'),
           style: ts(11.5, c: p.muted, h: 1.5)),
     ]);
+  }
+}
+
+/// Book a call with an NJ Wealth partner about this goal: the plan goes with
+/// the lead as talking points (POST /leads, as from a scan report).
+class _GoalLead extends StatefulWidget {
+  final Map<String, dynamic> plan;
+  final String goal;
+  const _GoalLead({required this.plan, required this.goal});
+  @override
+  State<_GoalLead> createState() => _GoalLeadState();
+}
+
+class _GoalLeadState extends State<_GoalLead> {
+  static const slots = ['Today, 6–8 PM', 'Tomorrow, 10 AM–12 PM', 'Tomorrow, 4–6 PM', 'This weekend'];
+  final _name = TextEditingController(), _phone = TextEditingController();
+  String slot = slots.first;
+  bool agree = true, busy = false, done = false;
+
+  String _partner(AppState s) {
+    final ps = (s.boot?['partners'] as List?) ?? const [];
+    return ps.isNotEmpty ? '${(ps.first as Map)['name']}' : 'NJ Wealth';
+  }
+
+  Future<void> _submit() async {
+    final phone = _phone.text.replaceAll(RegExp(r'\D'), '');
+    if (phone.length != 10) return toast(context, t('Enter a 10-digit mobile number'));
+    if (!agree) return toast(context, t('Please agree to be contacted'));
+    if (busy) return;
+    final s = AppScope.read(context);
+    final g = widget.plan;
+    setState(() => busy = true);
+    try {
+      await s.api.lead({
+        'source': 'goal-plan', 'investor': _name.text.trim(), 'phone': phone, 'slot': slot, 'partner': _partner(s), 'lang': s.lang,
+        'goal': goalNames[g['type']] ?? g['type'], 'goal_cost_then': g['target'], 'years': g['years'], 'risk': g['risk'],
+        'sip_needed': g['needSip'], 'sip_capacity': g['sip'], 'progress': g['progress'],
+        'mix': [for (final m in (g['mix'] as List)) '${m['category']} ${m['weight']}%'],
+      });
+      if (mounted) setState(() { done = true; busy = false; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => busy = false);
+      toast(context, t(friendlyError(e)));
+    }
+  }
+
+  @override
+  void dispose() { _name.dispose(); _phone.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final s = AppScope.of(context);
+    final partner = _partner(s);
+    final g = widget.plan;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(context).viewInsets.bottom + 24),
+      child: done
+          ? Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.check_circle_rounded, color: p.ok, size: 44),
+              const SizedBox(height: 10),
+              Text(tf('lead.done', {'n': partner, 's': t(slot)}), style: ts(15, c: p.ink, h: 1.4)),
+              const SizedBox(height: 10),
+              Text('${widget.goal} · ${tf('n.years', {'n': g['years']})} · ${rupees(g['target'] as num)}', style: ts(14, w: FontWeight.w700, c: p.ink)),
+              Text('${t('Monthly SIP needed')}: ${rupees(g['needSip'] as num)}', style: ts(13.5, c: p.muted)),
+              for (final m in (g['mix'] as List)) Text('• ${t(m['category'] as String)} ${m['weight']}%', style: ts(13.5, c: p.muted)),
+              const SizedBox(height: 16),
+              SizedBox(width: double.infinity, child: GradientButton(t('Done'), onTap: () => Navigator.pop(context))),
+            ])
+          : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Tag(t('Free 15-minute call').toUpperCase(), color: p.primary),
+              const SizedBox(height: 10),
+              Text(t('Contact an NJ Wealth partner'), style: ts(22, w: FontWeight.w800, c: p.ink, head: true)),
+              const SizedBox(height: 16),
+              TextField(controller: _name, decoration: InputDecoration(labelText: t('Name'), prefixIcon: const Icon(Icons.person_outline_rounded))),
+              const SizedBox(height: 12),
+              TextField(controller: _phone, keyboardType: TextInputType.phone, maxLength: 10,
+                  decoration: InputDecoration(labelText: t('Mobile'), hintText: t('10-digit mobile'), prefixText: '+91 ', counterText: '', prefixIcon: const Icon(Icons.phone_iphone_rounded))),
+              const SizedBox(height: 14),
+              Text(t('Best time'), style: ts(13, w: FontWeight.w600, c: p.muted)),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final x in slots) ChoiceChip(label: Text(t(x)), selected: slot == x, onSelected: (_) => setState(() => slot = x),
+                    selectedColor: p.primary.withValues(alpha: .22), showCheckmark: false),
+              ]),
+              const SizedBox(height: 8),
+              CheckboxListTile(contentPadding: EdgeInsets.zero, value: agree, onChanged: (v) => setState(() => agree = v ?? false), controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(t('I agree to be contacted by an NJ partner about my goal.'), style: ts(13, c: p.ink))),
+              const SizedBox(height: 8),
+              SizedBox(width: double.infinity, child: GradientButton(t('Book my call'), icon: Icons.event_available_rounded, busy: busy, onTap: _submit)),
+            ]),
+    );
   }
 }

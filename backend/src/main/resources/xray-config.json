@@ -83,18 +83,18 @@
   "njProducts": {
     "arbitrage": "nj-arb",
     "aaaBond": {
-      "name": "AAA-rated / government bonds via NJ E-Wealth",
+      "name": "AAA-rated / government bonds via an NJ Wealth partner",
       "rating": "AAA",
       "note": "Pick bonds that mature before your goal, with your NJ partner."
     },
     "corpFD": {
-      "name": "AAA-rated corporate FDs via NJ E-Wealth",
+      "name": "AAA-rated corporate FDs via an NJ Wealth partner",
       "rating": "AAA",
       "note": "Spread deposits so each stays within insurance limits or is AAA-rated."
     },
     "ipo": {
-      "name": "Apply for IPOs on NJ E-Wealth",
-      "note": "Apply to IPOs with UPI in the same app as your funds, bonds and FDs, so your partner sees the full picture."
+      "name": "Apply for IPOs through an NJ Wealth partner",
+      "note": "Apply to IPOs with UPI through your NJ Wealth partner, who sees your funds, bonds and FDs in one picture."
     }
   },
   "expectedReturn": {

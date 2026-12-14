@@ -38,7 +38,6 @@ class AppState extends ChangeNotifier {
   String lang = 'en';
   ThemeMode themeMode = ThemeMode.dark;
   bool demo = isNj; // real users get live data whenever the server has it
-  bool lens = isNj; // the NJ business lens only exists in the NJ flavor
   Map<String, dynamic>? boot;
   String? bootError;
   Report? report;
@@ -101,7 +100,6 @@ class AppState extends ChangeNotifier {
   }
 
   void touch() => notifyListeners();
-  void setLens(bool v) { lens = isNj && v; notifyListeners(); }
   void goTab(int i) { tab = i; notifyListeners(); }
 
   /// Set by the scan screen's "Show my report now": the next run asks the

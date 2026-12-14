@@ -157,9 +157,6 @@ class _ReportViewState extends State<ReportView> {
           automaticallyImplyLeading: canPop,
           title: Text(t('Scan report')),
           actions: [
-            if (isNj) IconButton(tooltip: t('Business lens'), onPressed: () => s.setLens(!s.lens),
-                isSelected: s.lens,
-                icon: const Icon(Icons.visibility_off_outlined), selectedIcon: Icon(Icons.visibility_rounded, color: p.accent)),
             IconButton(tooltip: t('New scan'), onPressed: () { s.goTab(0); if (canPop) Navigator.pop(context); }, icon: const Icon(Icons.add_rounded)),
           ],
         ),
@@ -179,7 +176,6 @@ class _ReportViewState extends State<ReportView> {
             Reveal(delayMs: 120, dy: 12, child: _AiSummary(report: report)),
             const SizedBox(height: 12),
             Reveal(delayMs: 220, dy: 12, child: _NjBanner(report: report)),
-            if (isNj && s.lens) Padding(padding: const EdgeInsets.only(top: 12), child: Reveal(delayMs: 260, child: _BusinessLens(report: report))),
             anchor(1),
             SectionTitle(t('Findings'), sub: t('Tap a finding for the AI explanation')),
             GroupCard(inset: 16, children: [
@@ -373,7 +369,7 @@ class _NjBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final s = AppScope.of(context);
+    AppScope.of(context); // rebuild on language change
     final status = report.analysis['status'];
     final nj = status == 'nj_client';
     return Glass(
@@ -395,58 +391,8 @@ class _NjBanner extends StatelessWidget {
           width: double.infinity,
           child: nj
               ? OutlinedButton(onPressed: () => showLead(context, report), child: Text(t('Book a review')))
-              : GradientButton(t('Get NJ E-Wealth app'), gold: true, icon: Icons.open_in_new_rounded, onTap: () => openUrl(appLink(s.boot?['appLinks']))),
+              : GradientButton(t('Contact an NJ Wealth partner'), gold: true, icon: Icons.support_agent_rounded, onTap: () => showLead(context, report)),
         ),
-      ]),
-    );
-  }
-}
-
-class _BusinessLens extends StatelessWidget {
-  final Report report;
-  const _BusinessLens({required this.report});
-  @override
-  Widget build(BuildContext context) {
-    final p = Palette.of(context);
-    final a = report.analysis;
-    final status = a['status'];
-    final opp = (a['totals']['value'] as num) * (1 - (a['njShare'] as num) / 100);
-    final type = status == 'nj_client' ? ('Retain & grow', p.ok) : status == 'mixed' ? ('Consolidate', p.primary2) : ('Acquire', p.accent);
-    final actions = (report.ai['actions'] as List?) ?? [];
-    final cells = [
-      ('Lead type', t(type.$1), type.$2),
-      ('AUM opportunity', status == 'nj_client' ? t('SIP step-up') : rupees(opp), p.ink),
-      ('NJ switch ideas', '${(a['njSuggestions'] as List).length}', p.ink),
-      ('Routed to', report.partner['name'] as String, p.ink),
-    ];
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: p.accent.withValues(alpha: .5), width: 1.2),
-        color: p.accent.withValues(alpha: .06),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Icon(Icons.business_center_rounded, size: 16, color: p.accent),
-          const SizedBox(width: 6),
-          Text(t('NJ BUSINESS VIEW'), style: ts(12, w: FontWeight.w800, c: p.accent, ls: 1.2)),
-        ]),
-        const SizedBox(height: 4),
-        Text(t('What this scan means for NJ. Hidden from investors in production.'), style: ts(11.5, c: p.muted)),
-        const SizedBox(height: 12),
-        Wrap(spacing: 18, runSpacing: 12, children: [
-          for (final (l, v, c) in cells)
-            SizedBox(width: 140, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t(l), style: ts(11.5, c: p.muted)),
-              Text(v, style: ts(15, w: FontWeight.w800, c: c)),
-            ])),
-        ]),
-        if (actions.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          Text(t('Opening line'), style: ts(11.5, c: p.muted)),
-          Text(actions.first['title'] ?? '', style: ts(13.5, w: FontWeight.w700, c: p.ink)),
-        ],
       ]),
     );
   }
@@ -791,14 +737,13 @@ class _Switches extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final s = AppScope.of(context);
+    AppScope.of(context); // rebuild on language change
     final a = report.analysis;
     final sw = (a['njSuggestions'] as List).cast<Map<String, dynamic>>();
     final held = (a['holdings'] as List).map((h) => h['id']).toSet();
     final top = a['status'] == 'nj_client' ? (a['topNJ'] as List).cast<Map<String, dynamic>>().where((f) => !held.contains(f['id'])).take(2).toList() : <Map<String, dynamic>>[];
     if (sw.isEmpty && top.isEmpty) return const SizedBox.shrink();
     final reasons = (report.ai['reasons'] as List?) ?? [];
-    final link = appLink(s.boot?['appLinks']);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SectionTitle(t(sw.isNotEmpty ? 'Better options with NJ for you' : 'Round out your NJ portfolio'), sub: sw.isNotEmpty ? '${sw.length} ${t('NJ switch ideas').toLowerCase()}' : null),
       SizedBox(
@@ -812,7 +757,7 @@ class _Switches extends StatelessWidget {
               final f = top[i - sw.length];
               return _SwitchCard(uplift: '${jsNum(f['cagr3'])}% 3y', kind: '${t(f['category'])} · ${t(f['risk'])}', from: null, fromVal: null,
                   to: f['name'], toVal: '${jsNum(f['cagr3'])}%', why: tf('top.why', {'r': jsNum(f['cagr5']), 't': jsNum(f['ter'])}),
-                  cta: t('Invest via NJ E-Wealth'), onTap: () => openUrl(link));
+                  cta: t('Contact an NJ Wealth partner'), onTap: () => showLead(context, report));
             }
             final x = sw[i];
             final why = i < reasons.length && (reasons[i] as String).isNotEmpty ? reasons[i] as String
@@ -820,8 +765,8 @@ class _Switches extends StatelessWidget {
             return _SwitchCard(
               uplift: t(x['uplift'] ?? '+${x['upliftPct']}% a year'), kind: t(kindLabel[x['kind']] ?? 'Mutual fund'),
               from: x['replace'], fromVal: x['fromVal'] ?? '${x['replaceCagr3']}%', to: t(x['withName'] as String), toVal: '${x['toVal'] ?? '${x['withCagr3']}%'}', why: why,
-              cta: x['with'] != null ? tf('invest.in', {'n': (x['withName'] as String).replaceAll(RegExp(r' (Fund|Scheme)$'), '')}) : t(x['kind'] == 'ipo' ? 'Apply on NJ E-Wealth' : 'Explore on NJ E-Wealth'),
-              onTap: () => openUrl(link),
+              cta: t('Contact an NJ Wealth partner'),
+              onTap: () => showLead(context, report),
             );
           },
         ),
