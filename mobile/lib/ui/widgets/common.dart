@@ -284,7 +284,7 @@ class _GaugePainter extends CustomPainter {
   bool shouldRepaint(_GaugePainter o) => o.f != f || o.color != color;
 }
 
-/// Small circular score ring (family members).
+/// Small circular score ring.
 class MiniRing extends StatelessWidget {
   final num score;
   final double size;

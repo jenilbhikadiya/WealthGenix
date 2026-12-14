@@ -90,7 +90,7 @@ class _AaConsentScreenState extends State<AaConsentScreen> {
                     const SizedBox(width: 10),
                     Expanded(child: FilledButton(onPressed: () {
                       toast(context, t('Consent approved · fetching statements from CAMS & KFintech'));
-                      runAndShow(context, () async { await Future.delayed(const Duration(milliseconds: 600)); return s.runXray(sampleId: 'riya'); });
+                      runAndShow(context, () async { await Future.delayed(const Duration(milliseconds: 600)); return s.runXray(aa: true); });
                     }, child: Text(t('Approve & fetch')))),
                   ]),
                 ]),

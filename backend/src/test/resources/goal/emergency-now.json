@@ -1,0 +1,41 @@
+{
+ "input": {
+  "type": "emergency",
+  "cost": 300000,
+  "years": 1,
+  "saved": 0,
+  "sip": 0,
+  "risk": "high"
+ },
+ "plan": {
+  "type": "emergency",
+  "years": 1,
+  "risk": "high",
+  "inflation": 6,
+  "stepUp": 0,
+  "saved": 0,
+  "sip": 0,
+  "cost": 300000,
+  "target": 318000,
+  "expectedReturn": 7,
+  "equity": 0,
+  "debt": 100,
+  "needSip": 25600,
+  "projected": 0,
+  "progress": 0,
+  "shortfall": 318000,
+  "onTrack": false,
+  "yearsNeeded": null,
+  "extraSip": 25600,
+  "mix": [
+   {
+    "category": "Liquid",
+    "asset": "debt",
+    "weight": 100,
+    "sip": 25600,
+    "why": "Money you need within a year: steady, can be withdrawn in a day."
+   }
+  ],
+  "rankPeriod": 3
+ }
+}

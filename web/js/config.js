@@ -178,7 +178,24 @@ window.XRAY_CONFIG = {
   // from any fund house. No NJ scheme is hard-wired as the answer.
 
   // ------------------------------------------------------------------------
-  // Sample investors for the demo.
+  // Mock Account Aggregator response (hackathon demo of the AA consent flow).
+  // A real AA integration replaces this with the user's own FI data.
+  // ------------------------------------------------------------------------
+  aaMock: {
+    age: 34, city: "", goal: { name: "Home down payment", amount: 5000000, years: 3 }, sip: 25000,
+    holdings: [
+      { fund: "apex-blue",      invested: 350000, value: 432000, years: 3 },
+      { fund: "horizon-lc",     invested: 300000, value: 362000, years: 3 },
+      { fund: "summit-100",     invested: 250000, value: 296000, years: 3 },
+      { fund: "pinnacle-small", invested: 150000, value: 228000, years: 3 },
+      { kind: "fd", name: "Bank FD", issuer: "Bank", rating: "Bank", rate: 6.5, maturity: 2, invested: 300000, value: 318000, years: 1 },
+      { kind: "stock", name: "HDFC Bank", invested: 200000, value: 236000, years: 2 },
+    ],
+  },
+
+  // ------------------------------------------------------------------------
+  // Test fixtures: rules-engine docs, backend parity cases and role tests.
+  // Not shown anywhere in the UI.
   // ------------------------------------------------------------------------
   samples: [
     {

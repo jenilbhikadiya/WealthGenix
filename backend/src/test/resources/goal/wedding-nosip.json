@@ -1,0 +1,56 @@
+{
+ "input": {
+  "type": "wedding",
+  "cost": 2000000,
+  "years": 5,
+  "saved": 0,
+  "sip": 0,
+  "stepUp": 10,
+  "risk": "moderate"
+ },
+ "plan": {
+  "type": "wedding",
+  "years": 5,
+  "risk": "moderate",
+  "inflation": 7,
+  "stepUp": 10,
+  "saved": 0,
+  "sip": 0,
+  "cost": 2000000,
+  "target": 2805103,
+  "expectedReturn": 9,
+  "equity": 40,
+  "debt": 60,
+  "needSip": 30800,
+  "projected": 0,
+  "progress": 0,
+  "shortfall": 2805103,
+  "onTrack": false,
+  "yearsNeeded": null,
+  "extraSip": 30800,
+  "mix": [
+   {
+    "category": "Index",
+    "asset": "equity",
+    "weight": 20,
+    "sip": 6200,
+    "why": "Low-cost core that tracks the Nifty 50."
+   },
+   {
+    "category": "Large Cap",
+    "asset": "equity",
+    "weight": 20,
+    "sip": 6200,
+    "why": "India's 100 biggest companies: steadier growth."
+   },
+   {
+    "category": "Corporate Bond",
+    "asset": "debt",
+    "weight": 60,
+    "sip": 18500,
+    "why": "The stable part of the plan: high-quality bonds that cushion market falls."
+   }
+  ],
+  "rankPeriod": 3
+ }
+}
