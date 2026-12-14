@@ -94,10 +94,13 @@ def scheme(code):
     """NAV, returns and metadata for one AMFI scheme code."""
     raw = _get(f"{MF_API}/mf/{int(code)}")
     meta = raw.get("meta", {})
-    points = []
+    points, today = [], date.today()
     for p in raw.get("data", []):
         try:
-            points.append((_parse(p["date"]), float(p["nav"])))
+            d = _parse(p["date"])
+            if d > today:
+                continue  # a mistyped date in the feed ("as of 20 Dec" on 14 Dec) must not become the latest NAV
+            points.append((d, float(p["nav"])))
         except (KeyError, ValueError):
             continue
     if not points:
@@ -257,8 +260,8 @@ def _short_cat(sebi):
 def _load_disk():
     try:
         d = json.loads(TOP_CACHE.read_text(encoding="utf-8"))
-        if d.get("built") == date.today().isoformat() and d.get("rows"):
-            return d
+        if d.get("built") == date.today().isoformat() and d.get("rows") and (d.get("asOf") or "") <= date.today().isoformat():
+            return d  # (a cache built before the future-date fix is rebuilt)
     except Exception:
         pass
     return None
