@@ -156,8 +156,8 @@
   function addMsg(who, text, tools, mode) {
     const d = document.createElement("div");
     d.className = "msg " + who;
-    d.textContent = text;
-    if (window.XRayLinkify) window.XRayLinkify(d);
+    if (who === "bot" && root.XRayMarkdown) root.XRayMarkdown.render(d, text);
+    else { d.textContent = text; if (window.XRayLinkify) window.XRayLinkify(d); }
     if (tools && tools.length) {
       const t = document.createElement("div");
       t.className = "pd-trace";
@@ -178,7 +178,8 @@
     // "Top funds" rankings come from live AMFI data, and another country's
     // market from the general chat, with or without a model (same routing as
     // the E-Wealth chat). Questions about a client's own funds stay on NJ data.
-    if ((AI0.rankIntent(messages) && !/\b(his|her|their|client'?s?|my clients?)\b/i.test(q)) || AI0.marketOf(q) !== "India")
+    if ((AI0.rankIntent(messages) && !/\b(his|her|their|client'?s?|my clients?)\b/i.test(q)) || AI0.marketOf(q) !== "India"
+      || (AI0.isAum(q) && !/\b(his|her|their|client'?s?|my clients?|book)\b/i.test(q)))
       return { content: await AI0.chat(null, messages, lang), tools: [], mode: "general" };
     const r = await R().ask({ messages, clientId, lang, signal });
     if (r.reply) return { content: r.reply, tools: r.tools, mode: r.mode };

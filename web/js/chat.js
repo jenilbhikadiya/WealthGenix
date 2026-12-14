@@ -79,6 +79,9 @@
     });
   }
   if (typeof window !== "undefined") window.XRayLinkify = linkify;
+  // A bot answer as structured blocks (lists, tables, headings, links): see md.js.
+  const MD = () => root.XRayMarkdown;
+  function show(node, text) { if (MD()) MD().render(node, text); else { node.textContent = text; linkify(node); } }
   function el(tag, cls, text) { const d = document.createElement(tag); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; }
   function scrollEnd() { log.scrollTop = log.scrollHeight; }
   function addMsg(who, text) { const d = el("div", "msg " + who, text); log.appendChild(d); scrollEnd(); return d; }
@@ -133,8 +136,8 @@
     svc.stop();
     if (cur) {
       cur.wait.remove();
-      if (cur.m && cur.m.textContent.trim()) {
-        cur.m.textContent = cur.m.textContent.trim();
+      if (cur.m && cur.raw.trim()) {
+        show(cur.m, cur.raw.trim());
         cur.m.removeAttribute("aria-busy");
         cur.m.appendChild(el("span", "stopped-tag", t("Stopped")));
       } else {
@@ -155,20 +158,19 @@
     log.querySelectorAll(".msg.err").forEach(x => x.remove()); // only the latest question can be retried
     if (!isRetry) addMsg("me", q);
     const wait = typing();
-    const cur = live = { wait, m: null };
+    const cur = live = { wait, m: null, raw: "" };
     R().setState("thinking");
     const mine = () => my === seq;
     const onToken = piece => {
       if (!mine()) return;
       if (!cur.m) { wait.remove(); cur.m = addMsg("bot", ""); cur.m.setAttribute("aria-busy", "true"); R().setState("talking"); }
-      cur.m.textContent += piece; scrollEnd();
+      cur.raw += piece; show(cur.m, cur.raw); scrollEnd();
     };
     try {
       const reply = await (isRetry ? svc.retry(onToken) : svc.send(q, onToken));
       if (reply == null || !mine()) return; // stopped, cleared or replaced meanwhile
       if (!cur.m) onToken(reply);
-      cur.m.textContent = cur.m.textContent.trim();
-      linkify(cur.m);
+      show(cur.m, cur.raw.trim());
       cur.m.removeAttribute("aria-busy");
       if (svc.note) {
         const tag = el("span", "stopped-tag", t(svc.note === "cut" ? "Answer cut off" : "Quick answer · AI model unavailable"));

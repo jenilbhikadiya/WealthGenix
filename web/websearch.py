@@ -88,10 +88,26 @@ NOT_MF = re.compile(r"\b(ipos?|stocks?|shares?|gold price|sensex|nifty 50 level|
                     r"t-?bills?|ppf|nsc|scss|kvp|post office|small savings|savings schemes?|senior citizens?|sgbs?|sovereign gold|reits?|invits?|interest rates?)\b(?!\s+(mutual\s+)?funds?\b)|आईपीओ|શેર|આઈપીઓ", re.I)  # "bond funds" stay on AMFI
 
 
+# Fund size: the AMFI NAV data ranks by return only and has no AUM, so
+# "largest funds by AUM" needs the web (mirrors AUM in js/ai.js).
+AUM = re.compile(r"\b(aum|aaum|assets? under management|fund size|corpus size|size of (the )?(fund|scheme)s?|"
+                 r"(largest|biggest) (\w+ ){0,3}(mutual )?(funds?|schemes?|amcs?|fund houses?)|"
+                 r"(funds?|schemes?|amcs?) (with|by) (the )?(largest|biggest|highest|most) (aum|assets|size|corpus))\b"
+                 r"|एयूएम|સૌથી મોટા|सबसे बड़े", re.I)
+
+
+def is_aum(question: str) -> bool:
+    """A question about fund sizes (AUM), not returns."""
+    return bool(AUM.search(question or ""))
+
+
 def needs_web(question: str) -> bool:
     """True for a general question about something that changes over time and
-    is not covered by the AMFI fund data (IPOs, stocks, indices, rates, news)."""
+    is not covered by the AMFI fund data (IPOs, stocks, indices, rates, news,
+    fund sizes / AUM)."""
     q = question or ""
+    if is_aum(q) and RANK_CUE.search(q):
+        return True  # "top 10 funds by AUM"; "what is AUM?" is a concept question
     if not LIVE_TOPIC.search(q):
         return False
     if MF_WORDS.search(q) and not NOT_MF.search(q):
@@ -111,7 +127,7 @@ PII = [
     re.compile(r"\b\d{9,18}\b"),                                       # account / folio numbers
     re.compile(r"\bfolio\b|\bARN-?\d+|\bEUIN\b|\bE\d{6}\b|\b[CP]\d{4}(-H\d+)?\b|\bdemo-(partner|ewealth)-\w+", re.I),
 ]
-PLAIN = set("""a an the of in on for to and or is are was were be by with from at as vs versus what which who how
+PLAIN = set("""aum assets under management size fund funds scheme schemes mutual a an the of in on for to and or is are was were be by with from at as vs versus what which who how
 why when where list top best highest lowest biggest largest worst most give show tell me find get latest current today
 now this last year month week quarter so far ytd india indian nse bse ipo ipos stock stocks share shares price prices
 return returns gain gains listing performance performing market markets rate rates news data 2024 2025 2026 2027 10 5
@@ -318,6 +334,11 @@ NO_LIVE_DATA = ("\nNO LIVE DATA: this question needs current market data (IPOs, 
                 "price, return or ranking, and do not give figures from memory: they would be out of date or wrong. Then say where "
                 "to check (NSE and BSE websites for IPOs and prices, RBI for rates, SEBI for rules) and give one line of general guidance. "
                 "Mutual fund rankings are available: the user can ask for top mutual funds.")
+NO_LIVE_AUM = ("\nNO LIVE AUM DATA: this question asks for fund sizes (AUM) and WealthGenix has no live AUM source. Say so in the "
+               "first sentence. Do NOT list schemes or fund houses as the largest, and give no AUM figures from memory: they "
+               "change every month. Then, as a short '- ' list, say where to check: AMFI's monthly AUM data (amfiindia.com), "
+               "each scheme's latest factsheet, and that the user can ask here for the top funds by 1, 3 or 5-year return. "
+               "End with: contact an NJ advisor for free to compare any scheme's size, cost and returns.")
 
 
 def domain(url: str) -> str:

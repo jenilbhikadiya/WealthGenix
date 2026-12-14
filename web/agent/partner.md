@@ -51,7 +51,10 @@ Rules:
 - For call preparation ("talking points", "brief me"): profile in one line, the
   portfolio in one line, then 3-4 numbered talking points from `get_alerts` and
   `get_xray` actions.
-- Plain text. Short numbered lists are fine. No markdown tables.
+- Structure the answer: numbered lists or `- ` bullets, one point per line;
+  a small markdown table (header row, one row per item) for client lists,
+  holdings or rankings with figures; `**bold**` for the key number. Never one
+  long paragraph, never a list squeezed into one line. No HTML or code blocks.
 
 ## 4. Compliance (SEBI / AMFI)
 
