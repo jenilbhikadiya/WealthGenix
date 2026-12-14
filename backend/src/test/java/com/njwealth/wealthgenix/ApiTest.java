@@ -36,10 +36,19 @@ class ApiTest {
     }
 
     @Test
-    void familyXray() throws Exception {
-        mvc.perform(post("/api/v1/xray/family").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"members\":[{\"sampleId\":\"vikram\",\"relation\":\"Self\"},{\"sampleId\":\"meera\",\"relation\":\"Spouse\"},{\"sampleId\":\"riya\",\"relation\":\"Daughter\"}]}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.analysis.family", hasSize(3))).andExpect(jsonPath("$.analysis.score").value(56));
+    void accountAggregatorMock() throws Exception {
+        mvc.perform(post("/api/v1/xray").contentType(MediaType.APPLICATION_JSON).content("{\"aa\":true,\"explain\":false}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.input.name").value("Your portfolio"))
+                .andExpect(jsonPath("$.analysis.totals.funds").value(6));
+    }
+
+    @Test
+    void goalPlan() throws Exception {
+        mvc.perform(post("/api/v1/goal").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"education\",\"cost\":2500000,\"years\":10,\"inflation\":10,\"saved\":300000,\"sip\":15000,\"stepUp\":10,\"risk\":\"moderate\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.needSip").value(18200)).andExpect(jsonPath("$.equity").value(70))
+                .andExpect(jsonPath("$.mix", hasSize(4)));
+        mvc.perform(post("/api/v1/goal").contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"car\"}")).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -79,7 +88,7 @@ class ApiTest {
         mvc.perform(post("/api/v1/leads").contentType(MediaType.APPLICATION_JSON).content("{\"investor\":\"Riya Kapoor\",\"phone\":\"9876543210\",\"score\":54}"))
                 .andExpect(status().isCreated());
         mvc.perform(get("/api/v1/leads")).andExpect(jsonPath("$.leads[0].investor").value("Riya Kapoor"));
-        mvc.perform(get("/api/v1/bootstrap")).andExpect(jsonPath("$.samples[0].score").value(54)).andExpect(jsonPath("$.funds", not(empty())));
+        mvc.perform(get("/api/v1/bootstrap")).andExpect(jsonPath("$.samples").doesNotExist()).andExpect(jsonPath("$.funds", not(empty())));
     }
 
     @Test

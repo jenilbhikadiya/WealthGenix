@@ -49,6 +49,16 @@ public class XrayConfigService {
     @SuppressWarnings("unchecked")
     public List<Map<String, Object>> samples() { return (List<Map<String, Object>>) base.get("samples"); }
 
+    /** The mocked Account Aggregator response, shown as the user's own portfolio. */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> aaMock(String name) {
+        Map<String, Object> m = Js.deepCopy((Map<String, Object>) base.get("aaMock"));
+        m.put("id", "aa");
+        m.put("name", name == null || name.isBlank() ? "Your portfolio" : name.trim());
+        m.put("avatar", "AA");
+        return m;
+    }
+
     public Map<String, Object> sample(String id) {
         return samples().stream().filter(s -> id.equals(s.get("id"))).findFirst().map(Js::deepCopy).orElse(null);
     }

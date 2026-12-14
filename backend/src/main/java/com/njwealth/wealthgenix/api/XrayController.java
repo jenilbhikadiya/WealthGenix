@@ -2,6 +2,7 @@ package com.njwealth.wealthgenix.api;
 
 import com.njwealth.wealthgenix.ai.AiService;
 import com.njwealth.wealthgenix.config.XrayConfigService;
+import com.njwealth.wealthgenix.engine.GoalPlanner;
 import com.njwealth.wealthgenix.engine.RulesEngine;
 import com.njwealth.wealthgenix.leads.LeadService;
 import com.njwealth.wealthgenix.market.MarketDataService;
@@ -51,38 +52,30 @@ public class XrayController {
                 "dataMode", map(config.current().get("dataStatus")).get("mode"));
     }
 
-    /** Everything the app needs to draw its forms: funds, samples (with their scores), partners, business funnel. */
+    /** Everything the app needs to draw its forms: funds, partners, business funnel. */
     @GetMapping("/bootstrap")
     public Map<String, Object> bootstrap(@RequestParam(defaultValue = "true") boolean demo) {
         Map<String, Object> cfg = config.config(demo);
-        List<Map<String, Object>> samples = new ArrayList<>();
-        for (Object o : arr(cfg.get("samples"))) {
-            Map<String, Object> s = deepCopy(map(o));
-            Map<String, Object> a = RulesEngine.analyse(deepCopy(s), cfg);
-            s.put("score", a.get("score"));
-            s.put("grade", a.get("grade"));
-            s.put("value", map(a.get("totals")).get("value"));
-            s.put("status", a.get("status"));
-            samples.add(s);
-        }
         List<Map<String, Object>> funds = new ArrayList<>();
         for (Object o : arr(cfg.get("funds"))) {
             Map<String, Object> f = map(o);
             funds.add(obj("id", f.get("id"), "name", f.get("name"), "amc", f.get("amc"), "nj", f.get("nj"), "category", f.get("category"),
                     "type", f.get("type"), "cagr3", f.get("cagr3"), "cagr5", f.get("cagr5"), "ter", f.get("ter"), "risk", f.get("risk"), "isLive", f.get("isLive")));
         }
-        return obj("brand", cfg.get("brand"), "appLinks", cfg.get("appLinks"), "funds", funds, "samples", samples,
+        return obj("brand", cfg.get("brand"), "appLinks", cfg.get("appLinks"), "funds", funds,
                 "partners", cfg.get("partners"), "business", cfg.get("business"), "benchmarks", cfg.get("benchmarks"),
                 "tax", cfg.get("tax"), "referenceRates", cfg.get("referenceRates"), "dataStatus", cfg.get("dataStatus"),
                 "ai", obj("live", ai.live(), "model", ai.model()));
     }
 
-    /** Run an X-Ray. Body: { input, lang?, demo?, explain?, quickAi?, funds? } or { sampleId, ... }.
+    /** Run an X-Ray. Body: { input, lang?, demo?, explain?, quickAi?, funds? }, { aa: true, name?, ... } for the
+     *  mocked Account Aggregator fetch, or { sampleId, ... } (test fixtures only, not offered in the apps).
      *  quickAi: true skips the model and uses the offline writer (when the model is slow). */
     @PostMapping("/xray")
     @SuppressWarnings("unchecked")
     public Map<String, Object> xray(@RequestBody Map<String, Object> body) {
-        Map<String, Object> input = body.get("sampleId") != null ? config.sample(String.valueOf(body.get("sampleId"))) : map(body.get("input"));
+        Map<String, Object> input = Boolean.TRUE.equals(body.get("aa")) ? config.aaMock(String.valueOf(body.getOrDefault("name", "")))
+                : body.get("sampleId") != null ? config.sample(String.valueOf(body.get("sampleId"))) : map(body.get("input"));
         if (input == null) throw new XrayService.BadRequest("input or sampleId is required");
         Map<String, Object> cfg = xray.cfg(demo(body), (List<Map<String, Object>>) (List<?>) arr(body.get("funds")));
         Map<String, Object> out = xray.run(input, cfg, lang(body), !Boolean.FALSE.equals(body.get("explain")), Boolean.TRUE.equals(body.get("quickAi")));
@@ -90,12 +83,12 @@ public class XrayController {
         return out;
     }
 
-    /** Family X-Ray. Body: { members: [{ sampleId | input, relation }], lang?, demo?, quickAi? }. */
-    @PostMapping("/xray/family")
-    @SuppressWarnings("unchecked")
-    public Map<String, Object> family(@RequestBody Map<String, Object> body) {
-        List<Map<String, Object>> members = (List<Map<String, Object>>) (List<?>) arr(body.get("members"));
-        return xray.family(members, xray.cfg(demo(body), (List<Map<String, Object>>) (List<?>) arr(body.get("funds"))), lang(body), Boolean.TRUE.equals(body.get("quickAi")));
+    /** Goal-based investing. Body: { type, cost, years, inflation?, saved, sip, stepUp, risk }.
+     *  Returns the plan from the rules engine (GoalPlanner); schemes per category are not named here. */
+    @PostMapping("/goal")
+    public Map<String, Object> goal(@RequestBody Map<String, Object> body) {
+        if (d(body.get("cost"), 0) <= 0) throw new XrayService.BadRequest("cost is required");
+        return GoalPlanner.plan(body, config.config(true));
     }
 
     /** Chat with the AI analyst about an analysis. Body: { analysis, messages: [{role, content}], lang? }. */

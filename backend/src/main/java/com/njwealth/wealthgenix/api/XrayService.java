@@ -74,46 +74,5 @@ public class XrayService {
         return b.toString().substring(0, Math.min(2, b.length())).toUpperCase(Locale.ROOT);
     }
 
-    /** Family X-Ray (port of initFamily in web/js/app.js): one household report plus each member's score. */
-    @SuppressWarnings("unchecked")
-    public Map<String, Object> family(List<Map<String, Object>> members, Map<String, Object> cfg, String lang) {
-        return family(members, cfg, lang, false);
-    }
-
-    public Map<String, Object> family(List<Map<String, Object>> members, Map<String, Object> cfg, String lang, boolean quickAi) {
-        Set<String> seen = new HashSet<>();
-        List<Map<String, Object>> people = new ArrayList<>();
-        for (Map<String, Object> m : members) {
-            Map<String, Object> input = m.get("input") != null ? deepCopy(map(m.get("input"))) : config.sample(String.valueOf(m.get("sampleId")));
-            if (input == null) throw new BadRequest("Unknown family member " + m.get("sampleId"));
-            String key = m.get("sampleId") != null ? "s:" + m.get("sampleId") : "i:" + input.get("name");
-            if (!seen.add(key)) continue;
-            people.add(obj("rel", m.getOrDefault("relation", "Self"), "input", input));
-        }
-        if (people.size() < 2) throw new BadRequest("Pick at least two different members");
-        Map<String, Object> head = people.stream().filter(p -> "Self".equals(p.get("rel"))).findFirst().orElse(people.get(0));
-        Map<String, Object> hi = map(head.get("input"));
-        List<Map<String, Object>> family = new ArrayList<>();
-        List<Object> holdings = new ArrayList<>();
-        double sip = 0;
-        for (Map<String, Object> p : people) {
-            Map<String, Object> in = map(p.get("input"));
-            Map<String, Object> a = analyse(in, cfg);
-            String name = String.valueOf(in.get("name"));
-            family.add(obj("name", name, "relation", p.get("rel"), "avatar", truthy(in.get("avatar")) ? in.get("avatar") : initials(name),
-                    "value", map(a.get("totals")).get("value"), "score", a.get("score"), "njShare", a.get("njShare"), "status", a.get("status"),
-                    "holdings", map(a.get("totals")).get("funds")));
-            sip += d(in.get("sip"), 0);
-            for (Object h : arr(in.get("holdings"))) { Map<String, Object> c = new LinkedHashMap<>(map(h)); c.put("owner", name.split("\\s+")[0]); holdings.add(c); }
-        }
-        String[] parts = String.valueOf(hi.get("name")).split("\\s+");
-        String surname = parts[parts.length - 1];
-        Map<String, Object> input = obj("id", "family", "name", narrator.f("family.name", Narrator.lang(lang), Map.of("s", surname)), "age", hi.get("age"), "city", hi.get("city"), "avatar", "👪",
-                "goal", hi.get("goal"), "sip", sip, "taxSlab", hi.get("taxSlab"), "taxRegime", hi.get("taxRegime"), "holdings", holdings, "family", family);
-        Map<String, Object> out = run(input, cfg, lang, true, quickAi);
-        out.put("input", input);
-        return out;
-    }
-
     public static class BadRequest extends RuntimeException { public BadRequest(String m) { super(m); } }
 }

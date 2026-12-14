@@ -1138,3 +1138,37 @@ html[data-role="ewealth"] .tab[data-tab="samples"], html[data-role="ewealth"] .t
 
 /* Web source links at the end of a chat answer */
 .msg a.src-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; font-weight: 600; }
+
+/* ---------------------------------------------------------------- Goal-based investing */
+.goalplan { padding: 28px; }
+.gp-intro { color: var(--muted); margin-bottom: 18px; max-width: 760px; }
+.goalplan .form-grid .form-actions { grid-column: 1 / -1; margin: 0; }
+.gp-result { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 24px; display: grid; gap: 16px; }
+.gp-result h4 { font-size: 16px; }
+.gp-result h4 small { color: var(--muted); font-weight: 500; font-size: 13px; margin-left: 6px; }
+.gp-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.gp-kpis > div { padding: 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 4px; }
+.gp-kpis small { color: var(--muted); font-size: 12px; }
+.gp-kpis b { font-size: 22px; font-family: var(--font-d, inherit); }
+.gp-kpis b.up { color: var(--ok); } .gp-kpis b.down { color: var(--warn); }
+.gp-kpis em { font-style: normal; color: var(--muted); font-size: 12px; }
+.gp-note { font-size: 15px; }
+.gp-alloc { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--surface-2); }
+.gp-alloc i { display: block; height: 100%; }
+.gp-alloc .eq, .gp-legend .eq { background: var(--primary); }
+.gp-alloc .dt, .gp-legend .dt { background: var(--accent); }
+.gp-legend { display: flex; gap: 18px; font-size: 13px; color: var(--muted); }
+.gp-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+.gp-ideas { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.gp-idea { padding: 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--primary); }
+.gp-idea.debt { border-top-color: var(--accent); }
+.gp-idea-h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.gp-idea-h span { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.gp-idea p { color: var(--muted); font-size: 13px; margin: 6px 0 10px; }
+.gp-idea ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.gp-idea li { display: grid; gap: 2px; font-size: 13.5px; }
+.gp-idea li span { color: var(--muted); font-size: 12px; }
+.gp-idea li.muted { color: var(--muted); font-size: 12.5px; }
+.gp-cta { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 900px) { .gp-kpis { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .gp-kpis { grid-template-columns: 1fr 1fr; } .gp-kpis b { font-size: 18px; } }
