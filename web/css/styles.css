@@ -1078,6 +1078,7 @@ html[data-role="ewealth"] .tab[data-tab="samples"], html[data-role="ewealth"] .t
 .pd { padding-top: 100px; width: min(1440px, calc(100% - 32px)); }
 .pd-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 14px; }
 .pd-head h2 { font-size: clamp(26px, 3vw, 36px); margin: 4px 0; }
+.pd-head .pd-tag { margin: 0 0 4px; font: 600 15px var(--font-h); }
 .pd-kpis { grid-template-columns: repeat(6, 1fr); margin-bottom: 16px; }
 .pd-kpis .kpi b { font-size: 19px; }
 .pd-grid { display: grid; grid-template-columns: 290px minmax(0, 1fr) 380px; gap: 16px; align-items: start; }

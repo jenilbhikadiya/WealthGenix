@@ -8,7 +8,7 @@
 window.XRAY_CONFIG = {
   brand: {
     name: "NJ WealthGenix",
-    tagline: "See what your portfolio is hiding.",
+    tagline: "Clear the path to your goals.",
   },
 
   // Where every "Invest" / "Get the app" button goes, by device:
