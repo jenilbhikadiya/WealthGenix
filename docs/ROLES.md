@@ -4,7 +4,7 @@ NJ WealthGenix now runs in three roles from the same website. On the web you pic
 
 | | General | E-Wealth client | Partner |
 |---|---|---|---|
-| Who | Anyone on the internet | An NJ investor, opened from inside NJ E-Wealth | An NJ Wealth partner (MFD), opened from Partner Desk |
+| Who | Anyone on the internet | An NJ investor, opened from inside NJ E-Wealth | An NJ advisor (MFD), opened from Partner Desk |
 | Where the data comes from | What they upload (CAS PDF / zip) or type in | Their NJ holdings, read straight from NJ (mock for now), plus anything they add from outside NJ | Their whole client book, read straight from NJ (mock for now) |
 | Needs MF Central / CAS? | Yes, or manual entry | No. Optional, to add outside holdings | No |
 | Main screen | Landing page, scan, report | "Your NJ portfolio" home, scan, report | Client book, client detail, AI copilot |
@@ -22,7 +22,7 @@ Everything that existed before keeps working:
 - Free scan of the whole portfolio (MFs, stocks, IPOs, bonds, FDs, gold) from a CAS PDF/zip, samples, or manual entry.
 - Score out of 100, checks, Tax scan, Family scan, what-if simulator, report screen.
 - Chat robot that works with or without a scan, in English, Hindi and Gujarati.
-- Suggestions can name any fund, but buying is steered to an NJ Wealth partner: every invest button says "Contact an NJ Wealth partner" and opens the call booking.
+- Suggestions can name any fund, but buying is steered to an NJ advisor: every invest button says "Contact an NJ advisor for free" and opens the call booking.
 
 New in this version:
 
@@ -38,7 +38,7 @@ What the investor gets:
 - **Home card**: total NJ value, value held outside NJ (if shared), monthly SIPs, score, and alerts (SIP stopped, risk mismatch, idle cash, goal at risk, high cost).
 - **Instant scan** of their NJ portfolio with no upload. They can still add a CAS or type in holdings from outside NJ; those are merged with the NJ holdings (duplicates removed) for a full-portfolio scan.
 - **Chat that knows their portfolio**: "which asset classes am I in?", "is my SIP running?", "am I on track for my goal?", "what is my riskiest fund?". The AI reads their NJ data through the same tools the partner copilot uses, but it is locked to the investor's own client id.
-- **Invest / switch buttons** say "Contact an NJ Wealth partner" and open the call booking with the client's own partner.
+- **Invest / switch buttons** say "Contact an NJ advisor for free" and open the call booking with the client's own partner.
 - General questions (top funds, what is a SIP) still get general answers, India by default.
 
 Rules it follows (agent/ewealth.md): only the investor's own data; never another client's; no guarantees; risk-profile aware; buying goes through E-Wealth.

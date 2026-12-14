@@ -259,14 +259,14 @@
     // ---------------------------------------------------------- Switch ideas
     // NJ is the platform, not the product: an idea is the best real scheme in
     // the same SEBI category from ANY fund house (cfg.marketPicks, built from
-    // live AMFI data by js/data.js), acted on with an NJ Wealth partner. Without live
+    // live AMFI data by js/data.js), acted on with an NJ advisor. Without live
     // data we name no scheme: the card says to compare that category with a partner.
     // (The key stays njSuggestions for the UI, server and mock book.)
     const picks = cfg.marketPicks || {};
     const pickFor = cat => { const id = picks[cat]; return id ? fundById(cfg, id) : null; };
     const generic = (kind, replace, cat, reason) => ({ kind, replace, with: null, withName: `Top ${cat} schemes in India`, category: cat,
       fromVal: "", toVal: "Compare", uplift: "Review", metricName: "",
-      reason, note: `Compare live returns and costs for every ${cat} scheme in India with an NJ Wealth partner, who can help pick one.` });
+      reason, note: `Compare live returns and costs for every ${cat} scheme in India with an NJ advisor, who can help pick one.` });
     const njSuggestions = [];
     perf.forEach(p => {
       if (njSuggestions.some(s => s.replace === p.fund)) return;
@@ -303,7 +303,7 @@
     uninsured.forEach(u => { if (prod.corpFD) njSuggestions.push({ kind: "fd", replace: `${u.bank} FDs`, with: null, withName: prod.corpFD.name,
       fromVal: `₹${fmt(u.uninsured)} uninsured`, toVal: prod.corpFD.rating, uplift: "Spread risk", metricName: "", reason: `₹${fmt(u.value)} in one bank is above the ₹${fmt(ref.dicgcLimit)} DICGC deposit insurance limit`, note: prod.corpFD.note }); });
     if (holdings.some(h => h.kind === "ipo" && !h.f.nj) && prod.ipo)
-      njSuggestions.push({ kind: "ipo", replace: "IPO applications elsewhere", with: null, withName: prod.ipo.name, fromVal: "Other app", toVal: "NJ Wealth partner",
+      njSuggestions.push({ kind: "ipo", replace: "IPO applications elsewhere", with: null, withName: prod.ipo.name, fromVal: "Other app", toVal: "NJ advisor",
         uplift: "One place", metricName: "", reason: prod.ipo.note });
     // ---------------------------------------------------------- Tax scan (informational, not scored)
     const T = cfg.tax || { ltcgRate: 12.5, stcgRate: 20, ltcgExemption: 125000, equityLongYears: 1, goldLongYears: 2, sec80C: 150000 };

@@ -191,7 +191,7 @@
         <article class="step reveal" style="--d:0s"><span class="step-n">01</span><h3>Connect</h3><p>Link funds through an Account Aggregator with your consent, or type them in.</p></article>
         <article class="step reveal" style="--d:.12s"><span class="step-n">02</span><h3>Scan</h3><p>Our rules engine checks cost, overlap, returns, allocation and goal gap.</p></article>
         <article class="step reveal" style="--d:.24s"><span class="step-n">03</span><h3>Understand</h3><p>NJ's on-prem AI explains every finding in plain language, with a score out of 100.</p></article>
-        <article class="step reveal" style="--d:.36s"><span class="step-n">04</span><h3>Fix</h3><p>Act on the top 3 fixes with an NJ Wealth partner, who helps you invest in the right schemes.</p></article>
+        <article class="step reveal" style="--d:.36s"><span class="step-n">04</span><h3>Fix</h3><p>Act on the top 3 fixes with an NJ advisor, who helps you invest in the right schemes.</p></article>
       </div>
     </section>
 
@@ -399,6 +399,7 @@
         <summary><span id="rulesTitle">Rule checks</span><small id="rulesSub"></small></summary>
         <div class="rules-list" id="rulesList"></div>
       </details>
+      <div class="advisor-slot" data-advisor="findings"></div>
 
       <div class="glass whatif" id="whatIf">
         <h4>What-if simulator <small>move the sliders: the score and goal update live</small></h4>
@@ -419,22 +420,25 @@
         </div>
       </div>
 
+      <div class="advisor-slot" data-advisor="whatif"></div>
+
       <h3 class="sub-h">Your top 3 actions</h3>
       <ol class="actions" id="actions"></ol>
 
       <div id="switchBlock">
-        <h3 class="sub-h">Better options to discuss with an NJ Wealth partner</h3>
+        <h3 class="sub-h">Better options to discuss with an NJ advisor</h3>
         <div class="switch-grid" id="switchGrid"></div>
       </div>
+      <div class="advisor-slot" data-advisor="switch"></div>
 
       <div class="cta-grid">
         <div class="partner glass" id="partnerCard"></div>
         <div class="app-card glass">
           <div class="phone"><div class="phone-notch"></div><div class="phone-screen"><div class="ps-logo">NJ Wealth</div><div class="ps-line w80"></div><div class="ps-line w60"></div><div class="ps-chart"><svg viewBox="0 0 100 40"><path d="M0 34 L15 28 L30 30 L45 20 L60 22 L75 12 L100 6"/></svg></div><div class="ps-btn">Invest</div></div></div>
           <div>
-            <h3>Invest with an NJ Wealth partner</h3>
+            <h3>Invest with an NJ advisor</h3>
             <p class="muted">Your partner helps you start a SIP, switch funds and keep everything on track.</p>
-            <div class="store-btns"><button type="button" class="btn btn-primary magnetic" data-lead>Contact an NJ Wealth partner</button></div>
+            <div class="store-btns"><button type="button" class="btn btn-primary magnetic" data-lead>Contact an NJ advisor for free</button></div>
           </div>
         </div>
       </div>
@@ -473,7 +477,7 @@
           <ul>
             <li>Leads with the money leaks: fees, overlap, funds trailing the Nifty 50</li>
             <li>Puts a better option next to each weak holding, from any fund house: a stronger scheme by live AMFI data, AAA bonds or FDs, IPOs</li>
-            <li><b>Contact an NJ Wealth partner</b> button on every idea</li>
+            <li><b>Contact an NJ advisor for free</b> button on every idea</li>
             <li>One-tap free call with a named NJ partner</li>
           </ul>
           <div class="lane-out"><small>Outcome for NJ</small><b>New client + new AUM</b></div>
@@ -484,7 +488,7 @@
           <ul>
             <li>Credits the NJ funds that are working</li>
             <li>Shows what the rest of the portfolio is costing</li>
-            <li>Suggests better schemes from any fund house, to act on with an NJ Wealth partner</li>
+            <li>Suggests better schemes from any fund house, to act on with an NJ advisor</li>
             <li>Partner gets the exact switch list before the call</li>
           </ul>
           <div class="lane-out"><small>Outcome for NJ</small><b>AUM moved to NJ</b></div>

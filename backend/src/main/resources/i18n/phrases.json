@@ -160,6 +160,10 @@
    "साइन-अप नहीं",
    "સાઇન-અપ નહીં"
   ],
+  "Just your mobile OTP": [
+   "बस मोबाइल OTP",
+   "ફક્ત મોબાઇલ OTP"
+  ],
   "Portfolio": [
    "पोर्टफोलियो",
    "પોર્ટફોલિયો"
@@ -276,9 +280,9 @@
    "सुधारें",
    "સુધારો"
   ],
-  "Act on the top 3 fixes with an NJ Wealth partner, who helps you invest in the right schemes.": [
-   "NJ वेल्थ पार्टनर के साथ 3 मुख्य सुधार करें, जो सही स्कीमों में निवेश करने में मदद करते हैं।",
-   "NJ વેલ્થ પાર્ટનર સાથે ટોચના 3 સુધારા કરો, જે યોગ્ય સ્કીમમાં રોકાણ કરવામાં મદદ કરે છે."
+  "Act on the top 3 fixes with an NJ advisor, who helps you invest in the right schemes.": [
+   "NJ सलाहकार के साथ 3 मुख्य सुधार करें, जो सही स्कीमों में निवेश करने में मदद करते हैं।",
+   "NJ સલાહકાર સાથે ટોચના 3 સુધારા કરો, જે યોગ્ય સ્કીમમાં રોકાણ કરવામાં મદદ કરે છે."
   ],
   "What the scan checks": [
    "स्कैन क्या जाँचता है",
@@ -369,12 +373,12 @@
    "CAS અપલોડ કરો"
   ],
   "Account Aggregator": [
-   "Account Aggregator",
-   "Account Aggregator"
+   "अकाउंट एग्रीगेटर",
+   "એકાઉન્ટ એગ્રીગેટર"
   ],
   "Family scan": [
-   "फ़ैमिली स्कैन",
-   "ફેમિલી સ્કેન"
+   "परिवार स्कैन",
+   "પરિવાર સ્કૅન"
   ],
   "Not an NJ client. 5 funds across 3 apps.": [
    "NJ क्लाइंट नहीं। 3 ऐप्स में 5 फंड।",
@@ -1132,9 +1136,9 @@
    "लाइव AMFI रैंकिंग लोड हो रही है…",
    "લાઇવ AMFI રેન્કિંગ લોડ થાય છે…"
   ],
-  "Live AMFI ranking is unavailable right now, so no scheme is named. An NJ Wealth partner can show current options.": [
-   "लाइव AMFI रैंकिंग अभी उपलब्ध नहीं है, इसलिए कोई स्कीम नहीं बताई गई। NJ वेल्थ पार्टनर मौजूदा विकल्प दिखा सकते हैं।",
-   "લાઇવ AMFI રેન્કિંગ હમણાં ઉપલબ્ધ નથી, તેથી કોઈ સ્કીમ દર્શાવી નથી. NJ વેલ્થ પાર્ટનર હાલના વિકલ્પો બતાવી શકે."
+  "Live AMFI ranking is unavailable right now, so no scheme is named. An NJ advisor can show current options.": [
+   "लाइव AMFI रैंकिंग अभी उपलब्ध नहीं है, इसलिए कोई स्कीम नहीं बताई गई। NJ सलाहकार मौजूदा विकल्प दिखा सकते हैं।",
+   "લાઇવ AMFI રેન્કિંગ હમણાં ઉપલબ્ધ નથી, તેથી કોઈ સ્કીમ દર્શાવી નથી. NJ સલાહકાર હાલના વિકલ્પો બતાવી શકે."
   ],
   "No scheme in this category has enough history yet.": [
    "इस कैटेगरी में किसी स्कीम का अभी पर्याप्त इतिहास नहीं है।",
@@ -1248,9 +1252,9 @@
    "लक्ष्य की योजना: ज़रूरी SIP और फंड आइडिया",
    "લક્ષ્યનું આયોજન: જરૂરી SIP અને ફંડના વિચારો"
   ],
-  "An NJ Wealth partner can help you pick a scheme in each category, from any fund house.": [
-   "NJ वेल्थ पार्टनर हर कैटेगरी में किसी भी फंड हाउस की स्कीम चुनने में मदद कर सकते हैं।",
-   "NJ વેલ્થ પાર્ટનર દરેક કેટેગરીમાં કોઈ પણ ફંડ હાઉસની સ્કીમ પસંદ કરવામાં મદદ કરી શકે."
+  "An NJ advisor can help you pick a scheme in each category, from any fund house.": [
+   "NJ सलाहकार हर कैटेगरी में किसी भी फंड हाउस की स्कीम चुनने में मदद कर सकते हैं।",
+   "NJ સલાહકાર દરેક કેટેગરીમાં કોઈ પણ ફંડ હાઉસની સ્કીમ પસંદ કરવામાં મદદ કરી શકે."
   ],
   "Run a free X-Ray from the Home tab.": [
    "होम टैब से मुफ़्त X-Ray चलाएँ।",
@@ -1368,13 +1372,45 @@
    "रिव्यू बुक करें",
    "રિવ્યૂ બુક કરો"
   ],
-  "Contact an NJ Wealth partner": [
-   "NJ वेल्थ पार्टनर से संपर्क करें",
-   "NJ વેલ્થ પાર્ટનરનો સંપર્ક કરો"
+  "Contact an NJ advisor for free": [
+   "मुफ़्त में NJ सलाहकार से संपर्क करें",
+   "મફતમાં NJ સલાહકારનો સંપર્ક કરો"
   ],
-  "Invest with an NJ Wealth partner": [
-   "NJ वेल्थ पार्टनर के साथ निवेश करें",
-   "NJ વેલ્થ પાર્ટનર સાથે રોકાણ કરો"
+  "Contact an NJ advisor for free and grow your portfolio": [
+   "मुफ़्त में NJ सलाहकार से संपर्क करें और अपना पोर्टफोलियो बढ़ाएँ",
+   "મફતમાં NJ સલાહકારનો સંપર્ક કરો અને તમારો પોર્ટફોલિયો વધારો"
+  ],
+  "Book a free call": [
+   "मुफ़्त कॉल बुक करें",
+   "મફત કૉલ બુક કરો"
+  ],
+  "Call now": [
+   "अभी कॉल करें",
+   "હમણાં કૉલ કરો"
+  ],
+  "NJ advisor desk": [
+   "NJ सलाहकार डेस्क",
+   "NJ સલાહકાર ડેસ્ક"
+  ],
+  "An NJ advisor walks you through every finding and fixes them with you.": [
+   "NJ सलाहकार हर नतीजा आपके साथ समझते हैं और उसे ठीक करते हैं।",
+   "NJ સલાહકાર દરેક તારણ તમારી સાથે સમજાવે છે અને સુધારે છે."
+  ],
+  "An NJ advisor can set up this SIP and these switches with you.": [
+   "NJ सलाहकार आपके साथ यह SIP और ये बदलाव सेट कर सकते हैं।",
+   "NJ સલાહકાર તમારી સાથે આ SIP અને આ ફેરફારો સેટ કરી શકે છે."
+  ],
+  "Your NJ advisor compares these options with you, and you invest through them and their app.": [
+   "आपके NJ सलाहकार ये विकल्प आपके साथ तुलना करते हैं, और आप उन्हीं और उनके ऐप के ज़रिए निवेश करते हैं।",
+   "તમારા NJ સલાહકાર આ વિકલ્પો તમારી સાથે સરખાવે છે, અને તમે તેમના અને તેમની ઍપ દ્વારા રોકાણ કરો છો."
+  ],
+  "Your NJ advisor turns this plan into SIPs, invested through them and their app.": [
+   "आपके NJ सलाहकार इस योजना को SIP में बदलते हैं, जो उन्हीं और उनके ऐप के ज़रिए निवेश होती हैं।",
+   "તમારા NJ સલાહકાર આ યોજનાને SIPમાં ફેરવે છે, જે તેમના અને તેમની ઍપ દ્વારા રોકાણ થાય છે."
+  ],
+  "Invest with an NJ advisor": [
+   "NJ सलाहकार के साथ निवेश करें",
+   "NJ સલાહકાર સાથે રોકાણ કરો"
   ],
   "Lead type": [
    "लीड का प्रकार",
@@ -1544,9 +1580,9 @@
    "आपके 3 मुख्य कदम",
    "તમારાં 3 મુખ્ય પગલાં"
   ],
-  "Better options to discuss with an NJ Wealth partner": [
-   "बेहतर विकल्प, जिन पर NJ वेल्थ पार्टनर से बात करें",
-   "વધુ સારા વિકલ્પો, જેની NJ વેલ્થ પાર્ટનર સાથે વાત કરો"
+  "Better options to discuss with an NJ advisor": [
+   "बेहतर विकल्प, जिन पर NJ सलाहकार से बात करें",
+   "વધુ સારા વિકલ્પો, જેની NJ સલાહકાર સાથે વાત કરો"
   ],
   "Review": [
    "समीक्षा करें",
@@ -1592,29 +1628,29 @@
    "दूसरा ऐप",
    "બીજી ઍપ"
   ],
-  "AAA-rated / government bonds via an NJ Wealth partner": [
-   "NJ वेल्थ पार्टनर के ज़रिए AAA-रेटेड / सरकारी बॉन्ड",
-   "NJ વેલ્થ પાર્ટનર દ્વારા AAA-રેટેડ / સરકારી બોન્ડ"
+  "AAA-rated / government bonds via an NJ advisor": [
+   "NJ सलाहकार के ज़रिए AAA-रेटेड / सरकारी बॉन्ड",
+   "NJ સલાહકાર દ્વારા AAA-રેટેડ / સરકારી બોન્ડ"
   ],
-  "AAA-rated corporate FDs via an NJ Wealth partner": [
-   "NJ वेल्थ पार्टनर के ज़रिए AAA-रेटेड कॉर्पोरेट FD",
-   "NJ વેલ્થ પાર્ટનર દ્વારા AAA-રેટેડ કોર્પોરેટ FD"
+  "AAA-rated corporate FDs via an NJ advisor": [
+   "NJ सलाहकार के ज़रिए AAA-रेटेड कॉर्पोरेट FD",
+   "NJ સલાહકાર દ્વારા AAA-રેટેડ કોર્પોરેટ FD"
   ],
-  "Apply for IPOs through an NJ Wealth partner": [
-   "NJ वेल्थ पार्टनर के ज़रिए IPO के लिए आवेदन करें",
-   "NJ વેલ્થ પાર્ટનર દ્વારા IPO માટે અરજી કરો"
+  "Apply for IPOs through an NJ advisor": [
+   "NJ सलाहकार के ज़रिए IPO के लिए आवेदन करें",
+   "NJ સલાહકાર દ્વારા IPO માટે અરજી કરો"
   ],
-  "Through an NJ Wealth partner": [
-   "NJ वेल्थ पार्टनर के ज़रिए",
-   "NJ વેલ્થ પાર્ટનર દ્વારા"
+  "Through an NJ advisor": [
+   "NJ सलाहकार के ज़रिए",
+   "NJ સલાહકાર દ્વારા"
   ],
-  "Compare options with an NJ Wealth partner": [
-   "NJ वेल्थ पार्टनर के साथ विकल्पों की तुलना करें",
-   "NJ વેલ્થ પાર્ટનર સાથે વિકલ્પોની સરખામણી કરો"
+  "Compare options with an NJ advisor": [
+   "NJ सलाहकार के साथ विकल्पों की तुलना करें",
+   "NJ સલાહકાર સાથે વિકલ્પોની સરખામણી કરો"
   ],
-  "Invest through an NJ Wealth partner": [
-   "NJ वेल्थ पार्टनर के ज़रिए निवेश करें",
-   "NJ વેલ્થ પાર્ટનર દ્વારા રોકાણ કરો"
+  "Invest through an NJ advisor": [
+   "NJ सलाहकार के ज़रिए निवेश करें",
+   "NJ સલાહકાર દ્વારા રોકાણ કરો"
   ],
   "Your NJ partner": [
    "आपके NJ पार्टनर",
@@ -1652,9 +1688,9 @@
    "NJ E-Wealth",
    "NJ E-Wealth"
   ],
-  "NJ Wealth partner": [
-   "NJ वेल्थ पार्टनर",
-   "NJ વેલ્થ પાર્ટનર"
+  "NJ advisor": [
+   "NJ सलाहकार",
+   "NJ સલાહકાર"
   ],
   "Invest": [
    "निवेश",
@@ -1916,9 +1952,9 @@
    "बाकी पोर्टफोलियो की कीमत दिखाता है",
    "બાકીના પોર્ટફોલિયોની કિંમત બતાવે છે"
   ],
-  "Suggests better schemes from any fund house, to act on with an NJ Wealth partner": [
-   "किसी भी फंड हाउस की बेहतर स्कीम सुझाता है, जिन पर NJ वेल्थ पार्टनर के साथ काम करें",
-   "કોઈ પણ ફંડ હાઉસની વધુ સારી સ્કીમ સૂચવે છે, જેના પર NJ વેલ્થ પાર્ટનર સાથે આગળ વધો"
+  "Suggests better schemes from any fund house, to act on with an NJ advisor": [
+   "किसी भी फंड हाउस की बेहतर स्कीम सुझाता है, जिन पर NJ सलाहकार के साथ काम करें",
+   "કોઈ પણ ફંડ હાઉસની વધુ સારી સ્કીમ સૂચવે છે, જેના પર NJ સલાહકાર સાથે આગળ વધો"
   ],
   "Partner gets the exact switch list before the call": [
    "पार्टनर को कॉल से पहले बदलाव की पूरी सूची मिलती है",
@@ -2124,6 +2160,162 @@
    "म्यूचुअल फंड निवेश बाज़ार जोखिमों के अधीन हैं, स्कीम से जुड़े सभी दस्तावेज़ ध्यान से पढ़ें।",
    "મ્યુચ્યુઅલ ફંડ રોકાણ બજાર જોખમોને આધીન છે, સ્કીમ સંબંધિત બધા દસ્તાવેજો ધ્યાનથી વાંચો."
   ],
+  "My scans": [
+   "मेरे स्कैन",
+   "મારા સ્કૅન"
+  ],
+  "Your account": [
+   "आपका खाता",
+   "તમારું ખાતું"
+  ],
+  "Logged in": [
+   "लॉग इन है",
+   "લૉગ ઇન છે"
+  ],
+  "Log out": [
+   "लॉग आउट",
+   "લૉગ આઉટ"
+  ],
+  "Log in with your mobile": [
+   "अपने मोबाइल से लॉग इन करें",
+   "તમારા મોબાઇલથી લૉગ ઇન કરો"
+  ],
+  "We'll send a one-time password (OTP). Your saved scans open right after you log in.": [
+   "हम एक वन-टाइम पासवर्ड (OTP) भेजेंगे। लॉग इन करते ही आपके सेव किए स्कैन खुल जाएँगे।",
+   "અમે એક વન-ટાઇમ પાસવર્ડ (OTP) મોકલીશું. લૉગ ઇન કરતાં જ તમારા સેવ કરેલા સ્કૅન ખુલી જશે."
+  ],
+  "10-digit mobile number": [
+   "10 अंकों का मोबाइल नंबर",
+   "10 અંકનો મોબાઇલ નંબર"
+  ],
+  "Mobile number": [
+   "मोबाइल नंबर",
+   "મોબાઇલ નંબર"
+  ],
+  "Send OTP": [
+   "OTP भेजें",
+   "OTP મોકલો"
+  ],
+  "Enter the OTP": [
+   "OTP डालें",
+   "OTP દાખલ કરો"
+  ],
+  "Verify and continue": [
+   "सत्यापित करें और आगे बढ़ें",
+   "ચકાસો અને આગળ વધો"
+  ],
+  "Change number": [
+   "नंबर बदलें",
+   "નંબર બદલો"
+  ],
+  "Resend OTP": [
+   "OTP फिर भेजें",
+   "OTP ફરી મોકલો"
+  ],
+  "Enter a valid 10-digit mobile number": [
+   "सही 10 अंकों का मोबाइल नंबर डालें",
+   "સાચો 10 અંકનો મોબાઇલ નંબર દાખલ કરો"
+  ],
+  "Enter the full OTP": [
+   "पूरा OTP डालें",
+   "પૂરો OTP દાખલ કરો"
+  ],
+  "This mobile number is not registered": [
+   "यह मोबाइल नंबर रजिस्टर्ड नहीं है",
+   "આ મોબાઇલ નંબર રજિસ્ટર્ડ નથી"
+  ],
+  "OTP expired. Request a new one": [
+   "OTP की समय-सीमा खत्म हो गई। नया OTP मँगाएँ",
+   "OTPની સમયમર્યાદા પૂરી થઈ. નવો OTP મંગાવો"
+  ],
+  "Too many wrong attempts. Request a new OTP": [
+   "बहुत बार गलत OTP डाला गया। नया OTP मँगाएँ",
+   "ઘણી વાર ખોટો OTP નાખ્યો. નવો OTP મંગાવો"
+  ],
+  "Demo login: mobile": [
+   "डेमो लॉगिन: मोबाइल",
+   "ડેમો લૉગિન: મોબાઇલ"
+  ],
+  ", OTP": [
+   ", OTP",
+   ", OTP"
+  ],
+  "Can't reach the WealthGenix server right now.": [
+   "अभी WealthGenix सर्वर से संपर्क नहीं हो पा रहा है।",
+   "અત્યારે WealthGenix સર્વર સુધી પહોંચી શકાતું નથી."
+  ],
+  "Try again": [
+   "फिर कोशिश करें",
+   "ફરી પ્રયાસ કરો"
+  ],
+  "Continue without saving scans": [
+   "स्कैन सेव किए बिना आगे बढ़ें",
+   "સ્કૅન સેવ કર્યા વિના આગળ વધો"
+  ],
+  "Your previous scans": [
+   "आपके पिछले स्कैन",
+   "તમારા અગાઉના સ્કૅન"
+  ],
+  "Pick up where you": [
+   "जहाँ छोड़ा था,",
+   "જ્યાં છોડ્યું હતું,"
+  ],
+  "left off": [
+   "वहीं से शुरू करें",
+   "ત્યાંથી શરૂ કરો"
+  ],
+  "Pick up where you left off": [
+   "जहाँ छोड़ा था, वहीं से शुरू करें",
+   "જ્યાં છોડ્યું હતું ત્યાંથી શરૂ કરો"
+  ],
+  "Opening a saved scan shows its report straight away. Nothing is scanned again, and the AI is not asked again.": [
+   "सेव किया स्कैन खोलते ही उसकी रिपोर्ट दिख जाती है। न दोबारा स्कैन होता है, न AI से दोबारा पूछा जाता है।",
+   "સેવ કરેલો સ્કૅન ખોલતાં જ તેનો રિપોર્ટ દેખાય છે. ફરી સ્કૅન થતું નથી અને AIને ફરી પૂછાતું નથી."
+  ],
+  "Scan a new portfolio": [
+   "नया पोर्टफोलियो स्कैन करें",
+   "નવો પોર્ટફોલિયો સ્કૅન કરો"
+  ],
+  "Loading your saved scans…": [
+   "आपके सेव किए स्कैन लोड हो रहे हैं…",
+   "તમારા સેવ કરેલા સ્કૅન લોડ થઈ રહ્યા છે…"
+  ],
+  "No saved scans yet. Scan your portfolio once and it will be saved here.": [
+   "अभी कोई सेव किया स्कैन नहीं है। एक बार पोर्टफोलियो स्कैन करें, वह यहाँ सेव हो जाएगा।",
+   "હજી કોઈ સેવ કરેલો સ્કૅન નથી. એક વાર પોર્ટફોલિયો સ્કૅન કરો, તે અહીં સેવ થઈ જશે."
+  ],
+  "Statement upload": [
+   "स्टेटमेंट अपलोड",
+   "સ્ટેટમેન્ટ અપલોડ"
+  ],
+  "Entered by hand": [
+   "हाथ से भरा",
+   "હાથે ભરેલું"
+  ],
+  "Sample investor": [
+   "सैंपल निवेशक",
+   "સેમ્પલ રોકાણકાર"
+  ],
+  "My portfolio": [
+   "मेरा पोर्टफोलियो",
+   "મારો પોર્ટફોલિયો"
+  ],
+  "Delete this scan": [
+   "यह स्कैन हटाएँ",
+   "આ સ્કૅન કાઢી નાખો"
+  ],
+  "Delete?": [
+   "हटाएँ?",
+   "કાઢી નાખીએ?"
+  ],
+  "Tap again to delete": [
+   "हटाने के लिए फिर टैप करें",
+   "કાઢી નાખવા ફરી ટૅપ કરો"
+  ],
+  "Could not open this scan. Please try again.": [
+   "यह स्कैन नहीं खुल सका। कृपया फिर कोशिश करें।",
+   "આ સ્કૅન ખૂલી શક્યો નહીં. કૃપા કરીને ફરી પ્રયાસ કરો."
+  ],
   "Scanning portfolio…": [
    "पोर्टफोलियो स्कैन हो रहा है…",
    "પોર્ટફોલિયો સ્કેન થાય છે…"
@@ -2286,6 +2478,31 @@
   ]
  },
  "tpl": {
+  "otp.sent": [
+   "We sent a one-time password to {m}.",
+   "हमने {m} पर वन-टाइम पासवर्ड भेजा है।",
+   "અમે {m} પર વન-ટાઇમ પાસવર્ડ મોકલ્યો છે."
+  ],
+  "otp.digit": [
+   "OTP digit {n}",
+   "OTP का अंक {n}",
+   "OTPનો અંક {n}"
+  ],
+  "scan.open": [
+   "Open the saved scan of {n}",
+   "{n} का सेव किया स्कैन खोलें",
+   "{n}નો સેવ કરેલો સ્કૅન ખોલો"
+  ],
+  "scan.opened": [
+   "Opened your saved scan from {d}. Nothing was scanned again.",
+   "{d} का आपका सेव किया स्कैन खोला। दोबारा स्कैन नहीं किया गया।",
+   "{d}નો તમારો સેવ કરેલો સ્કૅન ખોલ્યો. ફરી સ્કૅન કર્યું નથી."
+  ],
+  "scan.same": [
+   "Same portfolio as your scan on {d}, so we opened that report instead of scanning again.",
+   "यह वही पोर्टफोलियो है जो {d} को स्कैन हुआ था, इसलिए दोबारा स्कैन करने के बजाय वही रिपोर्ट खोली।",
+   "આ એ જ પોર્ટફોલિયો છે જે {d}એ સ્કૅન થયો હતો, એટલે ફરી સ્કૅન કરવાને બદલે એ જ રિપોર્ટ ખોલ્યો."
+  ],
   "gen.hi": [
    "Hi! I'm WealthGenix, your AI money buddy. Ask me about investing, or run a free scan and I'll explain your own portfolio.",
    "नमस्ते! मैं WealthGenix हूँ, आपका AI मनी साथी। निवेश के बारे में कुछ भी पूछें, या मुफ़्त स्कैन करें और मैं आपका अपना पोर्टफोलियो समझाऊँगा।",
@@ -2297,9 +2514,9 @@
    "હવે {n}નું સ્કેન જોઈ રહ્યા છીએ"
   ],
   "gen.start": [
-   "A simple way to start: keep about 6 months of expenses as an emergency fund, then start a monthly SIP in a diversified equity fund for goals 5 or more years away, and use debt funds or FDs for nearer goals. Many schemes accept SIPs from ₹500. Contact an NJ Wealth partner to start one and match funds to your goals.",
-   "शुरुआत का आसान तरीका: लगभग 6 महीने के खर्च जितना इमरजेंसी फंड रखें, फिर 5 या ज़्यादा साल दूर के लक्ष्यों के लिए किसी डाइवर्सिफ़ाइड इक्विटी फंड में मासिक SIP शुरू करें, और नज़दीकी लक्ष्यों के लिए डेट फंड या FD चुनें। कई स्कीमों में ₹500 से SIP शुरू हो जाती है। SIP शुरू करने और लक्ष्यों के हिसाब से फंड चुनने के लिए NJ वेल्थ पार्टनर से संपर्क करें।",
-   "શરૂઆતની સરળ રીત: આશરે 6 મહિનાના ખર્ચ જેટલું ઇમરજન્સી ફંડ રાખો, પછી 5 કે વધુ વર્ષ દૂરના લક્ષ્યો માટે કોઈ ડાઇવર્સિફાઇડ ઇક્વિટી ફંડમાં માસિક SIP શરૂ કરો, અને નજીકના લક્ષ્યો માટે ડેટ ફંડ કે FD પસંદ કરો. ઘણી સ્કીમમાં ₹500થી SIP શરૂ થાય છે. SIP શરૂ કરવા અને લક્ષ્યો પ્રમાણે ફંડ પસંદ કરવા NJ વેલ્થ પાર્ટનરનો સંપર્ક કરો."
+   "A simple way to start: keep about 6 months of expenses as an emergency fund, then start a monthly SIP in a diversified equity fund for goals 5 or more years away, and use debt funds or FDs for nearer goals. Many schemes accept SIPs from ₹500. Contact an NJ advisor for free to start one and match funds to your goals.",
+   "शुरुआत का आसान तरीका: लगभग 6 महीने के खर्च जितना इमरजेंसी फंड रखें, फिर 5 या ज़्यादा साल दूर के लक्ष्यों के लिए किसी डाइवर्सिफ़ाइड इक्विटी फंड में मासिक SIP शुरू करें, और नज़दीकी लक्ष्यों के लिए डेट फंड या FD चुनें। कई स्कीमों में ₹500 से SIP शुरू हो जाती है। SIP शुरू करने और लक्ष्यों के हिसाब से फंड चुनने के लिए मुफ़्त में NJ सलाहकार से संपर्क करें।",
+   "શરૂઆતની સરળ રીત: આશરે 6 મહિનાના ખર્ચ જેટલું ઇમરજન્સી ફંડ રાખો, પછી 5 કે વધુ વર્ષ દૂરના લક્ષ્યો માટે કોઈ ડાઇવર્સિફાઇડ ઇક્વિટી ફંડમાં માસિક SIP શરૂ કરો, અને નજીકના લક્ષ્યો માટે ડેટ ફંડ કે FD પસંદ કરો. ઘણી સ્કીમમાં ₹500થી SIP શરૂ થાય છે. SIP શરૂ કરવા અને લક્ષ્યો પ્રમાણે ફંડ પસંદ કરવા મફતમાં NJ સલાહકારનો સંપર્ક કરો."
   ],
   "gen.mf": [
    "A mutual fund pools money from many investors, and a professional manager invests it in shares, bonds or both. You own units, and their price (the NAV) moves with the market. Equity funds suit goals 5 or more years away, debt funds suit shorter ones. Check the expense ratio: lower costs leave more of the return with you.",
@@ -2312,9 +2529,9 @@
    "મફત સ્કેન કરતાં જ હું તેની સમીક્ષા કરી શકું. તમારું CAS સ્ટેટમેન્ટ અપલોડ કરો, એકાઉન્ટ એગ્રિગેટરથી જોડો, અથવા તમારાં રોકાણ ટાઇપ કરો. તેમાં આશરે 30 સેકન્ડ લાગે છે, પછી હું તમારા ખર્ચ, રિટર્ન અને લક્ષ્યો વિશેના પ્રશ્નોના જવાબ આપી શકું."
   ],
   "gen.sip": [
-   "A SIP (systematic investment plan) invests a fixed amount in a fund every month. You buy more units when prices are low and fewer when they are high, and the habit compounds over time. An NJ Wealth partner can help you start, pause or step up a SIP.",
-   "SIP (सिस्टमैटिक इन्वेस्टमेंट प्लान) हर महीने एक तय रकम किसी फंड में लगाता है। कीमतें कम हों तो ज़्यादा यूनिट मिलती हैं और ज़्यादा हों तो कम, और समय के साथ यह आदत चक्रवृद्धि से बढ़ती है। SIP शुरू करने, रोकने या बढ़ाने में NJ वेल्थ पार्टनर मदद कर सकते हैं।",
-   "SIP (સિસ્ટમેટિક ઇન્વેસ્ટમેન્ટ પ્લાન) દર મહિને એક નક્કી રકમ કોઈ ફંડમાં રોકે છે. કિંમત ઓછી હોય ત્યારે વધુ યુનિટ મળે અને વધુ હોય ત્યારે ઓછા, અને સમય સાથે આ ટેવ ચક્રવૃદ્ધિથી વધે છે. SIP શરૂ, બંધ કે વધારવામાં NJ વેલ્થ પાર્ટનર મદદ કરી શકે છે."
+   "A SIP (systematic investment plan) invests a fixed amount in a fund every month. You buy more units when prices are low and fewer when they are high, and the habit compounds over time. An NJ advisor can help you start, pause or step up a SIP.",
+   "SIP (सिस्टमैटिक इन्वेस्टमेंट प्लान) हर महीने एक तय रकम किसी फंड में लगाता है। कीमतें कम हों तो ज़्यादा यूनिट मिलती हैं और ज़्यादा हों तो कम, और समय के साथ यह आदत चक्रवृद्धि से बढ़ती है। SIP शुरू करने, रोकने या बढ़ाने में NJ सलाहकार मदद कर सकते हैं।",
+   "SIP (સિસ્ટમેટિક ઇન્વેસ્ટમેન્ટ પ્લાન) દર મહિને એક નક્કી રકમ કોઈ ફંડમાં રોકે છે. કિંમત ઓછી હોય ત્યારે વધુ યુનિટ મળે અને વધુ હોય ત્યારે ઓછા, અને સમય સાથે આ ટેવ ચક્રવૃદ્ધિથી વધે છે. SIP શરૂ, બંધ કે વધારવામાં NJ સલાહકાર મદદ કરી શકે છે."
   ],
   "gen.tax": [
    "ELSS funds can be claimed under Section 80C in the old tax regime and have a 3-year lock-in. Run a free scan to see tax ideas for your own holdings, such as gains you could book tax-free this year. An NJ partner can help with the timing.",
@@ -2427,14 +2644,14 @@
    "Review once or twice a year, or when your goal or life changes. Check whether your equity/debt mix still fits the time left to your goal, and whether any fund keeps trailing its benchmark. A free scan does this check in about 30 seconds."
   ],
   "gen.compare": [
-   "Different platforms suit different people. Execution-only apps let you invest on your own, mostly in direct plans. NJ works through partners (AMFI-registered distributors) who help you plan, review and transact in schemes from most fund houses, plus bonds, FDs and IPOs. Contact an NJ Wealth partner to get started.",
-   "अलग-अलग प्लेटफ़ॉर्म अलग-अलग लोगों के लिए ठीक रहते हैं। एक्ज़िक्यूशन-ओनली ऐप में आप खुद निवेश करते हैं, ज़्यादातर डायरेक्ट प्लान में। NJ पार्टनर (AMFI-रजिस्टर्ड डिस्ट्रीब्यूटर) के ज़रिए काम करता है, जो ज़्यादातर फंड हाउस की स्कीमों, बॉन्ड, FD और IPO में योजना, समीक्षा और लेन-देन में मदद करते हैं। शुरू करने के लिए NJ वेल्थ पार्टनर से संपर्क करें।",
-   "અલગ અલગ પ્લેટફોર્મ અલગ અલગ લોકો માટે યોગ્ય હોય છે. એક્ઝિક્યુશન-ઓન્લી ઍપમાં તમે જાતે રોકાણ કરો છો, મોટે ભાગે ડાયરેક્ટ પ્લાનમાં. NJ પાર્ટનર (AMFI-રજિસ્ટર્ડ ડિસ્ટ્રિબ્યુટર) દ્વારા કામ કરે છે, જે મોટા ભાગના ફંડ હાઉસની સ્કીમ, બોન્ડ, FD અને IPOમાં યોજના, સમીક્ષા અને વ્યવહારમાં મદદ કરે છે. શરૂ કરવા NJ વેલ્થ પાર્ટનરનો સંપર્ક કરો."
+   "Different platforms suit different people. Execution-only apps let you invest on your own, mostly in direct plans. NJ works through partners (AMFI-registered distributors) who help you plan, review and transact in schemes from most fund houses, plus bonds, FDs and IPOs. Contact an NJ advisor for free to get started.",
+   "अलग-अलग प्लेटफ़ॉर्म अलग-अलग लोगों के लिए ठीक रहते हैं। एक्ज़िक्यूशन-ओनली ऐप में आप खुद निवेश करते हैं, ज़्यादातर डायरेक्ट प्लान में। NJ पार्टनर (AMFI-रजिस्टर्ड डिस्ट्रीब्यूटर) के ज़रिए काम करता है, जो ज़्यादातर फंड हाउस की स्कीमों, बॉन्ड, FD और IPO में योजना, समीक्षा और लेन-देन में मदद करते हैं। शुरू करने के लिए मुफ़्त में NJ सलाहकार से संपर्क करें।",
+   "અલગ અલગ પ્લેટફોર્મ અલગ અલગ લોકો માટે યોગ્ય હોય છે. એક્ઝિક્યુશન-ઓન્લી ઍપમાં તમે જાતે રોકાણ કરો છો, મોટે ભાગે ડાયરેક્ટ પ્લાનમાં. NJ પાર્ટનર (AMFI-રજિસ્ટર્ડ ડિસ્ટ્રિબ્યુટર) દ્વારા કામ કરે છે, જે મોટા ભાગના ફંડ હાઉસની સ્કીમ, બોન્ડ, FD અને IPOમાં યોજના, સમીક્ષા અને વ્યવહારમાં મદદ કરે છે. શરૂ કરવા મફતમાં NJ સલાહકારનો સંપર્ક કરો."
   ],
   "gen.amc": [
-   "Through an NJ Wealth partner you can invest in schemes from most Indian fund houses (AMCs), not just NJ Mutual Fund, plus IPOs, bonds and corporate FDs. WealthGenix compares any scheme you hold, whoever runs it.",
-   "NJ वेल्थ पार्टनर के ज़रिए आप ज़्यादातर भारतीय फंड हाउस (AMC) की स्कीमों में निवेश कर सकते हैं, सिर्फ़ NJ म्यूचुअल फंड में नहीं, साथ ही IPO, बॉन्ड और कॉर्पोरेट FD में भी। WealthGenix आपकी हर स्कीम की तुलना करता है, चाहे उसे कोई भी चलाए।",
-   "NJ વેલ્થ પાર્ટનર દ્વારા તમે મોટા ભાગના ભારતીય ફંડ હાઉસ (AMC)ની સ્કીમમાં રોકાણ કરી શકો છો, માત્ર NJ મ્યુચ્યુઅલ ફંડમાં નહીં, સાથે IPO, બોન્ડ અને કોર્પોરેટ FDમાં પણ. WealthGenix તમારી દરેક સ્કીમની સરખામણી કરે છે, ભલે તે કોઈ પણ ચલાવે."
+   "Through an NJ advisor you can invest in schemes from most Indian fund houses (AMCs), not just NJ Mutual Fund, plus IPOs, bonds and corporate FDs. WealthGenix compares any scheme you hold, whoever runs it.",
+   "NJ सलाहकार के ज़रिए आप ज़्यादातर भारतीय फंड हाउस (AMC) की स्कीमों में निवेश कर सकते हैं, सिर्फ़ NJ म्यूचुअल फंड में नहीं, साथ ही IPO, बॉन्ड और कॉर्पोरेट FD में भी। WealthGenix आपकी हर स्कीम की तुलना करता है, चाहे उसे कोई भी चलाए।",
+   "NJ સલાહકાર દ્વારા તમે મોટા ભાગના ભારતીય ફંડ હાઉસ (AMC)ની સ્કીમમાં રોકાણ કરી શકો છો, માત્ર NJ મ્યુચ્યુઅલ ફંડમાં નહીં, સાથે IPO, બોન્ડ અને કોર્પોરેટ FDમાં પણ. WealthGenix તમારી દરેક સ્કીમની સરખામણી કરે છે, ભલે તે કોઈ પણ ચલાવે."
   ],
   "gen.baf": [
    "A balanced advantage (dynamic asset allocation) fund moves between equity and debt by itself: it buys more equity when markets look cheap and less when they look expensive. It suits investors who want equity growth with smaller falls, for goals about 3 to 5 years or more away.",
