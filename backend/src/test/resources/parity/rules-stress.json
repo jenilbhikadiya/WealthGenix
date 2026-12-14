@@ -813,7 +813,7 @@
     "kind": "fd",
     "replace": "Quick Finance FD",
     "with": null,
-    "withName": "AAA-rated / government bonds via NJ E-Wealth",
+    "withName": "AAA-rated / government bonds via an NJ Wealth partner",
     "fromVal": "Unrated",
     "toVal": "AAA",
     "uplift": "Safer",
@@ -825,12 +825,12 @@
     "kind": "ipo",
     "replace": "IPO applications elsewhere",
     "with": null,
-    "withName": "Apply for IPOs on NJ E-Wealth",
+    "withName": "Apply for IPOs through an NJ Wealth partner",
     "fromVal": "Other app",
-    "toVal": "NJ E-Wealth",
+    "toVal": "NJ Wealth partner",
     "uplift": "One place",
     "metricName": "",
-    "reason": "Apply to IPOs with UPI in the same app as your funds, bonds and FDs, so your partner sees the full picture."
+    "reason": "Apply to IPOs with UPI through your NJ Wealth partner, who sees your funds, bonds and FDs in one picture."
    }
   ],
   "njUnderperformers": [],
@@ -1543,7 +1543,7 @@
     "title": "Many fund houses",
     "finding": "Your funds are spread across 6 fund houses.",
     "meaning": "Many accounts and statements make it easy to lose track.",
-    "action": "One consolidated view, such as NJ E-Wealth, makes reviews easier.",
+    "action": "One consolidated view, reviewed with an NJ Wealth partner, makes reviews easier.",
     "matches": 1
    },
    {

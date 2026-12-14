@@ -3,8 +3,8 @@
 A free AI portfolio health check. An investor enters (or connects) the mutual
 funds they hold anywhere; a rules engine computes cost, overlap, performance
 vs Nifty 50, allocation and goal gap, and a self-hosted LLM (Qwen) explains
-the findings and steers the investor to NJ: NJ schemes that have done better,
-an **Invest** button to the NJ E-Wealth app, and a named NJ partner.
+the findings and steers the investor to NJ: better schemes from any fund house,
+a **Contact an NJ Wealth partner** button, and a named NJ partner.
 
 ## Run it
 
@@ -83,14 +83,13 @@ python3 build.py nj                # same for the NJ presentation, in dist/nj/
 | Shown in the NJ presentation flavor only | Why it is hidden from real users |
 |---|---|
 | For NJ section (lanes, funnel, guardrails, live scan/lead/AUM counters) and its nav link | Internal business pitch |
-| NJ business view on each report (lead type, AUM opportunity, routing) and the Business lens toggle | Internal sales data |
 | "NJ Partner app · New lead" card after booking a call (shows AUM opportunity) | What the partner sees, not the investor |
 | Sample investors tab, "Watch a demo scan" button, "Try a sample statement" link | Demo shortcuts |
 | Account Aggregator tab | Still a mock that returns a sample portfolio |
 | Family scan tab | Builds families from the sample investors only |
 | "AI · demo mode" pill and "Explained by … (demo mode)" label | Debug status |
 | Hackathon footer line | Replaced by a plain disclaimer |
-| URL options `sample`, `autorun`, `demo`, `fast`, `lens` | Ignored in the real-user flavor |
+| URL options `sample`, `autorun`, `demo`, `fast` | Ignored in the real-user flavor |
 
 In the real-user flavor the server strips the NJ-only markup from `index.html`
 before sending it (blocks wrapped in `<!-- nj-only -->…<!-- /nj-only -->`), and the
@@ -115,7 +114,6 @@ and **My scan** in the nav returns to the report.
 | `&fast=1` | Shortens the scanning animation |
 | `&theme=light` / `&theme=dark` | Forces a theme (otherwise follows the device, toggle in the nav) |
 | `&device=android` / `ios` / `web` | Forces where Invest buttons go (normally detected: Android → Play Store, iPhone/iPad → App Store, desktop → NJ E-Wealth web) |
-| `&lens=0` | Hides the NJ business view panel on reports |
 | `&chat=1` | Opens the Ask WealthGenix chat sheet on load |
 
 Opening `index.html` directly from disk also works (demo mode).
@@ -146,14 +144,14 @@ With the server running and internet access, scan pulls **current data**:
 - NJ scheme returns (1/3/5-year CAGR) from **AMFI daily NAVs**, read through the free `mfapi.in` API (`marketdata.py`, cached 6 h).
 - **Nifty 50** return from a Nifty 50 index fund's AMFI NAV (`benchmarkLive` in `config.js`).
 - **Top funds in India** for the chat ("top 10 mutual funds by 1-year return", "best mid cap fund over 5 years", follow-ups like "in India"): `server.py` reads AMFI's `NAVAll.txt` (every open-ended scheme and its SEBI category), then each Direct Plan - Growth scheme's NAV history from `mfapi.in`, and ranks them (`/api/funds/top?period=1|3|5&n=10&category=Mid%20Cap`). The table builds in the background at start-up (about 1 to 3 minutes the first time), is cached in `.cache/market-returns.json` and rebuilt daily. Until it's ready the chat says it is still loading; if the server can't reach AMFI (or the page runs in demo mode), it says live data isn't available and lists nothing: the fictional sample schemes in `config.js` are never ranked as the market, and no scheme is tagged or added as NJ. These answers come from data, not the model, in all three roles. With a model key, the top lists are also passed to the model for related questions. Settings: `XRAY_TOP_WARM=0` (don't build at start-up), `XRAY_TOP_WORKERS` (parallel fetches, default 8).
-- **Switch ideas** ("Better options you can buy on NJ E-Wealth"): for a lagging or costly fund, the best real scheme in the same category by 3-year return from the same ranking, from any fund house (`js/data.js` `loadPicks` → `CFG.marketPicks`). NJ is the platform, not the product: no NJ scheme is hard-wired. Without live data the card names no scheme and points to comparing that category on NJ E-Wealth.
+- **Switch ideas** ("Better options to discuss with an NJ Wealth partner"): for a lagging or costly fund, the best real scheme in the same category by 3-year return from the same ranking, from any fund house (`js/data.js` `loadPicks` → `CFG.marketPicks`). NJ is the platform, not the product: no NJ scheme is hard-wired. Without live data the card names no scheme and points to comparing that category on NJ E-Wealth.
 - **Manual entry** has a search box: type any real scheme name and it is added with its live returns.
 
 Each report shows a "Live data · date" or "Illustrative data" badge and a **Data and sources** list (SEBI, AMFI, NSE Indices, scheme factsheets). The same sources and dates go to the AI, and the agent file tells it to cite only those. Expense ratios and top holdings are not in the AMFI NAV feed, so they stay in `config.js` (update from monthly factsheets). Add `?demo=1`, or set `XRAY_LIVE_DATA=0`, to keep the fixed demo numbers (Riya = 54/100).
 
 ## For NJ leadership
 
-The **For NJ** section shows openly how each investor type is handled (acquire, consolidate, retain), the funnel NJ measures (Scans → calls → clients → AUM, illustrative assumptions in `config.js` → `business`), the guardrails, and live counters for the demo session. Each report also has a **Business lens** toggle showing lead type, AUM opportunity, switch ideas and the partner it is routed to.
+The **For NJ** section shows openly how each investor type is handled (acquire, consolidate, retain), the funnel NJ measures (Scans → calls → clients → AUM, illustrative assumptions in `config.js` → `business`), the guardrails, and live counters for the demo session.
 
 Leads booked from the report are appended to `web/leads.jsonl`.
 

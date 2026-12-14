@@ -344,11 +344,11 @@
     } else if (a.status === "mixed") {
       headline = `${first}, your portfolio scores ${a.score}/100. Your NJ fund is pulling its weight; the rest is leaking value.`;
       summary = `${a.njShare}% of your money is with NJ and it is doing well. The other funds carry ${c.cost.data.extraPerYear > 0 ? `₹${fmt(c.cost.data.extraPerYear)} a year in excess fees` : "avoidable risks"}${trailing.length ? ` and ${trailing.length} of them trail the benchmark` : ""}.`;
-      nj_message = `Bring the rest under one roof: buy any scheme on the NJ E-Wealth app, and an NJ partner can help pick better options for the funds that are leaking value.`;
+      nj_message = `Bring the rest under one roof: contact an NJ Wealth partner, who can help you invest in any scheme and pick better options for the funds that are leaking value.`;
     } else {
       headline = `${first}, your portfolio scores ${a.score}/100, and we found ${Math.min(3, a.actions.length)} money leaks.`;
       summary = `You hold ${a.totals.funds} ${a.mix && a.mix.length > 1 ? "investments" : "funds"} worth ₹${fmt(a.totals.value)}. ${trailing.length ? `${trailing.length} ${trailing.length === 1 ? "trails" : "trail"} the ${trailing[0].benchmark}, ` : ""}${c.overlap.data.pairs.length ? "several own the same stocks, " : ""}${c.fixedIncome && c.fixedIncome.severity !== "good" ? "some FDs or bonds earn less than inflation after tax or carry credit risk, " : ""}${c.concentration && c.concentration.severity !== "good" ? "a few stock or IPO bets carry too much weight, " : ""}and you pay about ₹${fmt(c.cost.data.extraPerYear)} a year more than you need to.`;
-      nj_message = `An NJ partner can fix this in one conversation, and you can buy any scheme, from any fund house, on the NJ E-Wealth app.`;
+      nj_message = `An NJ Wealth partner can fix this in one conversation and help you invest in any scheme, from any fund house.`;
     }
 
     const insights = {
@@ -418,7 +418,7 @@
   // "Top / best schemes" questions. Answered ONLY from the live AMFI ranking of
   // every Indian scheme (rankAnswer); never from the demo/sample schemes in
   // config.js, and no NJ scheme is added or tagged. Any AMC's scheme may be
-  // named; buying is pointed to the NJ E-Wealth app (NJ is the platform).
+  // named; buying is pointed to an NJ Wealth partner (NJ is the platform).
   const CATS = ["Large Cap", "Mid Cap", "Small Cap", "Flexi Cap", "Value", "ELSS", "Thematic", "Index", "Balanced Advantage", "Arbitrage", "Corporate Bond", "Overnight", "Liquid"];
   function rankQuery(q, suggest) {
     const s = (q || "").toLowerCase();
@@ -458,7 +458,7 @@
     if (market === "US" && rank)
       return "You asked about the US, so this is about US funds, not Indian ones. WealthGenix's return data covers Indian mutual funds only, so I can't rank US funds by return here. "
         + "Widely held US funds are low-cost S&P 500 and total-market index funds from houses like Vanguard, Fidelity, Schwab and iShares (examples, not a ranking). "
-        + "Check current US returns on Morningstar or the fund house's site. From India you can invest in US markets through Indian international funds and fund of funds, within SEBI's overseas limits. An NJ partner can show you the options in NJ E-Wealth.";
+        + "Check current US returns on Morningstar or the fund house's site. From India you can invest in US markets through Indian international funds and fund of funds, within SEBI's overseas limits. Contact an NJ Wealth partner to see the options.";
     return `You asked about ${market}, so this answer is about ${market}, not India. WealthGenix's data covers Indian markets only, so I can't give exact ${market} figures or rankings here. `
       + `Check ${market}'s regulator or a fund-data site for current numbers. If you want to invest in ${market} from India, Indian international funds and fund of funds are the usual route, and an NJ partner can explain them.`;
   }
@@ -505,24 +505,24 @@
   const RANK_TXT = {
     en: {
       head: (k, c, p, t, d) => `Top ${k} ${c ? c + " " : ""}mutual funds in India by ${p}-year return (Direct Plan, Growth; ranked from ${t} schemes, AMFI NAVs as of ${d}):`,
-      tail: "Past returns do not guarantee future returns. You can buy any of these in the NJ E-Wealth app, and an NJ partner can check which ones fit your goal and risk.",
-      warm: (x, t) => `I'm loading today's returns for every mutual fund in India from AMFI${t ? ` (${x} of ${t} schemes so far)` : ""}. Ask again in a minute for the full ranking. You can buy any scheme in the NJ E-Wealth app.`,
-      none: c => `I couldn't find ${c ? c + " " : ""}schemes with enough history for that period. Try another period, or ask an NJ partner. You can buy any scheme in the NJ E-Wealth app.`,
-      unavailable: "I can't rank funds right now: live market data (AMFI NAVs for every mutual fund in India) isn't available, and I won't guess or pass off demo funds as the market. Please try again in a few minutes. Meanwhile you can compare any scheme's returns and costs on the NJ E-Wealth app, and an NJ partner can help you choose.",
+      tail: "Past returns do not guarantee future returns. Contact an NJ Wealth partner to invest in any of these and check which ones fit your goal and risk.",
+      warm: (x, t) => `I'm loading today's returns for every mutual fund in India from AMFI${t ? ` (${x} of ${t} schemes so far)` : ""}. Ask again in a minute for the full ranking. An NJ Wealth partner can help you invest in any scheme.`,
+      none: c => `I couldn't find ${c ? c + " " : ""}schemes with enough history for that period. Try another period, or contact an NJ Wealth partner.`,
+      unavailable: "I can't rank funds right now: live market data (AMFI NAVs for every mutual fund in India) isn't available, and I won't guess or pass off demo funds as the market. Please try again in a few minutes. Meanwhile an NJ Wealth partner can compare any scheme's returns and costs with you and help you choose.",
     },
     hi: {
       head: (k, c, p, t, d) => `${p} साल के रिटर्न के हिसाब से भारत के टॉप ${k} ${c ? c + " " : ""}म्यूचुअल फंड (डायरेक्ट प्लान, ग्रोथ; ${t} स्कीमों में से, AMFI NAV ${d} तक):`,
-      tail: "पिछला रिटर्न भविष्य की गारंटी नहीं है। इनमें से कोई भी स्कीम NJ E-Wealth ऐप में खरीदें, और NJ पार्टनर बताएँगे कि आपके लक्ष्य और जोखिम के लिए कौन-सी सही है।",
-      warm: (x, t) => `मैं AMFI से भारत के हर म्यूचुअल फंड का आज का रिटर्न लोड कर रहा हूँ${t ? ` (अब तक ${t} में से ${x} स्कीम)` : ""}। पूरी रैंकिंग के लिए एक मिनट बाद फिर पूछें। आप कोई भी स्कीम NJ E-Wealth ऐप में खरीद सकते हैं।`,
+      tail: "पिछला रिटर्न भविष्य की गारंटी नहीं है। इनमें से किसी में निवेश के लिए NJ वेल्थ पार्टनर से संपर्क करें, वे बताएँगे कि आपके लक्ष्य और जोखिम के लिए कौन-सी सही है।",
+      warm: (x, t) => `मैं AMFI से भारत के हर म्यूचुअल फंड का आज का रिटर्न लोड कर रहा हूँ${t ? ` (अब तक ${t} में से ${x} स्कीम)` : ""}। पूरी रैंकिंग के लिए एक मिनट बाद फिर पूछें। किसी भी स्कीम में निवेश के लिए NJ वेल्थ पार्टनर मदद कर सकते हैं।`,
       none: c => `उस अवधि के लिए पर्याप्त इतिहास वाली ${c ? c + " " : ""}स्कीमें नहीं मिलीं। दूसरी अवधि आज़माएँ या NJ पार्टनर से पूछें।`,
-      unavailable: "अभी मैं फंड की रैंकिंग नहीं दे सकता: लाइव बाज़ार डेटा (भारत के हर म्यूचुअल फंड का AMFI NAV) उपलब्ध नहीं है, और मैं अंदाज़ा नहीं लगाऊँगा या डेमो फंड को बाज़ार की तरह नहीं दिखाऊँगा। कुछ मिनट बाद फिर पूछें। तब तक आप NJ E-Wealth ऐप पर किसी भी स्कीम का रिटर्न और खर्च देख सकते हैं, और NJ पार्टनर चुनने में मदद करेंगे।",
+      unavailable: "अभी मैं फंड की रैंकिंग नहीं दे सकता: लाइव बाज़ार डेटा (भारत के हर म्यूचुअल फंड का AMFI NAV) उपलब्ध नहीं है, और मैं अंदाज़ा नहीं लगाऊँगा या डेमो फंड को बाज़ार की तरह नहीं दिखाऊँगा। कुछ मिनट बाद फिर पूछें। तब तक NJ वेल्थ पार्टनर आपके साथ किसी भी स्कीम का रिटर्न और खर्च देखकर चुनने में मदद कर सकते हैं।",
     },
     gu: {
       head: (k, c, p, t, d) => `${p} વર્ષના રિટર્ન મુજબ ભારતના ટોપ ${k} ${c ? c + " " : ""}મ્યુચ્યુઅલ ફંડ (ડાયરેક્ટ પ્લાન, ગ્રોથ; ${t} સ્કીમમાંથી, AMFI NAV ${d} સુધી):`,
-      tail: "ભૂતકાળનું રિટર્ન ભવિષ્યની ગેરંટી નથી. આમાંથી કોઈ પણ સ્કીમ NJ E-Wealth ઍપમાં ખરીદો, અને NJ પાર્ટનર કહેશે કે તમારા લક્ષ્ય અને જોખમ માટે કઈ યોગ્ય છે.",
-      warm: (x, t) => `હું AMFI પરથી ભારતના દરેક મ્યુચ્યુઅલ ફંડનું આજનું રિટર્ન લોડ કરી રહ્યો છું${t ? ` (અત્યાર સુધી ${t}માંથી ${x} સ્કીમ)` : ""}. આખી રેન્કિંગ માટે એક મિનિટ પછી ફરી પૂછો. તમે કોઈ પણ સ્કીમ NJ E-Wealth ઍપમાં ખરીદી શકો છો.`,
+      tail: "ભૂતકાળનું રિટર્ન ભવિષ્યની ગેરંટી નથી. આમાંથી કોઈમાં રોકાણ માટે NJ વેલ્થ પાર્ટનરનો સંપર્ક કરો, તેઓ કહેશે કે તમારા લક્ષ્ય અને જોખમ માટે કઈ યોગ્ય છે.",
+      warm: (x, t) => `હું AMFI પરથી ભારતના દરેક મ્યુચ્યુઅલ ફંડનું આજનું રિટર્ન લોડ કરી રહ્યો છું${t ? ` (અત્યાર સુધી ${t}માંથી ${x} સ્કીમ)` : ""}. આખી રેન્કિંગ માટે એક મિનિટ પછી ફરી પૂછો. કોઈ પણ સ્કીમમાં રોકાણ માટે NJ વેલ્થ પાર્ટનર મદદ કરી શકે છે.`,
       none: c => `એ સમયગાળા માટે પૂરતા ઇતિહાસવાળી ${c ? c + " " : ""}સ્કીમ મળી નથી. બીજો સમયગાળો અજમાવો કે NJ પાર્ટનરને પૂછો.`,
-      unavailable: "હમણાં હું ફંડની રેન્કિંગ આપી શકતો નથી: લાઇવ બજાર ડેટા (ભારતના દરેક મ્યુચ્યુઅલ ફંડની AMFI NAV) ઉપલબ્ધ નથી, અને હું અનુમાન નહીં કરું કે ડેમો ફંડને બજાર તરીકે નહીં બતાવું. થોડી મિનિટ પછી ફરી પૂછો. ત્યાં સુધી તમે NJ E-Wealth ઍપ પર કોઈ પણ સ્કીમનું રિટર્ન અને ખર્ચ જોઈ શકો છો, અને NJ પાર્ટનર પસંદ કરવામાં મદદ કરશે.",
+      unavailable: "હમણાં હું ફંડની રેન્કિંગ આપી શકતો નથી: લાઇવ બજાર ડેટા (ભારતના દરેક મ્યુચ્યુઅલ ફંડની AMFI NAV) ઉપલબ્ધ નથી, અને હું અનુમાન નહીં કરું કે ડેમો ફંડને બજાર તરીકે નહીં બતાવું. થોડી મિનિટ પછી ફરી પૂછો. ત્યાં સુધી NJ વેલ્થ પાર્ટનર તમારી સાથે કોઈ પણ સ્કીમનું રિટર્ન અને ખર્ચ જોઈને પસંદ કરવામાં મદદ કરી શકે છે.",
     },
   };
   const rankUnavailable = (lang = "en") => (RANK_TXT[lang] || RANK_TXT.en).unavailable;
@@ -553,7 +553,7 @@
       return `${named.name} is ₹${fmt(named.value)}, ${share}% of your portfolio.${perf}` + (sw ? ` The scan suggests looking at ${sw.withName} instead (${sw.uplift || sw.reason}).` : "")
         + " This is an insight, not advice: an NJ partner can help you decide whether to keep, switch or sell it.";
     }
-    if (/\b(buy|purchase|order|invest for me)\b/.test(q)) return "I can't place orders. You can buy or switch any scheme yourself in the NJ E-Wealth app, or an NJ partner can do it with you after a free call.";
+    if (/\b(buy|purchase|order|invest for me)\b/.test(q)) return "I can't place orders. Contact an NJ Wealth partner: they can buy or switch any scheme with you after a free call.";
     if (/partner|\bcall\b|book|talk to|advisor|adviser/.test(q)) return `Yes. Tap "Fix this with an NJ partner" to book a free call. Your partner gets this scan (score ${a.score}/100) and its top actions before the call, so you don't have to explain everything again.`;
     if (/\bgold\b/.test(q)) { const g = a.mix.find(m => m.kind === "gold"); return g ? `Gold is ₹${fmt(g.value)}, ${g.share}% of your portfolio. Many planners keep gold at 5 to 10% as a hedge; Sovereign Gold Bonds or gold funds avoid making charges and storage worries.` : "Your scan has no gold. Some investors keep 5 to 10% in gold as a hedge, through gold funds or Sovereign Gold Bonds."; }
     if (/overlap|same stock|duplicate/.test(q)) return c.overlap.fact + " Holding one fund per style gives you the same exposure with fewer fees. An NJ partner can suggest which one to keep.";
@@ -562,14 +562,14 @@
     if (/equity|allocation|asset mix|risk/.test(q) && !/\b(fds?|bonds?|deposit)\b/.test(q)) return c.allocation.fact;
     if (/goal|target|sip|enough/.test(q)) return c.goal.fact;
     if (/save tax|tax|80c|elss|harvest|capital gain/.test(q) && c.tax) return c.tax.fact + " Your NJ partner can time the sales before 31 March.";
-    if (/\bfds?\b|deposit|bond|fixed|interest|rating/.test(q)) return c.fixedIncome ? c.fixedIncome.fact + " NJ E-Wealth offers AAA-rated bonds and corporate FDs, and an NJ partner can help pick ones that mature before your goal." : "You have no FDs or bonds in this scan. Add them in the form to check their real return and safety.";
-    if (/ipo|share|stock|equity/.test(q) && c.concentration) return c.concentration.fact + " You can apply to IPOs and hold diversified funds from any fund house in the same NJ E-Wealth app.";
+    if (/\bfds?\b|deposit|bond|fixed|interest|rating/.test(q)) return c.fixedIncome ? c.fixedIncome.fact + " An NJ Wealth partner can help you buy AAA-rated bonds and corporate FDs that mature before your goal." : "You have no FDs or bonds in this scan. Add them in the form to check their real return and safety.";
+    if (/ipo|share|stock|equity/.test(q) && c.concentration) return c.concentration.fact + " An NJ Wealth partner can help you apply to IPOs and hold diversified funds from any fund house.";
     if (/risk|equity|debt|allocation|safe/.test(q)) return c.allocation.fact;
     if (/which fund|which scheme|suggest|recommend|where (should|to) (i )?invest|good fund/.test(q)) return (RANK_TXT.en).unavailable;
     if (/nj|switch|invest|app/.test(q)) {
       const sw = a.njSuggestions.filter(s => s.with).slice(0, 3);
       return (sw.length ? `Based on your scan and live AMFI data, options worth comparing are ${sw.map(s => `${s.withName} instead of ${s.replace}`).join("; ")}. ` : "")
-        + "You can buy any scheme, from any fund house, through the NJ E-Wealth app, and an NJ partner can confirm what suits you.";
+        + "Contact an NJ Wealth partner to invest in any scheme, from any fund house, and confirm what suits you.";
     }
     if (/score|health|why (is|was) my|what('?s| is) wrong|explain my|my report|what should i do|do first|change anything|diversif/.test(q)) {
       const worst = a.checks.filter(x => x.severity === "high" || x.severity === "medium").sort((x, y) => y.penalty - x.penalty).slice(0, 2);

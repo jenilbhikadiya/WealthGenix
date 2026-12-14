@@ -1,7 +1,7 @@
 /* ==========================================================================
    NJ WealthGenix — build flavor
      "nj"   NJ presentation: everything, including the For NJ business pages,
-            the business lens, sample investors and demo shortcuts.
+            sample investors and demo shortcuts.
      "user" Real users: the investor product only.
    server.py serves this file with the flavor from XRAY_FLAVOR (or --flavor),
    and build.py bakes it into a static copy. This default is what you get when

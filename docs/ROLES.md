@@ -22,7 +22,7 @@ Everything that existed before keeps working:
 - Free scan of the whole portfolio (MFs, stocks, IPOs, bonds, FDs, gold) from a CAS PDF/zip, samples, or manual entry.
 - Score out of 100, checks, Tax scan, Family scan, what-if simulator, report screen.
 - Chat robot that works with or without a scan, in English, Hindi and Gujarati.
-- Suggestions can name any fund, but buying is steered to the NJ E-Wealth app (the "little biased" behaviour).
+- Suggestions can name any fund, but buying is steered to an NJ Wealth partner: every invest button says "Contact an NJ Wealth partner" and opens the call booking.
 
 New in this version:
 
@@ -38,7 +38,7 @@ What the investor gets:
 - **Home card**: total NJ value, value held outside NJ (if shared), monthly SIPs, score, and alerts (SIP stopped, risk mismatch, idle cash, goal at risk, high cost).
 - **Instant scan** of their NJ portfolio with no upload. They can still add a CAS or type in holdings from outside NJ; those are merged with the NJ holdings (duplicates removed) for a full-portfolio scan.
 - **Chat that knows their portfolio**: "which asset classes am I in?", "is my SIP running?", "am I on track for my goal?", "what is my riskiest fund?". The AI reads their NJ data through the same tools the partner copilot uses, but it is locked to the investor's own client id.
-- **Invest / switch buttons** hand control back to the E-Wealth app through the `NJHost` bridge instead of opening an app store link. On the plain web (no host app) a demo toast shows what would happen.
+- **Invest / switch buttons** say "Contact an NJ Wealth partner" and open the call booking with the client's own partner.
 - General questions (top funds, what is a SIP) still get general answers, India by default.
 
 Rules it follows (agent/ewealth.md): only the investor's own data; never another client's; no guarantees; risk-profile aware; buying goes through E-Wealth.
