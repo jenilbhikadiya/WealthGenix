@@ -15,6 +15,7 @@ MODE: ok | think | reasoning | hermes | tools | fence | error | strict | dumb | 
 import json, os, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 MODE = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("MOCK_MODE", "ok")
+DELAY = float(os.environ.get("MOCK_DELAY") or 0)  # seconds before answering (a slow GPU)
 LOG = open(os.environ.get("MOCK_LOG") or os.devnull, "a")  # MOCK_LOG=file: one JSON line per request
 THINK = ("Okay, the user is asking something. Let me think step by step about the portfolio, the rules, the numbers, "
          "the market and how to word this nicely for an Indian investor. ") * 12  # ~300 words
@@ -72,6 +73,7 @@ class H(BaseHTTPRequestHandler):
         LOG.write(json.dumps({"mode": MODE, "keys": sorted(body), "ctk": body.get("chat_template_kwargs"), "max_tokens": body.get("max_tokens"),
                               "tools": bool(body.get("tools")), "stream": body.get("stream"), "last": str(body["messages"][-1].get("content"))[-200:],
                               "system": next((m.get("content") for m in body["messages"] if m.get("role") == "system"), "")}) + "\n"); LOG.flush()
+        time.sleep(DELAY)
         if MODE == "strict" and "chat_template_kwargs" in body:
             return self.reply(400, {"error": {"message": "chat_template_kwargs: Extra inputs are not permitted"}})
         if MODE == "error":
@@ -145,6 +147,6 @@ class H(BaseHTTPRequestHandler):
         for k in ("reasoning_content", "content"):
             text = msg.get(k) or ""
             for i in range(0, len(text), 40):
-                send({"choices": [{"index": 0, "delta": {k: text[i:i + 40]}}]}); time.sleep(0.005)
+                send({"choices": [{"index": 0, "delta": {k: text[i:i + 40]}}]}); time.sleep(0.005 + DELAY / 40)
         data = b"data: [DONE]\n\n"; self.wfile.write(b"%x\r\n%s\r\n0\r\n\r\n" % (len(data), data)); self.wfile.flush()
 ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
