@@ -777,9 +777,9 @@
   // example figures). The AI's plain-language note sits under each chart.
   const CHECK_ICON = { cost: "ci-cost", overlap: "ci-overlap", performance: "ci-perf", allocation: "ci-alloc", goal: "ci-goal", fixedIncome: "ci-fixed", concentration: "ci-conc", tax: "ci-tax" };
   const SEV_LABEL = { high: "High impact", medium: "Worth fixing", low: "Minor", good: "Healthy" };
-  // Categorical slots follow the entity, never its rank (css: --s1..--s8).
-  const CLASS_SLOT = { Equity: 1, Debt: 2, Hybrid: 3, Commodities: 4, Other: 7 };
-  const CHECK_SLOT = { cost: 1, overlap: 2, performance: 3, allocation: 4, goal: 5, fixedIncome: 6, concentration: 7, tax: 8 };
+  // Calm chart palette (css "Chart palette": --v1..--v6, validated light and
+  // dark). Colour follows the entity, never its rank.
+  const CLASS_COLOR = { Equity: "var(--v2)", Debt: "var(--v1)", Hybrid: "var(--v4)", Commodities: "var(--v3)", Other: "var(--v-muted)" };
   const pct1 = v => `${Math.round(v * 10) / 10}%`;
 
   // One horizontal bar row: label | track (fill + optional marker) | value.
@@ -820,129 +820,137 @@
     const ck = k => a.checks.find(c => c.key === k);
     const note = k => { const c = ck(k); if (!c) return ""; const fact = (ai.facts && ai.facts[k]) || c.fact, why = ai.insights && ai.insights[k];
       return `<p>${esc(fact)}</p>${why ? `<p class="ai">${esc(why)}</p>` : ""}`; };
-    const cards = [];
+    const wide = [], pairs = [];
 
-    // 1. Why this score: every check starts from 100 and takes off points,
-    // up to its own limit. Same numbers the rules engine used.
+    // 1. Why this score: each check has a share of the 100 points; the bar
+    // shows how many of its points the portfolio kept. Same numbers the rules
+    // engine used, one calm colour, a plain status word next to each.
     const scored = a.checks.filter(c => c.max > 0);
     const lostSum = Math.round(scored.reduce((s, c) => s + c.penalty, 0) * 10) / 10;
-    const lostRows = scored.filter(c => c.penalty > 0).sort((x, y) => y.penalty - x.penalty);
     const raw = 100 - lostSum, limited = raw > 99.5 || raw < 4.5; // the engine keeps scores within 5..99
-    const segs = [{ key: "kept", label: t("Your score"), pts: a.score, color: "rgba(var(--fg-rgb), .16)" }]
-      .concat(lostRows.map(c => ({ key: c.key, label: t(c.title), pts: Math.round(c.penalty * (limited && lostSum ? (100 - a.score) / lostSum : 1) * 10) / 10, color: `var(--s${CHECK_SLOT[c.key]})` })));
-    const why = scored.slice().sort((x, y) => y.penalty - x.penalty).map(c => {
-      const lostPts = Math.round(c.penalty * 10) / 10;
-      return `<li class="sev-${c.severity}" title="${esc(c.fact)}">
-        <span class="w-nm"><i style="background:${lostPts ? `var(--s${CHECK_SLOT[c.key]})` : "var(--muted)"}"></i>${esc(t(c.title))}</span>
-        <span class="w-track" title="${esc(f("why.of", { p: lostPts, m: c.max }))}"><span class="fill" data-w="${lostPts / c.max * 100}" style="background:${lostPts ? `var(--s${CHECK_SLOT[c.key]})` : "var(--ok)"}"></span></span>
-        <b class="w-pts">${lostPts ? "-" + lostPts : "0"}<small>/${c.max}</small></b>
+    const why = scored.slice().sort((x, y) => (y.penalty / y.max) - (x.penalty / x.max)).map(c => {
+      const kept = Math.round((c.max - c.penalty) * 10) / 10, sev = c.severity || "good";
+      return `<li title="${esc(c.fact)}">
+        <span class="w-nm">${esc(t(c.title))}</span>
+        <span class="w-sev sev-${sev}">${t(SEV_LABEL[sev] || "Healthy")}</span>
+        <span class="w-track" title="${esc(f("why.kept", { p: kept, m: c.max }))}"><span class="fill" data-w="${kept / c.max * 100}"></span></span>
+        <b class="w-pts">${kept}<small> / ${c.max}</small></b>
         <p class="w-why">${esc((ai.facts && ai.facts[c.key]) || c.fact)}</p></li>`;
     }).join("");
-    cards.push(chartCard({ key: "score", title: "Why this score?", sub: f("why.sub", { s: a.score }), wide: true,
-      body: `<div class="stack" role="img" aria-label="${esc(segs.map(s => `${s.label} ${s.pts}`).join(", "))}">${segs.map(s => `<i class="seg${s.key === "kept" ? " kept" : ""}" data-w="${s.pts}" style="background:${s.color}" title="${esc(s.label)}: ${s.key === "kept" ? s.pts : "-" + s.pts} ${t("points")}">${s.pts >= 7 ? `<b>${s.key === "kept" ? s.pts : "-" + s.pts}</b>` : ""}</i>`).join("")}</div>
-        <div class="stack-axis"><span>0</span><span>${limited ? `${t("Your score")}: ${a.score}` : f("why.math", { l: lostSum, s: a.score })}</span><span>100</span></div>
-        <h5 class="why-h">${t("Points lost per check")} <small>${t("bar = points lost out of that check's limit")}</small></h5>
+    wide.push(chartCard({ key: "score", title: "Why this score?", wide: true, sub: f("why.sub", { s: a.score }),
+      body: `<div class="score-strip"><div class="ss-num"><b>${a.score}</b><small>/100</small></div>
+          <div class="ss-bar"><div class="stack" role="img" aria-label="${esc(f("why.lost", { l: Math.round((100 - a.score) * 10) / 10 }))}"><i class="seg kept" data-w="${a.score}"></i><i class="seg lost" data-w="${100 - a.score}"></i></div>
+          <div class="stack-axis"><span><i class="k"></i>${t("Points you kept")}</span><span><i class="l"></i>${f("why.lost", { l: Math.round((100 - a.score) * 10) / 10 })}</span></div></div></div>
+        <h5 class="why-h">${t("Points kept in each check")} <small>${t("a full bar means nothing to fix")}</small></h5>
         <ol class="why-list">${why}</ol>
         ${limited ? `<p class="c-cap">${t("Scores are kept between 5 and 99, so the total is capped.")}</p>` : ""}
         ${a.checks.some(c => c.key === "tax") ? `<p class="c-cap">${t("The tax scan is shown for information and does not change the score.")}</p>` : ""}` }));
 
-    // 2 + 3. Mutual funds by asset class, then by category.
+    // 2. Portfolio vs the market (js/growth.js draws it once data arrives).
+    if (a.holdings.some(h => h.value > 0)) wide.push(chartCard({ key: "growth", title: "Your portfolio vs the market", wide: true, sub: t("growth of your money compared with Nifty indices"),
+      body: `<div class="growth" id="growthChart"><p class="c-empty">${t("Loading market data…")}</p></div>` }));
+
+    // 3 + 4. Mutual funds by asset class, then by category.
     const mm = a.mfMix || { byClass: [], byCategory: [], funds: 0, total: 0 };
     if (mm.byClass.length) {
-      cards.push(chartCard({ key: "fundClass", title: "Your funds by asset class", sub: t("share of your mutual fund money"),
-        body: sliceDonut(mm.byClass.map(r => ({ ...r, label: t(r.label), color: `var(--s${CLASS_SLOT[r.label] || 7})` })), `₹${fmt(mm.total)}`, f(mm.funds === 1 ? "funds.one" : "funds.n", { n: mm.funds })) }));
+      pairs.push(chartCard({ key: "fundClass", title: "Your funds by asset class", sub: t("share of your mutual fund money"),
+        body: sliceDonut(mm.byClass.map(r => ({ ...r, label: t(r.label), color: CLASS_COLOR[r.label] || "var(--v-muted)" })), `₹${fmt(mm.total)}`, f(mm.funds === 1 ? "funds.one" : "funds.n", { n: mm.funds })) }));
       const top = Math.max(...mm.byCategory.map(r => r.share));
-      cards.push(chartCard({ key: "fundCat", title: "Your funds by category", sub: t("flexi cap, mid cap, gold, sector funds and more"),
-        body: `<div class="bars">${mm.byCategory.map(r => hbar({ label: t(r.label), sub: r.count > 1 ? ` <em>×${r.count}</em>` : "", w: r.share / top * 100, color: "var(--s1)", value: pct1(r.share), tip: `${t(r.label)}: ${pct1(r.share)} · ₹${fmt(r.value)}` })).join("")}</div>` }));
+      pairs.push(chartCard({ key: "fundCat", title: "Your funds by category", sub: t("flexi cap, mid cap, gold, sector funds and more"),
+        body: `<div class="bars">${mm.byCategory.map(r => hbar({ label: t(r.label), sub: r.count > 1 ? ` <em>×${r.count}</em>` : "", w: r.share / top * 100, color: "var(--v1)", value: pct1(r.share), tip: `${t(r.label)}: ${pct1(r.share)} · ₹${fmt(r.value)}` })).join("")}</div>` }));
     }
 
-    // 4. Performance vs benchmark (every holding with a return).
+    // 5. Performance vs benchmark (every holding with a return).
     const pc = ck("performance"), perf = pc.data.funds;
     const pmax = Math.max(1, ...perf.map(p => p.cagr3), ...perf.map(p => p.benchmarkCagr3)) * 1.1;
-    const vcol = v => (v === "trailing" ? "var(--bad)" : v === "in_line" ? "var(--warn)" : "var(--ok)");
-    cards.push(chartCard({ key: "performance", check: pc, wide: true, title: "Your holdings vs benchmark", sub: t("% a year: 3-year for funds, since purchase for stocks and IPOs"), ai: note("performance"),
+    const vcol = v => (v === "trailing" ? "var(--c-bad)" : v === "in_line" ? "var(--v3)" : "var(--v1)");
+    wide.push(chartCard({ key: "performance", check: pc, wide: true, title: "Your holdings vs benchmark", sub: t("% a year: 3-year for funds, since purchase for stocks and IPOs"), ai: note("performance"),
       body: perf.length ? `<div class="bars" id="perfChart">${perf.map(p => hbar({ label: p.fund, sub: `${p.nj ? "<b>NJ</b>" : ""}${p.live ? "<i>● LIVE</i>" : ""}`, w: Math.max(p.cagr3, 0) / pmax * 100, color: vcol(p.verdict),
         marker: p.benchmarkCagr3 / pmax * 100, markerTitle: `${p.benchmark} ${p.benchmarkCagr3}%`, value: `${p.cagr3}%`, tip: `${p.fund}: ${p.cagr3}% · ${p.benchmark} ${p.benchmarkCagr3}%` })).join("")}
-        ${legend([["var(--ok)", t("Beating")], ["var(--warn)", t("In line")], ["var(--bad)", t("Trailing")], ["var(--ink)", f("bm.legend", { n: esc(CFG.benchmarks.equity.name), v: CFG.benchmarks.equity.cagr3 }), 1]])}</div>` : empty("No holdings with a return to compare yet.") }));
+        ${legend([["var(--v1)", t("Beating")], ["var(--v3)", t("In line")], ["var(--c-bad)", t("Trailing")], ["var(--ink)", f("bm.legend", { n: esc(CFG.benchmarks.equity.name), v: CFG.benchmarks.equity.cagr3 }), 1]])}</div>` : empty("No holdings with a return to compare yet.") }));
 
-    // 5. Cost: each fund's expense ratio vs its category median.
+    // 6. Cost: each fund's expense ratio vs its category median.
     const cc = ck("cost"), rows = cc.data.rows;
     const cmax = Math.max(0.5, ...rows.map(r => Math.max(r.ter, r.median))) * 1.15;
-    cards.push(chartCard({ key: "cost", check: cc, title: "Cost", sub: t("expense ratio, % a year"), ai: note("cost"),
-      body: rows.length ? `<div class="bars">${rows.map(r => hbar({ label: r.fund, w: r.ter / cmax * 100, color: r.ter > r.median + 0.05 ? "var(--bad)" : "var(--ok)", marker: r.median / cmax * 100,
+    pairs.push(chartCard({ key: "cost", check: cc, title: "Cost", sub: t("expense ratio, % a year"), ai: note("cost"),
+      body: rows.length ? `<div class="bars">${rows.map(r => hbar({ label: r.fund, w: r.ter / cmax * 100, color: r.ter > r.median + 0.05 ? "var(--v3)" : "var(--v1)", marker: r.median / cmax * 100,
         markerTitle: `${t("Category median")} ${r.median}%`, value: `${r.ter}%`, tip: `${r.fund}: ${r.ter}% · ${t("Category median")} ${r.median}%` })).join("")}
-        ${legend([["var(--bad)", t("Above median")], ["var(--ok)", t("At or below median")], ["var(--ink)", t("Category median"), 1]])}</div>
+        ${legend([["var(--v3)", t("Above median")], ["var(--v1)", t("At or below median")], ["var(--ink)", t("Category median"), 1]])}</div>
         ${cc.data.extraPerYear > 0 ? `<p class="c-cap">${f("cost.cap", { v: fmt(cc.data.extraPerYear) })}</p>` : ""}` : empty("No mutual funds, so there are no fund costs to compare.") }));
 
-    // 6. Overlap heatmap: share of top-10 stocks each pair of funds has in common.
+    // 7. Overlap heatmap: share of top-10 stocks each pair of funds has in common.
     const oc = ck("overlap"), m = oc.data.matrix || { funds: [], pct: [] };
     const n = m.funds.length;
-    cards.push(chartCard({ key: "overlap", check: oc, title: "Overlap", sub: t("% of top-10 stocks two funds share"), ai: note("overlap"),
+    pairs.push(chartCard({ key: "overlap", check: oc, title: "Overlap", sub: t("% of top-10 stocks two funds share"), ai: note("overlap"),
       body: n >= 2 ? `<div class="heat" style="--n:${n}"><span></span>${m.funds.map((_, j) => `<span class="hx">${j + 1}</span>`).join("")}
         ${m.funds.map((fa, i) => `<span class="hy" title="${esc(fa)}">${i + 1}. ${esc(fa)}</span>${m.pct[i].map((v, j) => i === j ? `<span class="cell self"></span>`
           : `<span class="cell${v >= 50 ? " hot" : ""}" style="--v:${v / 100}" title="${esc(fa)} × ${esc(m.funds[j])}: ${v}%">${v ? v : ""}</span>`).join("")}`).join("")}</div>
         <div class="legend heat-scale"><span>0%</span><i class="ramp"></i><span>100%</span><span>${t("50% or more: they hold mostly the same stocks")}</span></div>`
         : empty("You need two or more funds with holdings data to check overlap.") }));
 
-    // 7. Allocation: your equity share vs suggested for the goal.
+    // 8. Allocation: your equity / debt split next to the one suggested for the goal.
     const alc = ck("allocation"), al = alc.data;
-    const Cd = 2 * Math.PI * 48;
-    const donut = (eq, label) => `<div class="donut" title="${esc(label)}: ${eq}% / ${100 - eq}%"><svg viewBox="0 0 120 120"><circle class="d-bg" cx="60" cy="60" r="48"/><circle class="d-eq" cx="60" cy="60" r="48" data-len="${(eq / 100) * Cd}"/></svg><b>${eq}% / ${100 - eq}%</b><small>${label}</small></div>`;
-    cards.push(chartCard({ key: "allocation", check: alc, title: "Allocation", sub: t("yours vs suggested for your goal"), ai: note("allocation"),
-      body: `<div class="donuts" id="allocChart">${donut(al.equity, t("Yours (equity / debt)"))}${donut(al.recommendedEquity, f("alloc.suggested", { n: input.goal.years }))}</div>
-        ${legend([["var(--primary-2)", t("Equity")], ["var(--accent)", t("Debt and other")]])}` }));
+    const split = (eq, label) => `<div class="split-row"><span class="sp-lbl">${label}</span><div class="split" title="${esc(label)}: ${eq}% / ${100 - eq}%">
+        <i class="eq" data-w="${eq}">${eq >= 14 ? `${eq}%` : ""}</i><i class="dt" data-w="${100 - eq}">${100 - eq >= 14 ? `${100 - eq}%` : ""}</i></div></div>`;
+    pairs.push(chartCard({ key: "allocation", check: alc, title: "Allocation", sub: t("yours vs suggested for your goal"), ai: note("allocation"),
+      body: `<div class="splits" id="allocChart">${split(al.equity, t("You now"))}${split(al.recommendedEquity, f("alloc.suggested", { n: input.goal.years }))}</div>
+        ${legend([["var(--v2)", t("Equity")], ["var(--v1)", t("Debt and other")]])}` }));
 
-    // 8. Goal: projected corpus vs the goal amount.
+    // 9. Goal: projected corpus vs the goal amount.
     const gc = ck("goal"), g = gc.data;
     const gmax = Math.max(g.projected, g.goal.amount) * 1.05;
-    cards.push(chartCard({ key: "goal", check: gc, title: "Goal progress", sub: esc(g.goal.name ? t(g.goal.name) : ""), ai: note("goal"),
+    pairs.push(chartCard({ key: "goal", check: gc, title: "Goal progress", sub: esc(g.goal.name ? t(g.goal.name) : ""), ai: note("goal"),
       body: `<div class="goal-bar" data-p="${g.progress}"><i></i><span>0%</span></div>
-        <div class="bars mt">${hbar({ label: t("Projected at current SIP"), w: g.projected / gmax * 100, color: g.progress >= 100 ? "var(--ok)" : "var(--warn)", value: `₹${fmt(g.projected)}` })}
-        ${hbar({ label: t("Your goal"), w: g.goal.amount / gmax * 100, color: "var(--s1)", value: `₹${fmt(g.goal.amount)}` })}</div>
+        <div class="bars mt">${hbar({ label: t("Projected at current SIP"), w: g.projected / gmax * 100, color: "var(--v1)", value: `₹${fmt(g.projected)}` })}
+        ${hbar({ label: t("Your goal"), w: g.goal.amount / gmax * 100, color: "var(--v2)", value: `₹${fmt(g.goal.amount)}` })}</div>
         ${g.extraSipNeeded > 0 ? `<p class="c-cap">${f("goal.cap", { v: fmt(g.extraSipNeeded) })}</p>` : ""}` }));
 
-    // 9. Fixed income: return after tax vs inflation.
+    // 10. Fixed income: return after tax vs inflation.
     const fc = ck("fixedIncome");
     if (fc) {
       const d = fc.data, fmax = Math.max(d.inflation, ...d.rows.map(r => r.rate)) * 1.15;
-      cards.push(chartCard({ key: "fixedIncome", check: fc, title: "Fixed income", sub: f("fi.sub", { s: d.taxSlab }), ai: note("fixedIncome"),
-        body: `<div class="bars">${d.rows.map(r => hbar({ label: r.name, sub: r.rating ? ` <em>${esc(r.rating)}</em>` : "", w: Math.max(0, r.postTax) / fmax * 100, color: r.real < 0 ? "var(--bad)" : "var(--ok)",
+      pairs.push(chartCard({ key: "fixedIncome", check: fc, title: "Fixed income", sub: f("fi.sub", { s: d.taxSlab }), ai: note("fixedIncome"),
+        body: `<div class="bars">${d.rows.map(r => hbar({ label: r.name, sub: r.rating ? ` <em>${esc(r.rating)}</em>` : "", w: Math.max(0, r.postTax) / fmax * 100, color: r.real < 0 ? "var(--c-bad)" : "var(--v1)",
           marker: d.inflation / fmax * 100, markerTitle: `${t("Inflation")} ${d.inflation}%`, value: `${r.postTax}%`, tip: `${r.name}: ${r.rate}% → ${r.postTax}% · ${t("Inflation")} ${d.inflation}%` })).join("")}
-          ${legend([["var(--bad)", t("Below inflation")], ["var(--ok)", t("Beats inflation")], ["var(--ink)", `${t("Inflation")} ${d.inflation}%`, 1]])}</div>` }));
+          ${legend([["var(--c-bad)", t("Below inflation")], ["var(--v1)", t("Beats inflation")], ["var(--ink)", `${t("Inflation")} ${d.inflation}%`, 1]])}</div>` }));
     }
 
-    // 10. Stocks & IPOs: share of the whole portfolio in each, vs a 10% limit.
+    // 11. Stocks & IPOs: share of the whole portfolio in each, vs a 10% limit.
     const sc = ck("concentration");
     if (sc) {
       const direct = a.holdings.filter(h => h.kind === "stock" || h.kind === "ipo").map(h => ({ name: h.name, kind: h.kind, share: a.totals.value ? h.value / a.totals.value * 100 : 0, value: h.value, loss: h.value < h.invested }))
         .sort((x, y) => y.share - x.share);
       const smax = Math.max(12, ...direct.map(x => x.share)) * 1.1;
-      cards.push(chartCard({ key: "concentration", check: sc, title: "Stocks & IPOs", sub: t("% of your whole portfolio"), ai: note("concentration"),
-        body: `<div class="bars">${direct.map(x => hbar({ label: x.name, sub: x.kind === "ipo" ? " <em>IPO</em>" : "", w: x.share / smax * 100, color: x.share > 10 ? "var(--bad)" : "var(--s7)",
+      pairs.push(chartCard({ key: "concentration", check: sc, title: "Stocks & IPOs", sub: t("% of your whole portfolio"), ai: note("concentration"),
+        body: `<div class="bars">${direct.map(x => hbar({ label: x.name, sub: x.kind === "ipo" ? " <em>IPO</em>" : "", w: x.share / smax * 100, color: x.share > 10 ? "var(--v3)" : "var(--v2)",
           marker: 10 / smax * 100, markerTitle: t("10% limit for one stock"), value: pct1(x.share), tip: `${x.name}: ${pct1(x.share)} · ₹${fmt(x.value)}${x.loss ? " · " + t("below what you paid") : ""}` })).join("")}
-          ${legend([["var(--bad)", t("Over 10%")], ["var(--s7)", t("Within limit")], ["var(--ink)", t("10% limit for one stock"), 1]])}</div>` }));
+          ${legend([["var(--v3)", t("Over 10%")], ["var(--v2)", t("Within limit")], ["var(--ink)", t("10% limit for one stock"), 1]])}</div>` }));
     }
 
-    // 11. Tax: what you could save, source by source (not scored).
+    // 12. Tax: what you could save, source by source (not scored).
     const tc = ck("tax");
     if (tc) {
       const d = tc.data;
-      const trows = [["Tax-free gains to book", d.harvestSave, "var(--ok)"], ["Losses that offset gains", d.lossSave, "var(--ok)"], ["Unused 80C limit", d.save80C, "var(--ok)"], ["Tax if you switch", d.switchTax, "var(--bad)"]].filter(r => r[1] > 0);
+      const trows = [["Tax-free gains to book", d.harvestSave, "var(--v1)"], ["Losses that offset gains", d.lossSave, "var(--v1)"], ["Unused 80C limit", d.save80C, "var(--v1)"], ["Tax if you switch", d.switchTax, "var(--v3)"]].filter(r => r[1] > 0);
       const tmax = Math.max(1, ...trows.map(r => r[1])) * 1.1;
-      cards.push(chartCard({ key: "tax", check: tc, title: "Tax scan", sub: t("₹ this year, not part of the score"), ai: note("tax"),
+      pairs.push(chartCard({ key: "tax", check: tc, title: "Tax scan", sub: t("₹ this year, not part of the score"), ai: note("tax"),
         body: trows.length ? `<div class="bars">${trows.map(([l, v, c]) => hbar({ label: t(l), w: v / tmax * 100, color: c, value: `₹${fmt(v)}` })).join("")}
-          ${legend([["var(--ok)", t("You could save")], ["var(--bad)", t("Tax you would pay")]])}</div>` : empty("Nothing to harvest this year, and no tax leaks found.") }));
+          ${legend([["var(--v1)", t("You could save")], ["var(--v3)", t("Tax you would pay")]].filter(([c]) => trows.some(r => r[2] === c)))}</div>` : empty("Nothing to harvest this year, and no tax leaks found.") }));
     }
 
-    $("#charts").innerHTML = cards.join("");
+    // Layout: full-width cards first, then the rest two to a row. A last card
+    // without a partner spans the row, so no row is ever half empty.
+    if (pairs.length % 2) pairs[pairs.length - 1] = pairs[pairs.length - 1].replace('class="chart-card glass', 'class="chart-card glass wide');
+    $("#charts").innerHTML = wide.slice(0, 2).join("") + pairs.slice(0, 2).join("") + wide.slice(2).join("") + pairs.slice(2).join("");
+    if (window.XRayGrowth) window.XRayGrowth.mount($("#growthChart"), a, CFG);
   }
 
   function animateChart(body) {
     $$(".fill", body).forEach(el => { el.style.width = el.dataset.w + "%"; });
-    $$(".seg", body).forEach(el => { el.style.flexBasis = el.dataset.w + "%"; });
+    $$(".seg, .split i", body).forEach(el => { el.style.flexBasis = el.dataset.w + "%"; });
     $$(".d-eq, .d-seg", body).forEach(c => { c.style.strokeDasharray = `${c.dataset.len} 999`; });
     const gb = $(".goal-bar", body);
-    if (gb) { const p = +gb.dataset.p, w = Math.min(100, p), i = $("i", gb); i.style.width = w + "%"; i.style.backgroundSize = (100 / Math.max(w, 1)) * 100 + "% 100%"; M.countUp($("span", gb), p, { suffix: "%" }); }
+    if (gb) { const p = +gb.dataset.p, w = Math.min(100, p), i = $("i", gb); i.style.width = w + "%"; M.countUp($("span", gb), p, { suffix: "%" }); }
   }
 
   // ---------------------------------------------------------- chat

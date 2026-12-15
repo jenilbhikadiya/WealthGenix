@@ -112,5 +112,30 @@
     return picksPromise;
   }
 
-  root.XRayData = { load, loadPicks, search, addScheme, fmtDate };
+  // Growth chart data: index lines (index-fund NAVs) plus the NAV history of
+  // each holding we can find on AMFI. Rejects when live data is unavailable;
+  // the report then draws clearly labelled illustrative lines instead.
+  const growthCache = {};
+  function growth(holdings) {
+    if (OFFLINE) return Promise.reject(new Error("offline"));
+    const funds = [];
+    for (const h of holdings) {
+      const f = CFG.funds.find(x => x.id === h.id);
+      if (!f) continue;
+      if (f.amfiCode) funds.push({ id: f.id, code: f.amfiCode });
+      else if (f.live) funds.push({ id: f.id, query: f.live });
+    }
+    const key = funds.map(x => x.id).sort().join(",");
+    if (!growthCache[key]) growthCache[key] = get("api/growth", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ funds }),
+    }, 30000).then(async r => {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      if (!j.indices || !j.indices.nifty50) throw new Error("no index data");
+      return j;
+    }).catch(e => { delete growthCache[key]; throw e; });
+    return growthCache[key];
+  }
+
+  root.XRayData = { load, loadPicks, search, addScheme, fmtDate, growth };
 })(window);
