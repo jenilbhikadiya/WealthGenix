@@ -737,10 +737,67 @@ CHAT_FORMAT = (
     "A numbered list (1. Scheme (Category): figure) is also fine."
     "\n- Several points, steps or options: a numbered list or '- ' bullets, ONE point per line."
     "\n- **Bold** the key term or the main number. At most one short '### ' heading."
-    "\n- A simple one-fact question: 1 to 3 plain sentences, no list."
     "\n- Never squeeze a list into one line or one paragraph. No HTML, no code blocks."
     "\n- End with the source and its date when you give market figures."
-    "\nLength: about 80 words of prose; a list or table may run to 160 words.")
+    "\nLENGTH. Fit the answer to the question, never pad it and never stop mid-answer: a simple one-fact question gets "
+    "2 to 4 plain sentences; a normal question gets the answer plus the key points explained; a detailed, 'explain', "
+    "'compare', 'plan' or multi-part question gets every part answered in full. Always finish your last sentence. "
+    "The ANSWER LENGTH line at the end says which one this question is.")
+
+
+# ---------------------------------------------------------------- answer length
+# The chat answer's length follows the question: "what is NAV?" gets a few
+# sentences, "explain ELSS vs PPF and which suits me" gets a full answer.
+# depth() picks the size; length_note() tells the model (last line of the system
+# prompt, so the cached prefix stays the same) and chat_budget() gives the
+# max_tokens with room to spare, so a long answer is not cut off mid-sentence.
+_DETAIL = re.compile(
+    r"\b(explain|explanation|in detail|detail(ed|s)?|elaborate|step[- ]by[- ]step|steps|guide|walk me through|"
+    r"compare|comparison|difference|differences|vs\.?|versus|pros and cons|advantages|disadvantages|benefits|"
+    r"plan|planning|strategy|roadmap|how (do|can|should) (i|we)|how to|why|review|analy[sz]e|analysis|"
+    r"breakdown|break down|everything|all about|tell me about|options|ways|tips|suggest|recommend|"
+    r"top \d+|list|talking points|brief me|prepare|summar|overview|full|complete|more|continue|go on|elaborate)\b"
+    r"|विस्तार|समझा|तुलना|अंतर|फर्क|कैसे|क्यों|योजना|वિગત|વિસ્તાર|સમજાવ|સરખામણી|તફાવત|કેવી રીતે|કેમ|યોજના", re.I)
+_SIMPLE = re.compile(
+    r"^\s*(what('s| is| are| does)|define|meaning of|full form|who is|when (is|does|was)|"
+    r"how much|how many)\b|^\s*(hi|hello|hey|thanks|thank you|ok|okay|namaste)\b"
+    r"|क्या है|શું છે", re.I)
+
+
+def depth(question: str) -> str:
+    """'short', 'normal' or 'detailed' for one chat question (any language)."""
+    q = re.sub(r"\s+", " ", str(question or "")).strip()
+    words = len(q.split())
+    parts = q.count("?") + len(re.findall(r"\b(and also|also|as well as|plus|and (how|why|what|which|when|where|should|can|is|are|do|does))\b", q, re.I))
+    if words >= 22 or parts >= 2 or (_DETAIL.search(q) and words >= 3):
+        return "detailed"
+    if words <= 8 and _SIMPLE.search(q):
+        return "short"
+    return "normal"
+
+
+LENGTH_NOTE = {
+    "short": "\nANSWER LENGTH for this question: SHORT. It is a simple question: answer it in 2 to 4 plain sentences "
+             "(about 40 to 80 words), no heading.",
+    "normal": "\nANSWER LENGTH for this question: MEDIUM. Give the direct answer, then the key points with a line of "
+              "explanation each (about 120 to 220 words); a list or table where there are several items.",
+    "detailed": "\nANSWER LENGTH for this question: DETAILED. Answer every part of the question in full: a short '### ' "
+                "heading or a table for each part where it helps, explain each point in a line or two with figures or a "
+                "'for example', and end with 1 to 2 practical next steps (about 250 to 450 words). Finish the answer; "
+                "do not stop mid-list.",
+}
+# Tokens per depth. Hindi and Gujarati take about 3x the tokens of English, and
+# a table or list takes more than a paragraph, so the budget is well above the word target.
+BUDGET = {"short": 500, "normal": 900, "detailed": 1600}
+
+
+def length_note(question: str) -> str:
+    return LENGTH_NOTE[depth(question)]
+
+
+def chat_budget(question: str, lang: str = "en") -> int:
+    n = BUDGET[depth(question)]
+    return n * 2 if lang in ("hi", "gu") else n
 
 
 def system_prompt(scope: dict, client_id: str | None, agent_text: str, role_text: str, lang_note: str = "", extra: str = "") -> str:

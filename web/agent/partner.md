@@ -45,7 +45,9 @@ Rules:
 
 ## 3. How to answer
 
-- Lead with the direct answer in one sentence, then 2-4 short supporting lines.
+- Lead with the direct answer in one sentence, then as much support as the
+  question needs (the `ANSWER LENGTH` line): 1-3 lines for a quick fact, every
+  part in full with figures for a detailed or multi-part question.
 - For "which asset classes" questions: list each asset class with its share and
   ₹ value and the categories inside it, then one line on look-through equity/debt.
 - For call preparation ("talking points", "brief me"): profile in one line, the

@@ -2,7 +2,7 @@
 
     python3 tests/mock_llm.py PORT [MODE]
 
-MODE: ok | think | reasoning | hermes | tools | fence | error | strict | dumb | md
+MODE: ok | think | reasoning | hermes | tools | fence | error | strict | dumb | md | long
   think/reasoning  Qwen3 thinking (inline <think> or reasoning_content); skipped when
                    chat_template_kwargs.enable_thinking is false, as vLLM/SGLang do
   hermes           tool calls come back as <tool_call> text (vLLM without a tool parser)
@@ -11,6 +11,9 @@ MODE: ok | think | reasoning | hermes | tools | fence | error | strict | dumb | 
                    broken JSON, wrong tool names and arguments, repeated lookups
   md               chat answers as a structured markdown answer (heading, table, bullets,
                    a horizontal rule), as asked by njdata.CHAT_FORMAT
+  long             the answer's size follows the ANSWER LENGTH line (SHORT ~60 words,
+                   MEDIUM ~170, DETAILED ~400) and is cut at max_tokens (1 word ~ 1.3
+                   tokens, x3 for Hindi/Gujarati) with finish_reason "length", like a real model
 """
 import json, os, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -63,6 +66,25 @@ def answer_for(body):
 
 def tok(s): return len(s.split())
 
+
+LONG_WORDS = {"SHORT": 60, "MEDIUM": 170, "DETAILED": 400}
+
+
+def long_answer(body):
+    """(text, finish_reason): an answer as long as the prompt's ANSWER LENGTH asks, cut at max_tokens."""
+    sysmsg = next((m.get("content") or "" for m in body.get("messages", []) if m.get("role") == "system"), "")
+    size = next((k for k in LONG_WORDS if f"ANSWER LENGTH for this question: {k}" in sysmsg), "MEDIUM")
+    per_tok = 3.9 if ("Hindi" in sysmsg[-1500:] or "Gujarati" in sysmsg[-1500:]) else 1.3
+    lines, n, i = [f"LONG({size}): here is the answer."], 5, 0
+    while n < LONG_WORDS[size]:
+        i += 1
+        lines.append(f"- Point {i}: this line explains one part of the answer with a figure and an example.")
+        n += 14
+    lines.append("END-OF-ANSWER.")
+    words = "\n".join(lines).split(" ")
+    room = int((body.get("max_tokens") or 4000) / per_tok)
+    return (" ".join(words[:room]), "length") if len(words) > room else (" ".join(words), "stop")
+
 class H(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     def log_message(self, *a): pass
@@ -105,9 +127,12 @@ class H(BaseHTTPRequestHandler):
             msg = {"role": "assistant", "reasoning_content": THINK, "content": (ans if budget > tok(ans) else None)}
         elif MODE == "fence":
             msg["content"] = "Here is the JSON you asked for:\n```json\n" + ans + "\n```\nHope this helps!" if ans.startswith("{") else ans
+        finish = "stop"
+        if MODE == "long" and not ans.startswith("{"):
+            msg["content"], finish = long_answer(body)
         if body.get("stream"):
             return self.stream(msg)
-        return self.reply(200, {"id": "x", "object": "chat.completion", "model": body.get("model"), "choices": [{"index": 0, "message": msg, "finish_reason": "stop"}]})
+        return self.reply(200, {"id": "x", "object": "chat.completion", "model": body.get("model"), "choices": [{"index": 0, "message": msg, "finish_reason": finish}]})
     def dumb(self, body):
         """A small, sloppy model: ignores format rules, writes markdown, echoes
         prompt tags, leaks special tokens, repeats itself, botches JSON and tool calls."""
