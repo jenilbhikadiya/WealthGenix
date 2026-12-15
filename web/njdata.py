@@ -739,6 +739,8 @@ CHAT_FORMAT = (
     "\n- **Bold** the key term or the main number. At most one short '### ' heading."
     "\n- Never squeeze a list into one line or one paragraph. No HTML, no code blocks."
     "\n- End with the source and its date when you give market figures."
+    "\n- Charts: the app draws charts itself from the real data. Never draw text or ASCII charts and never make up "
+    "numbers for one; if a chart is asked for, give the figures as a short table."
     "\nLENGTH. Fit the answer to the question, never pad it and never stop mid-answer: a simple one-fact question gets "
     "2 to 4 plain sentences; a normal question gets the answer plus the key points explained; a detailed, 'explain', "
     "'compare', 'plan' or multi-part question gets every part answered in full. Always finish your last sentence. "

@@ -380,7 +380,7 @@
         return { total: mfValue, funds: new Set(mfs.map(h => h.f.id)).size, byClass: group(mfAssetClass), byCategory: group(mfCategory) };
       })(),
       score, grade, checks, actions, njSuggestions, njUnderperformers,
-      holdings: holdings.map(h => ({ id: h.f.id, kind: h.kind, ...(h.owner ? { owner: h.owner } : {}), name: h.f.name, amc: h.f.amc, nj: h.f.nj, category: h.f.category, value: h.value, invested: h.invested, equity: h.f.equity, ...(h.f.rating ? { rating: h.f.rating, rate: h.f.cagr3, maturity: h.f.maturity } : {}) })),
+      holdings: holdings.map(h => ({ id: h.f.id, kind: h.kind, ...(h.owner ? { owner: h.owner } : {}), name: h.f.name, amc: h.f.amc, nj: h.f.nj, category: h.f.category, value: h.value, invested: h.invested, ...(h.years ? { years: h.years } : {}), equity: h.f.equity, ...(h.f.rating ? { rating: h.f.rating, rate: h.f.cagr3, maturity: h.f.maturity } : {}) })),
       benchmarks: cfg.benchmarks,
       data: (() => {
         const ds = cfg.dataStatus || { mode: "illustrative", sources: cfg.referenceSources || [] };

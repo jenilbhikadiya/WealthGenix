@@ -42,6 +42,13 @@
       this.history.push({ role: "user", content: text });
       return this.retry(onToken);
     }
+    // A chart drawn in the chat (js/chatcharts.js): the question and a text
+    // version of the chart go into the history, so follow-ups have context.
+    record(question, reply) {
+      this.stop();
+      if (this.history.length && this.history[this.history.length - 1].role === "user") this.history.pop();
+      this.history.push({ role: "user", content: question }, { role: "assistant", content: reply });
+    }
     async retry(onToken) {
       this.abort();
       const p = this.pending = { ctrl: new AbortController(), text: "" };
@@ -66,6 +73,7 @@
   const R = () => root.Mascot;
   let svc, chat, home, sheet, panel, log, chips, input, sendBtn, sendLabel, banner, origin = null, opts = {};
   let busy = false, seq = 0, live = null; // live: the reply on screen right now ({ wait, m })
+  let lastChart = null; // the last chart request, so "make it a pie" redraws it
 
   // Web sources at the end of an answer ("Sources (web, ...): site https://...")
   // become links. Built from text nodes, so the model's text is never parsed as HTML.
@@ -105,6 +113,11 @@
   function thinkingSteps(q) {
     const AI = root.XRayAI || {};
     const ew = !!(root.NJRoles && root.NJRoles.role === "ewealth");
+    const CC = root.XRayCharts, cr = CC && CC.detect(q, { last: lastChart });
+    if (cr) {
+      const live = ["top", "index"].includes(cr.metric);
+      return ["Understanding your question…", live ? "Fetching live AMFI data…" : ew ? "Reading your holdings…" : svc.analysis ? "Reading your funds…" : "Looking up the facts…", "Drawing your chart…"];
+    }
     const mine = AI.isPersonal ? AI.isPersonal(q, svc.analysis) : /\bmy\b/i.test(q);
     const steps = ["Understanding your question…"];
     if (ew && mine) steps.push("Opening your NJ account…", "Reading your holdings…");
@@ -218,6 +231,58 @@
     setBusy(false);
   }
 
+  // ---------------------------------------------------------- charts
+  // "Bar graph of my profit each year", "pie of my asset mix"... are drawn
+  // here from the scan / NJ records / AMFI data (js/chatcharts.js), never by
+  // the model. Anything it can't draw gets a polite message and what it can.
+  async function chartContext() {
+    const role = root.NJRoles && root.NJRoles.role;
+    const lang = L() ? L().lang : "en";
+    const AI = root.XRayAI, D = root.XRayData;
+    const ctx = {
+      lang, mode: role === "ewealth" ? "ewealth" : "general", analysis: null, client: null,
+      fetchJSON: url => AI.timedFetch(url, {}, 20000).then(r => (r.ok ? r.json() : null)),
+      growth: D && D.growth ? h => D.growth(h || []) : null,
+    };
+    if (ctx.mode === "ewealth") {
+      try { const me = await root.NJRoles.ensureSession(); ctx.client = me && me.client; } catch (_) { ctx.client = null; }
+    } else ctx.analysis = svc.analysis;
+    return ctx;
+  }
+  async function chartAsk(q, req, my, wait) {
+    const CC = root.XRayCharts;
+    const mine = () => my === seq;
+    let res;
+    try {
+      const ctx = await chartContext();
+      if (!mine()) return;
+      [res] = await Promise.all([CC.answer(req, ctx), new Promise(r => setTimeout(r, reduced() ? 0 : 700))]); // let the steps show
+      if (!mine()) return;
+      lastChart = { ...req, metric: res.metric && res.metric !== "overview" ? res.metric : req.metric };
+      wait.remove();
+      const m = addMsg("bot", "");
+      show(m, res.text);
+      if (res.charts.length || res.notes.length) CC.render(m, res, ctx.lang);
+      if (res.menu.length || res.action) {
+        const row = el("div", "msg-actions cc-menu");
+        if (res.action === "scan") { const b = el("button", "chip-cta msg-cta", t("Scan your portfolio")); b.type = "button"; b.dataset.action = "scan"; row.appendChild(b); }
+        res.menu.forEach(x => { const b = el("button", "cc-ask", x); b.type = "button"; b.dataset.ask = x; row.appendChild(b); });
+        log.appendChild(row);
+      }
+      scrollEnd();
+      svc.record(q, CC.historyText(res));
+      R().setState(res.failed ? "idle" : "happy");
+    } catch (e) {
+      if (!mine()) return;
+      console.warn("[WealthGenix] chart failed", e);
+      wait.remove();
+      addMsg("bot", t("Sorry, I couldn't draw that chart just now. Please try again in a moment."));
+      R().setState("error");
+    } finally {
+      if (mine()) { live = null; wait.remove(); setBusy(false); }
+    }
+  }
+
   async function ask(q, isRetry) {
     q = (q || "").trim();
     if (!q) return;
@@ -226,6 +291,13 @@
     setBusy(true);
     log.querySelectorAll(".msg.err").forEach(x => x.remove()); // only the latest question can be retried
     if (!isRetry) addMsg("me", q);
+    const creq = root.XRayCharts && root.XRayCharts.detect(q, { last: lastChart });
+    if (creq) {
+      const wait = typing(q);
+      live = { wait, m: null, raw: "", shown: 0, raf: 0 };
+      R().setState("thinking");
+      return chartAsk(q, creq, my, wait);
+    }
     const wait = typing(q);
     const cur = live = { wait, m: null, raw: "", shown: 0, raf: 0 };
     R().setState("thinking");
@@ -304,7 +376,7 @@
   }
 
   function clearChat() {
-    seq++; live = null;
+    seq++; live = null; lastChart = null;
     svc.clear(); setBusy(false);
     log.innerHTML = ""; R().setState("idle");
     greet();
@@ -406,6 +478,7 @@
     chat.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return;
       if (b.dataset.action === "scan") return goScan();
+      if (b.dataset.ask) return ask(b.dataset.ask);
       if (b.parentElement === chips) ask(b.textContent);
     });
     input.addEventListener("input", () => { R().listen(); syncButton(); });
