@@ -16,6 +16,7 @@ The agent file is sent as the system prompt on every call.
 """
 import argparse
 import json
+import accounts
 import agentprompt
 import marketdata
 import njdata
@@ -82,8 +83,8 @@ def flavor_html(html: str, flavor: str) -> str:
 
 
 def flavor_js(flavor: str, backend: str | None = None) -> str:
-    """The flavor, plus the Spring Boot backend URL for login and saved scans
-    (XRAY_BACKEND_URL; empty = same host on port 8081, see js/account.js)."""
+    """The flavor, plus an optional separate backend URL for login and saved
+    scans (XRAY_BACKEND_URL; empty = this server, see accounts.py and js/account.js)."""
     backend = (os.environ.get("XRAY_BACKEND_URL", "") if backend is None else backend).strip().rstrip("/")
     js = (f'window.XRAY_FLAVOR = "{flavor}";\n'
           'document.documentElement.setAttribute("data-flavor", window.XRAY_FLAVOR);\n')
@@ -987,6 +988,20 @@ class Handler(SimpleHTTPRequestHandler):
     # MOCK NJ data API for the E-Wealth client and Partner roles (njdata.py,
     # mock/nj-book.json). The host app (NJ E-Wealth / Partner Desk) passes a
     # session token; every lookup is limited to what that session may see.
+    # ------------------------------------------------------------ accounts
+    # Mobile OTP login and saved scans (accounts.py, SQLite): /api/v1/auth/*, /api/v1/scans.
+    def account_api(self, method, path, body=None):
+        if not (path.startswith("/api/v1/auth/") or path == "/api/v1/scans" or path.startswith("/api/v1/scans/")):
+            return False
+        try:
+            out = account_store().handle(method, path, body or {}, self.headers.get("Authorization", ""))
+        except Exception as e:  # noqa: BLE001 - database trouble: tell the browser, keep the server up
+            self.log_message("accounts error: %r", e)
+            out = (500, {"error": "Could not reach the scan database"})
+        status, payload = out or (404, {"error": "not found"})
+        self.send_json(status, payload)
+        return True
+
     def nj_scope(self, body=None):
         role = (body or {}).get("role") or self.headers.get("X-NJ-Role", "")
         auth = self.headers.get("Authorization", "")
@@ -1131,6 +1146,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(200, {"ai": bool(BASE_URL), "model": LABEL if BASE_URL else None,
                                         "agent": AGENT_FILE.name, "web": websearch.configured()})
         path = self.path.split("?")[0]
+        if self.account_api("GET", path):
+            return
         if path.startswith("/api/nj/"):
             return self.nj_get(path)
         if path == "/api/funds/top":
@@ -1155,7 +1172,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(200, marketdata.scheme(int(path.rsplit("/", 1)[1])))
             except Exception as e:
                 return self.send_json(502, {"error": str(e)})
-        blocked = ("/.env", "/mock", "/njdata.py", "/leads", "/agent", "/server.py", "/marketdata.py", "/websearch.py", "/build.py", "/__pycache__", "/dist", "/.cache")
+        blocked = ("/.env", "/mock", "/njdata.py", "/leads", "/agent", "/server.py", "/marketdata.py", "/websearch.py", "/build.py", "/__pycache__", "/dist", "/.cache", "/data", "/accounts.py")
         if path.startswith(blocked):
             return self.send_error(404)
         if path == "/js/flavor.js":
@@ -1181,6 +1198,10 @@ class Handler(SimpleHTTPRequestHandler):
             body = self.read_json()
         except Exception:
             return self.send_json(400, {"error": "bad json"})
+        if not isinstance(body, dict):
+            body = {}
+        if self.account_api("POST", path, body):
+            return
 
         if path == "/api/lead":
             body["received_at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
@@ -1270,6 +1291,22 @@ class Handler(SimpleHTTPRequestHandler):
 
         return self.send_json(404, {"error": "not found"})
 
+    def do_DELETE(self):
+        if not self.account_api("DELETE", self.path.split("?")[0]):
+            self.send_json(404, {"error": "not found"})
+
+
+_store, _store_lock = None, threading.Lock()
+
+
+def account_store():
+    """The login + saved-scans database, opened on first use."""
+    global _store
+    with _store_lock:
+        if _store is None:
+            _store = accounts.Store()
+        return _store
+
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="NJ WealthGenix web server")
@@ -1284,6 +1321,7 @@ if __name__ == "__main__":
     print(f"  flavor: {FLAVOR} ({'NJ presentation' if FLAVOR == 'nj' else 'real users'})")
     print(f"  model : {MODEL + ' @ ' + BASE_URL + ' (shown as ' + LABEL + ')' if BASE_URL else 'not configured (offline AI writer)'}")
     print(f"  agent : {AGENT_FILE}")
+    print(f"  login : OTP login + saved scans on this server, data in {accounts.Store.default_path()}")
     print(f"  web   : {websearch.PROVIDER + ' search (only the question is sent)' if websearch.configured() else 'off (no live data for IPOs, stocks, news)'}")
     if os.environ.get("XRAY_TOP_WARM", "1") != "0":
         marketdata.warm_top()  # ranks every Indian scheme in the background for "top funds" questions
