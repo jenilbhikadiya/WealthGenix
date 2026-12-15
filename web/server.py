@@ -618,7 +618,7 @@ def llm_with_tools(messages, tools, execute, up=None, max_rounds=4, max_tokens=5
                          "content": json.dumps(out, ensure_ascii=False)})
         if not fresh:
             break  # a model stuck repeating the same lookup: make it answer
-    data = llm_raw({"messages": msgs + [{"role": "user", "content": "Answer now from the tool results above, in the short structured format asked for (lists or a table where there are several items). Do not call any tool."}], "max_tokens": max_tokens}, up)
+    data = llm_raw({"messages": msgs + [{"role": "user", "content": "Answer now from the tool results above, in the structured format and at the answer length asked for (lists or a table where there are several items). Do not call any tool."}], "max_tokens": max_tokens}, up)
     return strip_think(TOOL_CALL_TEXT.sub("", data["choices"][0]["message"].get("content") or "")), trace
 
 
@@ -630,7 +630,7 @@ def llm_with_tools(messages, tools, execute, up=None, max_rounds=4, max_tokens=5
 # model writes passes through these before the visitor sees it.
 # ---------------------------------------------------------------------------
 SPECIAL_TOKENS = re.compile(r"<\|[a-z_]{2,20}\|>|</?s>|\[/?INST\]", re.I)
-ECHO_TAG = re.compile(r"\(?\s*Question type:\s*(GENERAL|PORTFOLIO)\s*\)?", re.I)
+ECHO_TAG = re.compile(r"\(?\s*(Question type:\s*(GENERAL|PORTFOLIO)|ANSWER LENGTH[^:\n]{0,30}:\s*(SHORT|MEDIUM|DETAILED)\.?)\s*\)?", re.I)
 ROLE_PREFIX = re.compile(r"^\s*(assistant|wealthgenix|answer|response|ai)\s*:\s*", re.I)
 SENT_SPLIT = re.compile(r"(?<=[.!?।])\s+")
 
@@ -1086,7 +1086,8 @@ class Handler(SimpleHTTPRequestHandler):
         system += market_context() + market_note(history)
         private = websearch.private_terms(scope=scope)
         web_text, web_tail, _ = self.web_context(question, private)
-        system += web_text
+        system += web_text + njdata.length_note(question)
+        budget = njdata.chat_budget(question, lang)
         messages = [{"role": "system", "content": system}, *history]
         tools = njdata.tools_for(scope)
         if scope["role"] == "ewealth":  # the investor's own id is filled in by the server
@@ -1106,7 +1107,7 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             def work(up, emit):
                 try:
-                    emit("done", ("live-tools",) + llm_with_tools(messages, tools, execute, up=up, max_tokens=700,
+                    emit("done", ("live-tools",) + llm_with_tools(messages, tools, execute, up=up, max_tokens=budget,
                                                                  tidy=tidy))
                 except ToolsUnsupported:
                     # Endpoint without function calling: look the data up ourselves and give it to the model as context.
@@ -1115,7 +1116,7 @@ class Handler(SimpleHTTPRequestHandler):
                         [(n, {"client_id": client_id}) for n in ("get_client_profile", "get_asset_allocation", "get_alerts", "get_xray", "get_sips")])}
                     facts = {n: execute(n, a) for n, a in plan["calls"]}
                     ctx = [{"role": "system", "content": system + "\nTool results (the only facts you may use):\n" + json.dumps(facts, ensure_ascii=False)}, *history]
-                    data = llm_raw({"messages": ctx, "max_tokens": 700}, up)
+                    data = llm_raw({"messages": ctx, "max_tokens": budget}, up)
                     emit("done", ("live-context", message_text(data),
                                   [{"name": n, "args": a} for n, a in plan["calls"]]))
             for kind, value in self.model_events(work):
@@ -1270,12 +1271,11 @@ class Handler(SimpleHTTPRequestHandler):
                     {"role": "system", "content": chat_core() + today_note() + market_context()
                         + chat_extras(active) + context + SCOPE_NOTE[scope]
                         + market_note(history) + web_text
-                        + njdata.CHAT_FORMAT + lang_note(lang, chat=True)},
+                        + njdata.CHAT_FORMAT + lang_note(lang, chat=True) + njdata.length_note(last_q)},
                     *tag_last_user(history, scope),
                 ]
-                # Hindi and Gujarati take about 3x the tokens of English for the same answer.
-                # A table or list takes more tokens than a paragraph of the same length.
-                budget = 1200 if body.get("lang") in LANGS else 700
+                # Answer length follows the question (njdata.depth); Hindi and Gujarati get double.
+                budget = njdata.chat_budget(last_q, lang)
                 if body.get("stream"):
                     return self.stream_chat(messages, max_tokens=budget, tail=web_tail)
                 text = clean_reply(self.ask_model(messages, max_tokens=budget), md=True)
