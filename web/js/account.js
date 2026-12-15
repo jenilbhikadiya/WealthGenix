@@ -1,10 +1,10 @@
 /* ==========================================================================
    NJ WealthGenix — login (mobile OTP) and saved scans
-   Talks to the Spring Boot backend (backend/, /api/v1/auth/*, /api/v1/scans).
-   Backend URL, first match wins:
-     ?api=https://host     (remembered in this browser)
-     window.XRAY_BACKEND   (server.py / build.py from XRAY_BACKEND_URL)
-     same host, port 8081  (local development)
+   Talks to /api/v1/auth/* and /api/v1/scans on the web server itself
+   (server.py + accounts.py, SQLite). Backend URL, first match wins:
+     ?api=https://host     (remembered in this browser; ?api=self clears it)
+     window.XRAY_BACKEND   (server.py / build.py from XRAY_BACKEND_URL, for a separate backend later)
+     same origin           (default: the server that serves this page)
    Only the General role logs in here; E-Wealth and Partner have their own logins.
    Portfolio data goes only to this backend, never to an outside service.
    ========================================================================== */
@@ -23,11 +23,14 @@
   function backendUrl() {
     const q = new URLSearchParams(location.search).get("api");
     if (q && /^https?:\/\//i.test(q)) store.set("wg_api", q.replace(/\/+$/, ""));
-    const saved = store.get("wg_api");
+    else if (q === "self") store.set("wg_api", null);
+    let saved = store.get("wg_api");
+    // A URL remembered from the old Spring Boot setup (port 8081) would keep the login
+    // pointing at a server that is no longer needed: forget it.
+    if (saved && /:8081$/.test(saved)) { store.set("wg_api", null); saved = null; }
     if (saved) return saved;
     if (root.XRAY_BACKEND) return String(root.XRAY_BACKEND).replace(/\/+$/, "");
-    const host = location.hostname || "localhost";
-    return `${location.protocol === "https:" ? "https:" : "http:"}//${host}:8081`;
+    return "";  // same origin: server.py answers /api/v1/*
   }
   const BASE = backendUrl();
   const ROLE = root.NJRoles ? root.NJRoles.role : "general";

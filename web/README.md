@@ -67,35 +67,50 @@ Test it without a GPU: `python3 tests/mock_llm.py 9100 dumb` starts a fake OpenA
 (modes: `ok`, `think`, `reasoning`, `hermes`, `tools`, `fence`, `error`, `strict`, `dumb`), then
 `XRAY_LLM_BASE_URL=http://127.0.0.1:9100/v1 python3 server.py`. Unit tests: `python3 -m unittest discover -s tests`.
 
-## Login and saved scans (Spring Boot backend)
+## Login and saved scans (built into server.py)
 
-The site opens on the landing page. **Scan your portfolio** asks for a **mobile OTP login** (the login is cached in this browser until Log out or 30 days), then opens the scan section with a **Connect MF Central** popup (Connect runs the mock fetch, Skip keeps the site as it was). It talks to the Spring Boot backend in
-`backend/` (`/api/v1/auth/*`, `/api/v1/scans`); for now one static demo user
+The site opens on the landing page. **Scan your portfolio** asks for a **mobile OTP login** (the login is cached in this browser until Log out or 30 days), then opens the scan section with a **Connect MF Central** popup (Connect runs the mock fetch, Skip keeps the site as it was). Login and saved scans run inside the web server itself
+(`accounts.py`, Python standard library + SQLite), so **no Spring Boot backend is needed**:
+`python3 server.py` is the only thing to start. For now one static demo user
 works: mobile `9876543210`, OTP `1234` (no SMS is sent). After login the
 **Your previous scans** list shows every saved scan. Opening one shows its stored
 report: the rules engine and the AI model are not run again. A new scan runs only
-when the portfolio is new or changed; the backend compares a fingerprint of the
+when the portfolio is new or changed; the server compares a fingerprint of the
 normalised holdings, so the same portfolio from MF Central, a CAS upload
 or the manual form opens the saved report instead. Each new scan is saved with
 its source.
 
 ```bash
-cd backend && mvn spring-boot:run            # :8081, data in backend/data/wealthgenix.mv.db
-cd web && python3 server.py                  # :8080, finds the backend on the same host, port 8081
+cd web && python3 server.py                  # :8080, login + saved scans in web/data/wealthgenix.db
+python3 -m unittest tests.test_accounts      # API tests (OTP rules, fingerprint, save/match/open/delete)
 ```
 
-Where the site looks for the backend (first match wins):
+The API is the same as the Spring Boot one in `backend/`, so the site can move to a
+separate backend later without changing the page:
 
-| Setting | Example |
+| Endpoint | What it does |
 |---|---|
-| `?api=` in the page URL (remembered in that browser) | `/?api=https://api.example.com` |
-| `XRAY_BACKEND_URL` for `server.py` or `build.py` | `XRAY_BACKEND_URL=https://api.example.com python3 server.py` |
-| default | same host as the page, port 8081 |
+| `POST /api/v1/auth/otp` `{mobile}` | "sends" the OTP (demo number only, others get 403) |
+| `POST /api/v1/auth/verify` `{mobile, otp}` | `{token, expiresAt, user}`; 5 wrong tries, OTP valid 5 minutes |
+| `GET /api/v1/auth/me`, `POST /api/v1/auth/logout` | Bearer token |
+| `GET /api/v1/scans` | the user's saved scans, newest first |
+| `POST /api/v1/scans/match` `{input}` | the saved scan of this exact portfolio, or `null` |
+| `POST /api/v1/scans` `{input, result, source, lang}` | save (same portfolio = same row, updated) |
+| `GET` / `DELETE /api/v1/scans/{id}` | open (no engine or AI run) / delete |
 
-When the site is hosted, set `XRAY_CORS_ORIGINS` on the backend to the site's
-URL. If the backend can't be reached, the login screen offers **Continue without
-saving scans**. Only the General role logs in here; E-Wealth and Partner keep
-their own logins. Portfolio data goes only to this backend.
+Settings (in `.env` or the environment):
+
+| Setting | Default |
+|---|---|
+| `XRAY_DB_FILE` | `data/wealthgenix.db` (next to `server.py`, git-ignored, never served) |
+| `XRAY_DEMO_MOBILE`, `XRAY_DEMO_OTP`, `XRAY_DEMO_NAME` | `9876543210`, `1234`, `Demo investor` |
+| `XRAY_SESSION_DAYS` | `30` |
+| `XRAY_BACKEND_URL` | empty = this server. Set it (or open the page with `?api=https://host`, cleared with `?api=self`) only to use a separate backend later. |
+
+If the server can't be reached (for example a static `build.py` copy with no
+server), the login screen offers **Continue without saving scans**. Only the
+General role logs in here; E-Wealth and Partner keep their own logins. Portfolio
+data stays on this server.
 
 ## Two flavors: NJ presentation and real users
 
