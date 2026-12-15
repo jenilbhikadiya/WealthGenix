@@ -1988,3 +1988,23 @@ body.pd-chat-open .pd-chat { transform: none; opacity: 1; visibility: visible; t
 .switch .uplift { color: var(--primary); background: rgba(var(--primary-rgb), .1); }
 .heat-scale .ramp { width: 120px !important; height: 10px !important; }
 .p-btns .btn-ghost { padding-inline: 16px; }
+/* Header: links never draw over the controls. With the "Scan your portfolio"
+   button showing there is less room, so Trust and the "View as" label give
+   way earlier. The saved-scans screen has its own "Scan a new portfolio"
+   button, so the header one stays hidden there (one scan CTA at a time). */
+.nav-links { overflow: hidden; }
+@media (max-width: 1599px) { .nav.show-cta .nav-links a[href="#trust"] { display: none; } }
+@media (max-width: 1439px) { .nav.show-cta .role-sel > span { display: none; } }
+body:has(#history:not([hidden])) .nav-cta { display: none; }
+/* Saved scans ("Your previous scans"): its own full-width band that flows into
+   the hero below, room under the cards, heading and button on one baseline. */
+.history { position: relative; padding: 108px 0 56px; }
+.history::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); pointer-events: none;
+  background: radial-gradient(900px 400px at 85% 0%, rgba(var(--primary-rgb), .08), transparent 65%); border-bottom: 1px solid var(--line); }
+:root[data-theme="light"] .history::before { background: radial-gradient(900px 400px at 85% 0%, rgba(var(--primary-rgb), .08), transparent 65%), linear-gradient(180deg, #eefaf7, #fff); }
+.history-head { align-items: flex-end; margin-bottom: 24px; }
+.history-head h2 { font-size: clamp(26px, 3vw, 36px); }
+.history-head .btn { flex: none; }
+.history-list { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.scan-item { min-height: 112px; }
+@media (max-width: 640px) { .history { padding: 92px 0 36px; } .history-head .btn { width: 100%; justify-content: center; } }
