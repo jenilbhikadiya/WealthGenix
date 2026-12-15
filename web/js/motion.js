@@ -45,7 +45,7 @@
       if (scrolling || document.hidden || t - lastT < 32) return;
       lastT = t;
       const light = isLight();
-      if (light !== lastLight) { lastLight = light; rgb = (getComputedStyle(document.documentElement).getPropertyValue("--particle-rgb") || "").trim() || (light ? "215,24,47" : "255,120,130"); }
+      if (light !== lastLight) { lastLight = light; rgb = (getComputedStyle(document.documentElement).getPropertyValue("--particle-rgb") || "").trim() || (light ? "13,148,136" : "45,212,191"); }
       const dot = `rgba(${rgb},${light ? .32 : .5})`, op = light ? .11 : .15;
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = dot;

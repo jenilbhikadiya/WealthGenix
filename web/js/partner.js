@@ -20,7 +20,7 @@
 
   let me = null, clients = [], selected = null, detail = {}, filter = "all", search = "", toast = () => {};
   const chats = {}; // client id (or "book") -> [{role, content}]
-  let pending = null;
+  let pending = null, openChat = () => {};
 
   function greeting() { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; }
 
@@ -84,10 +84,10 @@
     const o = me.overview;
     const need = clients.filter(c => c.alerts.length).sort((a, b) => b.alerts.length - a.alerts.length).slice(0, 5);
     $("#pdClient").innerHTML = `
-      <div class="pd-c-head"><div><small class="muted">Whole book</small><h3>${clients.length} people · ₹${fmt(o.aumWithNJ + o.outsideNJ)} tracked</h3></div></div>
-      <h4>Who needs a call this week</h4>
-      <ul class="pd-alerts">${need.map(c => `<li><button type="button" class="link-btn" data-open="${c.id}">${esc(c.name)}</button> <span>${c.alerts.map(a => ALERT[a] || a).join(" · ")}</span></li>`).join("")}</ul>
-      <p class="muted small">Pick a client on the left to see their portfolio, or ask the copilot about the whole book.</p>`;
+      <section class="pd-sec pd-hero-card glass"><div class="pd-c-head"><div><small class="muted">Whole book</small><h3>${clients.length} people · ₹${fmt(o.aumWithNJ + o.outsideNJ)} tracked</h3>
+        <p class="muted small">Pick a client on the left to see their portfolio, or ask the copilot about the whole book.</p></div></div></section>
+      <section class="pd-sec glass"><h4>Who needs a call this week</h4>
+      <ul class="pd-calls">${need.map(c => `<li><button type="button" data-open="${c.id}"><span class="avatar">${esc(c.avatar)}</span><span class="pd-call-main"><b>${esc(c.name)}</b><span class="pd-tags">${c.alerts.map(a => `<em class="t-${a}">${ALERT[a] || a}</em>`).join("")}</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></li>`).join("")}</ul></section>`;
     $("#pdClient").onclick = e => { const b = e.target.closest("[data-open]"); if (b) select(b.dataset.open); };
   }
 
@@ -100,33 +100,37 @@
     const sev = { high: "bad", medium: "warn", low: "", good: "ok" };
     $("#pdClient").onclick = null;
     $("#pdClient").innerHTML = `
-      <div class="pd-c-head">
-        <span class="avatar lg">${esc(p.avatar)}</span>
-        <div><h3>${esc(p.name)}, ${p.age}</h3><small class="muted">${esc(p.city)} · ${c.relationship === "lead" ? "Lead: " + esc(c.leadSource) : "Client since " + esc(p.clientSince)} · PAN ${esc(p.panMasked)}</small>
-          <div class="pd-chips"><span>Risk profile: ${esc(p.riskProfile)}</span><span>${esc(p.goal.name)}: ₹${fmt(p.goal.amount)} in ${p.goal.years} yrs</span>${p.swpMonthly ? `<span>SWP ₹${fmt(p.swpMonthly)}/mo</span>` : ""}</div></div>
-        <div class="pd-ring s-${x.score >= 80 ? "ok" : x.score >= 65 ? "warn" : "bad"}"><b>${x.score}</b><small>${esc(x.grade)}</small></div>
-      </div>
-      <div class="pd-mini">
-        <div><small>Portfolio</small><b>₹${fmt(s.totalValue)}</b></div>
-        <div><small>Gain</small><b class="${s.totalValue >= s.invested ? "pos" : "neg"}">₹${fmt(s.totalValue - s.invested)}</b></div>
-        <div><small>With NJ</small><b>₹${fmt(s.njValue)}</b></div>
-        <div><small>Outside NJ</small><b>₹${fmt(s.outsideValue)}</b></div>
-        <div><small>Active SIPs</small><b>₹${fmt(s.sipMonthly)}/mo</b></div>
-      </div>
-      ${c.alerts.length ? `<ul class="pd-alerts">${c.alerts.map(a => `<li class="${sev[a.severity] || ""}"><b>${esc(a.title)}</b> <span>${esc(a.detail)}</span></li>`).join("")}</ul>` : `<p class="pd-ok">No alerts. Portfolio in line with the profile.</p>`}
-      <h4>Asset classes</h4>
-      ${bar(s.assetClasses, "assetClass")}
-      <ul class="pd-legend">${s.assetClasses.map(a => `<li><i style="background:${CLASS_COLOR[a.assetClass]}"></i><b>${esc(a.assetClass)} ${a.share}%</b> ₹${fmt(a.value)} <small>${esc(a.products.join(", "))}</small></li>`).join("")}</ul>
-      <p class="muted small">Look-through: ${look.map(v => `${v.k} ${v.share}%`).join(" · ")}</p>
-      <h4>Holdings</h4>
-      <div class="pd-table-wrap"><table class="pd-table"><thead><tr><th>Holding</th><th>Category</th><th>Value</th><th>Gain</th><th>Held</th></tr></thead><tbody>
-        ${c.holdings.map(h => `<tr><td>${esc(h.name)}${h.sip ? `<small>SIP ₹${fmt(h.sip.amount)} · ${esc(h.sip.status)}</small>` : ""}</td><td>${esc(h.category)}${h.risk ? `<small>${esc(h.risk)} risk</small>` : ""}</td><td>₹${fmt(h.value)}</td><td class="${h.gain >= 0 ? "pos" : "neg"}">${h.gain >= 0 ? "+" : ""}${h.gainPct}%</td><td>${h.source === "nj" ? "NJ" : `<em class="out">Outside</em>`}</td></tr>`).join("")}
-      </tbody></table></div>
+      <section class="pd-sec pd-hero-card glass">
+        <div class="pd-c-head">
+          <span class="avatar lg">${esc(p.avatar)}</span>
+          <div class="pd-c-id"><h3>${esc(p.name)}, ${p.age}</h3><small class="muted">${esc(p.city)} · ${c.relationship === "lead" ? "Lead: " + esc(c.leadSource) : "Client since " + esc(p.clientSince)} · PAN ${esc(p.panMasked)}</small>
+            <div class="pd-chips"><span>Risk profile: ${esc(p.riskProfile)}</span><span>${esc(p.goal.name)}: ₹${fmt(p.goal.amount)} in ${p.goal.years} yrs</span>${p.swpMonthly ? `<span>SWP ₹${fmt(p.swpMonthly)}/mo</span>` : ""}</div></div>
+          <div class="pd-ring s-${x.score >= 80 ? "ok" : x.score >= 65 ? "warn" : "bad"}"><b>${x.score}</b><small>${esc(x.grade)}</small></div>
+        </div>
+        <div class="pd-mini">
+          <div><small>Portfolio</small><b>₹${fmt(s.totalValue)}</b></div>
+          <div><small>Gain</small><b class="${s.totalValue >= s.invested ? "pos" : "neg"}">₹${fmt(s.totalValue - s.invested)}</b></div>
+          <div><small>With NJ</small><b>₹${fmt(s.njValue)}</b></div>
+          <div><small>Outside NJ</small><b>₹${fmt(s.outsideValue)}</b></div>
+          <div><small>Active SIPs</small><b>₹${fmt(s.sipMonthly)}/mo</b></div>
+        </div>
+      </section>
+      <section class="pd-sec glass"><h4>Needs attention</h4>
+        ${c.alerts.length ? `<ul class="pd-alerts">${c.alerts.map(a => `<li class="${sev[a.severity] || ""}"><b>${esc(a.title)}</b><span>${esc(a.detail)}</span></li>`).join("")}</ul>` : `<p class="pd-ok">No alerts. Portfolio in line with the profile.</p>`}
+      </section>
       <div class="pd-two">
-        <div><h4>Goal</h4><div class="goal-bar"><i style="width:${Math.min(100, g.progress || 0)}%"></i><span>${g.progress ?? "–"}%</span></div>
-          <p class="muted small">${g.shortfall ? `Short by ₹${fmt(g.shortfall)}; about ₹${fmt(g.extraSipNeeded)}/month more SIP closes it.` : "On track at current SIPs."}</p></div>
-        <div><h4>Top actions from the scan</h4><ol class="pd-actions">${x.actions.slice(0, 3).map(a => `<li><b>${esc(a.title)}</b> <span>${esc(a.detail)}</span></li>`).join("")}</ol></div>
-      </div>`;
+        <section class="pd-sec glass"><h4>Asset classes</h4>
+          ${bar(s.assetClasses, "assetClass")}
+          <ul class="pd-legend">${s.assetClasses.map(a => `<li><i style="background:${CLASS_COLOR[a.assetClass]}"></i><b>${esc(a.assetClass)} ${a.share}%</b> ₹${fmt(a.value)} <small>${esc(a.products.join(", "))}</small></li>`).join("")}</ul>
+          <p class="muted small">Look-through: ${look.map(v => `${v.k} ${v.share}%`).join(" · ")}</p></section>
+        <section class="pd-sec glass"><h4>Goal</h4><div class="goal-bar"><i style="width:${Math.min(100, g.progress || 0)}%"></i><span>${g.progress ?? "–"}%</span></div>
+          <p class="muted small">${g.shortfall ? `Short by ₹${fmt(g.shortfall)}; about ₹${fmt(g.extraSipNeeded)}/month more SIP closes it.` : "On track at current SIPs."}</p></section>
+      </div>
+      <section class="pd-sec glass"><h4>Holdings</h4>
+        <div class="pd-table-wrap"><table class="pd-table"><thead><tr><th>Holding</th><th>Category</th><th>Value</th><th>Gain</th><th>Held</th></tr></thead><tbody>
+          ${c.holdings.map(h => `<tr><td>${esc(h.name)}${h.sip ? `<small>SIP ₹${fmt(h.sip.amount)} · ${esc(h.sip.status)}</small>` : ""}</td><td>${esc(h.category)}${h.risk ? `<small>${esc(h.risk)} risk</small>` : ""}</td><td>₹${fmt(h.value)}</td><td class="${h.gain >= 0 ? "pos" : "neg"}">${h.gain >= 0 ? "+" : ""}${h.gainPct}%</td><td>${h.source === "nj" ? `<em class="in">NJ</em>` : `<em class="out">Outside</em>`}</td></tr>`).join("")}
+        </tbody></table></div></section>
+      <section class="pd-sec glass"><h4>Top actions from the scan</h4><ol class="pd-actions">${x.actions.slice(0, 3).map(a => `<li><b>${esc(a.title)}</b><span>${esc(a.detail)}</span></li>`).join("")}</ol></section>`;
   }
 
   // ---------------------------------------------------------------- copilot
@@ -140,6 +144,16 @@
     $("#pdChips").onclick = e => { const b = e.target.closest("button"); if (b) ask(b.textContent); };
     $("#pdChatClear").onclick = () => { if (pending) pending.abort(); chats[selected || "book"] = []; setChat(); };
     $("#pdStop").onclick = () => { if (pending) pending.abort(); };
+    // The copilot is a side panel: one floating button opens it, Close or Esc hides it.
+    const open = on => {
+      document.body.classList.toggle("pd-chat-open", on);
+      $("#pdCopilotBtn").setAttribute("aria-expanded", String(on));
+      if (on) setTimeout(() => $("#pdChatInput").focus({ preventScroll: true }), 300);
+    };
+    $("#pdCopilotBtn").onclick = () => open(!document.body.classList.contains("pd-chat-open"));
+    $("#pdChatClose").onclick = () => open(false);
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("pd-chat-open")) open(false); });
+    openChat = open;
   }
   function setChat() {
     const c = clients.find(x => x.id === selected);
@@ -189,6 +203,7 @@
   }
 
   async function ask(q) {
+    openChat(true);
     if (pending) pending.abort();
     const key = selected || "book";
     const hist = chats[key] = chats[key] || [];
