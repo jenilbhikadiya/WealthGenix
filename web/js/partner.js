@@ -11,7 +11,8 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = n => root.XRayEngine.fmt(n);
   const R = () => root.NJRoles;
-  const CLASS_COLOR = { Equity: "var(--primary)", Debt: "#60a5fa", Hybrid: "var(--accent)", Gold: "#facc15", equity: "var(--primary)", debt: "#60a5fa", cash: "#94a3b8", gold: "#facc15" };
+  // Calm chart palette (css: --v1..--v6, "Chart palette"): colour follows the asset class.
+  const CLASS_COLOR = { Equity: "var(--v2)", Debt: "var(--v1)", Hybrid: "var(--v4)", Gold: "var(--v3)", equity: "var(--v2)", debt: "var(--v1)", cash: "var(--v-muted)", gold: "var(--v3)" };
   const ALERT = {
     sip_stopped: "SIP stopped", risk_mismatch: "Risk mismatch", idle_cash: "Idle cash", outside_assets: "Money outside NJ",
     goal_at_risk: "Goal at risk", high_cost: "High cost", low_score: "Low score",
@@ -135,9 +136,9 @@
 
   // ---------------------------------------------------------------- copilot
   function chipsFor(c) {
-    if (!c) return ["How is my book doing?", "Which clients have stopped SIPs?", "Who has money outside NJ?", "Whose portfolio is riskier than their risk profile?"];
+    if (!c) return ["How is my book doing?", "Show my book as a chart", "Which clients have stopped SIPs?", "Who has money outside NJ?", "Whose portfolio is riskier than their risk profile?"];
     const n = c.name.split(" ")[0];
-    return [`Which asset classes does ${n} invest in?`, "Give me talking points for my call", `Is ${n}'s portfolio within the risk profile?`, "Show the SIPs", "Is the goal on track?"];
+    return [`Which asset classes does ${n} invest in?`, `Show ${n}'s portfolio as a chart`, "Give me talking points for my call", `Is ${n}'s portfolio within the risk profile?`, "Show the SIPs", "Is the goal on track?"];
   }
   function initChat() {
     $("#pdChatForm").addEventListener("submit", e => { e.preventDefault(); const v = $("#pdChatInput").value.trim(); if (v) { $("#pdChatInput").value = ""; ask(v); } });
@@ -163,15 +164,16 @@
     log.innerHTML = "";
     const hist = chats[selected || "book"] || [];
     if (!hist.length) addMsg("bot", c ? `Ask me anything about ${c.name.split(" ")[0]}'s portfolio. I answer only from NJ's data for this client, and show which lookups I used.` : "Ask me about your client book: stopped SIPs, risk mismatches, money outside NJ, goals at risk.");
-    hist.forEach(m => addMsg(m.role === "user" ? "me" : "bot", m.content, m.tools, m.mode));
+    hist.forEach(m => addMsg(m.role === "user" ? "me" : "bot", m.content, m.tools, m.mode, m.html));
     $("#pdChips").innerHTML = chipsFor(c).map(x => `<button type="button">${esc(x)}</button>`).join("");
   }
   const TOOL_LABEL = { book_overview: "book overview", list_clients: "client list", get_client_profile: "profile", get_asset_allocation: "asset allocation", get_holdings: "holdings", get_sips: "SIPs", get_transactions: "transactions", get_xray: "scan", get_goal_progress: "goal", get_alerts: "alerts", web_search: "web search", fetch_page: "web page" };
-  function addMsg(who, text, tools, mode) {
+  function addMsg(who, text, tools, mode, html) {
     const d = document.createElement("div");
     d.className = "msg " + who;
     if (who === "bot" && root.XRayMarkdown) root.XRayMarkdown.render(d, text);
     else { d.textContent = text; if (window.XRayLinkify) window.XRayLinkify(d); }
+    if (html) { d.classList.add("has-chart"); d.insertAdjacentHTML("beforeend", html); } // built here from NJ data, values escaped
     if (tools && tools.length) {
       const t = document.createElement("div");
       t.className = "pd-trace";
@@ -195,11 +197,45 @@
     if ((AI0.rankIntent(messages) && !/\b(his|her|their|client'?s?|my clients?)\b/i.test(q)) || AI0.marketOf(q) !== "India"
       || (AI0.isAum(q) && !/\b(his|her|their|client'?s?|my clients?|book)\b/i.test(q)))
       return { content: await AI0.chat(null, messages, lang), tools: [], mode: "general" };
+    if (CHART_RX.test(q)) { const ch = chartReply(clientId); if (ch) return ch; }
     const r = await R().ask({ messages, clientId, lang, signal });
     if (r.reply) return { content: r.reply, tools: r.tools, mode: r.mode };
     const AI = root.XRayAI;
-    const general = AI.rankIntent(messages) || AI.marketOf(q) !== "India" || /\b(what|how|why|explain|which|when|should|can|is|are|does)\b/i.test(q);
+    // A partner never gets the investor's "run a free scan" fallback: without a
+    // live model, a question with no general topic gets the copilot's own help.
+    const topic = AI.generalTopic(q);
+    const general = (AI.rankIntent(messages) || AI.marketOf(q) !== "India" || /\b(what|how|why|explain|which|when|should|can|is|are|does)\b/i.test(q))
+      && (AI.status.live || !["default", "review", "hi"].includes(topic));
     return { content: general ? await AI.chat(null, messages, lang) : r.help, tools: [], mode: general ? "general" : null };
+  }
+
+  // "Show me a chart / graph of ..." draws charts from the same NJ data the
+  // desk shows (no model needed, nothing leaves the server).
+  const CHART_RX = /\b(chart|charts|graph|graphs|plot|visual|visuali[sz]e|image|picture|diagram|pie)\b|ग्राफ|चार्ट|ગ્રાફ|ચાર્ટ/i;
+  function hbars(rows, max, color) {
+    return `<div class="mc-bars">${rows.map(r => `<div class="mc-row" title="${esc(r.label)}: ${esc(r.value)}"><span class="mc-nm">${esc(r.label)}</span><span class="mc-track"><i style="width:${Math.max(1, r.n / max * 100)}%;background:${r.color || color}"></i></span><b>${esc(r.value)}</b></div>`).join("")}</div>`;
+  }
+  function chartReply(clientId) {
+    if (clientId) {
+      const c = detail[clientId];
+      if (!c) return null;
+      const s = c.summary, g = c.xray.goal || {}, n = c.profile.name.split(" ")[0];
+      const hs = c.holdings.slice().sort((a, b) => b.value - a.value);
+      const hmax = Math.max(1, ...hs.map(h => h.value));
+      const html = `<div class="msg-chart"><h5>Asset classes</h5>${bar(s.assetClasses, "assetClass")}
+          <ul class="mc-legend">${s.assetClasses.filter(a => a.share > 0).map(a => `<li><i style="background:${CLASS_COLOR[a.assetClass] || "var(--v-muted)"}"></i>${esc(a.assetClass)} <b>${a.share}%</b></li>`).join("")}</ul></div>
+        <div class="msg-chart"><h5>Holdings by value</h5>${hbars(hs.map(h => ({ label: h.name, n: h.value, value: "₹" + fmt(h.value), color: h.source === "nj" ? "var(--v1)" : "var(--v-muted)" })), hmax)}
+          <ul class="mc-legend"><li><i style="background:var(--v1)"></i>With NJ</li><li><i style="background:var(--v-muted)"></i>Outside NJ</li></ul></div>
+        ${g.progress != null ? `<div class="msg-chart"><h5>Goal: ${esc(c.profile.goal.name)}</h5>${hbars([{ label: "Reached", n: Math.min(100, g.progress), value: g.progress + "%" }], 100, "var(--v1)")}</div>` : ""}`;
+      return { content: `Here are ${n}'s charts from NJ's records: asset classes, holdings by value and goal progress.`, html, tools: [{ name: "get_asset_allocation" }, { name: "get_holdings" }, { name: "get_goal_progress" }], mode: "offline" };
+    }
+    if (!clients.length) return null;
+    const cs = clients.slice().sort((a, b) => b.totalValue - a.totalValue);
+    const vmax = Math.max(1, ...cs.map(c => c.totalValue));
+    const html = `<div class="msg-chart"><h5>Clients by portfolio value</h5>${hbars(cs.map(c => ({ label: c.name, n: c.totalValue, value: "₹" + fmt(c.totalValue) })), vmax, "var(--v2)")}</div>
+      <div class="msg-chart"><h5>Wealth Health Score</h5>${hbars(cs.slice().sort((a, b) => a.score - b.score).map(c => ({ label: c.name, n: c.score, value: String(c.score), color: c.score >= 80 ? "var(--v1)" : c.score >= 65 ? "var(--v3)" : "var(--c-bad)" })), 100)}
+        <ul class="mc-legend"><li><i style="background:var(--v1)"></i>80+</li><li><i style="background:var(--v3)"></i>65 to 79</li><li><i style="background:var(--c-bad)"></i>Below 65</li></ul></div>`;
+    return { content: "Here is your book in charts, from NJ's records: clients by portfolio value, and their Wealth Health Scores.", html, tools: [{ name: "book_overview" }], mode: "offline" };
   }
 
   async function ask(q) {
@@ -225,7 +261,7 @@
     pending = null; $("#pdStop").hidden = true;
     wait.remove();
     hist.push({ role: "assistant", ...out });
-    if (selected === key || (key === "book" && !selected)) addMsg("bot", out.content, out.tools, out.mode);
+    if (selected === key || (key === "book" && !selected)) addMsg("bot", out.content, out.tools, out.mode, out.html);
   }
 
   root.PartnerDesk = { init, select, ask, answer };

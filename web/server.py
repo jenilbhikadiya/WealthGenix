@@ -1215,6 +1215,12 @@ class Handler(SimpleHTTPRequestHandler):
             funds = [f for f in body.get("funds", []) if isinstance(f, dict) and f.get("id")][:40]
             return self.send_json(200, marketdata.market(funds, body.get("benchmark")))
 
+        if path == "/api/growth":
+            if os.environ.get("XRAY_LIVE_DATA", "1") == "0":
+                return self.send_json(503, {"error": "live data disabled"})
+            funds = [f for f in body.get("funds", []) if isinstance(f, dict) and f.get("id")][:40]
+            return self.send_json(200, marketdata.growth(funds))
+
         if path == "/api/nj/ask":
             return self.nj_ask(body)
 

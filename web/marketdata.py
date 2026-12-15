@@ -162,6 +162,97 @@ def market(funds, benchmark_query=None):
 
 
 # --------------------------------------------------------------------------
+# Growth chart: "your portfolio vs the market". NSE does not publish a free
+# index API, so each index line is the AMFI NAV history of an index fund that
+# tracks it (index return minus a small expense ratio), the same way the
+# Nifty 50 benchmark above is built. Several candidate funds per index: the
+# first one whose name matches every word wins.
+# --------------------------------------------------------------------------
+INDEX_PROXIES = [
+    ("nifty50", "Nifty 50", ["UTI Nifty 50 Index Fund", "HDFC Index Fund Nifty 50 Plan", "ICICI Prudential Nifty 50 Index Fund"]),
+    ("midcap150", "Nifty Midcap 150", ["Motilal Oswal Nifty Midcap 150 Index Fund", "Nippon India Nifty Midcap 150 Index Fund", "ICICI Prudential Nifty Midcap 150 Index Fund"]),
+    ("smallcap250", "Nifty Smallcap 250", ["Motilal Oswal Nifty Smallcap 250 Index Fund", "Nippon India Nifty Smallcap 250 Index Fund"]),
+    ("next50", "Nifty Next 50", ["UTI Nifty Next 50 Index Fund", "ICICI Prudential Nifty Next 50 Index Fund"]),
+    ("nifty500", "Nifty 500", ["Motilal Oswal Nifty 500 Index Fund", "Motilal Oswal Nifty 500 Fund", "HDFC Nifty 500 Index Fund"]),
+]
+GROWTH_YEARS = 5
+
+
+def _resolve_strict(query):
+    words = [w for w in re.split(r"\W+", query.lower()) if w and w not in ("fund", "plan", "the")]
+    for r in search(query, limit=40):
+        n = r["name"].lower()
+        if all(w in n for w in words) and "direct" in n and "growth" in n:
+            return r["code"], r["name"]
+    return None, None
+
+
+def history(code, years=GROWTH_YEARS):
+    """NAV history of one scheme, oldest first: every point of the last 60 days,
+    one point a week before that, back `years` years. [[iso date, nav], ...]"""
+    raw = _get(f"{MF_API}/mf/{int(code)}")
+    today = date.today()
+    pts = []
+    for p in raw.get("data", []):
+        try:
+            d = _parse(p["date"])
+            v = float(p["nav"])
+        except (KeyError, ValueError):
+            continue
+        if d <= today and v > 0:
+            pts.append((d, v))
+    if not pts:
+        raise ValueError(f"no NAV history for {code}")
+    pts.sort()
+    last = pts[-1][0]
+    start, recent = last - timedelta(days=round(365.25 * years) + 7), last - timedelta(days=60)
+    out, week = [], None
+    for i, (d, v) in enumerate(pts):
+        if d < start:
+            continue
+        if d >= recent:
+            out.append([d.isoformat(), v])
+            continue
+        wk = d.isocalendar()[:2]
+        nxt = pts[i + 1][0].isocalendar()[:2] if i + 1 < len(pts) else None
+        if wk != nxt:  # last trading day of the week
+            out.append([d.isoformat(), v])
+    return {"name": raw.get("meta", {}).get("scheme_name"), "navDate": last.isoformat(), "points": out}
+
+
+def growth(funds):
+    """Index lines plus NAV histories for the given {id, code?|query?} holdings.
+    Errors are per series, never fatal."""
+    out = {"asOf": None, "indices": {}, "funds": {}, "errors": {}, "source": SOURCE_AMFI}
+    dates = []
+    for key, name, queries in INDEX_PROXIES:
+        try:
+            override = os.environ.get("XRAY_INDEX_" + key.upper())
+            code, proxy = (int(override), None) if override else (None, None)
+            for q in ([] if code else queries):
+                code, proxy = _resolve_strict(q)
+                if code:
+                    break
+            if not code:
+                raise ValueError("no index fund found")
+            h = history(code)
+            out["indices"][key] = {"name": name, "proxy": proxy or h["name"], "points": h["points"]}
+            dates.append(h["navDate"])
+        except Exception as e:
+            out["errors"][key] = str(e)
+    for f in funds:
+        try:
+            code = f.get("code") or resolve(f["query"])
+            if not code:
+                raise ValueError("not found")
+            out["funds"][f["id"]] = history(code)["points"]
+        except Exception as e:
+            out["errors"][f.get("id", "?")] = str(e)
+    out["asOf"] = max(dates) if dates else None
+    return out
+
+
+# --------------------------------------------------------------------------
 # Market-wide ranking: "top 10 mutual funds in India by 1-year return".
 # The scheme list and SEBI categories come from AMFI's daily NAVAll.txt (every
 # open-ended scheme in India). Returns come from each scheme's AMFI NAV
