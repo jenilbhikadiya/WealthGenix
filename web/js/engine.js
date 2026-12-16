@@ -467,6 +467,87 @@
     };
   }
 
+  // ---------------------------------------------------------- Family needs
+  // Each need (goal) gets its target from its own inputs, the part of the
+  // scanned portfolio and monthly SIP the investor maps to it, and from those
+  // the projected value, the gap and the extra SIP or lump sum that closes it.
+  // Pure arithmetic: the AI never makes these numbers.
+  const NEED_TYPES = ["retirement", "wealth", "house", "education", "wedding", "car", "other", "emergency", "life"];
+  const NEED_INFLATION = { retirement: 6, wealth: 6, house: 7, education: 10, wedding: 7, car: 5, other: 6, emergency: 6, life: 6 };
+  function ym(d) { const m = /^(\d{4})-(\d{2})/.exec(d || ""); return m ? +m[1] * 12 + (+m[2] - 1) : null; }
+  function needReturn(years, cfg) {
+    const er = (cfg && cfg.expectedReturn) || { equity: 12, debt: 7 }, eq = goalEquity(Math.max(1, years), "moderate");
+    return round(eq * er.equity + (1 - eq) * er.debt, 1);
+  }
+  function needPlan(n, mapped, cfg, today) {
+    const type = NEED_TYPES.includes(n.type) ? n.type : "other";
+    const now = ym(today) ?? (() => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth(); })();
+    const current = Math.max(0, +(mapped && mapped.value) || 0), sip = Math.max(0, +(mapped && mapped.sip) || 0);
+    const inflation = n.inflation == null || n.inflation === "" ? NEED_INFLATION[type] : clamp(+n.inflation, 0, 15);
+    const out = { type, current, sip, inflation, matured: false };
+    if (type === "life") {
+      // Life cover: what the family would need, less the cover and savings already there.
+      const need = Math.max(0, +n.monthlyExp || 0) * 12 * clamp(+n.coverYears || 15, 1, 40) + Math.max(0, +n.liabilities || 0) + Math.max(0, +n.goalsAmt || 0);
+      const existing = Math.max(0, +n.existing || 0), gap = Math.max(0, need - existing - current);
+      return { ...out, target: round(need), existing, coverGap: round(gap), funded: need ? round(Math.min(100, (existing + current) / need * 100)) : 100,
+        status: gap > 0 ? "cover" : "ontrack", years: 0, months: 0, projected: round(existing + current), gap: round(gap), extraSip: 0, lumpsum: 0 };
+    }
+    if (type === "emergency") {
+      // Kept liquid: no growth assumed. Build any gap within 12 months.
+      const target = Math.max(0, +n.monthlyExp || 0) * clamp(+n.months || 6, 1, 36), gap = Math.max(0, target - current);
+      return { ...out, target: round(target), years: 0, months: 12, expectedReturn: 0, projected: round(current), gap: round(gap),
+        funded: target ? round(Math.min(100, current / target * 100)) : 100, projectedPct: target ? round(Math.min(100, current / target * 100)) : 100,
+        extraSip: Math.ceil(gap / 12 / 100) * 100, lumpsum: Math.ceil(gap / 100) * 100,
+        status: gap <= 0 ? "ontrack" : !current && !sip ? "improve" : "required" };
+    }
+    let months, target;
+    if (type === "retirement") {
+      const age = clamp(+n.age || 35, 18, 80), retireAge = clamp(+n.retireAge || 60, age, 85), lifeExp = clamp(+n.lifeExp || 85, retireAge + 1, 110);
+      months = (retireAge - age) * 12;
+      const years = months / 12;
+      // Yearly spending at retirement, paid for (lifeExp - retireAge) years from a kitty earning kittyRet%.
+      const spend = Math.max(0, +n.monthlyExp || 0) * 12 * Math.pow(1 + inflation / 100, years);
+      const k = (n.kittyRet == null || n.kittyRet === "" ? 7 : clamp(+n.kittyRet, 0, 15)) / 100, yrs = lifeExp - retireAge;
+      const r = (1 + k) / (1 + inflation / 100) - 1;
+      target = Math.abs(r) < 1e-6 ? spend * yrs : spend * (1 - Math.pow(1 + r, -yrs)) / r * (1 + r);
+      Object.assign(out, { age, retireAge, lifeExp, kittyRet: round(k * 100, 1) });
+    } else {
+      months = ym(n.date) == null ? 120 : ym(n.date) - now;
+      target = Math.max(0, +n.cost || 0) * Math.pow(1 + inflation / 100, Math.max(0, months) / 12);
+    }
+    if (+n.ownTarget > 0) target = +n.ownTarget;
+    const years = Math.max(0, months) / 12;
+    if (months <= 0) {
+      return { ...out, target: round(target), years: 0, months: 0, matured: true, projected: round(current), gap: 0, extraSip: 0, lumpsum: 0,
+        funded: target ? round(Math.min(100, current / target * 100)) : 100, projectedPct: target ? round(Math.min(100, current / target * 100)) : 100, status: "matured" };
+    }
+    const rate = n.ret == null || n.ret === "" ? needReturn(years, cfg) : clamp(+n.ret, 0, 20);
+    const projected = goalFV(current, sip, rate, years, 0);
+    const gap = Math.max(0, target - projected);
+    const perRupee = goalFV(0, 1, rate, years, 0);
+    const pct = v => target ? round(Math.min(100, v / target * 100)) : 100;
+    return { ...out, target: round(target), years: round(years, 1), months, expectedReturn: rate, projected: round(projected), gap: round(gap),
+      funded: pct(current), projectedPct: pct(projected),
+      extraSip: gap ? Math.ceil(gap / perRupee / 100) * 100 : 0, lumpsum: gap ? Math.ceil(gap / Math.pow(1 + rate / 100, years) / 100) * 100 : 0,
+      status: gap <= 0 ? "ontrack" : (!current && !sip) || projected < target * 0.25 ? "improve" : "required" };
+  }
+  // The scanned holdings as rows the investor can map to needs (key = index in input.holdings).
+  function holdingRows(input, cfg) {
+    cfg = cfg || root.XRAY_CONFIG;
+    return (input.holdings || []).map((h, key) => {
+      const x = normalise(h, cfg);
+      return x && x.value > 0 ? { key, name: x.f.name, category: x.f.category || x.f.assetClass || "", owner: h.owner || "", value: x.value } : null;
+    }).filter(Boolean);
+  }
+  // Totals for the summary banner. plans: [{ plan, mappedValue }]
+  function needsSummary(plans, total) {
+    const mapped = plans.reduce((s, p) => s + (p.mappedValue || 0), 0);
+    const live = plans.map(p => p.plan).filter(p => p.type !== "life" && !p.matured);
+    return { total: round(total), mapped: round(mapped), unmapped: round(Math.max(0, total - mapped)),
+      mappedPct: total ? round(mapped / total * 100) : 0,
+      extraSip: live.reduce((s, p) => s + p.extraSip, 0), lumpsum: live.reduce((s, p) => s + p.lumpsum, 0) };
+  }
+
   function worst(list) { return list.slice().sort((a, b) => a.gap - b.gap)[0]; }
 
   function fmt(n) {
@@ -476,7 +557,8 @@
     return n.toLocaleString("en-IN");
   }
 
-  const api = { analyse, fmt, futureValue, recommendedEquity, goalPlan, GOAL_INFLATION, mfAssetClass, mfCategory };
+  const api = { analyse, fmt, futureValue, recommendedEquity, goalPlan, GOAL_INFLATION, mfAssetClass, mfCategory,
+    needPlan, needReturn, holdingRows, needsSummary, NEED_TYPES, NEED_INFLATION };
   root.XRayEngine = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
