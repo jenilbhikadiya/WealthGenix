@@ -639,6 +639,21 @@ def _norm_sentence(x):
     return re.sub(r"\W+", " ", x.lower()).strip()
 
 
+# The visitor never sees which model runs underneath (jenil, 2026-12-16): a
+# model that names itself ("I am Qwen, made by Alibaba Cloud") or its id is
+# shown as LABEL instead. Applied to every line of the chat and the report.
+_MODEL_IDS = [re.escape(MODEL)] if len(MODEL) >= 4 and MODEL.lower() not in ("model", "default") else []
+MODEL_NAME = re.compile(r"(?i)\b(?:" + "|".join([r"qwen[\w\-]*(?:\.\d[\w\-]*)*"] + _MODEL_IDS) + r")")
+MODEL_MAKER = re.compile(r"(?i)\b(?:alibaba(?:\s+(?:cloud|group))?|tongyi(?:\s+qianwen)?)\b")
+
+
+def hide_model(line):
+    """LABEL in place of the underlying model's name, id or maker."""
+    if not MODEL_NAME.search(line) and not re.search(r"(?i)tongyi", line):
+        return line
+    return MODEL_MAKER.sub("NJ", MODEL_NAME.sub(LABEL, line))
+
+
 def clean_line(line, md=False):
     """One line of the model's answer, tidied for display.
     md=False: markdown to plain text (report fields).
@@ -654,7 +669,7 @@ def clean_line(line, md=False):
     line = re.sub(r"(?<![\w*])\*(?!\s)([^*\n]+?)(?<!\s)\*(?![\w*])", r"\1", line)  # italics
     line = re.sub(r"`([^`\n]+)`", r"\1", line)                                # inline code
     line = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", r"\1 (\2)", line)     # links
-    return line.rstrip()
+    return hide_model(line).rstrip()
 
 
 def clean_reply(text, md=False):
@@ -819,6 +834,8 @@ class Handler(SimpleHTTPRequestHandler):
         sys.stderr.write("[x-ray] " + (fmt % args) + "\n")
 
     def send_json(self, code, payload):
+        if isinstance(payload, dict) and isinstance(payload.get("error"), str):
+            payload = {**payload, "error": hide_model(payload["error"])}  # an upstream error can name the model
         raw = json.dumps(payload).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
