@@ -18,6 +18,7 @@ import argparse
 import json
 import accounts
 import agentprompt
+import chatlog
 import marketdata
 import markettools
 import njdata
@@ -58,6 +59,8 @@ API_KEY = os.environ.get("XRAY_LLM_API_KEY", "")
 MODEL = os.environ.get("XRAY_LLM_MODEL", "qwen")
 # What visitors see ("Powered by NJ AI"): never the raw model id from the endpoint.
 LABEL = os.environ.get("XRAY_LLM_LABEL", "").strip() or "NJ AI"
+# For the developer's terminal only (chat logs): which model answered.
+MODEL_DESC = f"model {MODEL} @ {urllib.parse.urlparse(BASE_URL).netloc or BASE_URL}" if BASE_URL else "no model"
 AGENT_FILE = ROOT / os.environ.get("XRAY_AGENT_FILE", "agent/agent.md")
 TIMEOUT = float(os.environ.get("XRAY_LLM_TIMEOUT", "60"))  # seconds of silence from the model before giving up
 TEMPERATURE = float(os.environ.get("XRAY_LLM_TEMPERATURE", "0.4"))
@@ -479,6 +482,7 @@ def think_for(question) -> bool:
 
 def llm(messages, max_tokens=900, json_mode=False, up=None, think=None):
     up = up or Upstream()
+    t0 = time.time()
     body = {"messages": messages, "max_tokens": max_tokens + (THINK_EXTRA if think else 0), "_think": think}
     if json_mode:
         body["response_format"] = {"type": "json_object"}
@@ -496,10 +500,13 @@ def llm(messages, max_tokens=900, json_mode=False, up=None, think=None):
         # more try with room to spare before the caller falls back.
         finish = ((data.get("choices") or [{}])[0]).get("finish_reason")
         sys.stderr.write(f"[x-ray] model returned no answer text (finish_reason={finish}); retrying once\n")
+        chatlog.of(up).model(f"empty answer (finish_reason={finish}), asked once more without thinking")
         with post_model({**body, "max_tokens": max_tokens * 2, "_think": False}, up) as r:
             text = message_text(json.loads(r.read()))
     if not text:
         raise RuntimeError("the model returned an empty answer")
+    chatlog.of(up).model(f"answered without tools in {time.time() - t0:.1f} s ({'thinking on' if think else 'no thinking'}, "
+                         f"budget {max_tokens} tokens) → {len(text)} chars")
     return text
 
 
@@ -610,15 +617,22 @@ def llm_with_tools(messages, tools, execute, up=None, max_rounds=4, max_tokens=5
     budget = max_tokens + (THINK_EXTRA if think else 0)
 
     def final(extra):
+        if extra:
+            chatlog.of(up).model("tool rounds used up: told to answer from the tool results")
         body = {"messages": msgs + extra, "max_tokens": budget, "_think": think}
         text = strip_think(TOOL_CALL_TEXT.sub("", llm_raw(body, up)["choices"][0]["message"].get("content") or ""))
         if not text and think and not (up and up.cancelled):  # the thinking used the whole budget
             text = strip_think(TOOL_CALL_TEXT.sub("", llm_raw({**body, "_think": False, "max_tokens": max_tokens}, up)["choices"][0]["message"].get("content") or ""))
         return text
 
+    log = chatlog.of(up)
+    step = [0]
+
     def rounds(n, first):
         for i in range(n):
             body = {"messages": msgs, "max_tokens": budget, "tools": tools, "tool_choice": "auto", "_think": think}
+            t0 = time.time()
+            step[0] += 1
             try:
                 data = llm_raw(body, up)
             except urllib.error.HTTPError as e:
@@ -627,9 +641,12 @@ def llm_with_tools(messages, tools, execute, up=None, max_rounds=4, max_tokens=5
                 raise
             msg = data["choices"][0]["message"]
             calls = msg.get("tool_calls") or text_tool_calls(msg.get("content"))
+            took = f"round {step[0]} ({time.time() - t0:.1f} s{', thinking on' if think else ''})"
             if not calls:
                 text = strip_think(TOOL_CALL_TEXT.sub("", msg.get("content") or ""))
+                log.model(f"{took} → wrote the answer ({len(text)} chars)" if text else f"{took} → empty answer, asking once more")
                 return text or final([])
+            log.model(f"{took} → asked for " + ", ".join(str((c.get("function") or {}).get("name")) for c in calls))
             msgs.append({"role": "assistant", "content": "" if not msg.get("tool_calls") else strip_think(msg.get("content") or ""), "tool_calls": calls})
             fresh = 0
             for tc in calls:
@@ -657,12 +674,13 @@ def llm_with_tools(messages, tools, execute, up=None, max_rounds=4, max_tokens=5
     miss = check(reply) if check and reply else []
     if miss and not (up and up.cancelled):
         # Self-check: the answer skipped part of the question. One rewrite, then keep the better one.
-        sys.stderr.write(f"[x-ray] answer missed {miss}; asking for one corrected answer\n")
+        log.add("Self-check", f"the answer missed {', '.join(map(str, miss))}; asked the model for one corrected answer")
         msgs.append({"role": "assistant", "content": reply})
         msgs.append({"role": "user", "content": njdata.repair_note(miss)})
         fixed = rounds(2, False)
         if fixed and len(check(fixed)) < len(miss):
             reply = fixed
+        log.add("Self-check", "kept the corrected answer" if reply is fixed else "kept the first answer (the rewrite was not better)")
     return reply, trace
 
 
@@ -906,11 +924,12 @@ class Handler(SimpleHTTPRequestHandler):
         except (OSError, ValueError):
             return True
 
-    def model_events(self, work):
+    def model_events(self, work, log=None):
         """Run work(up, emit) on a worker thread and yield what it emits. While
         waiting for the model, keep checking whether the browser is still
         there; if it left, cancel the upstream call and raise Cancelled."""
         events, up = queue.Queue(), Upstream()
+        up.log = log
 
         def run():
             try:
@@ -1010,7 +1029,7 @@ class Handler(SimpleHTTPRequestHandler):
         finally:
             events.close()  # runs model_events' finally: cancels the upstream call
 
-    def chat_tools(self, question, scope, analysis):
+    def chat_tools(self, question, scope, analysis, log=chatlog.NULL):
         """Tools for the General chat: AMFI rankings and fund lookups always;
         web search for general questions when a search backend is set (only
         the question is ever searched, never portfolio details)."""
@@ -1027,14 +1046,17 @@ class Handler(SimpleHTTPRequestHandler):
                 except (TypeError, ValueError):
                     args = {}
             if name in markettools.NAMES:
-                return markettools.run(name, args)
-            if name in web_names and web:
-                return web(name, args)
-            return {"error": f"No tool named {name}. Available: " + ", ".join(t["function"]["name"] for t in tools)}
+                out = markettools.run(name, args)
+            elif name in web_names and web:
+                out = web(name, args)
+            else:
+                out = {"error": f"No tool named {name}. Available: " + ", ".join(t["function"]["name"] for t in tools)}
+            log.tool(name, args, out)
+            return out
         execute.web = web
         return tools, execute
 
-    def tool_chat(self, messages, tools, execute, budget, think, check, tail, stream):
+    def tool_chat(self, messages, tools, execute, budget, think, check, tail, stream, log=chatlog.NULL, web_pre=False, rank_ctx=False):
         """The General chat's answer: the model may call tools first, then
         writes the answer, which gets one self-check rewrite if it skipped part
         of the question. An endpoint without function calling answers from the
@@ -1044,7 +1066,7 @@ class Handler(SimpleHTTPRequestHandler):
             try:
                 reply, trace = llm_with_tools(messages, tools, execute, up=up, max_tokens=budget, think=think, check=check)
             except ToolsUnsupported:
-                self.log_message("chat: endpoint has no function calling; answering from the prompt's data")
+                log.add("Note", "the model endpoint has no function calling: answering from the data in the prompt")
                 reply, trace = llm(messages, max_tokens=budget, up=up, think=think), []
                 miss = check(reply) if reply else []
                 if miss and not up.cancelled:
@@ -1055,24 +1077,24 @@ class Handler(SimpleHTTPRequestHandler):
             emit("done", (reply, trace))
         try:
             reply, trace = None, []
-            for kind, value in self.model_events(work):
+            for kind, value in self.model_events(work, log):
                 if kind == "done":
                     reply, trace = value
                     break
         except Cancelled:
-            self.log_message("chat stopped by the visitor before the model answered")
+            log.finish(error="the visitor pressed Stop or left before the model answered (model call cancelled)")
             return
         except Exception as e:
-            self.log_message("AI error: %r", e)
+            log.finish(error=f"model call failed: {e!r}. The browser shows its built-in answer tagged 'AI model unavailable'")
             return self.send_json(502, {"error": str(e)})
         text = clean_reply(reply or "", md=True)
         if not text:
+            log.finish(error="the model's answer was empty after cleaning; the browser shows its built-in answer")
             return self.send_json(502, {"error": "the model's answer was empty after cleaning"})
-        if trace:
-            self.log_message("chat tools: %s", ", ".join(t["name"] for t in trace))
         web = getattr(execute, "web", None)
         if not tail and web is not None and web.found:
             tail = websearch.sources_line(web.found[-1])
+        log.finish(text + tail, "streamed" if stream else "", source=chatlog.source_line(MODEL_DESC, trace, web_pre, rank_ctx))
         if not stream:
             return self.send_json(200, {"reply": text + tail, "model": LABEL, "web": bool(tail), "tools": trace})
         self.send_response(200)
@@ -1088,6 +1110,20 @@ class Handler(SimpleHTTPRequestHandler):
                 time.sleep(0.012)
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             self.log_message("chat stopped by the visitor")
+
+    def web_note(self, question, scope, web_text, res):
+        """What happened about web search for this question, for the chat log."""
+        if scope == "portfolio":
+            return "not used (question about their own portfolio: nothing is ever searched)"
+        if not websearch.needs_web(question):
+            return "not searched up front (not a live-market question); the model may still call web_search" if websearch.configured() \
+                else "not needed for this question (no search backend set up)"
+        if res is None:
+            return ("needed, but NOT searched: the question has private details" if websearch.configured()
+                    else "needed, but no search backend is set up (XRAY_SEARCH_PROVIDER): the model is told it has no live data")
+        if not res.get("ok"):
+            return f"searched \"{res.get('query')}\" but it failed: {res.get('error')}"
+        return f"searched \"{res.get('query')}\" → {len(res.get('results') or [])} results given to the model"
 
     def web_context(self, question, private):
         """Live web results for a general market question (IPOs, stocks, rates,
@@ -1199,14 +1235,24 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(400, {"error": "no question"})
         lang = body.get("lang", "en")
         execute = lambda name, args: njdata.run_tool(scope, name, args)  # noqa: E731
+        who = "Partner copilot" if scope["role"] == "partner" else "E-Wealth chat"
+        log = chatlog.ChatLog(who, question, client=("open client " + client_id) if client_id else ("whole book" if scope["role"] == "partner" else "own account"),
+                              language=lang, history=f"{len(history) - 1} earlier messages")
 
         def offline(note=None):
             plan = njdata.route(scope, question, client_id, history)
+            why = {None: "no model configured" if not BASE_URL else "offline mode asked by the browser"}.get(note, note)
             if not plan:
+                log.finish(error=f"{why}; the built-in router has no answer for this question, so the browser answers it "
+                                 "(general built-in answer or the copilot's help text)")
                 return self.send_json(200, {"reply": None, "mode": "offline", "tools": [], "note": note,
                                             "help": njdata.help_text(scope, (njdata.get_client(scope, client_id)["profile"]["name"] if client_id else None))})
             results = [execute(n, a) for n, a in plan["calls"]]
-            return self.send_json(200, {"reply": njdata.write_offline(scope, plan, results), "mode": "offline", "intent": plan["intent"],
+            for (n, a), out in zip(plan["calls"], results):
+                log.tool(n, a, out)
+            reply = njdata.write_offline(scope, plan, results)
+            log.finish(reply, source=f"BUILT-IN rules engine, no model ({why}) + NJ records")
+            return self.send_json(200, {"reply": reply, "mode": "offline", "intent": plan["intent"],
                                         "tools": [{"name": n, "args": a} for n, a in plan["calls"]], "note": note})
 
         if not BASE_URL or body.get("offline"):
@@ -1225,10 +1271,15 @@ class Handler(SimpleHTTPRequestHandler):
             system = njdata.system_prompt(scope, client_id, GUARDRAILS, role_text, lang_note(lang, chat=True))
         system += market_context() + market_note(history)
         private = websearch.private_terms(scope=scope)
-        web_text, web_tail, _ = self.web_context(question, private)
+        web_text, web_tail, web_res = self.web_context(question, private)
         names = njdata.names_in(scope, question)
         # Last lines: the answer length, then the checklist of what this question asks for.
-        system += web_text + markettools.context(question) + markettools.TOOL_NOTE + njdata.length_note(question) + njdata.asked_note(question, names)
+        log.add("Web search", self.web_note(question, "general", web_text, web_res))
+        rank_info = []
+        rank_text = markettools.context(question, rank_info)
+        if rank_info:
+            log.add("Data given", "; ".join(rank_info))
+        system += web_text + rank_text + markettools.TOOL_NOTE + njdata.length_note(question) + njdata.asked_note(question, names)
         budget = njdata.chat_budget(question, lang)
         think = think_for(question)
         check = lambda reply: njdata.missing(question, reply, lang, names)  # noqa: E731
@@ -1246,6 +1297,10 @@ class Handler(SimpleHTTPRequestHandler):
             nj_execute = execute
             execute = lambda name, args: (web_execute if name in web_names else nj_execute)(name, args)  # noqa: E731
 
+        logged = execute
+        execute = lambda name, args: (lambda out: (log.tool(name, args, out), out)[1])(logged(name, args))  # noqa: E731
+        log.add("Model", f"{MODEL_DESC} · tools offered: {len(tools)} · thinking {'on' if think else 'off'} · budget {budget} tokens")
+
         def tidy(n, a):
             if n in web_names or n in markettools.NAMES:
                 return n, (a if isinstance(a, dict) else (json.loads(a) if isinstance(a, str) and a.strip().startswith("{") else {}))
@@ -1256,6 +1311,7 @@ class Handler(SimpleHTTPRequestHandler):
                     emit("done", ("live-tools",) + llm_with_tools(messages, tools, execute, up=up, max_tokens=budget,
                                                                  tidy=tidy, think=think, check=check))
                 except ToolsUnsupported:
+                    log.add("Note", "the model endpoint has no function calling: data looked up by the server and put in the prompt")
                     # Endpoint without function calling: look the data up ourselves and give it to the model as context.
                     plan = njdata.route(scope, question, client_id, history) or {"calls": (
                         [("book_overview", {})] if scope["role"] == "partner" and not client_id else
@@ -1272,27 +1328,28 @@ class Handler(SimpleHTTPRequestHandler):
                             text = fixed
                     emit("done", ("live-context", text,
                                   [{"name": n, "args": a} for n, a in plan["calls"]]))
-            for kind, value in self.model_events(work):
+            for kind, value in self.model_events(work, log):
                 if kind == "done":
                     mode, reply, trace = value
                     reply = clean_reply(reply, md=True)
                     if not reply:
-                        self.log_message("nj ask: the model gave no answer text, answering offline")
+                        log.add("Model", "gave no answer text, so the built-in answer is used")
                         return offline(note="model gave no answer")
                     if trace and not web_text and not re.search(r"\d", reply) and njdata.route(scope, question, client_id, history):
                         # It looked the data up but its answer has no figures at all (a small
                         # model drifting into generic text): the grounded answer is better.
-                        self.log_message("nj ask: the model's answer used none of the data, answering offline")
+                        log.add("Model", "its answer used none of the looked-up figures, so the built-in grounded answer is used")
                         return offline(note="model answer had no data")
                     if not web_tail and web_execute.found:
                         web_tail = websearch.sources_line(web_execute.found[-1])
                     reply += web_tail
+                    log.finish(reply, source=chatlog.source_line(MODEL_DESC, trace, bool(web_res), bool(rank_text), nj=mode == "live-context"))
                     return self.send_json(200, {"reply": reply, "mode": mode, "tools": trace, "model": LABEL, "web": bool(web_tail)})
         except Cancelled:
-            self.log_message("nj ask: the visitor left, model call cancelled")
+            log.finish(error="the visitor pressed Stop or left; model call cancelled")
             return
         except Exception as e:  # model unreachable: fall back to the grounded offline answer
-            self.log_message("nj ask: model error %r, answering offline", e)
+            log.add("Model", f"call failed: {e!r}")
             return offline(note="model unavailable")
 
     def do_GET(self):
@@ -1381,7 +1438,21 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/api/nj/ask":
             return self.nj_ask(body)
 
+        if path == "/api/chatlog":
+            # An answer the browser wrote itself (chart, built-in answer when no
+            # model is reachable): logged here so the terminal shows every message.
+            chat = {"general": "General chat", "ewealth": "E-Wealth chat", "partner": "Partner copilot"}.get(str(body.get("chat")), "Chat")
+            log = chatlog.ChatLog(chat, str(body.get("question") or "")[:500], browser=True)
+            if body.get("why"):
+                log.add("Why", str(body["why"])[:200])
+            log.finish(str(body.get("answer") or "")[:4000], source="IN THE BROWSER: " + str(body.get("source") or "built-in answer")[:200])
+            return self.send_json(200, {"ok": True})
+
         if not BASE_URL:
+            if path == "/api/chat":
+                q = next((str(m.get("content") or "") for m in reversed(body.get("messages") or []) if isinstance(m, dict) and m.get("role") == "user"), "")
+                chatlog.ChatLog("General chat", q).finish(error="no model configured (XRAY_LLM_BASE_URL is empty in web/.env); "
+                                                          "the browser answers with its built-in writer instead")
             return self.send_json(503, {"error": "No model configured. Set XRAY_LLM_BASE_URL in .env."})
 
         analysis = compact(body.get("analysis"))
@@ -1421,9 +1492,12 @@ class Handler(SimpleHTTPRequestHandler):
                 # Live web data for a GENERAL market question (IPOs, stocks, rates, news).
                 # Never for a PORTFOLIO question; only the question itself is searched.
                 last_q = next((str(m.get("content") or "") for m in reversed(history) if m.get("role") == "user"), "")
-                web_text, web_tail, _ = ("", "", None) if scope == "portfolio" else \
-                    self.web_context(last_q, websearch.private_terms(body.get("analysis")))
                 lang = body.get("lang", "en")
+                log = chatlog.ChatLog("General chat", last_q, scan=("yes" if analysis else "no"), language=lang,
+                                      history=f"{len(history) - 1} earlier messages", type=scope.upper())
+                web_text, web_tail, web_res = ("", "", None) if scope == "portfolio" else \
+                    self.web_context(last_q, websearch.private_terms(body.get("analysis")))
+                log.add("Web search", self.web_note(last_q, scope, web_text, web_res))
                 active = agentprompt.topics([str(m.get("content") or "") for m in history if m.get("role") == "user"], scope,
                                             agentprompt.holding_kinds(analysis) if scope == "portfolio" else (), lang,
                                             bool(isinstance(analysis, dict) and analysis.get("family")))
@@ -1432,7 +1506,11 @@ class Handler(SimpleHTTPRequestHandler):
                 # Every question goes to the model. The AMFI ranking this question asks
                 # for (if any) and live web results are given as data, and the model can
                 # call rank_funds / fund_returns / web_search itself (TOOL_NOTE).
-                rank_text = markettools.context(last_q) if scope != "portfolio" or markettools.parse_rank(last_q) else ""
+                rank_info = []
+                rank_text = markettools.context(last_q, rank_info) if scope != "portfolio" or markettools.parse_rank(last_q) else ""
+                log.add("Data given", "; ".join(filter(None, [
+                    "the investor's scan (portfolio question)" if scope == "portfolio" else ("scan left out (general question)" if analysis else ""),
+                    *rank_info, "live web results" if web_res else ""])) or "none beyond the standing top-10 lists")
                 messages = [
                     {"role": "system", "content": chat_core() + today_note() + market_context()
                         + chat_extras(active) + context + SCOPE_NOTE[scope]
@@ -1443,9 +1521,12 @@ class Handler(SimpleHTTPRequestHandler):
                 # Answer length follows the question (njdata.depth); Hindi and Gujarati get double.
                 budget = njdata.chat_budget(last_q, lang)
                 think = think_for(last_q)
-                tools, execute = self.chat_tools(last_q, scope, body.get("analysis"))
+                tools, execute = self.chat_tools(last_q, scope, body.get("analysis"), log)
                 check = lambda reply: njdata.missing(last_q, reply, lang)  # noqa: E731
-                return self.tool_chat(messages, tools, execute, budget, think, check, web_tail, bool(body.get("stream")))
+                log.add("Model", f"{MODEL_DESC} · tools offered: {', '.join(t['function']['name'] for t in tools)} · "
+                                 f"thinking {'on' if think else 'off'} · budget {budget} tokens")
+                return self.tool_chat(messages, tools, execute, budget, think, check, web_tail, bool(body.get("stream")), log,
+                                      web_pre=bool(web_res), rank_ctx=bool(rank_text))
         except Cancelled:
             self.log_message("%s: the visitor left, model call cancelled", path)
             return
@@ -1487,6 +1568,9 @@ if __name__ == "__main__":
     print(f"  agent : {AGENT_FILE}")
     print(f"  login : OTP login + saved scans on this server, data in {accounts.Store.default_path()}")
     print(f"  web   : {websearch.PROVIDER + ' search (only the question is sent)' if websearch.configured() else 'off (no live data for IPOs, stocks, news)'}")
+    print("  logs  : " + ("every chat message is printed below: question, data and tools used, SOURCE of the answer, answer"
+                          + (" (whole answers)" if chatlog.FULL else " (first 300 chars; XRAY_CHAT_LOG=full for all, 0 for none)")
+                          if chatlog.ON else "chat logs off (XRAY_CHAT_LOG=0)"))
     if os.environ.get("XRAY_TOP_WARM", "1") != "0":
         marketdata.warm_top()  # ranks every Indian scheme in the background for "top funds" questions
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
