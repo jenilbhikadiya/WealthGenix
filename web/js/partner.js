@@ -241,7 +241,11 @@
     if (!hist.length) $("#pdChatLog").innerHTML = "";
     hist.push({ role: "user", content: q });
     addMsg("me", q);
-    const wait = addMsg("bot wait", "Looking it up…");
+    // The same thinking card as Ask WealthGenix, with the copilot's own steps.
+    const UI = root.ChatUI;
+    const wait = UI && UI.thinking ? UI.thinking(q, $("#pdChatLog"), ["Understanding your question…", selected ? "Opening the client's NJ data…" : "Reading your client book…", "Writing your answer…"])
+      : addMsg("bot wait", "Looking it up…");
+    $("#pdChat").classList.add("is-busy");
     const ctrl = pending = new AbortController();
     $("#pdStop").hidden = false;
     const messages = hist.map(m => ({ role: m.role, content: m.modelText || m.content })).slice(-10);
@@ -249,11 +253,11 @@
     try {
       out = await answer(messages, selected, ctrl.signal);
     } catch (e) {
-      if (e.name === "AbortError") { wait.remove(); hist.pop(); pending = null; $("#pdStop").hidden = true; return; }
+      if (e.name === "AbortError") { wait.remove(); hist.pop(); if (pending === ctrl) { pending = null; $("#pdStop").hidden = true; $("#pdChat").classList.remove("is-busy"); } return; }
       out = { content: "Sorry, I couldn't reach the NJ data service. Try again in a moment.", tools: [] };
     }
     if (pending !== ctrl) return;
-    pending = null; $("#pdStop").hidden = true;
+    pending = null; $("#pdStop").hidden = true; $("#pdChat").classList.remove("is-busy");
     wait.remove();
     hist.push({ role: "assistant", ...out });
     if (selected === key || (key === "book" && !selected)) addMsg("bot", out.content, out.tools, out.mode, out.chart);
