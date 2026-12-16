@@ -174,7 +174,8 @@
           const last = messages.filter(m => m.role === "user").pop();
           // "Top funds" rankings use the market data; "which fund should I switch?" is about their own money.
           // ("tell me the top 10 funds" is still a market question; "my funds" / "should I switch" is not.)
-          if (base.rankIntent(messages) && !OWN_MONEY.test(last ? last.content : "")) return base.chatStream(analysis, messages, lang, onToken, opts);
+          // With a model, ranking questions go to the NJ chat too: it has the AMFI ranking tools.
+          if (!base.status.live && base.rankIntent(messages) && !OWN_MONEY.test(last ? last.content : "")) return base.chatStream(analysis, messages, lang, onToken, opts);
           if (last && base.marketOf(last.content) !== "India") return base.chatStream(analysis, messages, lang, onToken, opts);
           try {
             const r = await root.NJRoles.ask({ messages, lang, signal: opts.signal });
