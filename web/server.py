@@ -19,6 +19,7 @@ import json
 import accounts
 import agentprompt
 import marketdata
+import markettools
 import njdata
 import websearch
 import os
@@ -1009,6 +1010,85 @@ class Handler(SimpleHTTPRequestHandler):
         finally:
             events.close()  # runs model_events' finally: cancels the upstream call
 
+    def chat_tools(self, question, scope, analysis):
+        """Tools for the General chat: AMFI rankings and fund lookups always;
+        web search for general questions when a search backend is set (only
+        the question is ever searched, never portfolio details)."""
+        tools, web = list(markettools.TOOLS), None
+        if websearch.configured() and scope != "portfolio":
+            web = self.web_tools(question, websearch.private_terms(analysis))
+            tools += websearch.TOOLS
+        web_names = {t["function"]["name"] for t in websearch.TOOLS}
+
+        def execute(name, args):
+            if not isinstance(args, dict):
+                try:
+                    args = json.loads(args or "{}")
+                except (TypeError, ValueError):
+                    args = {}
+            if name in markettools.NAMES:
+                return markettools.run(name, args)
+            if name in web_names and web:
+                return web(name, args)
+            return {"error": f"No tool named {name}. Available: " + ", ".join(t["function"]["name"] for t in tools)}
+        execute.web = web
+        return tools, execute
+
+    def tool_chat(self, messages, tools, execute, budget, think, check, tail, stream):
+        """The General chat's answer: the model may call tools first, then
+        writes the answer, which gets one self-check rewrite if it skipped part
+        of the question. An endpoint without function calling answers from the
+        data already in the prompt. Streamed requests get the finished answer
+        sent in small pieces (the browser shows it as it arrives)."""
+        def work(up, emit):
+            try:
+                reply, trace = llm_with_tools(messages, tools, execute, up=up, max_tokens=budget, think=think, check=check)
+            except ToolsUnsupported:
+                self.log_message("chat: endpoint has no function calling; answering from the prompt's data")
+                reply, trace = llm(messages, max_tokens=budget, up=up, think=think), []
+                miss = check(reply) if reply else []
+                if miss and not up.cancelled:
+                    fixed = llm(messages + [{"role": "assistant", "content": reply}, {"role": "user", "content": njdata.repair_note(miss)}],
+                                max_tokens=budget, up=up, think=think)
+                    if fixed and len(check(fixed)) < len(miss):
+                        reply = fixed
+            emit("done", (reply, trace))
+        try:
+            reply, trace = None, []
+            for kind, value in self.model_events(work):
+                if kind == "done":
+                    reply, trace = value
+                    break
+        except Cancelled:
+            self.log_message("chat stopped by the visitor before the model answered")
+            return
+        except Exception as e:
+            self.log_message("AI error: %r", e)
+            return self.send_json(502, {"error": str(e)})
+        text = clean_reply(reply or "", md=True)
+        if not text:
+            return self.send_json(502, {"error": "the model's answer was empty after cleaning"})
+        if trace:
+            self.log_message("chat tools: %s", ", ".join(t["name"] for t in trace))
+        web = getattr(execute, "web", None)
+        if not tail and web is not None and web.found:
+            tail = websearch.sources_line(web.found[-1])
+        if not stream:
+            return self.send_json(200, {"reply": text + tail, "model": LABEL, "web": bool(tail), "tools": trace})
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Accel-Buffering", "no")
+        self.end_headers()
+        try:
+            pieces = re.findall(r"\S+\s*|\s+", text + tail)
+            for i in range(0, len(pieces), 6):
+                self.wfile.write("".join(pieces[i:i + 6]).encode("utf-8"))
+                self.wfile.flush()
+                time.sleep(0.012)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            self.log_message("chat stopped by the visitor")
+
     def web_context(self, question, private):
         """Live web results for a general market question (IPOs, stocks, rates,
         news). Returns (prompt text, sources line, result). Only the visitor's
@@ -1148,15 +1228,17 @@ class Handler(SimpleHTTPRequestHandler):
         web_text, web_tail, _ = self.web_context(question, private)
         names = njdata.names_in(scope, question)
         # Last lines: the answer length, then the checklist of what this question asks for.
-        system += web_text + njdata.length_note(question) + njdata.asked_note(question, names)
+        system += web_text + markettools.context(question) + markettools.TOOL_NOTE + njdata.length_note(question) + njdata.asked_note(question, names)
         budget = njdata.chat_budget(question, lang)
         think = think_for(question)
         check = lambda reply: njdata.missing(question, reply, lang, names)  # noqa: E731
         messages = [{"role": "system", "content": system}, *history]
-        tools = njdata.tools_for(scope)
+        tools = njdata.tools_for(scope) + markettools.TOOLS
         if scope["role"] == "ewealth":  # the investor's own id is filled in by the server
             inner = execute
             execute = lambda name, args: inner(name, {**args, "client_id": None})  # noqa: E731
+        book_execute = execute
+        execute = lambda name, args: (markettools.run(name, args) if name in markettools.NAMES else book_execute(name, args))  # noqa: E731
         web_names = {t["function"]["name"] for t in websearch.TOOLS}
         web_execute = self.web_tools(question, private)
         if websearch.configured():
@@ -1165,7 +1247,7 @@ class Handler(SimpleHTTPRequestHandler):
             execute = lambda name, args: (web_execute if name in web_names else nj_execute)(name, args)  # noqa: E731
 
         def tidy(n, a):
-            if n in web_names:
+            if n in web_names or n in markettools.NAMES:
                 return n, (a if isinstance(a, dict) else (json.loads(a) if isinstance(a, str) and a.strip().startswith("{") else {}))
             return njdata.tidy_call(scope, n, a, client_id)
         try:
@@ -1230,7 +1312,10 @@ class Handler(SimpleHTTPRequestHandler):
             except ValueError:
                 period, n = 3, 10
             cat = (qs.get("category", [""])[0] or "").strip() or None
-            return self.send_json(200, marketdata.top(period, n, cat))
+            year = qs.get("year", [""])[0]
+            year = int(year) if year.isdigit() else None
+            return self.send_json(200, marketdata.top(period, n, cat, year=year, fy=qs.get("fy", [""])[0] in ("1", "true"),
+                                                      order="worst" if qs.get("order", [""])[0] == "worst" else "best"))
         if path == "/api/funds/search":
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("q", [""])[0].strip()
             if len(q) < 3:
@@ -1244,7 +1329,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(200, marketdata.scheme(int(path.rsplit("/", 1)[1])))
             except Exception as e:
                 return self.send_json(502, {"error": str(e)})
-        blocked = ("/.env", "/mock", "/njdata.py", "/leads", "/agent", "/server.py", "/marketdata.py", "/websearch.py", "/build.py", "/__pycache__", "/dist", "/.cache", "/data", "/accounts.py")
+        blocked = ("/.env", "/mock", "/njdata.py", "/leads", "/agent", "/server.py", "/marketdata.py", "/markettools.py", "/websearch.py", "/build.py", "/__pycache__", "/dist", "/.cache", "/data", "/accounts.py")
         if path.startswith(blocked):
             return self.send_error(404)
         if path == "/js/flavor.js":
@@ -1344,29 +1429,23 @@ class Handler(SimpleHTTPRequestHandler):
                                             bool(isinstance(analysis, dict) and analysis.get("family")))
                 # Static core first (same on every message, reused by prefix caching),
                 # then what changes: date, live market data, this question's guidance, data.
+                # Every question goes to the model. The AMFI ranking this question asks
+                # for (if any) and live web results are given as data, and the model can
+                # call rank_funds / fund_returns / web_search itself (TOOL_NOTE).
+                rank_text = markettools.context(last_q) if scope != "portfolio" or markettools.parse_rank(last_q) else ""
                 messages = [
                     {"role": "system", "content": chat_core() + today_note() + market_context()
                         + chat_extras(active) + context + SCOPE_NOTE[scope]
-                        + market_note(history) + web_text
+                        + market_note(history) + web_text + rank_text + markettools.TOOL_NOTE
                         + njdata.CHAT_FORMAT + lang_note(lang, chat=True) + njdata.length_note(last_q) + njdata.asked_note(last_q)},
                     *tag_last_user(history, scope),
                 ]
                 # Answer length follows the question (njdata.depth); Hindi and Gujarati get double.
                 budget = njdata.chat_budget(last_q, lang)
                 think = think_for(last_q)
-                if body.get("stream"):
-                    return self.stream_chat(messages, max_tokens=budget, tail=web_tail, think=think)
-                text = clean_reply(self.ask_model(messages, max_tokens=budget, think=think), md=True)
-                miss = njdata.missing(last_q, text, lang) if text else []
-                if miss:  # self-check: one rewrite of an answer that skipped part of the question
-                    self.log_message("chat: answer missed %s; asking for one corrected answer", miss)
-                    fixed = clean_reply(self.ask_model(messages + [{"role": "assistant", "content": text}, {"role": "user", "content": njdata.repair_note(miss)}],
-                                                       max_tokens=budget, think=think), md=True)
-                    if fixed and len(njdata.missing(last_q, fixed, lang)) < len(miss):
-                        text = fixed
-                if not text:
-                    raise RuntimeError("the model's answer was empty after cleaning")
-                return self.send_json(200, {"reply": text + web_tail, "model": LABEL, "web": bool(web_tail)})
+                tools, execute = self.chat_tools(last_q, scope, body.get("analysis"))
+                check = lambda reply: njdata.missing(last_q, reply, lang)  # noqa: E731
+                return self.tool_chat(messages, tools, execute, budget, think, check, web_tail, bool(body.get("stream")))
         except Cancelled:
             self.log_message("%s: the visitor left, model call cancelled", path)
             return

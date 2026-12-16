@@ -355,8 +355,9 @@
       show(cur.m, cur.raw.trim());
       cur.m.removeAttribute("aria-busy");
       if (svc.note) {
-        const tag = el("span", "stopped-tag", t(svc.note === "cut" ? "Answer cut off" : "Quick answer · AI model unavailable"));
+        const tag = el("span", "stopped-tag", t(svc.note === "cut" ? "Answer cut off" : svc.note === "nomodel" ? "Built-in answer · AI model not connected" : "Quick answer · AI model unavailable"));
         tag.title = t(svc.note === "cut" ? "The AI model stopped before finishing. Ask again for a full answer."
+          : svc.note === "nomodel" ? "This page found no AI model when it checked, so this is WealthGenix's built-in answer."
           : "The AI model did not answer, so this is WealthGenix's built-in answer.");
         cur.m.appendChild(tag);
       }
@@ -396,10 +397,6 @@
     } finally {
       if (mine()) { live = null; wait.remove(); setBusy(false); }
     }
-    // "Chart my weak funds and tell me what to do about them": the chart covers the
-    // first half; the rest is asked as a follow-up so it isn't dropped.
-    const more = res && res.charts.length && CC.rest ? CC.rest(q) : null;
-    if (more && mine()) ask(more, false, true);
   }
 
   function clearChat() {

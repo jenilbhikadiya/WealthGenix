@@ -256,8 +256,9 @@
     // the E-Wealth chat). Questions about a client's own funds stay on NJ data.
     // Naming the open client ("which of Riya's funds are doing badly?") keeps it on NJ data too.
     const named = (who && new RegExp("\\b" + who + "(?:'?s)?\\b", "i").test(q)) || (clientId && /\b[A-Z][a-z]{2,}'s\b/.test(q));
-    if ((AI0.rankIntent(messages) && !named && !/\b(his|her|their|client'?s?|my clients?)\b/i.test(q)) || AI0.marketOf(q) !== "India"
-      || (AI0.isAum(q) && !/\b(his|her|their|client'?s?|my clients?|book)\b/i.test(q)))
+    // With a model the copilot answers rankings itself (it has the AMFI ranking tools).
+    if ((!AI0.status.live && AI0.rankIntent(messages) && !named && !/\b(his|her|their|client'?s?|my clients?)\b/i.test(q)) || AI0.marketOf(q) !== "India"
+      || (AI0.isAum(q) && !/\b(his|her|their|client'?s?|my|book)\b/i.test(q)))
       return { content: await AI0.chat(null, messages, lang), tools: [], mode: "general" };
     const r = await R().ask({ messages, clientId, lang, signal });
     if (r.reply) return { content: r.reply, tools: r.tools, mode: r.mode };

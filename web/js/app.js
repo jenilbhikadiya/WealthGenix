@@ -1506,12 +1506,16 @@
 
   // ---------------------------------------------------------- boot
   document.addEventListener("DOMContentLoaded", async () => {
+    // The model check runs first and on its own, so a failure anywhere else
+    // in start-up can never leave the chat thinking there is no model.
+    const aiReady = AI.health().catch(() => null);
     if (window.NJRoles) window.NJRoles.mountSwitcher();
     wireStoreLinks();
     initLang(); initTabs(); initManual(); initCAS(); initAA(); Goal.init(); Needs.init(); initChat(); initLead(); Rules.init();
     if (!USER) initBusiness();
     initReportScreen(); initSaved();
     $("#pdfBtn").onclick = () => window.print();
+    await aiReady;
     await initAI();
     window.ChatUI.refreshStatus();
     await window.XRayData.load();
