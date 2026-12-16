@@ -64,8 +64,15 @@ TEMPERATURE = float(os.environ.get("XRAY_LLM_TEMPERATURE", "0.4"))
 # visitor but eats the answer's token budget, so a short chat reply could come
 # back empty or cut off. Off by default (sent as chat_template_kwargs, which
 # vLLM and SGLang pass to the Qwen3 template; other servers ignore it, and one
-# that rejects it is retried without it). XRAY_LLM_THINKING=1 turns it back on.
-THINKING = os.environ.get("XRAY_LLM_THINKING", "0") == "1"
+# that rejects it is retried without it). XRAY_LLM_THINKING=1 turns it back on
+# for every answer, 0 keeps it off for every answer.
+# Default "auto": thinking only for questions with several parts or format asks
+# ("how many clients and their scores in a table"), where planning the answer
+# first pays off; simple questions stay fast. Those answers get
+# XRAY_LLM_THINK_TOKENS more tokens so the thinking can't eat the answer.
+THINKING_MODE = os.environ.get("XRAY_LLM_THINKING", "auto").strip().lower()
+THINKING = THINKING_MODE in ("1", "on", "true", "always")
+THINK_EXTRA = int(os.environ.get("XRAY_LLM_THINK_TOKENS", "1500"))
 _extras_ok = True  # False once the endpoint has rejected chat_template_kwargs
 PORT = int(os.environ.get("PORT", "8080"))
 LEADS_FILE = ROOT / "leads.jsonl"
@@ -419,9 +426,12 @@ def post_model(body, up, stream=False):
     Adds the no-thinking switch, and drops it again (once, for good) if the
     endpoint rejects unknown fields."""
     global _extras_ok
+    body = dict(body)
+    think = body.pop("_think", None)
+    think = THINKING if think is None else bool(think)
     full = {"model": MODEL, "temperature": TEMPERATURE, **body}
-    if not THINKING and _extras_ok:
-        full["chat_template_kwargs"] = {"enable_thinking": False}
+    if _extras_ok and (not think or THINKING_MODE == "auto"):
+        full["chat_template_kwargs"] = {"enable_thinking": think}
     req = urllib.request.Request(
         BASE_URL + "/chat/completions",
         data=json.dumps(full).encode(),
@@ -437,7 +447,7 @@ def post_model(body, up, stream=False):
             if "chat_template_kwargs" in detail or "extra" in detail.lower() or "unrecognized" in detail.lower() or "enable_thinking" in detail:
                 _extras_ok = False
                 sys.stderr.write("[x-ray] endpoint rejects chat_template_kwargs; sending requests without it\n")
-                return post_model(body, up, stream)
+                return post_model({**body, "_think": think}, up, stream)
         raise
 
 
@@ -459,9 +469,16 @@ def message_text(data):
     return strip_think((choice.get("message") or {}).get("content"))
 
 
-def llm(messages, max_tokens=900, json_mode=False, up=None):
+def think_for(question) -> bool:
+    """Should the model think before answering this question? (XRAY_LLM_THINKING)"""
+    if THINKING:
+        return True
+    return THINKING_MODE == "auto" and njdata.wants_thinking(question)
+
+
+def llm(messages, max_tokens=900, json_mode=False, up=None, think=None):
     up = up or Upstream()
-    body = {"messages": messages, "max_tokens": max_tokens}
+    body = {"messages": messages, "max_tokens": max_tokens + (THINK_EXTRA if think else 0), "_think": think}
     if json_mode:
         body["response_format"] = {"type": "json_object"}
     try:
@@ -470,7 +487,7 @@ def llm(messages, max_tokens=900, json_mode=False, up=None):
     except urllib.error.HTTPError as e:
         # Some servers reject response_format; retry once without it.
         if json_mode and e.code in (400, 422) and not up.cancelled:
-            return llm(messages, max_tokens, json_mode=False, up=up)
+            return llm(messages, max_tokens, json_mode=False, up=up, think=think)
         raise
     text = message_text(data)
     if not text and not up.cancelled:
@@ -478,18 +495,19 @@ def llm(messages, max_tokens=900, json_mode=False, up=None):
         # more try with room to spare before the caller falls back.
         finish = ((data.get("choices") or [{}])[0]).get("finish_reason")
         sys.stderr.write(f"[x-ray] model returned no answer text (finish_reason={finish}); retrying once\n")
-        with post_model({**body, "max_tokens": max_tokens * 2}, up) as r:
+        with post_model({**body, "max_tokens": max_tokens * 2, "_think": False}, up) as r:
             text = message_text(json.loads(r.read()))
     if not text:
         raise RuntimeError("the model returned an empty answer")
     return text
 
 
-def llm_stream(messages, max_tokens=300, up=None):
+def llm_stream(messages, max_tokens=300, up=None, think=None):
     """OpenAI-compatible streaming call. Opens the connection now (so errors
     surface before we answer the browser) and returns a generator of text
     pieces with any Qwen <think>...</think> block removed."""
-    resp = post_model({"messages": messages, "max_tokens": max_tokens, "stream": True}, up or Upstream(), stream=True)
+    resp = post_model({"messages": messages, "max_tokens": max_tokens + (THINK_EXTRA if think else 0), "stream": True, "_think": think},
+                      up or Upstream(), stream=True)
 
     def deltas():
         with resp:
@@ -579,47 +597,72 @@ class ToolsUnsupported(Exception):
     pass
 
 
-def llm_with_tools(messages, tools, execute, up=None, max_rounds=4, max_tokens=500, tidy=None):
+def llm_with_tools(messages, tools, execute, up=None, max_rounds=4, max_tokens=500, tidy=None, think=None, check=None):
     """Function-calling loop: the model asks for tools, we run them on NJ data
     (scoped to the session) and send the results back, until it answers.
+    think: let the model reason first (complex questions only, see think_for).
+    check(reply) -> what the answer left out (njdata.missing); if anything, the
+    model gets ONE chance to rewrite the answer with the same tool results.
     Returns (reply, trace). Raises ToolsUnsupported if the endpoint rejects
     `tools` (e.g. vLLM started without --enable-auto-tool-choice)."""
     msgs, trace = [dict(m) for m in messages], []
-    for i in range(max_rounds):
-        body = {"messages": msgs, "max_tokens": max_tokens, "tools": tools, "tool_choice": "auto"}
-        try:
-            data = llm_raw(body, up)
-        except urllib.error.HTTPError as e:
-            if i == 0 and e.code in (400, 404, 422, 500, 501):
-                raise ToolsUnsupported(str(e))
-            raise
-        msg = data["choices"][0]["message"]
-        calls = msg.get("tool_calls") or text_tool_calls(msg.get("content"))
-        if not calls:
-            return strip_think(TOOL_CALL_TEXT.sub("", msg.get("content") or "")), trace
-        msgs.append({"role": "assistant", "content": "" if not msg.get("tool_calls") else (msg.get("content") or ""), "tool_calls": calls})
-        fresh = 0
-        for tc in calls:
-            fn = tc.get("function") or {}
-            name, args = fn.get("name"), fn.get("arguments")
-            if tidy:
-                name, args = tidy(name, args)
-            elif not isinstance(args, dict):
-                try:
-                    args = json.loads(args or "{}")
-                except ValueError:
-                    args = {}
-            if any(t["name"] == name and t["args"] == args for t in trace):
-                out = {"note": "You already have this result above. Do not call it again; answer the question now."}
-            else:
-                out, fresh = execute(name, args), fresh + 1
-                trace.append({"name": name, "args": args})
-            msgs.append({"role": "tool", "tool_call_id": tc.get("id") or name, "name": name,
-                         "content": json.dumps(out, ensure_ascii=False)})
-        if not fresh:
-            break  # a model stuck repeating the same lookup: make it answer
-    data = llm_raw({"messages": msgs + [{"role": "user", "content": "Answer now from the tool results above, in the structured format and at the answer length asked for (lists or a table where there are several items). Do not call any tool."}], "max_tokens": max_tokens}, up)
-    return strip_think(TOOL_CALL_TEXT.sub("", data["choices"][0]["message"].get("content") or "")), trace
+    budget = max_tokens + (THINK_EXTRA if think else 0)
+
+    def final(extra):
+        body = {"messages": msgs + extra, "max_tokens": budget, "_think": think}
+        text = strip_think(TOOL_CALL_TEXT.sub("", llm_raw(body, up)["choices"][0]["message"].get("content") or ""))
+        if not text and think and not (up and up.cancelled):  # the thinking used the whole budget
+            text = strip_think(TOOL_CALL_TEXT.sub("", llm_raw({**body, "_think": False, "max_tokens": max_tokens}, up)["choices"][0]["message"].get("content") or ""))
+        return text
+
+    def rounds(n, first):
+        for i in range(n):
+            body = {"messages": msgs, "max_tokens": budget, "tools": tools, "tool_choice": "auto", "_think": think}
+            try:
+                data = llm_raw(body, up)
+            except urllib.error.HTTPError as e:
+                if first and i == 0 and e.code in (400, 404, 422, 500, 501):
+                    raise ToolsUnsupported(str(e))
+                raise
+            msg = data["choices"][0]["message"]
+            calls = msg.get("tool_calls") or text_tool_calls(msg.get("content"))
+            if not calls:
+                text = strip_think(TOOL_CALL_TEXT.sub("", msg.get("content") or ""))
+                return text or final([])
+            msgs.append({"role": "assistant", "content": "" if not msg.get("tool_calls") else strip_think(msg.get("content") or ""), "tool_calls": calls})
+            fresh = 0
+            for tc in calls:
+                fn = tc.get("function") or {}
+                name, args = fn.get("name"), fn.get("arguments")
+                if tidy:
+                    name, args = tidy(name, args)
+                elif not isinstance(args, dict):
+                    try:
+                        args = json.loads(args or "{}")
+                    except ValueError:
+                        args = {}
+                if any(t["name"] == name and t["args"] == args for t in trace):
+                    out = {"note": "You already have this result above. Do not call it again; answer the question now."}
+                else:
+                    out, fresh = execute(name, args), fresh + 1
+                    trace.append({"name": name, "args": args})
+                msgs.append({"role": "tool", "tool_call_id": tc.get("id") or name, "name": name,
+                             "content": json.dumps(out, ensure_ascii=False)})
+            if not fresh:
+                break  # a model stuck repeating the same lookup: make it answer
+        return final([{"role": "user", "content": "Answer now from the tool results above, in the structured format and at the answer length asked for (lists or a table where there are several items). Do not call any tool."}])
+
+    reply = rounds(max_rounds, True)
+    miss = check(reply) if check and reply else []
+    if miss and not (up and up.cancelled):
+        # Self-check: the answer skipped part of the question. One rewrite, then keep the better one.
+        sys.stderr.write(f"[x-ray] answer missed {miss}; asking for one corrected answer\n")
+        msgs.append({"role": "assistant", "content": reply})
+        msgs.append({"role": "user", "content": njdata.repair_note(miss)})
+        fixed = rounds(2, False)
+        if fixed and len(check(fixed)) < len(miss):
+            reply = fixed
+    return reply, trace
 
 
 # ---------------------------------------------------------------------------
@@ -888,12 +931,12 @@ class Handler(SimpleHTTPRequestHandler):
                 return value
         raise RuntimeError("no answer from the model")
 
-    def stream_chat(self, messages, max_tokens=450, tail=""):
+    def stream_chat(self, messages, max_tokens=450, tail="", think=None):
         """Stream the model's answer to the browser as plain text, piece by
         piece. The browser never sees the model URL or key. If the visitor
         presses Stop the upstream call is cancelled, so the model stops too."""
         def work(up, emit):
-            raw, opened, cleaner = llm_stream(messages, max_tokens=max_tokens, up=up), False, StreamCleaner(md=True)
+            raw, opened, cleaner = llm_stream(messages, max_tokens=max_tokens, up=up, think=think), False, StreamCleaner(md=True)
 
             def cleaned():
                 for piece in raw:
@@ -1086,8 +1129,12 @@ class Handler(SimpleHTTPRequestHandler):
         system += market_context() + market_note(history)
         private = websearch.private_terms(scope=scope)
         web_text, web_tail, _ = self.web_context(question, private)
-        system += web_text + njdata.length_note(question)
+        names = njdata.names_in(scope, question)
+        # Last lines: the answer length, then the checklist of what this question asks for.
+        system += web_text + njdata.length_note(question) + njdata.asked_note(question, names)
         budget = njdata.chat_budget(question, lang)
+        think = think_for(question)
+        check = lambda reply: njdata.missing(question, reply, lang, names)  # noqa: E731
         messages = [{"role": "system", "content": system}, *history]
         tools = njdata.tools_for(scope)
         if scope["role"] == "ewealth":  # the investor's own id is filled in by the server
@@ -1108,7 +1155,7 @@ class Handler(SimpleHTTPRequestHandler):
             def work(up, emit):
                 try:
                     emit("done", ("live-tools",) + llm_with_tools(messages, tools, execute, up=up, max_tokens=budget,
-                                                                 tidy=tidy))
+                                                                 tidy=tidy, think=think, check=check))
                 except ToolsUnsupported:
                     # Endpoint without function calling: look the data up ourselves and give it to the model as context.
                     plan = njdata.route(scope, question, client_id, history) or {"calls": (
@@ -1116,8 +1163,15 @@ class Handler(SimpleHTTPRequestHandler):
                         [(n, {"client_id": client_id}) for n in ("get_client_profile", "get_asset_allocation", "get_alerts", "get_xray", "get_sips")])}
                     facts = {n: execute(n, a) for n, a in plan["calls"]}
                     ctx = [{"role": "system", "content": system + "\nTool results (the only facts you may use):\n" + json.dumps(facts, ensure_ascii=False)}, *history]
-                    data = llm_raw({"messages": ctx, "max_tokens": budget}, up)
-                    emit("done", ("live-context", message_text(data),
+                    body = {"messages": ctx, "max_tokens": budget + (THINK_EXTRA if think else 0), "_think": think}
+                    text = message_text(llm_raw(body, up)) or message_text(llm_raw({**body, "_think": False, "max_tokens": budget}, up))
+                    miss = check(text) if text else []
+                    if miss and not up.cancelled:  # self-check: one rewrite of an answer that skipped part of the question
+                        fixed = message_text(llm_raw({**body, "messages": ctx + [{"role": "assistant", "content": text},
+                                                                              {"role": "user", "content": njdata.repair_note(miss)}]}, up))
+                        if fixed and len(check(fixed)) < len(miss):
+                            text = fixed
+                    emit("done", ("live-context", text,
                                   [{"name": n, "args": a} for n, a in plan["calls"]]))
             for kind, value in self.model_events(work):
                 if kind == "done":
@@ -1277,14 +1331,22 @@ class Handler(SimpleHTTPRequestHandler):
                     {"role": "system", "content": chat_core() + today_note() + market_context()
                         + chat_extras(active) + context + SCOPE_NOTE[scope]
                         + market_note(history) + web_text
-                        + njdata.CHAT_FORMAT + lang_note(lang, chat=True) + njdata.length_note(last_q)},
+                        + njdata.CHAT_FORMAT + lang_note(lang, chat=True) + njdata.length_note(last_q) + njdata.asked_note(last_q)},
                     *tag_last_user(history, scope),
                 ]
                 # Answer length follows the question (njdata.depth); Hindi and Gujarati get double.
                 budget = njdata.chat_budget(last_q, lang)
+                think = think_for(last_q)
                 if body.get("stream"):
-                    return self.stream_chat(messages, max_tokens=budget, tail=web_tail)
-                text = clean_reply(self.ask_model(messages, max_tokens=budget), md=True)
+                    return self.stream_chat(messages, max_tokens=budget, tail=web_tail, think=think)
+                text = clean_reply(self.ask_model(messages, max_tokens=budget, think=think), md=True)
+                miss = njdata.missing(last_q, text, lang) if text else []
+                if miss:  # self-check: one rewrite of an answer that skipped part of the question
+                    self.log_message("chat: answer missed %s; asking for one corrected answer", miss)
+                    fixed = clean_reply(self.ask_model(messages + [{"role": "assistant", "content": text}, {"role": "user", "content": njdata.repair_note(miss)}],
+                                                       max_tokens=budget, think=think), md=True)
+                    if fixed and len(njdata.missing(last_q, fixed, lang)) < len(miss):
+                        text = fixed
                 if not text:
                     raise RuntimeError("the model's answer was empty after cleaning")
                 return self.send_json(200, {"reply": text + web_tail, "model": LABEL, "web": bool(web_tail)})

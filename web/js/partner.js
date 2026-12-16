@@ -204,7 +204,9 @@
     // "Show X's portfolio as a chart", "pie of money outside NJ for my book"...:
     // drawn from the same NJ data the desk shows (js/chatcharts.js), no model.
     const CC = root.XRayCharts, key = clientId || "book";
-    const creq = CC && CC.detect(q, { last: lastChart[key], book: !clientId });
+    const cname = clientId ? (detail[clientId] ? detail[clientId].profile.name : (clients.find(c => c.id === clientId) || {}).name) : null;
+    const who = cname ? cname.split(" ")[0].replace(/[^\w]/g, "") : null;
+    const creq = CC && CC.detect(q, { last: lastChart[key], book: !clientId, who });
     if (creq) {
       const res = await CC.answer(creq, {
         lang, mode: "partner", client: clientId ? detail[clientId] : null, book: clientId ? null : { clients, overview: me && me.overview },
@@ -213,13 +215,31 @@
       });
       lastChart[key] = { ...creq, metric: res.metric && res.metric !== "overview" ? res.metric : creq.metric };
       const live = ["top", "index"].includes(res.metric);
-      return { content: res.text, chart: res, modelText: CC.historyText(res), mode: live ? "amfi" : "offline",
+      const out = { content: res.text, chart: res, modelText: CC.historyText(res), mode: live ? "amfi" : "offline",
         tools: live || !res.charts.length ? [] : [{ name: clientId ? "get_holdings" : "book_overview" }] };
+      // "Chart her weak funds AND tell me what to say on the call": the chart answers
+      // only the first half, so the rest still goes to the copilot (with the chart's figures).
+      const more = CC.rest && CC.rest(q);
+      if (more && res.charts.length) {
+        try {
+          const r = await R().ask({ messages: [...messages.slice(0, -1), { role: "user", content: q }, { role: "assistant", content: out.modelText }, { role: "user", content: more }], clientId, lang, signal });
+          const extra = r.reply || "";
+          if (extra) {
+            out.content = res.text + "\n\n" + extra;
+            out.modelText += "\n\n" + extra;
+            out.tools = [...out.tools, ...(r.tools || [])];
+            out.mode = r.mode || out.mode;
+          }
+        } catch (e) { if (e.name === "AbortError") throw e; }
+      }
+      return out;
     }
     // "Top funds" rankings come from live AMFI data, and another country's
     // market from the general chat, with or without a model (same routing as
     // the E-Wealth chat). Questions about a client's own funds stay on NJ data.
-    if ((AI0.rankIntent(messages) && !/\b(his|her|their|client'?s?|my clients?)\b/i.test(q)) || AI0.marketOf(q) !== "India"
+    // Naming the open client ("which of Riya's funds are doing badly?") keeps it on NJ data too.
+    const named = (who && new RegExp("\\b" + who + "(?:'?s)?\\b", "i").test(q)) || (clientId && /\b[A-Z][a-z]{2,}'s\b/.test(q));
+    if ((AI0.rankIntent(messages) && !named && !/\b(his|her|their|client'?s?|my clients?)\b/i.test(q)) || AI0.marketOf(q) !== "India"
       || (AI0.isAum(q) && !/\b(his|her|their|client'?s?|my clients?|book)\b/i.test(q)))
       return { content: await AI0.chat(null, messages, lang), tools: [], mode: "general" };
     const r = await R().ask({ messages, clientId, lang, signal });

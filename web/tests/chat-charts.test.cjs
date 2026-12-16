@@ -84,7 +84,27 @@ async function run(q, c, opts = {}) { const r = C.detect(q, { now, ...opts }); a
   a = await run("bar graph of my profit each year", "ewealth");
   check("E-Wealth yearly profit", () => assert.strictEqual(a.charts[0].type, "bar"));
   a = await run("graph my returns vs benchmark", "ewealth");
-  check("no benchmark in NJ records -> own returns with a note", () => { assert.ok(a.notes.some(x => /don't include benchmark/.test(x))); assert.strictEqual(a.charts.length, 1); });
+  check("NJ records carry each fund's benchmark -> fund vs benchmark", () => { assert.strictEqual(a.charts[0].series.length, 2); assert.ok(/Benchmark/.test(a.charts[0].series[1].name)); });
+  // jenil 2026-12-16: "show bar graph for riyas bad performance scheme" charted every fund, titled "Your yearly return".
+  const riya = book.clients.find(c => c.profile.name.startsWith("Riya"));
+  const pctx = { lang: "en", now, mode: "partner", client: riya, fetchJSON: down, growth: down };
+  const P = (q) => C.answer(C.detect(q, { now, who: "Riya" }), pctx);
+  a = await P("show bar graph for riyas bad performance scheme pls");
+  check("bad performance -> only funds trailing their benchmark, worst first", () => {
+    assert.deepStrictEqual(a.charts[0].labels, ["Zenith Value Fund", "Summit Top 100 Fund", "Horizon Large Cap Fund"]);
+    assert.strictEqual(a.charts[0].series.length, 2);
+    assert.ok(/3 of 5/.test(a.text) && /Zenith Value Fund/.test(a.text), a.text);
+  });
+  check("partner chart is about the client, not 'your'", () => { assert.ok(/^Riya's funds trailing/.test(a.charts[0].title), a.charts[0].title); assert.ok(!/Your/.test(a.charts[0].title)); });
+  a = await P("chart her worst 2 funds");
+  check("worst N", () => { assert.strictEqual(a.charts[0].labels.length, 2); assert.ok(/3 of 5/.test(a.text)); });
+  a = await P("chart of Riya's best performing funds");
+  check("her best funds stay on her portfolio (not the market top list)", () => assert.deepStrictEqual(a.charts[0].labels, ["Pinnacle Small Cap Fund"]));
+  a = await P("show Riya's returns as a chart");
+  check("plain returns: every fund, client's name in the title", () => { assert.strictEqual(a.charts[0].labels.length, 5); assert.ok(/^Riya's yearly return/.test(a.charts[0].title)); });
+  a = await run("chart of my worst performing funds", "general");
+  check("scan: worst funds against the benchmark", () => { assert.ok(a.charts[0].labels.length >= 1 && a.charts[0].labels.length < scan.holdings.length, a.charts[0].labels.join()); assert.ok(/^Funds trailing/.test(a.charts[0].title), a.charts[0].title); });
+  check("general top list still the market", () => assert.strictEqual(C.detect("chart of top 10 funds by 3 year return", { now }).metric, "top"));
   a = await run("show my book as a chart", "book", { book: true });
   check("partner book overview", () => assert.strictEqual(a.charts.length, 2));
   a = await run("bar graph of my profit each year", "book", { book: true });

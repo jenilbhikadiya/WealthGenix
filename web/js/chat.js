@@ -281,16 +281,20 @@
     } finally {
       if (mine()) { live = null; wait.remove(); setBusy(false); }
     }
+    // "Chart my weak funds and tell me what to do about them": the chart covers the
+    // first half; the rest is asked as a follow-up so it isn't dropped.
+    const more = res && res.charts.length && CC.rest ? CC.rest(q) : null;
+    if (more && mine()) ask(more, false, true);
   }
 
-  async function ask(q, isRetry) {
+  async function ask(q, isRetry, silent) {
     q = (q || "").trim();
     if (!q) return;
     if (busy) stopReply(); // a new question while a reply is coming: stop it, then ask
     const my = ++seq;
     setBusy(true);
     log.querySelectorAll(".msg.err").forEach(x => x.remove()); // only the latest question can be retried
-    if (!isRetry) addMsg("me", q);
+    if (!isRetry && !silent) addMsg("me", q); // silent: the second half of a chart request
     const creq = root.XRayCharts && root.XRayCharts.detect(q, { last: lastChart });
     if (creq) {
       const wait = typing(q);
@@ -373,6 +377,10 @@
     } finally {
       if (mine()) { live = null; wait.remove(); setBusy(false); }
     }
+    // "Chart my weak funds and tell me what to do about them": the chart covers the
+    // first half; the rest is asked as a follow-up so it isn't dropped.
+    const more = res && res.charts.length && CC.rest ? CC.rest(q) : null;
+    if (more && mine()) ask(more, false, true);
   }
 
   function clearChat() {
