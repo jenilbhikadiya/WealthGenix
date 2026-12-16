@@ -1183,8 +1183,9 @@
   // robot mascot (js/mascot.js) opens it from anywhere on the page.
   function initChat() {
     window.ChatUI.init(ROLE === "ewealth" ? { ai: window.NJRoles.ewealthAI(AI) } : {});
-    window.Mascot.mount({ onOpen: from => window.ChatUI.open(from) });
-    if (params.get("chat") === "1") window.ChatUI.open(window.Mascot.button);
+    // Partner role: the same robot opens the Partner Copilot side panel.
+    window.Mascot.mount({ onOpen: from => (ROLE === "partner" && window.PartnerDesk ? window.PartnerDesk.openCopilot(true) : window.ChatUI.open(from)) });
+    if (params.get("chat") === "1" && ROLE !== "partner") window.ChatUI.open(window.Mascot.button);
   }
 
   // ---------------------------------------------------------- rule checks

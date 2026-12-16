@@ -109,9 +109,8 @@
         </aside>
         <div class="pd-client" id="pdClient"></div>
       </div>
-      <button type="button" class="pd-fab" id="pdCopilotBtn" aria-controls="pdChat" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg><span>Ask Partner Copilot</span></button>
       <div class="pd-chat glass" id="pdChat" role="dialog" aria-label="Partner Copilot">
-        <div class="chat-head"><div class="chat-title"><b>Partner Copilot</b><small id="pdChatWho">About your whole book</small></div>
+        <div class="chat-head"><span class="bot" id="pdChatBot" title="Partner Copilot"></span><div class="chat-title"><b>Partner Copilot</b><small id="pdChatWho">About your whole book</small></div>
           <div class="pd-chat-tools"><button type="button" class="chat-icon" id="pdChatClear" aria-label="Clear chat" title="Clear chat"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
           <button type="button" class="chat-icon" id="pdChatClose" aria-label="Close copilot" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
         <div class="chat-log" id="pdChatLog" role="log" aria-live="polite"></div>
