@@ -278,22 +278,28 @@
     d.innerHTML = `<div class="think-head">${orb}<b class="think-title">Partner Copilot is thinking…</b></div><ol class="think-steps"></ol><div class="think-skel" aria-hidden="true"><i></i><i></i><i></i></div><small class="think-hint" hidden>Taking a little longer than usual. Hang on…</small>`;
     if (M()) $(".think-orb", d).appendChild(M().create("robot-mini"));
     const list = $(".think-steps", d), log = $("#pdChatLog"), timers = [];
+    const keep = () => (root.ChatUI && root.ChatUI.keepInView ? root.ChatUI.keepInView(log, d) : (log.scrollTop = log.scrollHeight));
     const tick = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle class="ring" cx="8" cy="8" r="6.5"/><path class="chk" d="M4.6 8.3l2.2 2.2 4.6-4.8"/></svg>';
     thinkingSteps(q, clientId).forEach((s, i) => timers.push(setTimeout(() => {
       if (!d.isConnected) return;
       const prev = list.lastElementChild; if (prev) { prev.classList.remove("on"); prev.classList.add("done"); }
       const li = document.createElement("li"); li.className = "on"; li.innerHTML = tick + `<span class="lbl">${esc(s)}</span>`;
-      list.appendChild(li); log.scrollTop = log.scrollHeight;
+      list.appendChild(li); keep();
     }, STEP_AT[Math.min(i, STEP_AT.length - 1)] + Math.max(0, i - STEP_AT.length + 1) * 2500)));
-    timers.push(setTimeout(() => { if (d.isConnected) { $(".think-hint", d).hidden = false; log.scrollTop = log.scrollHeight; } }, 12000));
+    timers.push(setTimeout(() => { if (d.isConnected) { $(".think-hint", d).hidden = false; keep(); } }, 12000));
+    // Stay at the card while it or the panel changes size; if the log is
+    // shorter than the card, its top stays visible (16 Dec fix).
+    const ro = root.ResizeObserver ? new ResizeObserver(() => { if (!d.classList.contains("leaving")) keep(); }) : null;
+    if (ro) { ro.observe(d); ro.observe(log); }
     d.remove = function () {
       timers.forEach(clearTimeout);
+      if (ro) ro.disconnect();
       if (!this.isConnected) return;
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return Element.prototype.remove.call(this);
       this.classList.add("leaving");
       setTimeout(() => Element.prototype.remove.call(this), 180);
     };
-    log.appendChild(d); log.scrollTop = log.scrollHeight;
+    log.appendChild(d); keep(); requestAnimationFrame(keep);
     return d;
   }
   const mood = s => { if (M()) M().setState(s); };
@@ -308,6 +314,7 @@
     addMsg("me", q);
     const wait = thinking(q, selected);
     mood("thinking");
+    $("#pdChat").classList.add("is-busy");
     const ctrl = pending = new AbortController();
     $("#pdStop").hidden = false;
     const messages = hist.map(m => ({ role: m.role, content: m.modelText || m.content })).slice(-10);
@@ -315,11 +322,11 @@
     try {
       out = await answer(messages, selected, ctrl.signal);
     } catch (e) {
-      if (e.name === "AbortError") { wait.remove(); hist.pop(); pending = null; $("#pdStop").hidden = true; mood("idle"); return; }
+      if (e.name === "AbortError") { wait.remove(); hist.pop(); if (pending === ctrl) { pending = null; $("#pdStop").hidden = true; $("#pdChat").classList.remove("is-busy"); mood("idle"); } return; }
       out = { content: "Sorry, I couldn't reach the NJ data service. Try again in a moment.", tools: [], failed: true };
     }
     if (pending !== ctrl) return;
-    pending = null; $("#pdStop").hidden = true;
+    pending = null; $("#pdStop").hidden = true; $("#pdChat").classList.remove("is-busy");
     wait.remove();
     mood(out.failed ? "error" : "happy");
     delete out.failed;
