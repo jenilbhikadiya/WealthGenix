@@ -34,7 +34,7 @@ python3 server.py
 | `XRAY_LLM_LABEL` | Name visitors see in "Powered by ..." (default `NJ AI`); the model id is never shown |
 | `XRAY_AGENT_FILE` | Agent / system prompt file (default `agent/agent.md`) |
 | `XRAY_LLM_TIMEOUT` | Seconds of silence from the model before the server gives up (default `60`) |
-| `XRAY_LLM_THINKING` | `1` lets Qwen3 "think" before answering. Default `0`: thinking is switched off with `chat_template_kwargs` (vLLM, SGLang), because it eats the answer's token budget and short chat replies came back empty |
+| `XRAY_LLM_THINKING` | `auto` (default): Qwen3 "thinks" first only for questions that ask for several things or a format ("how many clients and their scores in a table"), with `XRAY_LLM_THINK_TOKENS` (default 1500) extra tokens so the thinking can't eat the answer; simple questions stay fast. `1` = always think, `0` = never (sent as `chat_template_kwargs`, vLLM / SGLang). Every copilot and chat answer is also checked against what the question asked for (`njdata.requirements`) and rewritten once if a part or the asked format is missing |
 
 The nav pill turns green ("AI live · model") once the model is reachable.
 The key stays on the server; the browser never sees it.

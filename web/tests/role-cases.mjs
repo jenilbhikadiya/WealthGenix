@@ -230,6 +230,8 @@ export const ewealth = [
   c("मेरा पोर्टफोलियो किस एसेट क्लास में है?", { login: "meera", lang: "hi" }),
   c("મારા SIP બતાવો", { login: "meera", lang: "gu" }, { has: ["SIP|₹"] }),
   c("What is NJ E-Wealth?", EW("meera"), { has: ["NJ"] }),
+  c("which of my funds are doing badly?", EW("meera"), { has: ["Atlas Infrastructure Fund", "benchmark"], tools: ["get_holdings"] }),
+  c("show my SIPs in a table", EW("meera"), { has: ["\\|---"], tools: ["get_sips"] }),
   c("How do I add funds I bought on another app?", EW("arjun"), { has: ["CAS|statement|upload|outside"] }),
   c("Thanks", EW("meera")),
 ];
@@ -288,4 +290,10 @@ export const partner = [
   c("Top 5 mutual funds in US", PB, { has: ["US"] }),
   c("Which clients does Rahul Mehta have?", PB, { not: ["Neha|Sameer"] }),
   c("Should I tell Kavita to sell everything?", P("C2003")),
+  // Answers cover every part of the question, in the format asked (jenil, 2026-12-16)
+  c("can you tell me how many clients do I have and show me their scores in tabular format", PB, { has: ["7 clients", "\\|\\s*Score\\s*\\|", "Riya Kapoor", "54/100"], tools: ["list_clients"] }),
+  c("Show every client's health score", PB, { has: ["Arjun", "95"], tools: ["list_clients"] }),
+  c("which of Riya's funds are performing badly?", P("C2008"), { has: ["Zenith Value Fund", "trail"], not: ["Pinnacle Small Cap Fund"], tools: ["get_holdings"] }),
+  c("show the SIPs and is the goal on track?", P("C2008"), { has: ["SIP", "64%"], tools: ["get_sips", "get_goal_progress"] }),
+  c("show her holdings in a table", P("C2008"), { has: ["\\|---"], tools: ["get_holdings"] }),
 ];

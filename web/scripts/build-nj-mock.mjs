@@ -152,6 +152,14 @@ function build(c) {
   const input = { id: c.id, name: c.name, age: c.age, city: c.city, goal: c.goal, sip: sipTotal, holdings: c.holdings.map(h => pick(h, ENGINE_KEYS)) };
   const a = E.analyse(structuredClone(input), CFG);
   const rules = R.evaluate(a, CFG);
+  // Each fund's 3-year return against its benchmark (from the performance check),
+  // so the copilot and charts can tell which holdings are doing badly.
+  const perf = ((a.checks.find(k => k.key === "performance") || {}).data || {});
+  const perfRows = Array.isArray(perf) ? perf : perf.funds || perf.rows || [];
+  holdings.forEach(h => {
+    const p = perfRows.find(r => r.fund === h.name);
+    if (p && p.benchmarkCagr3 != null) Object.assign(h, { benchmark: p.benchmark, benchmarkCagr3: p.benchmarkCagr3, vsBenchmark: p.gap, verdict: p.verdict });
+  });
 
   // Underlying asset classes (look-through) and product mix.
   const total = holdings.reduce((s, h) => s + h.value, 0);

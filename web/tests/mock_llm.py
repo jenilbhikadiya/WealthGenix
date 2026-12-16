@@ -2,7 +2,7 @@
 
     python3 tests/mock_llm.py PORT [MODE]
 
-MODE: ok | think | reasoning | hermes | tools | fence | error | strict | dumb | md | long | selfname
+MODE: ok | think | reasoning | hermes | tools | fence | error | strict | dumb | md | long | partial | selfname
   selfname         the model names itself and its maker in every answer and in the report
                    ("I am Qwen2.5-72B-Instruct by Alibaba Cloud"); errors also name the model
   think/reasoning  Qwen3 thinking (inline <think> or reasoning_content); skipped when
@@ -16,6 +16,9 @@ MODE: ok | think | reasoning | hermes | tools | fence | error | strict | dumb | 
   long             the answer's size follows the ANSWER LENGTH line (SHORT ~60 words,
                    MEDIUM ~170, DETAILED ~400) and is cut at max_tokens (1 word ~ 1.3
                    tokens, x3 for Hindi/Gujarati) with finish_reason "length", like a real model
+  partial          a careless model that answers only the first part of the question (a
+                   summary line, no table even when one was asked for); after the server's
+                   "does not yet cover" self-check message it gives the full answer with a table
 """
 import json, os, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -104,6 +107,8 @@ class H(BaseHTTPRequestHandler):
             return self.reply(500, {"error": {"message": "mock upstream failure"}})
         if MODE == "dumb":
             return self.dumb(body)
+        if MODE == "partial":
+            return self.partial(body)
         if MODE == "selfname" and "fail" in str(body["messages"][-1].get("content")):
             return self.reply(404, {"error": {"message": "The model `Qwen2.5-72B-Instruct` does not exist."}})
         thinking = (body.get("chat_template_kwargs") or {}).get("enable_thinking", True) is not False
@@ -170,6 +175,24 @@ class H(BaseHTTPRequestHandler):
             msg["content"] = ("Assistant: **Sure!** Here is the answer.\n\n### Answer\n* A SIP is a *monthly* investment.\n* It is **simple**.\n"
                               + ("* Data: " + facts[-1] + "\n" if facts else "")
                               + "A SIP is a monthly investment. A SIP is a monthly investment. A SIP is a monthly investment.\n\n(Question type: GENERAL)<|im_end|>")
+        if body.get("stream"):
+            return self.stream(msg)
+        return self.reply(200, {"choices": [{"index": 0, "message": msg, "finish_reason": "stop"}]})
+
+    def partial(self, body):
+        msgs = body["messages"]
+        last = str(next((m for m in reversed(msgs) if m.get("role") == "user"), {}).get("content"))
+        if body.get("tools") and not any(m.get("role") == "tool" for m in msgs):
+            names = [t["function"]["name"] for t in body["tools"]]
+            sysmsg = msgs[0].get("content", "")
+            import re
+            cid = re.search(r"client_id (C\d+)", sysmsg)
+            name, args = ("get_holdings", {"client_id": cid.group(1)}) if cid or "book_overview" not in names else ("book_overview", {})
+            msg = {"role": "assistant", "content": None, "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}]}
+        elif "does not yet cover" in last:
+            msg = {"role": "assistant", "content": "FIXED: You have **7 clients**.\n\n| Client | Score |\n|---|---|\n| Riya Kapoor | 54/100 |\n| Arjun Desai | 95/100 |"}
+        else:
+            msg = {"role": "assistant", "content": "PARTIAL: Your book has 7 clients, with an average score of 84/100."}
         if body.get("stream"):
             return self.stream(msg)
         return self.reply(200, {"choices": [{"index": 0, "message": msg, "finish_reason": "stop"}]})
