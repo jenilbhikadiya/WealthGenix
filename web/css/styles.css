@@ -1216,7 +1216,7 @@ body.rules-open .mascot-track { visibility: hidden; }
 /* Partner and E-Wealth views drop the marketing landing page */
 html[data-role="partner"] main > section:not(#partnerDesk),
 html[data-role="partner"] .nav-links, html[data-role="partner"] .nav-right > a.btn,
-html[data-role="partner"] .mascot-track, html[data-role="partner"] footer .foot-links { display: none !important; }
+html[data-role="partner"] footer .foot-links { display: none !important; }
 html[data-role="ewealth"] .hero, html[data-role="ewealth"] #how, html[data-role="ewealth"] #checks, html[data-role="ewealth"] #for-nj,
 html[data-role="ewealth"] .nav-links, html[data-role="ewealth"] .nav-right > a.btn, html[data-role="ewealth"] .marquee { display: none !important; }
 html[data-role="ewealth"] body.report-mode #ewHome { display: none; }
@@ -1434,7 +1434,7 @@ h1, h2, h3, h4 { letter-spacing: -0.015em; }
 .marquee-track { color: var(--ink); opacity: .75; font-weight: 600; }
 
 /* Value props ("Simple", "100% online", "A dedicated NJ partner") */
-.why { padding-top: 70px; }
+#why { padding-top: 70px; } /* id, not .why: the class name is reused inside report cards */
 .why-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
 .why-card { display: flex; gap: 16px; align-items: flex-start; padding: 24px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); box-shadow: var(--card-shadow); transition: transform .5s var(--ease), box-shadow .5s var(--ease); }
 .why-card:hover { transform: translateY(-4px); box-shadow: 0 26px 50px -30px rgba(var(--primary-rgb), .45); }
@@ -1477,7 +1477,7 @@ html[data-role="partner"] .foot-inner { grid-template-columns: 1.4fr 1.3fr; }
   .foot-inner { grid-template-columns: 1fr; gap: 26px; }
 }
 @media (max-width: 440px) { .nav { padding: 8px 10px; } }
-@media print { .hero-stats, .why, .footer { display: none !important; } }
+@media print { .hero-stats, #why, .footer { display: none !important; } }
 
 /* NJ WealthGenix logo (artifacts/14_december/logo): NJ-family red banner with
    white keylines and the Nj mark. Full banner in the nav and footer; on small
@@ -1920,14 +1920,7 @@ html[data-role="partner"] .marquee { display: none !important; }
 .pd-calls .avatar { width: 40px; height: 40px; border-radius: 12px; font-size: 14px; }
 .pd-call-main { display: grid; gap: 4px; }
 .pd-calls svg { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-/* Copilot side panel + its one floating button */
-.pd-fab { position: fixed; right: 24px; bottom: 24px; z-index: 70; display: inline-flex; align-items: center; gap: 10px; padding: 14px 20px 14px 16px; border: 0; border-radius: 999px; cursor: pointer;
-  font: 600 14.5px var(--font-b); color: var(--on-primary); background: linear-gradient(120deg, var(--primary), var(--primary-2)); box-shadow: 0 18px 40px -14px rgba(var(--primary-rgb), .8);
-  transition: transform .4s var(--ease), opacity .3s, box-shadow .3s; animation: fabIn .7s var(--ease) .6s both; }
-.pd-fab svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.pd-fab:hover { transform: translateY(-3px); box-shadow: 0 24px 46px -14px rgba(var(--primary-rgb), .9); }
-@keyframes fabIn { from { opacity: 0; transform: translateY(30px) scale(.9); } }
-body.pd-chat-open .pd-fab { opacity: 0; pointer-events: none; transform: translateY(20px) scale(.9); }
+/* Copilot side panel; the robot mascot (.mascot-track) is its one entry point */
 .pd-chat { position: fixed; top: 84px; right: 16px; bottom: 16px; z-index: 75; width: min(400px, calc(100vw - 32px)); max-height: none; display: flex; flex-direction: column; overflow: hidden;
   background: var(--card); box-shadow: 0 40px 90px -30px rgba(0,0,0,.55); transform: translateX(calc(100% + 40px)); opacity: 0; visibility: hidden;
   transition: transform .55s var(--ease), opacity .35s, visibility 0s .55s; }
@@ -1946,17 +1939,15 @@ body.pd-chat-open .pd-chat { transform: none; opacity: 1; visibility: visible; t
   .pd-sec { padding: 18px 16px; }
   .pd-c-head { flex-wrap: wrap; } .pd-ring { width: 64px; height: 64px; }
   .pd-chat { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: min(78vh, 640px); transform: translateY(calc(100% + 30px)); }
-  .pd-fab { right: 14px; bottom: 14px; padding: 12px 16px 12px 14px; }
 }
-@media print { .pd-fab, .pd-chat { display: none !important; } }
-@media (prefers-reduced-motion: reduce) { .pd-fab { animation: none; } .pd-chat { transition: none; } }
+@media print { .pd-chat { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .pd-chat { transition: none; } }
 /* Phones: the "View as" switch, theme, language and CTA need the room, so the
    header keeps the square logo icon below 560px (all roles stay on screen). */
 @media (max-width: 559px) {
   .nav .logo-banner { display: none; } .nav .logo-icon { display: block; }
   .nav-right { flex: 0 1 auto; min-width: 0; }
   .role-sel select { max-width: 110px; }
-  .pd-fab span { display: none; } .pd-fab { padding: 14px; }
 }
 @media (max-width: 760px) { .pd-c-head .pd-c-id { flex: 1 1 100%; order: 3; } .pd-ring { margin-left: auto; } }
 @media (max-width: 680px) { html[data-role="partner"] .foot-inner { grid-template-columns: 1fr; } }
@@ -2140,7 +2131,7 @@ body.pd-chat-open .pd-chat { transform: none; opacity: 1; visibility: visible; t
 }
 @media print { .gr-tip, .gr-controls { display: none !important; } }
 /* Switch ideas: no empty band in the middle of a card; your current return in plain ink */
-.switch { grid-template-rows: auto 1fr auto; align-content: stretch; }
+.switch { grid-template-rows: auto auto 1fr; align-content: stretch; }
 .switch .why { align-self: start; }
 .switch .side.old em { color: var(--ink); }
 .switch .uplift { color: var(--primary); background: rgba(var(--primary-rgb), .1); }
@@ -2166,3 +2157,17 @@ body:has(#history:not([hidden])) .nav-cta { display: none; }
 .history-list { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .scan-item { min-height: 112px; }
 @media (max-width: 640px) { .history { padding: 92px 0 36px; } .history-head .btn { width: 100%; justify-content: center; } }
+
+/* Switch idea cards, spacing pass 2026-12-16: header row (kind + uplift pill side by side),
+   both funds top-aligned, content kept to a readable width when one card fills the row.
+   The card has no button of its own: the advisor block under the grid is the one CTA. */
+.switch { padding: 18px 22px 22px; gap: 12px; }
+.switch .sw-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 24px; }
+.switch .kind-tag, .switch .uplift { position: static; }
+.switch .uplift { line-height: 16px; }
+.switch .from-to { align-items: start; max-width: 760px; }
+.switch .arrow { align-self: center; }
+.switch .side { min-width: 0; }
+.switch .side small { margin-bottom: 4px; }
+.switch .why { margin: 0; padding: 0; max-width: 760px; }
+.advisor-cta .ac-name { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }

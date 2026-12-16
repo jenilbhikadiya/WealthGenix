@@ -63,7 +63,7 @@
     const c = advisorContact(), lead = kind === "goal" ? "data-lead-goal" : "data-lead";
     return `<div class="advisor-cta glass" data-kind="${kind}">
       <span class="ac-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 16 0v5a2 2 0 0 1-2 2h-2v-6h4M4 13h4v6H6a2 2 0 0 1-2-2z"/></svg></span>
-      <div class="ac-text"><b>${t("Contact an NJ advisor for free and grow your portfolio")}</b><p>${t(ADVISOR_SUB[kind])} <span class="muted">${esc(c.name)}</span></p></div>
+      <div class="ac-text"><b>${t("Contact an NJ advisor for free and grow your portfolio")}</b><p>${t(ADVISOR_SUB[kind])}</p>${c.name ? `<small class="ac-name">${esc(c.name)}</small>` : ""}</div>
       <div class="ac-btns">
         <button type="button" class="btn btn-primary btn-sm magnetic" ${lead}>${t("Book a free call")}</button>
         ${c.phone ? `<a class="btn btn-ghost btn-sm" href="tel:${esc(c.phone.replace(/\s/g, ""))}">📞 ${t("Call now")} · ${esc(phoneLabel(c.phone))}</a>` : ""}
@@ -945,15 +945,13 @@
     $("#switchBlock").hidden = !sw.length;
     $("#switchBlock .sub-h").textContent = t("Better options to discuss with an NJ advisor");
     $("#switchGrid").innerHTML = sw.map((s, i) => `<div class="switch">
-        <span class="uplift">${esc(t(s.uplift || `+${s.upliftPct}% a year`))}</span>
-        <span class="kind-tag">${esc(t(KINDS[s.kind] || "Mutual fund"))}</span>
+        <div class="sw-head"><span class="kind-tag">${esc(t(KINDS[s.kind] || "Mutual fund"))}</span><span class="uplift">${esc(t(s.uplift || `+${s.upliftPct}% a year`))}</span></div>
         <div class="from-to">
           <div class="side old"><small>You hold</small><b>${esc(s.replace)}</b><em class="${String(s.fromVal || "").length > 8 ? "long" : ""}">${esc(s.fromVal || (s.replaceCagr3 != null ? s.replaceCagr3 + "%" : ""))}</em></div>
           <span class="arrow"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           <div class="side new"><small>${s.withAmc ? esc(s.withAmc) : "Consider"}</small><b>${esc(s.withName)}</b><em class="${String(s.toVal || "").length > 8 ? "long" : ""}">${esc(t(s.toVal || s.withCagr3 + "%"))}</em></div>
         </div>
         <p class="why">${ai.reasons && ai.reasons[i] ? esc(ai.reasons[i]) : `${t("Why:")} ${esc(s.reason.replace(/\.$/, ""))}.${s.withCagr3 != null ? ` ${esc(s.withName)}: ${s.withCagr3}% a year over 3 years (AMFI NAVs${s.asOf ? " as of " + esc(L.date(s.asOf)) : ""})${s.withTer != null ? `, ${s.withTer}% expense ratio` : ""}.` : s.note ? " " + esc(s.note) : ""}`}</p>
-        <button type="button" class="btn btn-primary btn-sm magnetic" data-lead ${s.with ? `data-invest="${s.with}"` : ""}>${t("Contact an NJ advisor for free")}<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>`).join("");
 
     // partner card
@@ -1185,8 +1183,9 @@
   // robot mascot (js/mascot.js) opens it from anywhere on the page.
   function initChat() {
     window.ChatUI.init(ROLE === "ewealth" ? { ai: window.NJRoles.ewealthAI(AI) } : {});
-    window.Mascot.mount({ onOpen: from => window.ChatUI.open(from) });
-    if (params.get("chat") === "1") window.ChatUI.open(window.Mascot.button);
+    // Partner role: the same robot opens the Partner Copilot side panel.
+    window.Mascot.mount({ onOpen: from => (ROLE === "partner" && window.PartnerDesk ? window.PartnerDesk.openCopilot(true) : window.ChatUI.open(from)) });
+    if (params.get("chat") === "1" && ROLE !== "partner") window.ChatUI.open(window.Mascot.button);
   }
 
   // ---------------------------------------------------------- rule checks

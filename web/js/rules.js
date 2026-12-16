@@ -6,7 +6,7 @@
    has a line-for-line port (backend/.../engine/Rulebook.java), kept in step
    by backend/scripts/sync-from-web.mjs parity fixtures.
 
-   The model (Qwen) never computes these. It receives `analysis.rules` and
+   The model never computes these. It receives `analysis.rules` and
    only explains them.
    ========================================================================== */
 (function (root) {
