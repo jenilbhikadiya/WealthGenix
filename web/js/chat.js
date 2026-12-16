@@ -143,7 +143,19 @@
     return steps;
   }
   const STEP_AT = [0, 700, 1900, 3600, 5600, 8000]; // ms when each step starts
-  function typing(q) {
+  // Keeps a card in view at the end of a chat log. The card grows as steps
+  // tick in (and while it animates in), so it is kept in view on every resize;
+  // if the log is shorter than the card, the card's top stays visible.
+  function keepInView(box, card) {
+    if (!box || !card.isConnected) return;
+    box.scrollTop = box.scrollHeight;
+    const over = card.getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
+    if (over < 0) box.scrollTop += over;
+  }
+  // The thinking card. Used by Ask WealthGenix (General and E-Wealth) and by
+  // the Partner Copilot (target = its own log, steps = its own wording).
+  function thinkingCard(q, target, stepList) {
+    const box = target || log;
     const d = el("div", "msg bot wait think");
     d.setAttribute("role", "status");
     d.setAttribute("aria-label", t("WealthGenix is thinking…"));
@@ -155,25 +167,32 @@
     const sk = el("div", "think-skel"); sk.setAttribute("aria-hidden", "true");
     for (let i = 0; i < 3; i++) sk.appendChild(el("i")); d.appendChild(sk);
     const hint = el("small", "think-hint", t("Taking a little longer than usual. Hang on…")); hint.hidden = true; d.appendChild(hint);
-    const steps = thinkingSteps(q || ""), timers = [];
+    const steps = stepList || thinkingSteps(q || ""), timers = [];
+    const keep = () => keepInView(box, d);
     const tick = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle class="ring" cx="8" cy="8" r="6.5"/><path class="chk" d="M4.6 8.3l2.2 2.2 4.6-4.8"/></svg>';
     steps.forEach((s, i) => timers.push(setTimeout(() => {
       if (!d.isConnected) return;
       const prev = list.lastElementChild; if (prev) { prev.classList.remove("on"); prev.classList.add("done"); }
       const li = el("li", "on"); li.innerHTML = tick; li.appendChild(el("span", "lbl", t(s)));
-      list.appendChild(li); d.dataset.step = i; scrollEnd();
+      list.appendChild(li); d.dataset.step = i; keep();
     }, STEP_AT[Math.min(i, STEP_AT.length - 1)] + Math.max(0, i - STEP_AT.length + 1) * 2500)));
-    timers.push(setTimeout(() => { if (d.isConnected) { hint.hidden = false; scrollEnd(); } }, 12000));
+    timers.push(setTimeout(() => { if (d.isConnected) { hint.hidden = false; keep(); } }, 12000));
+    // The card, the log and the panel can all change size while the card is
+    // up (steps, the panel opening, a phone keyboard): stay at the card.
+    const ro = root.ResizeObserver ? new ResizeObserver(() => { if (!d.classList.contains("leaving")) keep(); }) : null;
+    if (ro) { ro.observe(d); ro.observe(box); }
     // Removing the card stops its timers and plays a short exit.
     d.remove = function () {
       timers.forEach(clearTimeout);
+      if (ro) ro.disconnect();
       if (!this.isConnected) return;
       if (reduced()) return Element.prototype.remove.call(this);
       this.classList.add("leaving");
       setTimeout(() => Element.prototype.remove.call(this), 180);
     };
-    log.appendChild(d); scrollEnd(); return d;
+    box.appendChild(d); keep(); requestAnimationFrame(keep); return d;
   }
+  const typing = q => thinkingCard(q);
 
   function setChips(list) {
     chips.innerHTML = "";
@@ -271,6 +290,7 @@
       }
       scrollEnd();
       svc.record(q, CC.historyText(res));
+      if (root.XRayAI.logLocal) root.XRayAI.logLocal(q, `chart drawn in the browser (${res.metric || req.metric}; ${["top", "index"].includes(res.metric) ? "AMFI data" : svc.analysis ? "the scan" : "no data needed"})`, CC.historyText(res), "the question asked for a chart");
       R().setState(res.failed ? "idle" : "happy");
     } catch (e) {
       if (!mine()) return;
@@ -281,16 +301,20 @@
     } finally {
       if (mine()) { live = null; wait.remove(); setBusy(false); }
     }
+    // "Chart my weak funds and tell me what to do about them": the chart covers the
+    // first half; the rest is asked as a follow-up so it isn't dropped.
+    const more = res && res.charts.length && CC.rest ? CC.rest(q) : null;
+    if (more && mine()) ask(more, false, true);
   }
 
-  async function ask(q, isRetry) {
+  async function ask(q, isRetry, silent) {
     q = (q || "").trim();
     if (!q) return;
     if (busy) stopReply(); // a new question while a reply is coming: stop it, then ask
     const my = ++seq;
     setBusy(true);
     log.querySelectorAll(".msg.err").forEach(x => x.remove()); // only the latest question can be retried
-    if (!isRetry) addMsg("me", q);
+    if (!isRetry && !silent) addMsg("me", q); // silent: the second half of a chart request
     const creq = root.XRayCharts && root.XRayCharts.detect(q, { last: lastChart });
     if (creq) {
       const wait = typing(q);
@@ -332,8 +356,9 @@
       show(cur.m, cur.raw.trim());
       cur.m.removeAttribute("aria-busy");
       if (svc.note) {
-        const tag = el("span", "stopped-tag", t(svc.note === "cut" ? "Answer cut off" : "Quick answer · AI model unavailable"));
+        const tag = el("span", "stopped-tag", t(svc.note === "cut" ? "Answer cut off" : svc.note === "nomodel" ? "Built-in answer · AI model not connected" : "Quick answer · AI model unavailable"));
         tag.title = t(svc.note === "cut" ? "The AI model stopped before finishing. Ask again for a full answer."
+          : svc.note === "nomodel" ? "This page found no AI model when it checked, so this is WealthGenix's built-in answer."
           : "The AI model did not answer, so this is WealthGenix's built-in answer.");
         cur.m.appendChild(tag);
       }
@@ -500,5 +525,5 @@
   }
 
   root.ChatService = ChatService;
-  root.ChatUI = { init, open, close, setReport, ask, stop: stopReply, clear: clearChat, refreshStatus, get busy() { return busy; }, get service() { return svc; } };
+  root.ChatUI = { init, open, close, setReport, ask, thinking: thinkingCard, keepInView, stop: stopReply, clear: clearChat, refreshStatus, get busy() { return busy; }, get service() { return svc; } };
 })(window);

@@ -173,7 +173,7 @@ TOOLS = [
      "description": "Totals for the partner's whole client book: number of clients and leads, AUM with NJ, money outside NJ, monthly SIP book, average Wealth Health Score and how many clients have each alert.",
      "parameters": {"type": "object", "properties": {}}},
     {"name": "list_clients", "partner_only": True,
-     "description": "List the partner's clients, optionally only those with one alert. Use for questions like 'which clients have stopped SIPs' or 'who has money outside NJ'.",
+     "description": "List the partner's clients with each one's portfolio value, Wealth Health Score, risk profile, SIP and alerts, optionally only those with one alert. Use for 'which clients have stopped SIPs', 'who has money outside NJ' or 'show every client's score'.",
      "parameters": {"type": "object", "properties": {
          "filter": {"type": "string", "enum": FILTERS, "description": "Alert to filter by; 'all' for everyone."},
          "sort": {"type": "string", "enum": ["value", "outside", "score", "sip"], "description": "Sort order (largest first; score = lowest first)."},
@@ -185,7 +185,7 @@ TOOLS = [
      "description": "Which asset classes the client invests in: by product (Equity, Debt, Hybrid, Gold) with value, share and the categories inside each, plus the look-through split into equity, debt, cash and gold.",
      "parameters": {"type": "object", "properties": {"client_id": {"type": "string"}}, "required": ["client_id"]}},
     {"name": "get_holdings",
-     "description": "The client's holdings with value, invested amount, gain, category, risk, expense ratio and whether each is held through NJ or outside NJ.",
+     "description": "The client's holdings with value, invested amount, gain, category, risk, expense ratio, 3-year return against its benchmark (verdict: beating, in_line or trailing) and whether each is held through NJ or outside NJ.",
      "parameters": {"type": "object", "properties": {
          "client_id": {"type": "string"},
          "asset_class": {"type": "string", "enum": ["Equity", "Debt", "Hybrid", "Gold"]},
@@ -339,7 +339,7 @@ def run_tool(scope: dict, name: str, args: dict | None) -> dict:
             via = args.get("held_via") or "all"
             if via != "all":
                 hs = [h for h in hs if (h["source"] == "nj") == (via == "nj")]
-            keep = ("name", "kind", "amc", "product", "category", "assetClass", "risk", "ter", "cagr3", "sip", "rating", "rate", "value", "invested", "gain", "gainPct", "heldVia", "sharedOn", "folio")
+            keep = ("name", "kind", "amc", "product", "category", "assetClass", "risk", "ter", "cagr3", "benchmark", "benchmarkCagr3", "vsBenchmark", "verdict", "sip", "rating", "rate", "value", "invested", "gain", "gainPct", "heldVia", "sharedOn", "folio")
             return {"client_id": c["id"], "name": c["profile"]["name"], "count": len(hs),
                     "holdings": [{k: h.get(k) for k in keep if h.get(k) is not None} for h in hs]}
         if name == "get_sips":
@@ -359,6 +359,118 @@ def run_tool(scope: dict, name: str, args: dict | None) -> dict:
     except AccessDenied as e:
         return {"error": str(e)}
     return {"error": "unhandled"}
+
+
+# ---------------------------------------------------------------- what was asked
+# A small model (or the rules engine) easily answers the first thing it
+# recognises and drops the rest: "how many clients and show their scores in a
+# table" came back as a book summary with no table. requirements() lists what a
+# question asks for: the format, a count, a qualifier, each topic and each
+# client named. asked_note() puts that list at the end of the prompt (the model
+# plans against it before writing), and missing() checks the answer against it
+# afterwards so the server can ask for one corrected answer.
+FORMAT_TABLE = re.compile(r"\b(table|tables|tabular|tabulate[ds]?|grid|columns?|spreadsheet)\b|टेबल|तालिका|ટેબલ|કોષ્ટક", re.I)
+FORMAT_LIST = re.compile(r"\b(list|bullets?|bullet points|point[- ]?wise|one by one)\b|सूची|યાદી", re.I)
+COUNT_RX = re.compile(r"\b(how many|number of|count of|total number)\b|कितने|कितनी|કેટલા|કેટલી", re.I)
+TOP_N = re.compile(r"\b(?:top|best|worst|bottom|first|lowest|highest)\s+(\d{1,2})\b|\b(\d{1,2})\s+(?:best|worst|top|lowest|highest)\b", re.I)
+BAD_RX = re.compile(r"\b(bad|badly|poor(?:ly)?|worst|weak(?:est)?|under-?perform\w*|lagg(?:ing|ards?)|trail(?:ing|s)?|losing|loss[- ]making|not (?:doing|performing) well|non[- ]performing)\b"
+                    r"|खराब|कमज़ोर|कमजोर|ખરાબ|નબળ", re.I)
+# (label for the model, question pattern, words an answer about it must contain)
+TOPICS = [
+    ("each one's Wealth Health Score", r"\bscores?\b|health score", r"score|/100"),
+    ("the SIPs", r"\bsips?\b", r"\bsips?\b"),
+    ("the goal", r"\bgoals?\b|\bon track\b", r"goal|target|on track"),
+    ("the risk profile", r"risk profile|\brisky\b|\brisk\b", r"risk"),
+    ("cost (expense ratio)", r"\bcosts?\b|expense ratio|\bter\b|\bfees?\b", r"cost|expense|\bter\b|fee"),
+    ("returns / performance", r"\breturns?\b|\bperform\w*|\bcagr\b|benchmark", r"return|cagr|benchmark|perform|%"),
+    ("money outside NJ", r"outside nj|\boutside\b|elsewhere", r"outside"),
+    ("asset allocation", r"asset class|allocation|asset mix", r"equity|debt|hybrid|gold"),
+    ("overlap", r"\boverlap", r"overlap|same stocks"),
+    ("tax", r"\btax\b", r"tax"),
+]
+ALERT_LABEL = {"sip_stopped": "SIP stopped", "risk_mismatch": "Risk mismatch", "idle_cash": "Idle cash", "outside_assets": "Money outside NJ",
+               "goal_at_risk": "Goal at risk", "high_cost": "High cost", "low_score": "Low score"}
+
+
+def _rows(reply: str) -> int:
+    """How many items an answer lists: table body rows or list lines."""
+    lines = reply.splitlines()
+    table = [x for x in lines if re.match(r"^\s*\|.*\|\s*$", x) and not re.match(r"^\s*\|[\s:|-]+\|\s*$", x)]
+    items = [x for x in lines if re.match(r"^\s*(?:[-*•]|\d{1,2}[.)])\s+\S", x)]
+    return max(len(table) - 1 if table else 0, len(items))
+
+
+def requirements(question: str, names=()) -> list:
+    """What this question asks for, as [{key, label, check}]. check(reply) is
+    True when the answer covers it (None = can't be checked from the text)."""
+    q = str(question or "")
+    out = []
+    if COUNT_RX.search(q):
+        out.append({"key": "count", "label": "the number asked for (say the count)", "check": lambda r: bool(re.search(r"\d", r))})
+    seen = set()
+    for label, qrx, arx in TOPICS:
+        if re.search(qrx, q, re.I) and label not in seen:
+            seen.add(label)
+            out.append({"key": "topic", "label": label, "check": (lambda r, a=arx: bool(re.search(a, r, re.I)))})
+    for n in names:
+        out.append({"key": "name", "label": f"{n} by name", "check": (lambda r, n=n: n.split()[0].lower() in r.lower())})
+    if BAD_RX.search(q):
+        out.append({"key": "qualifier", "label": "ONLY the poorly performing items (trailing their benchmark, losses or the lowest returns), weakest first, not every item", "check": None})
+    m = TOP_N.search(q)
+    if m:
+        out.append({"key": "topn", "label": f"{m.group(1) or m.group(2)} items, as asked", "check": None})
+    if FORMAT_TABLE.search(q):
+        out.append({"key": "format", "label": "FORMAT: a markdown table (header row, | separators, one item per row)",
+                    "check": lambda r: bool(re.search(r"^\s*\|[\s:|-]*-{3}[\s:|-]*\|\s*$", r, re.M)) and _rows(r) >= 1})
+    elif FORMAT_LIST.search(q):
+        out.append({"key": "format", "label": "FORMAT: a list, one item per line", "check": lambda r: _rows(r) >= 2})
+    return out
+
+
+def asked_note(question: str, names=()) -> str:
+    """Last line of the system prompt: the checklist the answer must cover."""
+    req = requirements(question, names)
+    if not req:
+        return ""
+    items = "; ".join(f"{i + 1}) {r['label']}" for i, r in enumerate(req))
+    return ("\nTHIS QUESTION ASKS FOR: " + items + ". Plan the answer around this list, answer EVERY item, in the format asked, "
+            "and check your answer against the list before you finish. Do not repeat this list.")
+
+
+def missing(question: str, reply: str, lang: str = "en", names=()) -> list:
+    """Labels of what the answer left out. Topic words are English, so in
+    Hindi and Gujarati only the format and the count are checked."""
+    reply = reply or ""
+    out = []
+    for r in requirements(question, names):
+        if r["check"] is None or (lang in ("hi", "gu") and r["key"] in ("topic",)):
+            continue
+        if not r["check"](reply):
+            out.append(r["label"])
+    return out
+
+
+def wants_thinking(question: str) -> bool:
+    """Questions worth the slower think-first answer (XRAY_LLM_THINKING=auto):
+    several things asked at once, or a format ask on top of a detailed question.
+    Simple questions ("what is NAV?", "show my SIPs") stay fast."""
+    req = requirements(question)
+    return len(req) >= 3 or (len(req) >= 2 and depth(question) == "detailed")
+
+
+def repair_note(miss: list) -> str:
+    return ("Your answer above does not yet cover: " + "; ".join(miss) + ". Rewrite the WHOLE answer so it answers every part of the question, "
+            "in the format asked, using only the tool results above (call a tool if a figure you need is missing). "
+            "Reply with the corrected answer only; do not mention this check.")
+
+
+def names_in(scope: dict, question: str) -> list:
+    """Clients the partner named in the question (so the answer must cover each)."""
+    if scope.get("role") != "partner":
+        return []
+    s = str(question or "").lower()
+    return [c["profile"]["name"] for c in _clients_in_scope(scope)
+            if any(re.search(rf"\b{re.escape(p)}('?s)?\b", s) for p in c["profile"]["name"].lower().split()[:1] if len(p) >= 3)]
 
 
 # ---------------------------------------------------------------- offline router
@@ -384,7 +496,7 @@ INTENTS = [
     ("allocation", r"asset class|एसेट क्लास|એસેટ ક્લાસ|allocation|asset mix|where .*invest|invested in|invest in\b|equity|debt|hybrid|split|diversif|exposure|idle|\bcash\b|sitting"),
     ("cost", r"cost|expense|\bter\b|fees?|commission|cheap"),
     ("xray", r"score|health|x-?ray|\bscan\b|issue|problem|weak|review|improve|fix|action|switch|replace|alternative|what (should|do) i do|next step|do next|where (do|should) i start"),
-    ("returns", r"return|gain|profit|loss|perform|cagr|growth|how much (has|did)"),
+    ("returns", r"return|gain|profit|loss|perform|cagr|growth|how much (has|did)|benchmark|lagg|trail"),
     ("stocks", r"\b(stocks?|shares?|equities)\b(?! fund)"),
     ("holdings", r"holding|fund|scheme|portfolio|own|hold|invest"),
 ]
@@ -417,8 +529,8 @@ def find_client_by_name(scope, q: str):
     return None
 
 
-def route(scope: dict, question: str, client_id: str | None, history=None) -> dict | None:
-    """Pick tools for a question without a model. Returns {client, calls:[(name,args)], intent}
+def _route1(scope: dict, question: str, client_id: str | None) -> dict | None:
+    """Pick tools for one question without a model. Returns {client, calls:[(name,args)], intent}
     or None when the question is not about the data."""
     q = (question or "").lower().strip()
     if not q:
@@ -443,6 +555,13 @@ def route(scope: dict, question: str, client_id: str | None, history=None) -> di
             if re.search(rx, q):
                 sort = "outside" if key == "outside_assets" else "score" if key in ("low_score", "attention") else "value"
                 return {"intent": "book_filter", "calls": [("list_clients", {"filter": key, "sort": sort})]}
+        # "How many clients do I have and show their scores in a table": the count AND one
+        # row per client. The overview alone would drop the second half of the question.
+        if re.search(r"\bscores?\b|\beach\b|\bevery\b|\btheir\b|\bper client\b|\bnames?\b|\bwho are\b|\blist\b|\bshow\b.*\bclients\b", q) or FORMAT_TABLE.search(q):
+            calls = [("list_clients", {"filter": "all", "sort": "score" if re.search(r"\bscores?\b|health", q) else "value"})]
+            if COUNT_RX.search(q) or re.search(r"\btotal\b|\baum\b|overview|summary", q):
+                calls.insert(0, ("book_overview", {}))
+            return {"intent": "book_list", "calls": calls}
         if re.search(r"overview|summary|total|aum|how many|book|sip book|average|how is my|how am i doing", q):
             return {"intent": "book", "calls": [("book_overview", {})]}
         if re.search(r"\b(list|show|all)\b.*clients?|my clients|who are", q):
@@ -501,18 +620,65 @@ def route(scope: dict, question: str, client_id: str | None, history=None) -> di
     return None
 
 
+_SPLIT = re.compile(r"\?\s*|;\s*|\s+(?:and also|and then|also|plus|and|,)\s+(?=(?:also\s+)?(?:show|tell|give|list|what|which|who|how|is|are|does|do|can|should|will|her|his|their|my|the|any)\b)", re.I)
+NO_SPLIT = {"brief", "advice", "not_available", "own_only", "other_partner", "no_client", "not_found", "thanks", "guarantee", "buy"}
+
+
+def route(scope: dict, question: str, client_id: str | None, history=None) -> dict | None:
+    """Pick tools for a question without a model, honouring what was asked:
+    the format (table / list), a qualifier ("bad performance" = only the laggards)
+    and every part of a multi-part question ("show her SIPs and is the goal on
+    track?" = SIPs + goal, not just the first match)."""
+    plan = _route1(scope, question, client_id)
+    if plan is None:
+        return None
+    q = str(question or "")
+    plan["fmt"] = "table" if FORMAT_TABLE.search(q) else "list" if FORMAT_LIST.search(q) else None
+    plan["bad"] = bool(BAD_RX.search(q))
+    if plan["bad"] and plan["intent"] in ("holdings", "xray") and re.search(r"\b(funds?|schemes?|holdings?|investments?)\b", q, re.I):
+        # "Which of my funds are doing badly?" = the laggards, not the whole holdings list.
+        plan["intent"], plan["calls"] = "returns", [("get_holdings", {"client_id": plan["client"]} if scope["role"] == "partner" else {})]
+    if plan.get("client") and plan["intent"] not in NO_SPLIT:
+        parts = [x.strip() for x in _SPLIT.split(q) if x and len(x.split()) >= 2]
+        subs, seen = [], set()
+        for part in parts if len(parts) > 1 else []:
+            sp = _route1(scope, part, plan["client"])
+            if sp and sp.get("client") == plan["client"] and sp["intent"] not in NO_SPLIT and sp["intent"] not in seen:
+                seen.add(sp["intent"])
+                sp.update(fmt=plan["fmt"], bad=bool(BAD_RX.search(part)))
+                subs.append(sp)
+        if len(subs) > 1:
+            calls = []
+            for sp in subs:
+                for c in sp["calls"]:
+                    if c not in calls:
+                        calls.append(c)
+            return {"intent": "multi", "client": plan["client"], "calls": calls, "parts": subs, "fmt": plan["fmt"], "bad": plan["bad"]}
+    return plan
+
+
+def md_table(head, rows):
+    """A small markdown table (js/md.js draws it)."""
+    clean = lambda v: str(v).replace("|", "/").replace("\n", " ")  # noqa: E731
+    return "\n".join(["| " + " | ".join(head) + " |", "|" + "---|" * len(head)] + ["| " + " | ".join(clean(v) for v in r) + " |" for r in rows])
+
+
 def _who(scope, r):
     return "You" if scope["role"] == "ewealth" else r.get("name", "This client").split()[0]
 
 
 def write_offline(scope: dict, plan: dict, results: list) -> str:
     """Turn tool results into a plain-language answer (no model)."""
+    if plan["intent"] == "multi":
+        by_call = {json.dumps(c, sort_keys=True): out for c, out in zip(plan["calls"], results)}
+        return "\n\n".join(write_offline(scope, sp, [by_call[json.dumps(c, sort_keys=True)] for c in sp["calls"]]) for sp in plan["parts"])
     res = {name: out for (name, _), out in zip(plan["calls"], results)}
     err = next((o["error"] for o in res.values() if isinstance(o, dict) and o.get("error")), None)
     if err:
         return f"I can't show that: {err}."
     you = scope["role"] == "ewealth"
     intent = plan["intent"]
+    table = plan.get("fmt") == "table"
 
     if intent == "thanks":
         return "You're welcome. Ask me anything else about " + ("your portfolio." if you else "this client or your book.")
@@ -578,9 +744,22 @@ def write_offline(scope: dict, plan: dict, results: list) -> str:
                  "leads": "leads", "attention": "clients who need attention (high-severity alerts)"}[r["filter"]]
         if not r["count"]:
             return f"None of your clients are {label.replace('clients ', '', 1)} right now." if r["filter"] != "all" else "Your book is empty."
-        rows = [f"{i + 1}. {c['name']} ({c['city']}): {inr(c['totalValue'])}, score {c['score']}" + (f". {c['why']}" if c.get("why") else "")
-                for i, c in enumerate(r["clients"])]
-        return f"{r['count']} {label if r['count'] != 1 else label.replace('clients', 'client', 1).replace('leads', 'lead')}:\n" + "\n".join(rows)
+        b = res.get("book_overview")
+        head = (f"You have **{b['clients']} clients** and {b['leads']} lead(s) (as of {b['asOf']}); average Wealth Health Score {b['avgScore']}/100."
+                if b else f"{r['count']} {label if r['count'] != 1 else label.replace('clients', 'client', 1).replace('leads', 'lead')}:")
+        by_score = r["clients"] and all(r["clients"][i]["score"] <= r["clients"][i + 1]["score"] for i in range(len(r["clients"]) - 1))
+        if table:
+            # Four narrow columns: the copilot is a side panel.
+            alert_txt = lambda c: ", ".join(ALERT_LABEL.get(a, a) for a in c["alerts"][:2]) + (f" +{len(c['alerts']) - 2}" if len(c["alerts"]) > 2 else "") or "None"  # noqa: E731
+            body = md_table(["Client", "Score", "Portfolio", "Alerts" if not r["clients"][0].get("why") else "Why"],
+                            [[c["name"] + (" (lead)" if c["relationship"] == "lead" else ""), f"{c['score']}/100", inr(c["totalValue"]),
+                              c["why"] if c.get("why") else alert_txt(c)] for c in r["clients"]])
+        else:
+            body = "\n".join(f"{i + 1}. {c['name']} ({c['city']}): {inr(c['totalValue'])}, score {c['score']}/100" + (" (lead)" if c["relationship"] == "lead" else "") + (f". {c['why']}" if c.get("why") else "")
+                             for i, c in enumerate(r["clients"]))
+        low = [c for c in r["clients"] if c["score"] < 65]
+        tail = (f"\n\nLowest first. {', '.join(c['name'].split()[0] for c in low)} {'is' if len(low) == 1 else 'are'} below 65: worth a call this week." if by_score and low and b is not None else "")
+        return head + ("\n" if not table else "\n\n") + body + tail
 
     if intent in ("fixed", "gold"):
         h = res["get_holdings"]
@@ -635,8 +814,39 @@ def write_offline(scope: dict, plan: dict, results: list) -> str:
             bits.append(f"SIP {inr(x['sip']['amount'])}/month ({x['sip']['status']})")
         bits.append(f"held {'through NJ' if x['heldVia'] == 'NJ' else 'outside NJ'}")
         return ", ".join(bits) + "."
+    if intent == "returns" and res["get_holdings"]["count"]:
+        h = res["get_holdings"]
+        whose = "your" if you else h["name"].split()[0] + "'s"
+        xs = [x for x in h["holdings"] if x.get("cagr3") is not None]
+        if xs and any(x.get("benchmarkCagr3") is not None for x in xs):
+            pick = [x for x in xs if x.get("verdict") == "trailing"] if plan.get("bad") else xs
+            pick = sorted(pick, key=lambda x: x.get("vsBenchmark") if x.get("vsBenchmark") is not None else x["cagr3"])
+            if plan.get("bad") and not pick:
+                return f"None of {whose} funds trail their benchmark over 3 years: every one is in line with or ahead of it."
+            head = (f"**{len(pick)} of {whose} {len(xs)} funds trail their benchmark** over 3 years (worst first):" if plan.get("bad")
+                    else f"3-year return of each of {whose} funds against its benchmark (weakest first):")
+            rows = [[x["name"], pct(x["cagr3"]), pct(x["benchmarkCagr3"]),
+                     (f"{'+' if x['vsBenchmark'] >= 0 else ''}{x['vsBenchmark']} pts" if x.get("vsBenchmark") is not None else "–"), inr(x["value"])] for x in pick]
+            bms = sorted({x.get("benchmark") for x in pick if x.get("benchmark")})
+            if table or len(rows) > 1:
+                body = md_table(["Fund", "3Y return", "Benchmark", "Gap", "Value"], rows) + (f"\n\nBenchmark: {', '.join(bms)}." if bms else "")
+            else:
+                body = "- " + f"{rows[0][0]}: {rows[0][1]} a year vs {rows[0][2]} ({', '.join(bms) or 'benchmark'}), {rows[0][3]}; worth {rows[0][4]}"
+            tail = ("\n\nThese are the ones to review first" + (" with your NJ advisor." if you else "; compare them with stronger funds in the same category (any fund house) before the call.")) if plan.get("bad") else ""
+            return head + "\n\n" + body + tail
+        if plan.get("bad"):
+            xs = sorted(h["holdings"], key=lambda x: x.get("gainPct", 0))[:3]
+            return (f"The weakest of {whose} holdings by gain so far (no benchmark data for these):\n\n"
+                    + md_table(["Holding", "Gain", "Invested", "Value"], [[x["name"], f"{'+' if x['gain'] >= 0 else ''}{pct(x['gainPct'])}", inr(x["invested"]), inr(x["value"])] for x in xs]))
     if intent in ("holdings", "outside", "returns", "stocks"):
         h = res["get_holdings"]
+        if table and h["count"]:
+            head = {"outside": f"{inr(sum(x['value'] for x in h['holdings']))} is held outside NJ in {h['count']} holding(s):",
+                    "stocks": f"{inr(sum(x['value'] for x in h['holdings']))} in {h['count']} direct stock(s):",
+                    "returns": "Gains on each holding:",
+                    "holdings": f"{'You hold' if you else h['name'].split()[0] + ' holds'} {h['count']} investment(s):"}[intent]
+            return head + "\n\n" + md_table(["Holding", "Category", "Value", "Gain", "Held"], [[x["name"], x.get("category") or x.get("product") or "", inr(x["value"]),
+                                                                                              f"{'+' if x['gain'] >= 0 else ''}{pct(x['gainPct'])}", x["heldVia"]] for x in h["holdings"]])
         if not h["count"]:
             return (("No holdings outside NJ have been added. Use 'Add holdings from outside NJ' to include funds you bought elsewhere." if you else "No holdings outside NJ have been shared.") if intent == "outside" else "No direct stocks in the NJ data." if intent == "stocks" else "No holdings found.")
         rows = []
@@ -656,6 +866,8 @@ def write_offline(scope: dict, plan: dict, results: list) -> str:
             tail = f" There is an SWP paying out {inr(swp)} a month." if swp else ""
             return ("No SIPs are running." if you else f"{s['name'].split()[0]} has no SIPs.") + tail
         rows = [f"{i + 1}. {x['scheme']}: {inr(x['amount'])} on day {x['day']}, {x['status']}" + (f", next {x['nextDue']}" if x.get("nextDue") else "") for i, x in enumerate(s["sips"])]
+        if table:
+            rows = ["", md_table(["Scheme", "Amount", "Day", "Status", "Next due"], [[x["scheme"], inr(x["amount"]), x["day"], x["status"], x.get("nextDue") or "–"] for x in s["sips"]])]
         stopped = [x for x in s["sips"] if x["status"] != "active"]
         why = next((a["detail"] for a in res.get("get_alerts", {}).get("alerts", []) if a["key"] == "sip_stopped"), None)
         tail = f"\n{len(stopped)} SIP(s) are not running: worth a conversation." if stopped and not you else (f"\n{len(stopped)} SIP(s) have stopped. Contact your NJ advisor to restart them." if stopped else "")

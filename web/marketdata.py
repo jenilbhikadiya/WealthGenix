@@ -116,6 +116,7 @@ def scheme(code):
         return round(((last_v / past[1]) ** (1 / span) - 1) * 100, 1) if span > 0.5 else None
 
     age = (date.today() - last_d).days
+    cy, fy = year_returns(points)
     return {
         "code": int(code),
         "name": meta.get("scheme_name"),
@@ -129,8 +130,47 @@ def scheme(code):
         "cagr1": cagr(1),
         "cagr3": cagr(3),
         "cagr5": cagr(5),
+        "cy": cy,
+        "fy": fy,
         "source": SOURCE_AMFI,
     }
+
+
+# Direct plans started on 1 Jan 2013, so 2013 is the first full year a
+# Direct Plan - Growth NAV series can cover.
+FIRST_YEAR = 2013
+
+
+def _span_return(points, start, end, partial=False):
+    """Return (%) from the NAV on or just before `start` to the NAV on or just
+    before `end`. None when the scheme did not exist at `start` (its first NAV
+    is after it, or the nearest NAV is more than 10 days early, a data hole)."""
+    a = _nav_on_or_before(points, start)
+    b = _nav_on_or_before(points, end)
+    if not a or not b or a[1] <= 0 or (start - a[0]).days > 10 or b[0] <= a[0]:
+        return None
+    if not partial and (end - b[0]).days > 10:
+        return None
+    return round((b[1] / a[1] - 1) * 100, 1)
+
+
+def year_returns(points):
+    """Calendar-year returns {"2022": 4.1, ...} (1 Jan to 31 Dec; this year so
+    far, to the latest NAV) and financial-year returns keyed by the year the
+    FY starts in {"2022": ...} = FY 2022-23 (1 Apr 2022 to 31 Mar 2023)."""
+    if not points:
+        return {}, {}
+    last_d = points[0][0]
+    cy, fy = {}, {}
+    for y in range(FIRST_YEAR, last_d.year + 1):
+        r = _span_return(points, date(y - 1, 12, 31), min(date(y, 12, 31), last_d), partial=y == last_d.year)
+        if r is not None:
+            cy[str(y)] = r
+        if date(y, 3, 31) < last_d:
+            r = _span_return(points, date(y, 3, 31), min(date(y + 1, 3, 31), last_d), partial=date(y + 1, 3, 31) > last_d)
+            if r is not None:
+                fy[str(y)] = r
+    return cy, fy
 
 
 def market(funds, benchmark_query=None):
@@ -283,6 +323,7 @@ CATEGORY_KEYS = {
 DEFAULT_GROUPS = ("equity scheme", "hybrid scheme")
 DEFAULT_SKIP = ("arbitrage", "conservative hybrid", "equity savings")
 
+CACHE_VERSION = 2  # 2: rows carry calendar-year (cy) and financial-year (fy) returns
 _top = {"rows": [], "asOf": None, "built": None, "state": "idle", "done": 0, "total": 0, "error": None}
 _top_lock = threading.Lock()
 
@@ -351,7 +392,8 @@ def _short_cat(sebi):
 def _load_disk():
     try:
         d = json.loads(TOP_CACHE.read_text(encoding="utf-8"))
-        if d.get("built") == date.today().isoformat() and d.get("rows") and (d.get("asOf") or "") <= date.today().isoformat():
+        if (d.get("built") == date.today().isoformat() and d.get("rows") and (d.get("asOf") or "") <= date.today().isoformat()
+                and d.get("v") == CACHE_VERSION):  # an older cache has no calendar-year returns: rebuild it
             return d  # (a cache built before the future-date fix is rebuilt)
     except Exception:
         pass
@@ -380,7 +422,8 @@ def build_top(force=False):
                 if s.get("stale"):
                     return None
                 return {**r, "category": _short_cat(r["sebiCategory"]), "navDate": s["navDate"],
-                        "cagr1": s["cagr1"], "cagr3": s["cagr3"], "cagr5": s["cagr5"]}
+                        "cagr1": s["cagr1"], "cagr3": s["cagr3"], "cagr5": s["cagr5"],
+                        "cy": s.get("cy") or {}, "fy": s.get("fy") or {}}
             except Exception:
                 return None
             finally:
@@ -390,7 +433,7 @@ def build_top(force=False):
             rows = [x for x in ex.map(one, wanted) if x]
         if not rows:
             raise RuntimeError("no scheme returns could be read")
-        out = {"rows": rows, "asOf": max(r["navDate"] for r in rows), "built": date.today().isoformat()}
+        out = {"rows": rows, "asOf": max(r["navDate"] for r in rows), "built": date.today().isoformat(), "v": CACHE_VERSION}
         _top.update(out, state="ready")
         try:
             TOP_CACHE.parent.mkdir(parents=True, exist_ok=True)
@@ -411,11 +454,25 @@ def warm_top():
     threading.Thread(target=build_top, daemon=True).start()
 
 
-def top(period=3, n=10, category=None):
-    """Top-n schemes in India by period-year return (1, 3 or 5)."""
+def _year_label(year, fy, as_of):
+    """The exact dates a year ranking covers, for the answer's heading."""
+    last = date.fromisoformat(as_of) if as_of else date.today()
+    if fy:
+        start, end = date(year, 4, 1), date(year + 1, 3, 31)
+        name = f"FY {year}-{str(year + 1)[2:]}"
+    else:
+        start, end = date(year, 1, 1), date(year, 12, 31)
+        name = f"calendar year {year}"
+    partial = end > last
+    return {"name": name, "from": start.isoformat(), "to": (last if partial else end).isoformat(), "partial": partial}
+
+
+def top(period=3, n=10, category=None, year=None, fy=False, order="best"):
+    """Top-n schemes in India by period-year return (1, 3 or 5), or by the
+    return in one calendar year (year=2022) or financial year (year=2022,
+    fy=True: FY 2022-23). order="worst" lists the lowest returns first."""
     period = period if period in (1, 3, 5) else 3
     n = max(1, min(int(n or 10), 25))
-    key = f"cagr{period}"
     if _top["state"] != "ready":
         disk = _load_disk()
         if disk:
@@ -425,11 +482,26 @@ def top(period=3, n=10, category=None):
             return {"state": _top["state"], "done": _top["done"], "total": _top["total"], "error": _top["error"]}
     if _top.get("built") != date.today().isoformat():
         warm_top()  # refresh in the background, answer from yesterday's table meanwhile
-    pool = [r for r in _top["rows"] if _in_category(r, category) and r.get(key) is not None]
-    pool.sort(key=lambda r: r[key], reverse=True)
-    return {
-        "state": "ready", "period": period, "category": category, "asOf": _top["asOf"], "total": len(pool),
-        "list": [{"code": r["code"], "name": r["name"], "amc": r["amc"], "category": r["category"], "ret": r[key],
-                  "cagr1": r.get("cagr1"), "cagr3": r.get("cagr3"), "cagr5": r.get("cagr5"), "navDate": r.get("navDate")} for r in pool[:n]],
-        "sources": [SOURCE_NAVALL, SOURCE_AMFI],
-    }
+    out = {"state": "ready", "category": category, "asOf": _top["asOf"], "sources": [SOURCE_NAVALL, SOURCE_AMFI], "order": order}
+    if year:
+        year, field = int(year), ("fy" if fy else "cy")
+        have = sorted({int(y) for r in _top["rows"] for y in (r.get(field) or {})})
+        out.update(year=year, fy=bool(fy), period=None, years=[have[0], have[-1]] if have else [],
+                   label=_year_label(year, fy, _top["asOf"]))
+        if not have or year < have[0] or year > have[-1]:
+            # Say exactly why, so the answer can be honest: before Direct plans
+            # existed, older than the NAV history, or a year that hasn't started.
+            out.update(total=0, list=[], reason=("future" if year > date.today().year else
+                                                 "before-direct" if year < FIRST_YEAR else "no-data"))
+            return out
+        get = lambda r: (r.get(field) or {}).get(str(year))  # noqa: E731
+    else:
+        key = f"cagr{period}"
+        out["period"] = period
+        get = lambda r: r.get(key)  # noqa: E731
+    pool = [r for r in _top["rows"] if _in_category(r, category) and get(r) is not None]
+    pool.sort(key=get, reverse=order != "worst")
+    out.update(total=len(pool), list=[
+        {"code": r["code"], "name": r["name"], "amc": r["amc"], "category": r["category"], "ret": get(r),
+         "cagr1": r.get("cagr1"), "cagr3": r.get("cagr3"), "cagr5": r.get("cagr5"), "navDate": r.get("navDate")} for r in pool[:n]])
+    return out

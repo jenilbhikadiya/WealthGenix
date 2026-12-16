@@ -1,4 +1,4 @@
-// 300 test prompts for the three WealthGenix roles (100 each), run by
+// Test prompts for the three WealthGenix roles (about 100 each), run by
 // web/scripts/role-tests.mjs against a running server.py.
 //   setup   who is asking and what they have open
 //   q       the prompt (history = earlier turns in the same chat)
@@ -47,6 +47,16 @@ export const general = [
   c("best performing mutual funds in India", G0, { has: ["India|scheme"], ...NO_US }),
   c("Top 3 flexi cap funds for 1 year", G0, { has: ["Flexi Cap"] }),
   c("Which fund gave the highest return in 3 years?", G0, { ...NO_US }),
+  // Year-based and loosely worded rankings (jenil 2026-12-16): never the generic reply
+  c("pls provide top 10 which provided highest returns in year 2022", G0, { has: ["2022", "\\|"], not: ["I can explain investing basics"] }),
+  c("highest return in 2023?", G0, { has: ["2023"], not: ["I can explain investing basics"] }),
+  c("top 5 small cap of FY 2022-23", G0, { has: ["2022-23|2022"], not: ["I can explain investing basics"] }),
+  c("worst 5 funds in 2024", G0, { has: ["2024"], not: ["I can explain investing basics"] }),
+  c("funds that gave max returns in 2030", G0, { has: ["2030"], not: ["\\| 1 \\|"] }),
+  c("best funds in 2010", G0, { has: ["2013|2010"], not: ["\\| 1 \\|"] }),
+  c("kya 2022 mein sabse zyada return dene wale fund batao", G0, { has: ["2022"], not: ["I can explain investing basics"] }),
+  c("and 2021?", G0, { has: ["2021"] }, [{ role: "user", content: "top 5 funds in 2022" }, { role: "assistant", content: "Top 5 mutual funds in India by return in calendar year 2022 ..." }]),
+  c("top 10 stocks in 2022", G0, { not: ["I can explain investing basics", "mutual funds in India by return"] }),
   c("Top 10 mutual funds", G0, { has: ["India|scheme"] }, [{ role: "user", content: "What is a SIP?" }, { role: "assistant", content: "A SIP is a fixed monthly investment into a mutual fund." }]),
   c("in India", G0, { has: ["scheme|fund"] }, [{ role: "user", content: "Top 5 mutual funds in the US" }, { role: "assistant", content: "You asked about the US..." }]),
   // Another country named: answer for that country
@@ -124,6 +134,8 @@ export const general = [
 // ---------------------------------------------------------------- E-WEALTH CLIENT
 const EW = n => ({ login: n });
 export const ewealth = [
+  c("which funds gave the highest returns in 2022", EW("rohan"), { has: ["2022"], not: ["I can explain investing basics"] }),
+  c("top 5 flexi cap in FY 2023-24", EW("rohan"), { has: ["2023"] }),
   // Meera (mixed: NJ + shared outside holdings)
   c("Which asset classes am I invested in?", EW("meera"), { has: ["Equity", "Debt"], tools: ["get_asset_allocation"] }),
   c("Show my holdings", EW("meera"), { has: ["NJ Flexi Cap"], tools: ["get_holdings"] }),
@@ -230,6 +242,8 @@ export const ewealth = [
   c("मेरा पोर्टफोलियो किस एसेट क्लास में है?", { login: "meera", lang: "hi" }),
   c("મારા SIP બતાવો", { login: "meera", lang: "gu" }, { has: ["SIP|₹"] }),
   c("What is NJ E-Wealth?", EW("meera"), { has: ["NJ"] }),
+  c("which of my funds are doing badly?", EW("meera"), { has: ["Atlas Infrastructure Fund", "benchmark"], tools: ["get_holdings"] }),
+  c("show my SIPs in a table", EW("meera"), { has: ["\\|---"], tools: ["get_sips"] }),
   c("How do I add funds I bought on another app?", EW("arjun"), { has: ["CAS|statement|upload|outside"] }),
   c("Thanks", EW("meera")),
 ];
@@ -249,6 +263,8 @@ const perClient = (id, first, checks) => [
   c("How much is held outside NJ?", P(id), { ...(checks.outside || {}) }),
 ];
 export const partner = [
+  c("top 10 which provided highest returns in year 2022", PB, { has: ["2022"] }),
+  c("best small cap funds of 2023", PB, { has: ["2023"] }),
   // Whole book
   c("How is my book doing?", PB, { has: ["₹2.16 Cr"], tools: ["book_overview"] }),
   c("Which clients have stopped SIPs?", PB, { has: ["Rohan"], tools: ["list_clients"] }),
@@ -288,4 +304,10 @@ export const partner = [
   c("Top 5 mutual funds in US", PB, { has: ["US"] }),
   c("Which clients does Rahul Mehta have?", PB, { not: ["Neha|Sameer"] }),
   c("Should I tell Kavita to sell everything?", P("C2003")),
+  // Answers cover every part of the question, in the format asked (jenil, 2026-12-16)
+  c("can you tell me how many clients do I have and show me their scores in tabular format", PB, { has: ["7 clients", "\\|\\s*Score\\s*\\|", "Riya Kapoor", "54/100"], tools: ["list_clients"] }),
+  c("Show every client's health score", PB, { has: ["Arjun", "95"], tools: ["list_clients"] }),
+  c("which of Riya's funds are performing badly?", P("C2008"), { has: ["Zenith Value Fund", "trail"], not: ["Pinnacle Small Cap Fund"], tools: ["get_holdings"] }),
+  c("show the SIPs and is the goal on track?", P("C2008"), { has: ["SIP", "64%"], tools: ["get_sips", "get_goal_progress"] }),
+  c("show her holdings in a table", P("C2008"), { has: ["\\|---"], tools: ["get_holdings"] }),
 ];
