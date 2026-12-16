@@ -194,7 +194,7 @@
     if (tools && tools.length) {
       const t = document.createElement("div");
       t.className = "pd-trace";
-      t.textContent = "Looked up: " + [...new Set(tools.map(x => TOOL_LABEL[x.name] || x.name))].join(", ") + (mode ? ` · ${mode === "offline" ? "rules engine" : mode === "live-tools" ? "AI + tools" : "AI + data"}` : "");
+      t.textContent = "Looked up: " + [...new Set(tools.map(x => TOOL_LABEL[x.name] || x.name))].join(", ") + (mode ? ` · ${mode === "live-tools" ? "AI + tools" : "AI + data"}` : "");
       d.appendChild(t);
     }
     $("#pdChatLog").appendChild(d);
@@ -219,57 +219,31 @@
     const q = messages[messages.length - 1].content;
     const AI0 = root.XRayAI;
     // "Show X's portfolio as a chart", "pie of money outside NJ for my book"...:
-    // drawn from the same NJ data the desk shows (js/chatcharts.js), no model.
+    // the app draws the chart from the same NJ data the desk shows
+    // (js/chatcharts.js), and the AI model writes the answer from its figures.
     const CC = root.XRayCharts, key = clientId || "book";
     const cname = clientId ? (detail[clientId] ? detail[clientId].profile.name : (clients.find(c => c.id === clientId) || {}).name) : null;
     const who = cname ? cname.split(" ")[0].replace(/[^\w]/g, "") : null;
     const creq = CC && CC.detect(q, { last: lastChart[key], book: !clientId, who });
+    let chart = null, send = messages;
     if (creq) {
-      const res = await CC.answer(creq, {
-        lang, mode: "partner", client: clientId ? detail[clientId] : null, book: clientId ? null : { clients, overview: me && me.overview },
-        fetchJSON: url => AI0.timedFetch(url, {}, 20000).then(r => (r.ok ? r.json() : null)),
-        growth: root.XRayData && root.XRayData.growth ? h => root.XRayData.growth(h || []) : null,
-      });
-      lastChart[key] = { ...creq, metric: res.metric && res.metric !== "overview" ? res.metric : creq.metric };
-      if (AI0.logLocal) AI0.logLocal(q, `chart drawn in the browser (${res.metric || creq.metric}; ${["top", "index"].includes(res.metric) ? "AMFI data" : "NJ records"})`, CC.historyText(res), "the question asked for a chart");
-      const live = ["top", "index"].includes(res.metric);
-      const out = { content: res.text, chart: res, modelText: CC.historyText(res), mode: live ? "amfi" : "offline",
-        tools: live || !res.charts.length ? [] : [{ name: clientId ? "get_holdings" : "book_overview" }] };
-      // "Chart her weak funds AND tell me what to say on the call": the chart answers
-      // only the first half, so the rest still goes to the copilot (with the chart's figures).
-      const more = CC.rest && CC.rest(q);
-      if (more && res.charts.length) {
-        try {
-          const r = await R().ask({ messages: [...messages.slice(0, -1), { role: "user", content: q }, { role: "assistant", content: out.modelText }, { role: "user", content: more }], clientId, lang, signal });
-          const extra = r.reply || "";
-          if (extra) {
-            out.content = res.text + "\n\n" + extra;
-            out.modelText += "\n\n" + extra;
-            out.tools = [...out.tools, ...(r.tools || [])];
-            out.mode = r.mode || out.mode;
-          }
-        } catch (e) { if (e.name === "AbortError") throw e; }
-      }
-      return out;
+      try {
+        const res = await CC.answer(creq, {
+          lang, mode: "partner", client: clientId ? detail[clientId] : null, book: clientId ? null : { clients, overview: me && me.overview },
+          fetchJSON: url => AI0.timedFetch(url, {}, 20000).then(r => (r.ok ? r.json() : null)),
+          growth: root.XRayData && root.XRayData.growth ? h => root.XRayData.growth(h || []) : null,
+        });
+        lastChart[key] = { ...creq, metric: res.metric && res.metric !== "overview" ? res.metric : creq.metric };
+        if (res.charts.length) { chart = { ...res, menu: [] }; send = [...messages.slice(0, -1), { role: "user", content: q + CC.modelNote(res) }]; }
+      } catch (e) { console.warn("[WealthGenix] chart data failed", e); }
     }
-    // "Top funds" rankings come from live AMFI data, and another country's
-    // market from the general chat, with or without a model (same routing as
-    // the E-Wealth chat). Questions about a client's own funds stay on NJ data.
-    // Naming the open client ("which of Riya's funds are doing badly?") keeps it on NJ data too.
-    const named = (who && new RegExp("\\b" + who + "(?:'?s)?\\b", "i").test(q)) || (clientId && /\b[A-Z][a-z]{2,}'s\b/.test(q));
-    // With a model the copilot answers rankings itself (it has the AMFI ranking tools).
-    if ((!AI0.status.live && AI0.rankIntent(messages) && !named && !/\b(his|her|their|client'?s?|my clients?)\b/i.test(q)) || AI0.marketOf(q) !== "India"
-      || (AI0.isAum(q) && !/\b(his|her|their|client'?s?|my|book)\b/i.test(q)))
-      return { content: await AI0.chat(null, messages, lang), tools: [], mode: "general" };
-    const r = await R().ask({ messages, clientId, lang, signal });
-    if (r.reply) return { content: r.reply, tools: r.tools, mode: r.mode };
-    const AI = root.XRayAI;
-    // A partner never gets the investor's "run a free scan" fallback: without a
-    // live model, a question with no general topic gets the copilot's own help.
-    const topic = AI.generalTopic(q);
-    const general = (AI.rankIntent(messages) || AI.marketOf(q) !== "India" || /\b(what|how|why|explain|which|when|should|can|is|are|does)\b/i.test(q))
-      && (AI.status.live || !["default", "review", "hi"].includes(topic));
-    return { content: general ? await AI.chat(null, messages, lang) : r.help, tools: [], mode: general ? "general" : null };
+    const withChart = (content, out) => ({ ...out, content, ...(chart ? { chart, modelText: content + "\n" + CC.figures(chart) } : {}) });
+    // Another country's market: the general model chat (the NJ data is about India).
+    if (AI0.marketOf(q) !== "India") return withChart(await AI0.chat(null, send, lang, { signal }), { tools: [], mode: "general" });
+    // Everything else: the AI model with the NJ data, AMFI ranking and web
+    // search tools. No built-in answer: a failure throws and shows an error.
+    const r = await R().ask({ messages: send, clientId, lang, signal });
+    return withChart(r.reply, { tools: r.tools, mode: r.mode });
   }
 
   // Thinking card, same look as the General chat (css .think-*): the robot in
@@ -345,13 +319,20 @@
       out = await answer(messages, selected, ctrl.signal);
     } catch (e) {
       if (e.name === "AbortError") { wait.remove(); hist.pop(); if (pending === ctrl) { pending = null; $("#pdStop").hidden = true; $("#pdChat").classList.remove("is-busy"); mood("idle"); } return; }
-      out = { content: "Sorry, I couldn't reach the NJ data service. Try again in a moment.", tools: [], failed: true };
+      out = { content: e && e.timeout ? "The AI server is taking too long to answer. Please try again in a moment."
+        : "The AI server is not responding right now, so I can't answer. Please try again in a moment.", tools: [], failed: true };
     }
     if (pending !== ctrl) return;
     pending = null; $("#pdStop").hidden = true; $("#pdChat").classList.remove("is-busy");
     wait.remove();
     mood(out.failed ? "error" : "happy");
-    delete out.failed;
+    if (out.failed) {
+      // Not an answer: the unanswered question leaves the context, so asking
+      // again (or the next question) goes to the model cleanly.
+      hist.pop();
+      if (selected === key || (key === "book" && !selected)) addMsg("bot err", out.content);
+      return;
+    }
     hist.push({ role: "assistant", ...out });
     if (selected === key || (key === "book" && !selected)) addMsg("bot", out.content, out.tools, out.mode, out.chart);
   }

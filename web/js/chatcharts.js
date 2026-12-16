@@ -926,6 +926,22 @@
 
   // Text the chat keeps in its history, so a follow-up question to the model
   // knows what the chart showed (figures from our data, never the model's).
+  // The chart's figures as text, for the AI model: the app draws the chart,
+  // and the model writes the answer around it from these figures.
+  function figures(a) {
+    const parts = a.charts.map(c => {
+      const rows = c.labels.slice(0, 16).map((l, i) => `${l}: ${c.series.map(s => fmtVal(s.values[i], c.unit)).join(" / ")}`);
+      return `[Chart: ${c.title} (${c.series.map(s => s.name).join(" / ")}) — ${rows.join("; ")}]`;
+    });
+    if (a.notes.length) parts.push("Chart notes: " + [...new Set(a.notes)].join(" "));
+    return parts.join("\n");
+  }
+  // The note added (out of sight) to the visitor's question when a chart is drawn.
+  function modelNote(a) {
+    return "\n\n(The app has drawn the chart I asked for right under your answer, from this data:\n" + figures(a)
+      + "\nAnswer my question using these figures. Do not say you cannot draw charts, and do not repeat the whole table.)";
+  }
+
   function historyText(a) {
     const parts = [a.text.replace(/\*\*/g, "")];
     a.charts.forEach(c => {
@@ -1085,7 +1101,7 @@
     return wrap;
   }
 
-  const api = { detect, answer, rest, render, historyText, decideType, yearly, yearRange, parseProjection, chartType, tx, TX, fromScan, fromNJ };
+  const api = { detect, answer, rest, render, historyText, figures, modelNote, decideType, yearly, yearRange, parseProjection, chartType, tx, TX, fromScan, fromNJ };
   root.XRayCharts = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

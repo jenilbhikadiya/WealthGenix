@@ -16,8 +16,13 @@ python3 server.py            # http://localhost:8080, NJ presentation flavor
 python3 server.py --flavor user   # the real-user flavor (see below)
 ```
 
-Without a model configured the site runs in **demo mode**: a built-in writer
-produces the AI text deterministically, so the demo never breaks.
+Without a model configured the report's AI text comes from a built-in writer
+(**demo mode**), but the **chats never answer on their own**: every chat answer
+(General, E-Wealth, Partner copilot) comes from the AI model. With no model, or
+when it fails, the chat says "The AI server is not responding right now" with
+Retry, so testing shows exactly how well the model answers. Charts asked for in
+a chat are drawn by the app from the data, and the model writes the answer
+around them. 50 test questions for a local model: `tests/chat-test-questions.md`.
 
 ### Connect your hosted model
 
@@ -63,7 +68,7 @@ quantised model, or no model at all, never shows a broken screen:
 - **The model's name is never shown.** Visitors see "NJ's own AI" / `XRAY_LLM_LABEL` (default "NJ AI"). A reply, report field or error that names the model, its id (`XRAY_LLM_MODEL`) or its maker is rewritten to the label (`hide_model` in `server.py`), and `agent.md` / `partner.md` tell the model never to name itself. `tests/test_no_model_name.py` fails if "Qwen" appears in any page, script, translation or prompt.
 - **The AI report** JSON is read even with prose, fences or trailing commas around it; only well-formed fields are used and the offline writer fills the rest (three actions with a reason each, every check explained).
 - **E-Wealth and Partner copilots**: tool calls written as text (`<tool_call>…`, or a JSON object) are run, a near-miss tool name or a client given by name is fixed (`njdata.tidy_call`), a repeated lookup ends the loop, and an answer that uses none of the looked-up figures is replaced by the rules-based answer from the same data. After 45 s the browser asks for the rules-based answer instead.
-- **Model down or too slow**: the chat answers from the built-in writer and marks it "Quick answer · AI model unavailable".
+- **Model down or too slow**: the chat shows "The AI server is not responding" (or "taking too long") with Retry. There are no built-in chat answers.
 
 Test it without a GPU: `python3 tests/mock_llm.py 9100 dumb` starts a fake OpenAI-compatible model
 (modes: `ok`, `think`, `reasoning`, `hermes`, `tools`, `fence`, `error`, `strict`, `dumb`), then
@@ -173,7 +178,7 @@ web/
 ├── css/styles.css      design system + all animations
 ├── js/config.js        funds, benchmarks, partners, app links, sample investors  ← edit this
 ├── js/engine.js        rules engine (pure maths, also runs in Node)
-├── js/ai.js            calls the model, offline fallback writer
+├── js/ai.js            calls the model, offline report writer (chat is model-only)
 ├── js/motion.js        particles, reveals, tilt, magnetic buttons, count-ups
 ├── js/app.js           UI controller, report, partner lead flow
 ├── js/chat.js          Ask WealthGenix: ChatService (session history, streaming) + the chat bottom sheet
@@ -217,7 +222,7 @@ server can search the web (`websearch.py`) in all three roles:
 - **No backend configured** (or the search fails): the model is told it has no live data, so it says so,
   names no companies or figures, and points to NSE, BSE, RBI or SEBI.
 - **Mutual fund rankings** still come from AMFI (`/api/funds/top`), never from the web.
-- **Chat logs in the terminal.** `python3 server.py` prints one block per chat message (all three chats): the question, context, web search, data and tools used, each model round with timing, a **SOURCE** line (model directly, model + WEB SEARCH, model + AMFI fund ranking, model + NJ records, BUILT-IN rules engine, or IN THE BROWSER for charts and built-in answers when no model is reachable) and the answer. PANs and phone numbers are masked. `XRAY_CHAT_LOG=full` prints whole answers, `XRAY_CHAT_LOG=0` turns it off (`web/chatlog.py`).
+- **Chat logs in the terminal.** `python3 server.py` prints one block per chat message (all three chats): the question, context, web search, data and tools used, each model round with timing, a **SOURCE** line (model directly, model + WEB SEARCH, model + AMFI fund ranking, model + NJ records, or IN THE BROWSER when no model was connected and the chat showed "AI server not responding") and the answer. PANs and phone numbers are masked. `XRAY_CHAT_LOG=full` prints whole answers, `XRAY_CHAT_LOG=0` turns it off (`web/chatlog.py`).
 - **Model first (all three chats).** With a model connected, every question goes to the model. `markettools.py` gives it tools: `rank_funds` (any top / best / worst funds question: 1/3/5-year return, a calendar year such as 2022, or a financial year, any category), `fund_returns` (one scheme's returns, year by year), plus `web_search` / `fetch_page` when search is set up. The ranking a question asks for is also put in the prompt, so an endpoint without function calling (or a model that skips the tool) still answers from real AMFI numbers. The built-in answers are used only when no model can be reached, and then the answer is tagged "Built-in answer · AI model not connected". The page re-checks for the model before answering without one. Charts asked for by name are still drawn in the browser.
 
 Set it up in `.env`:
@@ -275,7 +280,7 @@ A small robot (inline SVG, no image files) floats at the bottom corner of every 
 - **Interactive**: eyes follow the cursor (or your last tap), perks up and waves on hover, squishes on press, waves and bounces on tap, tilts with scrolling and shrinks to 48 px when scrolling fast, swings while dragged and snaps to the nearest side edge (remembered in localStorage), does idle tricks every 7-13 s (antenna wiggle, look around, wave, hop, double blink), dozes off after 40 s alone and wakes with a start, looks down and listens while you type, giggles when you click its avatar.
 - **Speech bubble** "Need help? Ask me!" once per browser session after 10 s idle; dismissible.
 - **Hidden** while the chat is open or on screen, on the MF Central consent card, the call-booking modal and the scan overlay.
-- **Streaming**: `POST /api/chat` with `"stream": true` streams plain text from the model (Qwen `<think>` blocks removed). The key stays in `.env` on the server. In demo mode the offline writer's answer is streamed locally. If the live model fails or the device is offline, the robot shows the error state with Retry.
+- **Streaming**: `POST /api/chat` with `"stream": true` streams plain text from the model (Qwen `<think>` blocks removed). The key stays in `.env` on the server. Without a model the chat shows "The AI server is not responding". If the live model fails or the device is offline, the robot shows the error state with Retry.
 - **Accessibility**: `aria-label="Open AI assistant"`, 64 px touch target, keyboard (Enter/Space, Esc closes, focus is trapped in the sheet), `prefers-reduced-motion` gives a static robot. Animations pause when the tab is in the background. Hindi and Gujarati strings are in `js/i18n.js`.
 
 ## Slow model: Stop, time limits and fallbacks

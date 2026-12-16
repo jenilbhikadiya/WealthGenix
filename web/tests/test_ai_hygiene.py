@@ -187,12 +187,20 @@ class EndToEnd(unittest.TestCase):
     def test_partner_copilot_answers_from_data(self):
         body = {"role": "partner", "token": "demo-partner-priya",
                 "messages": [{"role": "user", "content": "Which asset classes does Meera invest in?"}]}
-        for mode in ("dumb", "hermes", "error"):
+        for mode in ("dumb", "hermes"):
             code, j = self.post(mode, "/api/nj/ask", body)
             self.assertEqual(code, 200, mode)
-            self.assertRegex(j["reply"], r"\d", mode)
+            self.assertTrue(j["reply"].strip(), mode)
             self.assertNotIn("tool_call", j["reply"], mode)
             self.assertNotIn("```", j["reply"], mode)
+
+    def test_partner_copilot_has_no_built_in_answer(self):
+        """A failing model gives an error (the chat says the AI server is not
+        responding), never a rules-based answer."""
+        body = {"role": "partner", "token": "demo-partner-priya",
+                "messages": [{"role": "user", "content": "Which asset classes does Meera invest in?"}]}
+        code, j = self.post("error", "/api/nj/ask", body)
+        self.assertEqual(code, 502)
 
 
 if __name__ == "__main__":

@@ -73,24 +73,27 @@
     }
     return getToken() ? api("api/nj/me") : null;
   }
-  // Grounded Q&A over NJ data (server: njdata.py). Returns {reply|null, tools, mode, help}.
-  // A slow model never leaves the question hanging: after ASK_LIMIT the
-  // server is asked again for its rules-based answer from the same data.
-  const ASK_LIMIT = 45000;
+  // Q&A over NJ data: the server's AI model answers with the NJ data tools
+  // (njdata.py). Returns {reply, tools, mode}. There is no rules-based answer:
+  // when the model is missing, fails or takes longer than ASK_LIMIT, this
+  // throws (error.server / error.timeout) and the chat says the AI server is
+  // not responding.
+  const ASK_LIMIT = 90000;
   async function ask({ messages, clientId, lang, signal }) {
     const ctrl = new AbortController();
     let slow = false;
     const timer = setTimeout(() => { slow = true; ctrl.abort(); }, ASK_LIMIT);
     const onAbort = () => ctrl.abort();
     if (signal) { if (signal.aborted) ctrl.abort(); else signal.addEventListener("abort", onAbort, { once: true }); }
-    const body = extra => JSON.stringify({ role, token: getToken(), clientId, messages, lang, ...extra });
     try {
-      return await api("api/nj/ask", { method: "POST", signal: ctrl.signal, body: body() });
+      const r = await api("api/nj/ask", { method: "POST", signal: ctrl.signal, body: JSON.stringify({ role, token: getToken(), clientId, messages, lang }) });
+      if (!r || !r.reply || !String(r.reply).trim()) { const e = new Error("empty reply"); e.server = true; throw e; }
+      return r;
     } catch (e) {
-      if (!slow) throw e;
-      console.warn("[WealthGenix] the AI took too long, using the rules-based answer");
-      const r = await api("api/nj/ask", { method: "POST", signal, body: body({ offline: true }) });
-      return { ...r, note: "model too slow" };
+      if (slow) { const t = new Error("The AI took too long to answer"); t.timeout = true; throw t; }
+      if (e.name === "AbortError") throw e;
+      e.server = true;
+      throw e;
     } finally {
       clearTimeout(timer);
       if (signal) signal.removeEventListener("abort", onAbort);
@@ -159,10 +162,8 @@
   }
 
   // ---------------------------------------------------------------- E-Wealth chat
-  // Chat adapter for the E-Wealth role: questions about the investor's own
-  // money go to the grounded NJ data tools; everything else (general
-  // questions, "top funds" rankings) uses the normal WealthGenix chat.
-  const OWN_MONEY = /\bmy (funds?|schemes?|portfolio|holdings?|sips?|investments?|money|x-?ray)\b|\b(i|we) (hold|own|have|invested)\b|\bshould i (switch|sell|exit|redeem|replace)\b|\b(switch|replace)\b.*\b(mine|my)\b/i;
+  // Chat adapter for the E-Wealth role: the AI model answers with the
+  // investor's NJ data, market rankings and web search as tools.
   function ewealthAI(base) {
     const local = async (text, onToken, signal) => {
       const parts = text.match(/\S+\s*/g) || [text];
@@ -170,21 +171,16 @@
     };
     return Object.create(base, {
       chatStream: {
+        // Every question goes to the AI model with the investor's NJ data and
+        // the AMFI market tools; another country's market goes to the general
+        // model chat. A failure is an error ("AI server not responding"), never
+        // a built-in answer.
         value: async (analysis, messages, lang, onToken = () => {}, opts = {}) => {
           const last = messages.filter(m => m.role === "user").pop();
-          // "Top funds" rankings use the market data; "which fund should I switch?" is about their own money.
-          // ("tell me the top 10 funds" is still a market question; "my funds" / "should I switch" is not.)
-          // With a model, ranking questions go to the NJ chat too: it has the AMFI ranking tools.
-          if (!base.status.live && base.rankIntent(messages) && !OWN_MONEY.test(last ? last.content : "")) return base.chatStream(analysis, messages, lang, onToken, opts);
           if (last && base.marketOf(last.content) !== "India") return base.chatStream(analysis, messages, lang, onToken, opts);
-          try {
-            const r = await root.NJRoles.ask({ messages, lang, signal: opts.signal });
-            if (r.reply) { await local(r.reply, onToken, opts.signal); return r.reply; }
-          } catch (e) {
-            if (e.name === "AbortError") throw e;
-            console.warn("[WealthGenix] NJ data chat failed, using the general chat", e);
-          }
-          return base.chatStream(analysis, messages, lang, onToken, opts);
+          const r = await root.NJRoles.ask({ messages, lang, signal: opts.signal });
+          await local(r.reply, onToken, opts.signal);
+          return r.reply;
         },
       },
     });

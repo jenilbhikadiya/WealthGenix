@@ -129,11 +129,8 @@
   };
 
   function writer(a, l) { const w = I.NARR[l]; return w ? w(a, { t, f, fmt: root.XRayEngine.fmt }) : root.XRayAI.offline(a); }
-  function chat(a, q, l) { const w = I.NARR[l + "Chat"]; return w ? w(a, q, { t, f, fmt: root.XRayEngine.fmt }) : ""; }
 
-  function rank(rq, l) { const w = I.NARR[l + "Rank"]; return w ? w(rq, { t, f, fmt: root.XRayEngine.fmt }) : ""; }
-
-  Object.assign(I, { t, f, apply, set, locale, date, writer, chat, rank, LANGS });
+  Object.assign(I, { t, f, apply, set, locale, date, writer, LANGS });
   Object.defineProperty(I, "lang", { get: () => lang, enumerable: true });
   root.I18N = I;
   document.addEventListener("DOMContentLoaded", () => { document.documentElement.setAttribute("lang", lang); if (lang !== "en") { apply(document.body); document.title = t("NJ WealthGenix"); } });

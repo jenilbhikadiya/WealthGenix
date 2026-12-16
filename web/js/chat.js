@@ -42,18 +42,11 @@
       this.history.push({ role: "user", content: text });
       return this.retry(onToken);
     }
-    // A chart drawn in the chat (js/chatcharts.js): the question and a text
-    // version of the chart go into the history, so follow-ups have context.
-    record(question, reply) {
-      this.stop();
-      if (this.history.length && this.history[this.history.length - 1].role === "user") this.history.pop();
-      this.history.push({ role: "user", content: question }, { role: "assistant", content: reply });
-    }
     async retry(onToken) {
       this.abort();
       const p = this.pending = { ctrl: new AbortController(), text: "" };
       const tok = piece => { if (this.pending === p) { p.text += piece; onToken(piece); } };
-      this.note = null; // "fallback" (built-in answer) or "cut" (the model stopped mid-answer)
+      this.note = null; // "cut": the model stopped mid-answer
       try {
         const reply = await this.ai.chatStream(this.analysis, this.history.slice(-12), L() ? L().lang : "en", tok,
           { signal: p.ctrl.signal, onNote: n => { if (this.pending === p) this.note = n; } });
@@ -252,8 +245,8 @@
 
   // ---------------------------------------------------------- charts
   // "Bar graph of my profit each year", "pie of my asset mix"... are drawn
-  // here from the scan / NJ records / AMFI data (js/chatcharts.js), never by
-  // the model. Anything it can't draw gets a polite message and what it can.
+  // here from the scan / NJ records / AMFI data (js/chatcharts.js); the AI
+  // model writes the answer text around the chart from its figures.
   async function chartContext() {
     const role = root.NJRoles && root.NJRoles.role;
     const lang = L() ? L().lang : "en";
@@ -268,64 +261,33 @@
     } else ctx.analysis = svc.analysis;
     return ctx;
   }
-  async function chartAsk(q, req, my, wait) {
-    const CC = root.XRayCharts;
-    const mine = () => my === seq;
-    let res;
-    try {
-      const ctx = await chartContext();
-      if (!mine()) return;
-      [res] = await Promise.all([CC.answer(req, ctx), new Promise(r => setTimeout(r, reduced() ? 0 : 700))]); // let the steps show
-      if (!mine()) return;
-      lastChart = { ...req, metric: res.metric && res.metric !== "overview" ? res.metric : req.metric };
-      wait.remove();
-      const m = addMsg("bot", "");
-      show(m, res.text);
-      if (res.charts.length || res.notes.length) CC.render(m, res, ctx.lang);
-      if (res.menu.length || res.action) {
-        const row = el("div", "msg-actions cc-menu");
-        if (res.action === "scan") { const b = el("button", "chip-cta msg-cta", t("Scan your portfolio")); b.type = "button"; b.dataset.action = "scan"; row.appendChild(b); }
-        res.menu.forEach(x => { const b = el("button", "cc-ask", x); b.type = "button"; b.dataset.ask = x; row.appendChild(b); });
-        log.appendChild(row);
-      }
-      scrollEnd();
-      svc.record(q, CC.historyText(res));
-      if (root.XRayAI.logLocal) root.XRayAI.logLocal(q, `chart drawn in the browser (${res.metric || req.metric}; ${["top", "index"].includes(res.metric) ? "AMFI data" : svc.analysis ? "the scan" : "no data needed"})`, CC.historyText(res), "the question asked for a chart");
-      R().setState(res.failed ? "idle" : "happy");
-    } catch (e) {
-      if (!mine()) return;
-      console.warn("[WealthGenix] chart failed", e);
-      wait.remove();
-      addMsg("bot", t("Sorry, I couldn't draw that chart just now. Please try again in a moment."));
-      R().setState("error");
-    } finally {
-      if (mine()) { live = null; wait.remove(); setBusy(false); }
-    }
-    // "Chart my weak funds and tell me what to do about them": the chart covers the
-    // first half; the rest is asked as a follow-up so it isn't dropped.
-    const more = res && res.charts.length && CC.rest ? CC.rest(q) : null;
-    if (more && mine()) ask(more, false, true);
-  }
-
-  async function ask(q, isRetry, silent) {
+  async function ask(q, isRetry) {
     q = (q || "").trim();
     if (!q) return;
     if (busy) stopReply(); // a new question while a reply is coming: stop it, then ask
     const my = ++seq;
     setBusy(true);
     log.querySelectorAll(".msg.err").forEach(x => x.remove()); // only the latest question can be retried
-    if (!isRetry && !silent) addMsg("me", q); // silent: the second half of a chart request
-    const creq = root.XRayCharts && root.XRayCharts.detect(q, { last: lastChart });
-    if (creq) {
-      const wait = typing(q);
-      live = { wait, m: null, raw: "", shown: 0, raf: 0 };
-      R().setState("thinking");
-      return chartAsk(q, creq, my, wait);
-    }
+    if (!isRetry) addMsg("me", q);
     const wait = typing(q);
     const cur = live = { wait, m: null, raw: "", shown: 0, raf: 0 };
     R().setState("thinking");
     const mine = () => my === seq;
+    // "Show my portfolio as a pie chart": the app draws the chart from the data
+    // (js/chatcharts.js), and the AI model writes the answer from the chart's
+    // figures. No model, no answer and no chart.
+    const CC = root.XRayCharts, creq = CC && CC.detect(q, { last: lastChart });
+    let chart = null, sendText = q;
+    if (creq) {
+      try {
+        const ctx = await chartContext();
+        if (!mine()) return;
+        const res = await CC.answer(creq, ctx);
+        if (!mine()) return;
+        lastChart = { ...creq, metric: res.metric && res.metric !== "overview" ? res.metric : creq.metric };
+        if (res.charts.length) { chart = { res, lang: ctx.lang }; sendText = q + CC.modelNote(res); }
+      } catch (e) { console.warn("[WealthGenix] chart data failed", e); }
+    }
     // Smooth reveal: tokens arrive in bursts, so the text on screen catches up
     // at a steady pace (faster when far behind) instead of jumping.
     const paint = () => {
@@ -349,17 +311,16 @@
     };
     const settle = () => { if (cur.raf) cancelAnimationFrame(cur.raf); cur.raf = 0; cur.shown = cur.raw.length; if (cur.m) cur.m.classList.remove("streaming"); };
     try {
-      const reply = await (isRetry ? svc.retry(onToken) : svc.send(q, onToken));
+      const reply = await (isRetry ? svc.retry(onToken) : svc.send(sendText, onToken));
       if (reply == null || !mine()) return; // stopped, cleared or replaced meanwhile
       if (!cur.m) onToken(reply);
       settle();
       show(cur.m, cur.raw.trim());
       cur.m.removeAttribute("aria-busy");
-      if (svc.note) {
-        const tag = el("span", "stopped-tag", t(svc.note === "cut" ? "Answer cut off" : svc.note === "nomodel" ? "Built-in answer · AI model not connected" : "Quick answer · AI model unavailable"));
-        tag.title = t(svc.note === "cut" ? "The AI model stopped before finishing. Ask again for a full answer."
-          : svc.note === "nomodel" ? "This page found no AI model when it checked, so this is WealthGenix's built-in answer."
-          : "The AI model did not answer, so this is WealthGenix's built-in answer.");
+      if (chart) CC.render(cur.m, chart.res, chart.lang);
+      if (svc.note === "cut") {
+        const tag = el("span", "stopped-tag", t("Answer cut off"));
+        tag.title = t("The AI model stopped before finishing. Ask again for a full answer.");
         cur.m.appendChild(tag);
       }
       R().setState("happy");
@@ -376,7 +337,7 @@
         if (row.childNodes.length) { log.appendChild(row); scrollEnd(); }
       }
       // Before a scan, a portfolio question gets a button to start one.
-      if (!svc.analysis && root.XRayAI.generalTopic(q) === "review") {
+      if (!svc.analysis && !(root.NJRoles && root.NJRoles.role === "ewealth") && root.XRayAI.isPersonal(q, null)) {
         const b = el("button", "chip-cta msg-cta", t("Scan your portfolio")); b.type = "button"; b.dataset.action = "scan";
         log.appendChild(b); scrollEnd();
       }
@@ -389,8 +350,8 @@
       R().setState("error");
       const err = el("div", "msg bot err");
       const why = e && e.offline ? "You're offline. Answers will work again when you're back online."
-        : e && e.timeout ? "WealthGenix is taking too long to answer. Try again in a moment."
-        : "Couldn't reach the AI. Check your connection and try again.";
+        : e && e.timeout ? "The AI server is taking too long to answer. Try again in a moment."
+        : "The AI server is not responding right now, so I can't answer. Please try again in a moment.";
       err.appendChild(el("span", "", t(why)));
       const rb = el("button", "retry", t("Retry")); rb.type = "button";
       rb.onclick = () => { err.remove(); ask(q, true); };
