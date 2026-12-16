@@ -519,5 +519,5 @@
   }
 
   root.ChatService = ChatService;
-  root.ChatUI = { init, open, close, setReport, ask, thinking: thinkingCard, stop: stopReply, clear: clearChat, refreshStatus, get busy() { return busy; }, get service() { return svc; } };
+  root.ChatUI = { init, open, close, setReport, ask, thinking: thinkingCard, keepInView, stop: stopReply, clear: clearChat, refreshStatus, get busy() { return busy; }, get service() { return svc; } };
 })(window);

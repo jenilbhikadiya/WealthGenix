@@ -1,6 +1,6 @@
 /* ==========================================================================
    NJ WealthGenix — AI layer (browser side)
-   Calls the local server, which forwards to the hosted Qwen model with the
+   Calls the local server, which forwards to the self-hosted model with the
    agent file as its system prompt. If no server/model is reachable, or the
    page runs with ?demo=1, a deterministic offline writer is used instead so
    the demo never breaks.
@@ -161,7 +161,7 @@
     if (status.live) {
       if (navigator.onLine === false) { const e = new Error("offline"); e.offline = true; throw e; }
       // Watchdog: the model must start answering within chatFirst, then never
-      // go silent for longer than chatIdle. (A Qwen "thinking" phase is hidden
+      // go silent for longer than chatIdle. (A model "thinking" phase is hidden
       // by the server, so it counts as waiting for the first word.)
       const ctrl = new AbortController();
       let timedOut = false, timer = 0, gotText = false;

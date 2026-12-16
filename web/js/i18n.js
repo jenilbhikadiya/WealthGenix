@@ -3,7 +3,7 @@
    DICT    exact UI phrases            [english, hindi, gujarati]
    TPL     phrases with {placeholders} key: [english, hindi, gujarati]
    PATTERNS short labels with numbers
-   NARR    the demo-mode AI writer in Hindi and Gujarati (the live Qwen model
+   NARR    the demo-mode AI writer in Hindi and Gujarati (the live AI model
            writes its own text in the chosen language)
    ========================================================================== */
 (function (I) {
@@ -739,7 +739,7 @@
     ["Read-only fetch", "सिर्फ़ पढ़ने के लिए", "માત્ર વાંચવા માટે"],
     ["Encrypted, read-only data. Nobody can buy, sell or redeem with it.", "एन्क्रिप्टेड, सिर्फ़ पढ़ने वाला डेटा। इससे कोई खरीद, बेच या निकासी नहीं कर सकता।", "એન્ક્રિપ્ટેડ, માત્ર વાંચવાનો ડેટા. તેનાથી કોઈ ખરીદી, વેચાણ કે ઉપાડ કરી શકતું નથી."],
     ["Analysed at NJ", "NJ में विश्लेषण", "NJમાં વિશ્લેષણ"],
-    ["The rules engine and NJ's own Qwen model run on NJ servers in India.", "रूल्स इंजन और NJ का अपना Qwen मॉडल भारत में NJ के सर्वर पर चलते हैं।", "રૂલ્સ એન્જિન અને NJનું પોતાનું Qwen મોડલ ભારતમાં NJના સર્વર પર ચાલે છે."],
+    ["The rules engine and NJ's own AI model run on NJ servers in India.", "रूल्स इंजन और NJ का अपना AI मॉडल भारत में NJ के सर्वर पर चलते हैं।", "રૂલ્સ એન્જિન અને NJનું પોતાનું AI મોડલ ભારતમાં NJના સર્વર પર ચાલે છે."],
     ["You stay in control", "नियंत्रण आपके हाथ में", "નિયંત્રણ તમારા હાથમાં"],
     ["Revoke consent any time. Data is deleted after 30 days.", "कभी भी सहमति वापस लें। डेटा 30 दिन बाद डिलीट होता है।", "ગમે ત્યારે સંમતિ પાછી ખેંચો. ડેટા 30 દિવસ પછી ડિલીટ થાય છે."],
     ["Read-only access", "सिर्फ़ पढ़ने की पहुँच", "માત્ર વાંચવાની પહોંચ"],
@@ -749,7 +749,7 @@
     ["AMFI-registered NJ partners", "AMFI-पंजीकृत NJ पार्टनर", "AMFI-નોંધાયેલા NJ પાર્ટનર"],
     ["Consent first", "पहले सहमति", "પહેલાં સંમતિ"],
     ["Mutual fund data comes only through MF Central with your explicit consent. You can also upload a CAS, which is read in your browser, or type holdings in.", "म्यूचुअल फंड का डेटा सिर्फ़ MF Central से आपकी साफ़ सहमति के साथ आता है। आप CAS भी अपलोड कर सकते हैं, जो आपके ब्राउज़र में ही पढ़ी जाती है, या निवेश खुद भर सकते हैं।", "મ્યુચ્યુઅલ ફંડનો ડેટા ફક્ત MF Central દ્વારા તમારી સ્પષ્ટ સંમતિથી આવે છે. તમે CAS પણ અપલોડ કરી શકો છો, જે તમારા બ્રાઉઝરમાં જ વંચાય છે, અથવા રોકાણ જાતે ભરી શકો છો."],
-    ["Analysis runs on NJ's self-hosted Qwen model, so your portfolio never leaves NJ.", "विश्लेषण NJ के अपने Qwen मॉडल पर चलता है, इसलिए आपका पोर्टफोलियो NJ से बाहर नहीं जाता।", "વિશ્લેષણ NJના પોતાના Qwen મોડલ પર ચાલે છે, એટલે તમારો પોર્ટફોલિયો NJની બહાર જતો નથી."],
+    ["Analysis runs on NJ's self-hosted AI model, so your portfolio never leaves NJ.", "विश्लेषण NJ के अपने AI मॉडल पर चलता है, इसलिए आपका पोर्टफोलियो NJ से बाहर नहीं जाता।", "વિશ્લેષણ NJના પોતાના AI મોડલ પર ચાલે છે, એટલે તમારો પોર્ટફોલિયો NJની બહાર જતો નથી."],
     ["Insights, not advice", "जानकारी, सलाह नहीं", "માહિતી, સલાહ નહીં"],
     ["Every report carries SEBI/AMFI disclaimers. Specific advice comes from a registered NJ partner.", "हर रिपोर्ट में SEBI/AMFI डिस्क्लेमर होता है। ठोस सलाह पंजीकृत NJ पार्टनर से मिलती है।", "દરેક રિપોર્ટમાં SEBI/AMFI ડિસ્ક્લેમર હોય છે. ચોક્કસ સલાહ નોંધાયેલા NJ પાર્ટનર પાસેથી મળે છે."],
     ["Hackathon prototype. Fund names other than NJ Mutual Fund schemes are fictional, and all figures are illustrative demo data.", "हैकाथॉन प्रोटोटाइप। NJ Mutual Fund स्कीम के अलावा फंड के नाम काल्पनिक हैं, और सभी आँकड़े उदाहरण के लिए हैं।", "હેકાથોન પ્રોટોટાઇપ. NJ Mutual Fund સ્કીમ સિવાયના ફંડના નામ કાલ્પનિક છે, અને બધા આંકડા ઉદાહરણ માટે છે."],

@@ -2,7 +2,9 @@
 
     python3 tests/mock_llm.py PORT [MODE]
 
-MODE: ok | think | reasoning | hermes | tools | fence | error | strict | dumb | md | long
+MODE: ok | think | reasoning | hermes | tools | fence | error | strict | dumb | md | long | selfname
+  selfname         the model names itself and its maker in every answer and in the report
+                   ("I am Qwen2.5-72B-Instruct by Alibaba Cloud"); errors also name the model
   think/reasoning  Qwen3 thinking (inline <think> or reasoning_content); skipped when
                    chat_template_kwargs.enable_thinking is false, as vLLM/SGLang do
   hermes           tool calls come back as <tool_call> text (vLLM without a tool parser)
@@ -102,9 +104,20 @@ class H(BaseHTTPRequestHandler):
             return self.reply(500, {"error": {"message": "mock upstream failure"}})
         if MODE == "dumb":
             return self.dumb(body)
+        if MODE == "selfname" and "fail" in str(body["messages"][-1].get("content")):
+            return self.reply(404, {"error": {"message": "The model `Qwen2.5-72B-Instruct` does not exist."}})
         thinking = (body.get("chat_template_kwargs") or {}).get("enable_thinking", True) is not False
         maxt = body.get("max_tokens") or 4000
         ans = answer_for(body)
+        if MODE == "selfname":
+            me = "I am Qwen2.5-72B-Instruct, a model by Alibaba Cloud (Tongyi Qianwen). "
+            if ans.startswith("{"):
+                j = json.loads(ans)
+                for k in ("headline", "summary"):
+                    j[k] = me + str(j.get(k, ""))
+                ans = json.dumps(j)
+            else:
+                ans = me + ans
         msg = {"role": "assistant", "content": ans}
         if body.get("tools") and MODE in ("tools", "hermes") and not any(m.get("role") == "tool" for m in body["messages"]):
             names = [t["function"]["name"] for t in body["tools"]]

@@ -11,6 +11,7 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = n => root.XRayEngine.fmt(n);
   const R = () => root.NJRoles;
+  const M = () => root.Mascot; // the robot mascot (js/mascot.js), shared with the General and E-Wealth chats
   // Calm chart palette (css: --v1..--v6, "Chart palette"): colour follows the asset class.
   const CLASS_COLOR = { Equity: "var(--v2)", Debt: "var(--v1)", Hybrid: "var(--v4)", Gold: "var(--v3)", equity: "var(--v2)", debt: "var(--v1)", cash: "var(--v-muted)", gold: "var(--v3)" };
   const ALERT = {
@@ -32,6 +33,7 @@
     desk.hidden = false;
     try { me = await R().ensureSession(); } catch (e) { me = null; }
     if (!me || !me.clients) {
+      if (M()) M().setHidden("pd-nodesk", true);
       desk.innerHTML = `<div class="glass pd-empty"><h2>Open WealthGenix from NJ Partner Desk</h2><p class="muted">Sign in to NJ Partner Desk and open WealthGenix there to see your client book.</p></div>`;
       return;
     }
@@ -144,15 +146,30 @@
   function initChat() {
     $("#pdChatForm").addEventListener("submit", e => { e.preventDefault(); const v = $("#pdChatInput").value.trim(); if (v) { $("#pdChatInput").value = ""; ask(v); } });
     $("#pdChips").onclick = e => { const b = e.target.closest("button"); if (b) ask(b.textContent); };
-    $("#pdChatClear").onclick = () => { if (pending) pending.abort(); chats[selected || "book"] = []; setChat(); };
+    $("#pdChatClear").onclick = () => { if (pending) pending.abort(); chats[selected || "book"] = []; setChat(); mood("idle"); };
     $("#pdStop").onclick = () => { if (pending) pending.abort(); };
-    // The copilot is a side panel: one floating button opens it, Close or Esc hides it.
+    // The copilot is a side panel. Its one entry point is the floating robot
+    // mascot (the same one as the General chat); Close or Esc hides the panel
+    // and the robot comes back.
+    const mascot = M();
+    if (mascot) {
+      const b = mascot.button;
+      if (b) { b.setAttribute("aria-label", "Open Partner Copilot"); b.title = "Ask Partner Copilot"; b.setAttribute("aria-controls", "pdChat"); b.setAttribute("aria-expanded", "false"); }
+      const t = document.getElementById("mascotBubbleText"); if (t) t.textContent = "Ask me about your clients!";
+      const av = $("#pdChatBot"); av.appendChild(mascot.create("robot-avatar"));
+      av.onclick = () => mascot.poke();
+      $("#pdChatInput").addEventListener("input", () => mascot.listen());
+    }
     const open = on => {
+      const was = document.body.classList.contains("pd-chat-open");
       document.body.classList.toggle("pd-chat-open", on);
-      $("#pdCopilotBtn").setAttribute("aria-expanded", String(on));
+      if (mascot) {
+        mascot.setHidden("pd-chat", on);
+        if (mascot.button) mascot.button.setAttribute("aria-expanded", String(on));
+        if (!on && was) mascot.focus();
+      }
       if (on) setTimeout(() => $("#pdChatInput").focus({ preventScroll: true }), 300);
     };
-    $("#pdCopilotBtn").onclick = () => open(!document.body.classList.contains("pd-chat-open"));
     $("#pdChatClose").onclick = () => open(false);
     document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("pd-chat-open")) open(false); });
     openChat = open;
@@ -233,6 +250,60 @@
     return { content: general ? await AI.chat(null, messages, lang) : r.help, tools: [], mode: general ? "general" : null };
   }
 
+  // Thinking card, same look as the General chat (css .think-*): the robot in
+  // its orbit, steps that fit the question and tick off, and a shimmer where
+  // the answer will appear. Steps are paced by time and never claim lookups
+  // that this question does not make.
+  function thinkingSteps(q, clientId) {
+    const c = clients.find(x => x.id === clientId), n = c ? c.name.split(" ")[0] + "'s" : "your clients'";
+    const CC = root.XRayCharts;
+    if (CC && CC.detect(q, { last: lastChart[clientId || "book"], book: !clientId })) return ["Understanding your question…", c ? `Reading ${n} holdings…` : "Reading your client book…", "Drawing your chart…"];
+    const steps = ["Understanding your question…", c ? `Opening ${n} NJ records…` : "Opening your client book…"];
+    if (/\bsips?\b/i.test(q)) steps.push("Checking SIPs…");
+    else if (/risk/i.test(q)) steps.push("Comparing with risk profiles…");
+    else if (/outside|consolidat/i.test(q)) steps.push("Finding money outside NJ…");
+    else if (/goal/i.test(q)) steps.push("Projecting goals…");
+    else if (/talking points|call/i.test(q)) steps.push("Picking talking points…");
+    else steps.push(c ? "Reading holdings…" : "Checking alerts…");
+    steps.push("Writing your answer…");
+    return steps;
+  }
+  const STEP_AT = [0, 600, 1600, 3000, 5000];
+  function thinking(q, clientId) {
+    const d = document.createElement("div");
+    d.className = "msg bot wait think";
+    d.setAttribute("role", "status");
+    d.setAttribute("aria-label", "Partner Copilot is thinking…");
+    const orb = M() ? `<span class="think-orb"></span>` : "";
+    d.innerHTML = `<div class="think-head">${orb}<b class="think-title">Partner Copilot is thinking…</b></div><ol class="think-steps"></ol><div class="think-skel" aria-hidden="true"><i></i><i></i><i></i></div><small class="think-hint" hidden>Taking a little longer than usual. Hang on…</small>`;
+    if (M()) $(".think-orb", d).appendChild(M().create("robot-mini"));
+    const list = $(".think-steps", d), log = $("#pdChatLog"), timers = [];
+    const keep = () => (root.ChatUI && root.ChatUI.keepInView ? root.ChatUI.keepInView(log, d) : (log.scrollTop = log.scrollHeight));
+    const tick = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle class="ring" cx="8" cy="8" r="6.5"/><path class="chk" d="M4.6 8.3l2.2 2.2 4.6-4.8"/></svg>';
+    thinkingSteps(q, clientId).forEach((s, i) => timers.push(setTimeout(() => {
+      if (!d.isConnected) return;
+      const prev = list.lastElementChild; if (prev) { prev.classList.remove("on"); prev.classList.add("done"); }
+      const li = document.createElement("li"); li.className = "on"; li.innerHTML = tick + `<span class="lbl">${esc(s)}</span>`;
+      list.appendChild(li); keep();
+    }, STEP_AT[Math.min(i, STEP_AT.length - 1)] + Math.max(0, i - STEP_AT.length + 1) * 2500)));
+    timers.push(setTimeout(() => { if (d.isConnected) { $(".think-hint", d).hidden = false; keep(); } }, 12000));
+    // Stay at the card while it or the panel changes size; if the log is
+    // shorter than the card, its top stays visible (16 Dec fix).
+    const ro = root.ResizeObserver ? new ResizeObserver(() => { if (!d.classList.contains("leaving")) keep(); }) : null;
+    if (ro) { ro.observe(d); ro.observe(log); }
+    d.remove = function () {
+      timers.forEach(clearTimeout);
+      if (ro) ro.disconnect();
+      if (!this.isConnected) return;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return Element.prototype.remove.call(this);
+      this.classList.add("leaving");
+      setTimeout(() => Element.prototype.remove.call(this), 180);
+    };
+    log.appendChild(d); keep(); requestAnimationFrame(keep);
+    return d;
+  }
+  const mood = s => { if (M()) M().setState(s); };
+
   async function ask(q) {
     openChat(true);
     if (pending) pending.abort();
@@ -241,10 +312,8 @@
     if (!hist.length) $("#pdChatLog").innerHTML = "";
     hist.push({ role: "user", content: q });
     addMsg("me", q);
-    // The same thinking card as Ask WealthGenix, with the copilot's own steps.
-    const UI = root.ChatUI;
-    const wait = UI && UI.thinking ? UI.thinking(q, $("#pdChatLog"), ["Understanding your question…", selected ? "Opening the client's NJ data…" : "Reading your client book…", "Writing your answer…"])
-      : addMsg("bot wait", "Looking it up…");
+    const wait = thinking(q, selected);
+    mood("thinking");
     $("#pdChat").classList.add("is-busy");
     const ctrl = pending = new AbortController();
     $("#pdStop").hidden = false;
@@ -253,15 +322,17 @@
     try {
       out = await answer(messages, selected, ctrl.signal);
     } catch (e) {
-      if (e.name === "AbortError") { wait.remove(); hist.pop(); if (pending === ctrl) { pending = null; $("#pdStop").hidden = true; $("#pdChat").classList.remove("is-busy"); } return; }
-      out = { content: "Sorry, I couldn't reach the NJ data service. Try again in a moment.", tools: [] };
+      if (e.name === "AbortError") { wait.remove(); hist.pop(); if (pending === ctrl) { pending = null; $("#pdStop").hidden = true; $("#pdChat").classList.remove("is-busy"); mood("idle"); } return; }
+      out = { content: "Sorry, I couldn't reach the NJ data service. Try again in a moment.", tools: [], failed: true };
     }
     if (pending !== ctrl) return;
     pending = null; $("#pdStop").hidden = true; $("#pdChat").classList.remove("is-busy");
     wait.remove();
+    mood(out.failed ? "error" : "happy");
+    delete out.failed;
     hist.push({ role: "assistant", ...out });
     if (selected === key || (key === "book" && !selected)) addMsg("bot", out.content, out.tools, out.mode, out.chart);
   }
 
-  root.PartnerDesk = { init, select, ask, answer };
+  root.PartnerDesk = { init, select, ask, answer, openCopilot: on => openChat(on !== false) };
 })(window);
