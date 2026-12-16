@@ -927,20 +927,8 @@
     // the scan, drawn as charts from this scan's own numbers
     renderCharts(a, ai, input);
 
-    // rule checks: every rule that fired, grouped by severity
-    const rs = a.rules;
-    $("#rulesCard").hidden = !rs || !rs.triggered;
-    if (rs && rs.triggered) {
-      const issues = rs.triggered.filter(r => r.severity !== "good" && r.severity !== "info");
-      $("#rulesTitle").textContent = f("rules.title", { n: rs.total });
-      $("#rulesSub").textContent = f("rules.sub", { n: issues.length, g: rs.counts.good || 0 });
-      const groups = [["high", "High impact"], ["medium", "Worth fixing"], ["low", "Minor"], ["info", "Notes"], ["good", "Going well"]];
-      $("#rulesList").innerHTML = groups.map(([sev, label]) => {
-        const list = rs.triggered.filter(r => r.severity === sev);
-        return list.length ? `<h5 class="sev-${sev}">${t(label)} <small>${list.length}</small></h5><ul>${list.map(r =>
-          `<li class="sev-${sev}"><b>${esc(r.title)}</b><p>${esc(r.finding)}</p>${sev !== "good" ? `<p class="why">${esc(r.meaning)}</p><p class="act">→ ${esc(r.action)}</p>` : ""}<code>${esc(r.id)}</code></li>`).join("")}</ul>` : "";
-      }).join("");
-    }
+    // rule checks: a short summary in the report; the full list opens in a popup (Rules)
+    Rules.render(a.rules);
 
     // portfolio mix by asset type
     const MIXC = { mf: "var(--primary)", stock: "var(--primary-2)", ipo: "#a78bfa", bond: "var(--accent)", fd: "#fb7185", gold: "#facc15" };
@@ -1201,6 +1189,98 @@
     if (params.get("chat") === "1") window.ChatUI.open(window.Mascot.button);
   }
 
+  // ---------------------------------------------------------- rule checks
+  // The report shows counts by impact and the top three flagged rules; every
+  // rule that fired is listed in a popup with impact tabs and a search box.
+  const Rules = (() => {
+    const GROUPS = [["high", "High impact"], ["medium", "Worth fixing"], ["low", "Minor"], ["info", "Notes"], ["good", "Going well"]];
+    const RANK = { high: 0, medium: 1, low: 2 };
+    let rs = null, sev = "all", lastFocus = null;
+    const modal = () => $("#rulesModal");
+
+    function render(r) {
+      rs = r && r.triggered && r.triggered.length ? r : null;
+      $("#rulesCard").hidden = !rs;
+      if (!rs) return;
+      const by = s => rs.triggered.filter(x => x.severity === s);
+      const issues = rs.triggered.filter(x => x.severity in RANK);
+      const sub = f("rules.sub", { n: issues.length, g: by("good").length });
+      $("#rulesTitle").textContent = f("rules.title", { n: rs.total });
+      $("#rulesSub").textContent = sub;
+      $("#rulesOpen").textContent = f("rules.open", { n: rs.triggered.length });
+      $("#rulesCounts").innerHTML = GROUPS.map(([s, label]) => {
+        const n = by(s).length;
+        return n ? `<span class="rc-chip sev-${s}"><i></i>${t(label)} <b>${n}</b></span>` : "";
+      }).join("");
+      const top = issues.slice().sort((x, y) => RANK[x.severity] - RANK[y.severity]).slice(0, 3);
+      $("#rulesTop").innerHTML = top.map(x => `<li class="sev-${x.severity}"><b>${esc(x.title)}</b><span>${esc(x.finding)}</span></li>`).join("");
+      $("#rulesTop").hidden = !top.length;
+
+      // popup content
+      $("#rulesModalTitle").textContent = f("rules.title", { n: rs.total });
+      $("#rulesModalSub").textContent = sub;
+      $("#rulesTabs").innerHTML = [["all", "All", rs.triggered.length], ...GROUPS.map(([s, l]) => [s, l, by(s).length])]
+        .filter(x => x[2]).map(([s, l, n]) => `<button type="button" role="tab" class="rm-tab${s === "all" ? "" : " sev-" + s}" data-sev="${s}">${t(l)} <b>${n}</b></button>`).join("");
+      $("#rulesList").innerHTML = GROUPS.map(([s, label]) => {
+        const list = by(s);
+        return list.length ? `<section class="rm-group sev-${s}" data-sev="${s}"><h4>${t(label)} <small>${list.length}</small></h4><ul>${list.map(x =>
+          `<li class="rm-rule sev-${s}"><div class="rm-top"><b>${esc(x.title)}</b><code>${esc(x.id)}</code></div><p>${esc(x.finding)}</p>${s !== "good" && x.meaning ? `<p class="rm-why">${esc(x.meaning)}</p>` : ""}${s !== "good" && x.action ? `<p class="rm-act">→ ${esc(x.action)}</p>` : ""}</li>`).join("")}</ul></section>` : "";
+      }).join("") + `<p class="rm-empty" hidden>${t("No rule matches your search.")}</p>`;
+      L.apply(modal());
+      $("#rulesSearch").value = ""; sev = "all"; filter();
+    }
+
+    function filter() {
+      const q = $("#rulesSearch").value.trim().toLowerCase();
+      $$("#rulesTabs .rm-tab").forEach(b => { const on = b.dataset.sev === sev; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+      let shown = 0;
+      $$("#rulesList .rm-group").forEach(g => {
+        let n = 0;
+        if (sev === "all" || g.dataset.sev === sev) g.querySelectorAll(".rm-rule").forEach(li => {
+          const hit = !q || li.textContent.toLowerCase().includes(q);
+          li.hidden = !hit; if (hit) n++;
+        });
+        g.hidden = !n; shown += n;
+        g.querySelector("h4 small").textContent = n;
+      });
+      $("#rulesList .rm-empty").hidden = shown > 0;
+      $("#rulesList").scrollTop = 0;
+    }
+
+    function open() {
+      if (!rs) return;
+      lastFocus = document.activeElement;
+      modal().hidden = false; document.body.classList.add("rules-open");
+      setTimeout(() => (matchMedia("(pointer: fine)").matches ? $("#rulesSearch") : $("#rulesList")).focus({ preventScroll: true }), 60);
+    }
+    function close() {
+      if (modal().hidden) return;
+      modal().hidden = true; document.body.classList.remove("rules-open");
+      if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+    }
+
+    function init() {
+      $("#rulesOpen").addEventListener("click", open);
+      modal().addEventListener("click", e => {
+        if (e.target === modal() || e.target.closest("[data-close]")) return close();
+        const tab = e.target.closest(".rm-tab"); if (tab) { sev = tab.dataset.sev; filter(); }
+      });
+      $("#rulesSearch").addEventListener("input", filter);
+      document.addEventListener("keydown", e => {
+        if (modal().hidden) return;
+        if (e.key === "Escape") { e.preventDefault(); close(); }
+        if (e.key === "Tab") { // keep focus inside the popup
+          const els = $$("#rulesModal button, #rulesModal input").filter(x => x.offsetParent);
+          if (!els.length) return;
+          if (e.shiftKey && document.activeElement === els[0]) { e.preventDefault(); els[els.length - 1].focus(); }
+          else if (!e.shiftKey && document.activeElement === els[els.length - 1]) { e.preventDefault(); els[0].focus(); }
+        }
+      });
+      document.addEventListener("wg:logout", close);
+    }
+    return { render, init, close };
+  })();
+
   // ---------------------------------------------------------- lead modal
   function initLead() {
     const modal = $("#leadModal");
@@ -1429,7 +1509,7 @@
   document.addEventListener("DOMContentLoaded", async () => {
     if (window.NJRoles) window.NJRoles.mountSwitcher();
     wireStoreLinks();
-    initLang(); initTabs(); initManual(); initCAS(); initAA(); Goal.init(); Needs.init(); initChat(); initLead();
+    initLang(); initTabs(); initManual(); initCAS(); initAA(); Goal.init(); Needs.init(); initChat(); initLead(); Rules.init();
     if (!USER) initBusiness();
     initReportScreen(); initSaved();
     $("#pdfBtn").onclick = () => window.print();

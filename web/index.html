@@ -397,10 +397,17 @@
       </div>
       <div class="charts" id="charts"></div>
 
-      <details class="glass rules-card" id="rulesCard" hidden>
-        <summary><span id="rulesTitle">Rule checks</span><small id="rulesSub"></small></summary>
-        <div class="rules-list" id="rulesList"></div>
-      </details>
+      <section class="glass rules-card" id="rulesCard" aria-labelledby="rulesTitle" hidden>
+        <div class="rules-head">
+          <div>
+            <h3 class="rules-h" id="rulesTitle">Rule checks</h3>
+            <small id="rulesSub"></small>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="rulesOpen" aria-haspopup="dialog" aria-controls="rulesModal"></button>
+        </div>
+        <div class="rules-counts" id="rulesCounts"></div>
+        <ul class="rules-top" id="rulesTop"></ul>
+      </section>
       <div class="advisor-slot" data-advisor="findings"></div>
 
       <section class="needs" id="needs" aria-labelledby="needsTitle">
@@ -764,6 +771,24 @@
         <!-- /nj-only -->
         <button class="btn btn-ghost" data-close>Back to my report</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ============================== RULE CHECKS POPUP ============================== -->
+  <div class="modal rules-modal" id="rulesModal" hidden>
+    <div class="modal-card glass rules-dialog" role="dialog" aria-modal="true" aria-labelledby="rulesModalTitle">
+      <div class="rm-head">
+        <div>
+          <h3 id="rulesModalTitle">Rule checks</h3>
+          <small class="muted" id="rulesModalSub"></small>
+        </div>
+        <button class="modal-x" type="button" data-close aria-label="Close">×</button>
+      </div>
+      <div class="rm-tools">
+        <div class="rm-tabs" id="rulesTabs" role="tablist" aria-label="Filter by impact"></div>
+        <label class="rm-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="rulesSearch" placeholder="Search rules" aria-label="Search rules" autocomplete="off" /></label>
+      </div>
+      <div class="rm-list" id="rulesList" tabindex="-1"></div>
     </div>
   </div>
 
