@@ -8,7 +8,7 @@ How it works:
 
 1. The rules engine (`js/engine.js`) calculates every number in the scan.
 2. The rulebook evaluator (`js/rules.js`, and `Rulebook.java` in the backend) tests every rule below against those numbers and writes each finding with the real figures.
-3. The AI model (Qwen) receives only the rules that fired (`analysis.rules`) and explains them in plain language. It never decides whether a rule applies and never calculates.
+3. The AI model receives only the rules that fired (`analysis.rules`) and explains them in plain language. It never decides whether a rule applies and never calculates.
 
 To add a rule, add one line to `web/js/rulebook.js`, run this script and `node backend/scripts/sync-from-web.mjs`, then `mvn test` in `backend/`.
 
