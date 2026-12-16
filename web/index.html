@@ -403,26 +403,75 @@
       </details>
       <div class="advisor-slot" data-advisor="findings"></div>
 
-      <div class="glass whatif" id="whatIf">
-        <h4>What-if simulator <small>move the sliders: the score and goal update live</small></h4>
-        <div class="wi-grid">
-          <div class="wi-controls">
-            <label><span>Monthly SIP</span><b id="wiSipV"></b><input type="range" id="wiSip" min="0" max="200000" step="500" /></label>
-            <label><span>Years to goal</span><b id="wiYearsV"></b><input type="range" id="wiYears" min="1" max="30" step="1" /></label>
-            <label class="check wi-switch"><input type="checkbox" id="wiSwitch" /> <span>Switch to the options suggested below</span></label>
-            <button type="button" class="link-btn" id="wiReset">Reset</button>
+      <section class="needs" id="needs" aria-labelledby="needsTitle">
+        <div class="needs-head">
+          <div>
+            <h3 class="sub-h" id="needsTitle">Family needs</h3>
+            <p class="muted">Plan each family goal, map the investments in this scan to it, and see what is funded, what it can grow to and what is still needed.</p>
           </div>
-          <div class="wi-out">
-            <div class="wi-kpi"><small>Wealth Health Score</small><b><span id="wiScore0"></span><i>→</i><span id="wiScore1"></span></b></div>
-            <div class="wi-kpi"><small>Goal reached</small><b><span id="wiGoal0"></span><i>→</i><span id="wiGoal1"></span></b></div>
-            <div class="wi-kpi"><small>Projected corpus</small><b id="wiCorpus"></b></div>
-            <div class="wi-bar"><i id="wiBar0"></i><i id="wiBar1"></i></div>
-            <p class="wi-note" id="wiNote"></p>
+          <div class="needs-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="needMapBtn">Map investments</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="needAddBtn">+ Create a need</button>
           </div>
         </div>
-      </div>
+        <div class="needs-summary" id="needsSummary"></div>
 
-      <div class="advisor-slot" data-advisor="whatif"></div>
+        <form class="glass need-form" id="needForm" hidden novalidate>
+          <div class="nf-head"><h4 id="nfTitle">Create a family need</h4><button type="button" class="nf-x" id="nfClose" aria-label="Close">×</button></div>
+          <div class="nf-types" id="nfTypes" role="radiogroup" aria-label="Need type"></div>
+          <div class="nf-grid">
+            <label data-for="other">Name of the need<input name="name" maxlength="50" placeholder="e.g. Parents' pilgrimage" /></label>
+            <label>For whom<input name="member" maxlength="30" placeholder="e.g. Self, Aarav" /></label>
+            <label data-for="goal wealth">Cost today (₹)<input name="cost" type="number" min="0" step="10000" /></label>
+            <label data-for="goal wealth">Target date<input name="date" type="month" /></label>
+            <label data-for="retirement">Current age<input name="age" type="number" min="18" max="80" /></label>
+            <label data-for="retirement">Retirement age<input name="retireAge" type="number" min="30" max="85" /></label>
+            <label data-for="retirement">Life expectancy<input name="lifeExp" type="number" min="50" max="110" /></label>
+            <label data-for="retirement emergency life">Monthly household expenses (₹)<input name="monthlyExp" type="number" min="0" step="1000" /></label>
+            <label data-for="retirement">Return on the retirement kitty (% a year)<input name="kittyRet" type="number" min="0" max="15" step="0.5" /></label>
+            <label data-for="emergency">Months of cover<input name="months" type="number" min="1" max="36" /></label>
+            <label data-for="life">Existing life cover (₹)<input name="existing" type="number" min="0" step="100000" /></label>
+            <label data-for="life">Years of expenses to cover<input name="coverYears" type="number" min="1" max="40" /></label>
+            <label data-for="life">Outstanding loans (₹)<input name="liabilities" type="number" min="0" step="10000" /></label>
+            <label data-for="life">Money set aside for life goals (₹)<input name="goalsAmt" type="number" min="0" step="10000" /></label>
+            <label data-for="goal wealth retirement">Inflation (% a year)<input name="inflation" type="number" min="0" max="15" step="0.5" /></label>
+            <label data-for="goal wealth retirement">Expected return (% a year)<input name="ret" type="number" min="0" max="20" step="0.5" /></label>
+            <label data-for="goal wealth retirement" class="nf-own">Your own target (₹, optional)<input name="ownTarget" type="number" min="0" step="10000" placeholder="Leave empty to use the estimate" /></label>
+          </div>
+          <div class="nf-est" id="nfEst"></div>
+          <div class="nf-btns">
+            <button type="submit" class="btn btn-primary btn-sm" id="nfSave">Add this need</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="nfReset">Reset</button>
+            <button type="button" class="link-btn nf-del" id="nfDelete" hidden>Delete this need</button>
+          </div>
+          <div class="nf-done" id="nfDone" hidden>
+            <p><b>✓</b> <span>Your family need is created.</span></p>
+            <div class="nf-btns"><button type="button" class="btn btn-ghost btn-sm" id="nfAnother">Create another need</button><button type="button" class="btn btn-primary btn-sm" id="nfToMap">Map investments</button></div>
+          </div>
+        </form>
+
+        <div class="glass need-map" id="needMap" hidden>
+          <div class="nf-head"><h4>Map investments</h4><button type="button" class="nf-x" id="nmClose" aria-label="Close">×</button></div>
+          <div class="nm-pick">
+            <label>Family need<select id="nmNeed"></select></label>
+            <label id="nmOwnerWrap" hidden>Investor<select id="nmOwner"></select></label>
+          </div>
+          <div class="nm-totals" id="nmTotals"></div>
+          <div class="nm-rows" id="nmRows"></div>
+          <label class="nm-sip">Monthly SIP towards this need (₹)<input id="nmSip" type="number" min="0" step="500" /><small id="nmSipNote"></small></label>
+          <div class="nf-btns"><button type="button" class="btn btn-primary btn-sm" id="nmSave">Save mapping</button><button type="button" class="btn btn-ghost btn-sm" id="nmCancel">Cancel</button><span class="nm-ok" id="nmOk" hidden>✓ Investments mapped to this need.</span></div>
+        </div>
+
+        <div class="needs-list" id="needsList"></div>
+
+        <details class="needs-notes">
+          <summary>Important notes and disclosures</summary>
+          <p><b>Methodology.</b> Target = cost today grown by the inflation you set, up to the target date. Retirement target = the money needed at retirement to pay your monthly expenses, rising with inflation, until your life expectancy, from a kitty earning the return you set. Emergency fund = monthly expenses × months of cover, kept liquid with no growth assumed. Life cover need = yearly expenses × years to cover + loans + money for life goals, less your existing cover and the investments mapped to it. Projected value = the mapped investments and monthly SIP growing at the expected return. Extra SIP or lump sum = what closes the gap by the target date at the same return.</p>
+          <p><b>Disclaimer.</b> These are illustrations from the numbers you entered and the investments in this scan, not advice or guaranteed returns. Mutual fund investments are subject to market risks; read all scheme related documents carefully. Talk to a registered NJ advisor before you invest.</p>
+        </details>
+      </section>
+
+      <div class="advisor-slot" data-advisor="needs"></div>
 
       <h3 class="sub-h">Your top 3 actions</h3>
       <ol class="actions" id="actions"></ol>
