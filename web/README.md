@@ -2,7 +2,7 @@
 
 A free AI portfolio health check. An investor enters (or connects) the mutual
 funds they hold anywhere; a rules engine computes cost, overlap, performance
-vs Nifty 50, allocation and goal gap, and a self-hosted LLM (Qwen) explains
+vs Nifty 50, allocation and goal gap, and NJ's self-hosted AI explains
 the findings and steers the investor to NJ: better schemes from any fund house,
 a **Contact an NJ advisor for free** button, and a named NJ partner.
 
@@ -60,6 +60,7 @@ quantised model, or no model at all, never shows a broken screen:
 
 - **Chat text** loses markdown, echoed `(Question type: …)` tags, chat tokens like `<|im_end|>`, an `Assistant:` prefix and repeated sentences, also while streaming (`clean_reply`, `StreamCleaner` in `server.py`; `AiService.cleanReply` in the backend).
 - **Qwen reasoning** is removed whether it comes as `<think>…</think>`, a lone `</think>`, a cut-off thought or `reasoning_content`. An answer that is empty after that is asked once more with a bigger budget.
+- **The model's name is never shown.** Visitors see "NJ's own AI" / `XRAY_LLM_LABEL` (default "NJ AI"). A reply, report field or error that names the model, its id (`XRAY_LLM_MODEL`) or its maker is rewritten to the label (`hide_model` in `server.py`), and `agent.md` / `partner.md` tell the model never to name itself. `tests/test_no_model_name.py` fails if "Qwen" appears in any page, script, translation or prompt.
 - **The AI report** JSON is read even with prose, fences or trailing commas around it; only well-formed fields are used and the offline writer fills the rest (three actions with a reason each, every check explained).
 - **E-Wealth and Partner copilots**: tool calls written as text (`<tool_call>…`, or a JSON object) are run, a near-miss tool name or a client given by name is fixed (`njdata.tidy_call`), a repeated lookup ends the loop, and an answer that uses none of the looked-up figures is replaced by the rules-based answer from the same data. After 45 s the browser asks for the rules-based answer instead.
 - **Model down or too slow**: the chat answers from the built-in writer and marks it "Quick answer · AI model unavailable".
