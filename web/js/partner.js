@@ -231,6 +231,7 @@
         growth: root.XRayData && root.XRayData.growth ? h => root.XRayData.growth(h || []) : null,
       });
       lastChart[key] = { ...creq, metric: res.metric && res.metric !== "overview" ? res.metric : creq.metric };
+      if (AI0.logLocal) AI0.logLocal(q, `chart drawn in the browser (${res.metric || creq.metric}; ${["top", "index"].includes(res.metric) ? "AMFI data" : "NJ records"})`, CC.historyText(res), "the question asked for a chart");
       const live = ["top", "index"].includes(res.metric);
       const out = { content: res.text, chart: res, modelText: CC.historyText(res), mode: live ? "amfi" : "offline",
         tools: live || !res.charts.length ? [] : [{ name: clientId ? "get_holdings" : "book_overview" }] };

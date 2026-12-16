@@ -145,7 +145,6 @@
   async function chat(analysis, messages, lang = "en") {
     await ensureLive();
     const rq = rankIntent(messages);
-    if (rq && !status.live) return rankAnswer(rq, lang);
     if (status.live) {
       try {
         const r = await timedFetch("api/chat", {
@@ -155,8 +154,9 @@
         if (r.ok) { const j = await r.json(); if (j.reply) return j.reply; }
       } catch (e) { console.warn("[X-Ray] live chat failed", e); }
     }
-    if (rq) return rankAnswer(rq, lang);
-    return offlineAnswer(analysis, messages, lang);
+    const text = rq ? await rankAnswer(rq, lang) : offlineAnswer(analysis, messages, lang);
+    logLocal(messages[messages.length - 1].content, localSource(rq), text, status.live ? "the model call failed" : "no AI model connected when the page checked");
+    return text;
   }
 
 
@@ -226,10 +226,22 @@
     if (!status.live && !FORCE_OFFLINE && opts.onNote) opts.onNote("nomodel");
     const rq = rankIntent(messages);
     const text = rq ? await rankAnswer(rq, lang) : offlineAnswer(analysis, messages, lang);
+    logLocal(messages[messages.length - 1].content, localSource(rq), text, status.live ? "the model call failed or was too slow" : "no AI model connected when the page checked");
     await localStream(text, onToken, opts);
     if (outer && outer.aborted) throw abortError();
     return text;
   }
+  // Tell the server's terminal log about an answer written here in the
+  // browser (python3 server.py prints it with its source). Fire and forget.
+  function logLocal(question, source, answer, why) {
+    if (FORCE_OFFLINE) return;
+    const chat = (root.NJRoles && root.NJRoles.role) || "general";
+    try {
+      fetch("api/chatlog", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat, question: String(question || "").slice(0, 500), source, answer: String(answer || "").slice(0, 3000), why }) }).catch(() => {});
+    } catch (_) { /* logging must never break the chat */ }
+  }
+  const localSource = rq => (rq ? "built-in AMFI ranking (no model; data from /api/funds/top)" : "built-in answer (no model)");
   // Release the offline answer a few words at a time, like a live stream.
   async function localStream(text, onToken, opts) {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -688,5 +700,5 @@
     return `Your score is ${a.score}/100. The top fix is: ${a.actions[0] ? a.actions[0].title : "keep doing what you are doing"}. Ask me about costs, overlap, returns vs Nifty 50, allocation or your goal.`;
   }
 
-  root.XRayAI = { health, ensureLive, explain, chat, chatStream, timedFetch, LIMIT, generalTopic, questionScope, isPersonal, offline, docHelp, docHelpOffline, rankQuery, rankIntent, rankAnswer, rankUnavailable, aumUnavailable, isAum, marketOf, foreignAnswer, get status() { return status; }, FORCE_OFFLINE };
+  root.XRayAI = { health, ensureLive, logLocal, explain, chat, chatStream, timedFetch, LIMIT, generalTopic, questionScope, isPersonal, offline, docHelp, docHelpOffline, rankQuery, rankIntent, rankAnswer, rankUnavailable, aumUnavailable, isAum, marketOf, foreignAnswer, get status() { return status; }, FORCE_OFFLINE };
 })(window);

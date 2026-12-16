@@ -290,6 +290,7 @@
       }
       scrollEnd();
       svc.record(q, CC.historyText(res));
+      if (root.XRayAI.logLocal) root.XRayAI.logLocal(q, `chart drawn in the browser (${res.metric || req.metric}; ${["top", "index"].includes(res.metric) ? "AMFI data" : svc.analysis ? "the scan" : "no data needed"})`, CC.historyText(res), "the question asked for a chart");
       R().setState(res.failed ? "idle" : "happy");
     } catch (e) {
       if (!mine()) return;

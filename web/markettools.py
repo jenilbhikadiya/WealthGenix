@@ -206,7 +206,7 @@ def run(name, args):
     return {"error": f"unknown tool {name}"}
 
 
-def context(question):
+def context(question, info=None):
     """The ranking this question asks for, as prompt text (or ""). Given to
     the model on every path, so an endpoint without function calling, or a
     model that skips the tool, still answers from real AMFI numbers."""
@@ -216,6 +216,12 @@ def context(question):
     import json
     data = rank({"period": rq["period"], "year": rq["year"], "fy": rq["fy"], "category": rq["category"],
                  "n": rq["n"], "order": rq["order"]})
+    if info is not None:  # for the chat log
+        info.append(("AMFI ranking by " + str(data.get("rankedBy")) + f", {len(data.get('schemes') or [])} schemes"
+                     + (f", {data.get('category')}" if rq["category"] else "") + (", worst first" if rq["order"] == "worst" else "")
+                     + (" (question had no 'fund': read as mutual funds)" if rq["assumedFunds"] else "")
+                     + (f" - {data['note']}" if data.get("note") else "")) if data.get("available")
+                    else "AMFI ranking asked for, but it is still loading or AMFI can't be reached")
     note = (" The question doesn't say what kind of investment; it is read as Indian mutual funds (say so in one short line, and "
             "offer stocks via a new question)." if rq["assumedFunds"] else "")
     return ("\n\nAMFI RANKING FOR THIS QUESTION (real data; use these schemes and figures exactly, in a table with the "
