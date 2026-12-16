@@ -39,7 +39,20 @@
     holdings: ["Holdings by current value", "मौजूदा वैल्यू के हिसाब से होल्डिंग्स", "હાલની વેલ્યુ મુજબ હોલ્ડિંગ્સ"],
     gain: ["Profit or loss by holding", "हर होल्डिंग पर मुनाफ़ा या नुकसान", "દરેક હોલ્ડિંગ પર નફો કે નુકસાન"],
     returns: ["Your yearly return (CAGR) by holding", "हर होल्डिंग पर आपका सालाना रिटर्न (CAGR)", "દરેક હોલ્ડિંગ પર તમારું વાર્ષિક રિટર્ન (CAGR)"],
+    returnsOf: ["{n}'s yearly return (CAGR) by holding", "{n} का हर होल्डिंग पर सालाना रिटर्न (CAGR)", "{n}નું દરેક હોલ્ડિંગ પર વાર્ષિક રિટર્ન (CAGR)"],
+    mixOf: ["Where {n}'s money is, by type", "{n} का पैसा कहाँ लगा है, प्रकार के हिसाब से", "{n}ના પૈસા ક્યાં રોકાયા છે, પ્રકાર મુજબ"],
     bench: ["3-year return vs benchmark", "3 साल का रिटर्न बनाम बेंचमार्क", "3 વર્ષનું રિટર્ન વિરુદ્ધ બેન્ચમાર્ક"],
+    benchBad: ["{w}funds trailing their benchmark (3-year return)", "{w}बेंचमार्क से पीछे चल रहे फंड (3 साल का रिटर्न)", "{w}બેન્ચમાર્કથી પાછળ ચાલતા ફંડ (3 વર્ષનું રિટર્ન)"],
+    benchGood: ["{w}funds beating their benchmark (3-year return)", "{w}बेंचमार्क से आगे चल रहे फंड (3 साल का रिटर्न)", "{w}બેન્ચમાર્કથી આગળ ચાલતા ફંડ (3 વર્ષનું રિટર્ન)"],
+    returnsBad: ["{w}lowest yearly returns (CAGR)", "{w}सबसे कम सालाना रिटर्न (CAGR)", "{w}સૌથી ઓછાં વાર્ષિક રિટર્ન (CAGR)"],
+    gainBad: ["{w}weakest holdings by profit or loss", "{w}मुनाफ़े या नुकसान में सबसे कमज़ोर होल्डिंग", "{w}નફા કે નુકસાનમાં સૌથી નબળાં હોલ્ડિંગ"],
+    "read.benchBad": ["**{k} of {n}** funds trail their benchmark over 3 years. Worst: **{l}**, {v} a year vs {b} ({g} points behind).",
+      "{n} में से **{k}** फंड 3 साल में अपने बेंचमार्क से पीछे हैं। सबसे पीछे: **{l}**, {v} सालाना बनाम {b} ({g} अंक पीछे)।",
+      "{n}માંથી **{k}** ફંડ 3 વર્ષમાં પોતાના બેન્ચમાર્કથી પાછળ છે. સૌથી પાછળ: **{l}**, {v} વાર્ષિક વિરુદ્ધ {b} ({g} પોઇન્ટ પાછળ)."],
+    "read.noneBad": ["Good news: none of these funds trails its benchmark over 3 years, so here is every fund against its benchmark.",
+      "अच्छी खबर: इनमें से कोई फंड 3 साल में अपने बेंचमार्क से पीछे नहीं है, इसलिए यहाँ हर फंड बेंचमार्क के साथ है।",
+      "સારા સમાચાર: આમાંનું કોઈ ફંડ 3 વર્ષમાં પોતાના બેન્ચમાર્કથી પાછળ નથી, એટલે અહીં દરેક ફંડ બેન્ચમાર્ક સાથે છે."],
+    "read.lowest": ["No benchmark data here, so these are the {k} lowest returns.", "यहाँ बेंचमार्क डेटा नहीं है, इसलिए ये {k} सबसे कम रिटर्न हैं।", "અહીં બેન્ચમાર્ક ડેટા નથી, એટલે આ {k} સૌથી ઓછાં રિટર્ન છે."],
     cost: ["Yearly cost (expense ratio, TER) by fund", "हर फंड का सालाना खर्च (एक्सपेंस रेशियो, TER)", "દરેક ફંડનો વાર્ષિક ખર્ચ (એક્સપેન્સ રેશિયો, TER)"],
     investedVsValue: ["Invested vs current value", "लगाया पैसा बनाम मौजूदा वैल्यू", "રોકેલા પૈસા વિરુદ્ધ હાલની વેલ્યુ"],
     yearlyValue: ["Portfolio value at each year-end", "हर साल के अंत में पोर्टफोलियो वैल्यू", "દરેક વર્ષના અંતે પોર્ટફોલિયો વેલ્યુ"],
@@ -325,14 +338,34 @@
     if (LEARN.test(s) && !ACT.test(s.replace(LEARN, "")) && !R.personal.test(s)) return null; // "what is a pie chart?"
     if (restyle) return { ...last, q: s, type, unsupported, restyle: true };
     const m = metricOf(s, opts);
-    return { q: s, type, unsupported, ...m, range: yearRange(s, opts.now || new Date()) };
+    const n = /\b(?:top|best|worst|bottom|lowest|highest)\s+(\d{1,2})\b|\b(\d{1,2})\s+(?:best|worst|lowest|highest|weakest)\b/i.exec(s);
+    return { q: s, type, unsupported, ...m, qual: qualOf(s, opts), topN: n ? +(n[1] || n[2]) : null, range: yearRange(s, opts.now || new Date()) };
   }
+
+  // The part of a chart request that asks for something else as well:
+  // "chart her weak funds and tell me what to say on the call" -> "tell me what to say on the call".
+  // The chat draws the chart AND answers this part, so nothing asked is dropped.
+  function rest(q) {
+    const s = String(q || "");
+    const parts = s.split(/\s*(?:[?;.]\s+|,\s*(?:and\s+)?|\s+(?:and also|and then|also|plus|and)\s+)(?=(?:also\s+)?(?:tell|explain|why|what|how|which|who|should|suggest|give|list|write|prepare|draft|summari[sz]e|compare|is|are|can|do|does)\b)/i);
+    const other = parts.slice(1).filter(p => p && !CHART_WORD.test(p) && p.split(/\s+/).length >= 3);
+    return other.length ? other.join(". ") : null;
+  }
+
+  // "bad performance scheme", "underperforming funds", "worst 3": only the laggards.
+  const BAD = /\b(bad|badly|poor(?:ly)?|worst|weak(?:est)?|under-?perform\w*|lagg(?:ing|ards?)|trail(?:ing|s)?|losing|loss[- ]making|not (?:doing|performing) well|non[- ]performing)\b|खराब|कमज़ोर|कमजोर|ખરાબ|નબળ/i;
+  const GOOD = /\b(good|best|strong(?:est)?|out-?perform\w*|beating|winners?)\b|अच्छ|સારા|સારું/i;
+  function isOwn(s, opts = {}) {
+    return /\b(my|mine|her|his|their|our|client'?s?)\b|मेरे|મારા/i.test(s) || !!(opts.who && new RegExp("\\b" + opts.who + "(?:'?s)?\\b", "i").test(s));
+  }
+  function qualOf(s, opts) { return BAD.test(s) ? "bad" : GOOD.test(s) && (!R.top.test(s) || isOwn(s, opts)) ? "good" : null; }
 
   function metricOf(s, opts = {}) {
     const personal = R.personal.test(s);
     for (const [rx, thing] of UNKNOWN) if (rx.test(s) && !(thing === "share price" && R.holdings.test(s) && personal && !/\bprice\b/i.test(s))) return { metric: "unknown", thing };
     // General charts that need no portfolio.
-    if (R.top.test(s) && !/\b(my|mine)\b|मेरे|મારા/i.test(s)) return { metric: "top" };
+    // "top funds" is the market ranking, unless it's someone's own funds ("her best funds", "Riya's top 3").
+    if (R.top.test(s) && !isOwn(s, opts)) return { metric: "top" };
     const p = parseProjection(s);
     if (p.amount && p.years && R.proj.test(s) && !/\bmy (portfolio|funds?|holdings?)\b/i.test(s)) return { metric: "projection", proj: p };
     if (R.index.test(s) && !(personal && R.bench.test(s))) {
@@ -359,6 +392,8 @@
     if (R.nj.test(s)) return { metric: "nj" };
     if (R.ivv.test(s)) return { metric: "investedVsValue" };
     if (R.bench.test(s)) return { metric: "bench" };
+    // "bad performance scheme" / "worst funds": judge against the benchmark, not the raw return.
+    if (qualOf(s, opts) && (R.returns.test(s) || (BAD.test(s) && R.holdings.test(s) && !R.gain.test(s)))) return { metric: "bench" };
     if (R.gain.test(s)) return { metric: "gain" };
     if (R.returns.test(s)) return { metric: "returns" };
     if (R.category.test(s)) return { metric: "category" };
@@ -413,6 +448,7 @@
 
   // ------------------------------------------------------------ data
   // One shape for a scan analysis and an NJ client record.
+  const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
   function cagrOf(inv, val, yrs) { return inv > 0 && val > 0 && yrs >= 1 ? (Math.pow(val / inv, 1 / yrs) - 1) * 100 : inv > 0 ? (val / inv - 1) * 100 : 0; }
   function fromScan(a) {
     const perf = ((a.checks || []).find(c => c.key === "performance") || {}).data;
@@ -440,7 +476,7 @@
     const hs = (c.holdings || []).map(h => ({
       name: h.name, value: +h.value || 0, invested: +h.invested || 0, years: h.years || null, category: h.category || h.product || "", kind: h.kind || "mf",
       equity: h.underlying ? h.underlying.equity : (h.assetClass === "Equity" ? 1 : 0), underlying: h.underlying || null, product: h.product || "",
-      nj: h.source === "nj", ter: h.kind === "mf" && h.ter != null ? h.ter : null, fund3y: h.cagr3 ?? null, bench3y: null,
+      nj: h.source === "nj", ter: h.kind === "mf" && h.ter != null ? h.ter : null, fund3y: h.cagr3 ?? null, bench3y: h.benchmarkCagr3 ?? null, benchName: h.benchmark || null,
       sip: h.sip && h.sip.status === "active" ? +h.sip.amount || 0 : 0, sipStart: h.sip && h.sip.startedOn, id: h.id,
     }));
     const g = (c.xray && c.xray.goal) || null, pg = c.profile && c.profile.goal;
@@ -715,6 +751,10 @@
     }
     const hs = P.holdings.filter(h => h.value > 0 || h.invested > 0);
     if (!hs.length) { say(T("noHoldings")); return out; }
+    // Partner looking at a client: the chart is about the client, not "your" money.
+    const first = ctx.mode === "partner" && P.name ? String(P.name).split(" ")[0] : null;
+    const whose = first ? first + (lang === "hi" ? " के " : lang === "gu" ? "ના " : "'s ") : "";
+    const keepN = (xs) => (req.topN ? xs.slice(0, req.topN) : xs);
     let spec = null, reading = null;
     const byValue = hs.slice().sort((a, b) => b.value - a.value);
     switch (metric) {
@@ -723,7 +763,7 @@
         spec = { title: T("allocation"), unit: "inr", labels: al.map(x => T(cap(x.key))), series: [{ name: T("Value"), values: al.map(x => x.value) }], colors: al.map(x => CLASS_COLOR[x.key]) };
         break;
       }
-      case "mix": spec = { title: T("mix"), unit: "inr", labels: P.mix.map(m => m.label), series: [{ name: T("Value"), values: P.mix.map(m => m.value) }] }; break;
+      case "mix": spec = { title: first ? T("mixOf", { n: first }) : T("mix"), unit: "inr", labels: P.mix.map(m => m.label), series: [{ name: T("Value"), values: P.mix.map(m => m.value) }] }; break;
       case "category": {
         const c = P.category.length ? P.category : P.mix;
         spec = { title: T("category"), unit: "inr", labels: c.map(m => m.label), series: [{ name: T("Value"), values: c.map(m => m.value) }] };
@@ -731,19 +771,38 @@
       }
       case "holdings": spec = { title: T("holdings"), unit: "inr", labels: byValue.map(h => h.name), series: [{ name: T("Value"), values: byValue.map(h => h.value) }], colors: P.src === "nj" ? byValue.map(h => (h.nj ? "var(--v1)" : "var(--v-muted)")) : null, legend: P.src === "nj" ? [[T("With NJ"), "var(--v1)"], [T("Outside NJ"), "var(--v-muted)"]] : null }; break;
       case "gain": {
-        const xs = hs.slice().sort((a, b) => (b.value - b.invested) - (a.value - a.invested));
-        spec = { title: T("gain"), unit: "inr", labels: xs.map(h => h.name), series: [{ name: T("Profit"), values: xs.map(h => Math.round(h.value - h.invested)) }] };
+        let xs = hs.slice().sort((a, b) => (b.value - b.invested) - (a.value - a.invested));
+        if (req.qual === "bad") xs = xs.reverse().slice(0, req.topN || 3);
+        else xs = keepN(xs);
+        spec = { title: req.qual === "bad" ? cap1(T("gainBad", { w: whose })) : T("gain"), unit: "inr", labels: xs.map(h => h.name), series: [{ name: T("Profit"), values: xs.map(h => Math.round(h.value - h.invested)) }] };
         break;
       }
       case "returns": {
-        const xs = hs.filter(h => h.invested > 0).map(h => ({ n: h.name, r: round(cagrOf(h.invested, h.value, h.years || 3), 1) })).sort((a, b) => b.r - a.r);
-        spec = { title: T("returns"), unit: "pct", labels: xs.map(x => x.n), series: [{ name: T("Return"), values: xs.map(x => x.r) }] };
+        let xs = hs.filter(h => h.invested > 0).map(h => ({ n: h.name, r: round(cagrOf(h.invested, h.value, h.years || 3), 1) })).sort((a, b) => b.r - a.r);
+        if (req.qual === "bad") { xs = xs.reverse().slice(0, req.topN || Math.min(3, xs.length)); reading = T("read.lowest", { k: xs.length }); }
+        else xs = keepN(xs);
+        spec = { title: req.qual === "bad" ? cap1(T("returnsBad", { w: whose })) : first ? T("returnsOf", { n: first }) : T("returns"), unit: "pct", labels: xs.map(x => x.n), series: [{ name: T("Return"), values: xs.map(x => x.r) }] };
         break;
       }
       case "bench": {
-        const xs = hs.filter(h => h.fund3y != null && h.bench3y != null);
+        let xs = hs.filter(h => h.fund3y != null && h.bench3y != null);
         if (!xs.length) { out.notes.push(T("noBench")); return answer({ ...req, metric: "returns" }, ctx).then(r => { r.notes.unshift(T("noBench")); return r; }); }
-        spec = { title: T("bench"), unit: "pct", labels: xs.map(h => h.name), series: [{ name: T("Fund"), values: xs.map(h => h.fund3y) }, { name: T("Benchmark") + (xs[0].benchName && xs.every(h => h.benchName === xs[0].benchName) ? ` · ${xs[0].benchName}` : ""), values: xs.map(h => h.bench3y), muted: true }] };
+        let filtered = false;
+        if (req.qual) {
+          const all = xs;
+          xs = xs.filter(h => (req.qual === "bad" ? h.fund3y - h.bench3y <= -1.5 : h.fund3y - h.bench3y >= 1))
+            .sort((a, b) => (req.qual === "bad" ? 1 : -1) * ((a.fund3y - a.bench3y) - (b.fund3y - b.bench3y)));
+          const k = xs.length;
+          xs = keepN(xs);
+          if (!xs.length) { xs = all; if (req.qual === "bad") say(T("read.noneBad")); }
+          else filtered = true;
+          if (filtered && req.qual === "bad") {
+            const w = xs[0];
+            reading = T("read.benchBad", { k, n: all.length, l: w.name, v: fmtVal(w.fund3y, "pct"), b: fmtVal(w.bench3y, "pct"), g: round(w.bench3y - w.fund3y, 1) });
+          }
+        }
+        const benchTitle = filtered ? cap1(T(req.qual === "bad" ? "benchBad" : "benchGood", { w: whose })) : T("bench");
+        spec = { title: benchTitle, unit: "pct", labels: xs.map(h => h.name), series: [{ name: T("Fund"), values: xs.map(h => h.fund3y) }, { name: T("Benchmark") + (xs[0].benchName && xs.every(h => h.benchName === xs[0].benchName) ? ` · ${xs[0].benchName}` : ""), values: xs.map(h => h.bench3y), muted: true }] };
         break;
       }
       case "cost": {
@@ -1026,7 +1085,7 @@
     return wrap;
   }
 
-  const api = { detect, answer, render, historyText, decideType, yearly, yearRange, parseProjection, chartType, tx, TX, fromScan, fromNJ };
+  const api = { detect, answer, rest, render, historyText, decideType, yearly, yearRange, parseProjection, chartType, tx, TX, fromScan, fromNJ };
   root.XRayCharts = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

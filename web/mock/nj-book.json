@@ -78,7 +78,11 @@
       "startedOn": "2023-12-10",
       "nextDue": "2027-01-05"
      },
-     "fund": "nj-flexi"
+     "fund": "nj-flexi",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": 5.6,
+     "verdict": "beating"
     },
     {
      "id": "C2001-H2",
@@ -114,7 +118,11 @@
       "startedOn": "2023-12-10",
       "nextDue": "2027-01-10"
      },
-     "fund": "nj-elss"
+     "fund": "nj-elss",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": 6.3,
+     "verdict": "beating"
     },
     {
      "id": "C2001-H3",
@@ -150,7 +158,11 @@
       "startedOn": "2023-12-10",
       "nextDue": "2027-01-05"
      },
-     "fund": "nj-baf"
+     "fund": "nj-baf",
+     "benchmark": "CRISIL Hybrid 50+50 Moderate",
+     "benchmarkCagr3": 10,
+     "vsBenchmark": 3.4,
+     "verdict": "beating"
     },
     {
      "id": "C2001-H4",
@@ -180,7 +192,11 @@
      "sharedOn": null,
      "folio": "NJ-91005",
      "sip": null,
-     "fund": "nj-arb"
+     "fund": "nj-arb",
+     "benchmark": "CRISIL Composite Bond",
+     "benchmarkCagr3": 6.8,
+     "vsBenchmark": 0.4,
+     "verdict": "in_line"
     }
    ],
    "sips": [
@@ -567,7 +583,11 @@
       "startedOn": "2023-12-10",
       "nextDue": "2027-01-07"
      },
-     "fund": "nj-flexi"
+     "fund": "nj-flexi",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": 5.6,
+     "verdict": "beating"
     },
     {
      "id": "C2002-H2",
@@ -603,7 +623,11 @@
       "startedOn": "2023-12-10",
       "nextDue": "2027-01-05"
      },
-     "fund": "vertex-mid"
+     "fund": "vertex-mid",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": 7.2,
+     "verdict": "beating"
     },
     {
      "id": "C2002-H3",
@@ -633,7 +657,11 @@
      "sharedOn": "2026-11-21",
      "folio": null,
      "sip": null,
-     "fund": "atlas-infra"
+     "fund": "atlas-infra",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": -7.4,
+     "verdict": "trailing"
     },
     {
      "id": "C2002-H4",
@@ -669,7 +697,11 @@
       "startedOn": "2023-12-10",
       "nextDue": "2027-01-05"
      },
-     "fund": "crest-elss"
+     "fund": "crest-elss",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": -3.6,
+     "verdict": "trailing"
     },
     {
      "id": "C2002-H5",
@@ -705,7 +737,11 @@
       "startedOn": "2023-12-10",
       "nextDue": "2027-01-05"
      },
-     "fund": "meridian-cb"
+     "fund": "meridian-cb",
+     "benchmark": "CRISIL Composite Bond",
+     "benchmarkCagr3": 6.8,
+     "vsBenchmark": -0.7,
+     "verdict": "in_line"
     }
    ],
    "sips": [
@@ -1153,7 +1189,11 @@
      "sharedOn": null,
      "folio": "NJ-30411",
      "sip": null,
-     "fund": "nj-baf"
+     "fund": "nj-baf",
+     "benchmark": "CRISIL Hybrid 50+50 Moderate",
+     "benchmarkCagr3": 10,
+     "vsBenchmark": 3.4,
+     "verdict": "beating"
     },
     {
      "id": "C2003-H2",
@@ -1183,7 +1223,11 @@
      "sharedOn": null,
      "folio": "PN-55102",
      "sip": null,
-     "fund": "pinnacle-small"
+     "fund": "pinnacle-small",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": 9.4,
+     "verdict": "beating"
     },
     {
      "id": "C2003-H3",
@@ -1213,7 +1257,11 @@
      "sharedOn": null,
      "folio": "AT-88120",
      "sip": null,
-     "fund": "atlas-infra"
+     "fund": "atlas-infra",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": -7.4,
+     "verdict": "trailing"
     },
     {
      "id": "C2003-H4",
@@ -1243,7 +1291,11 @@
      "sharedOn": null,
      "folio": "NJ-30412",
      "sip": null,
-     "fund": "nj-arb"
+     "fund": "nj-arb",
+     "benchmark": "CRISIL Composite Bond",
+     "benchmarkCagr3": 6.8,
+     "vsBenchmark": 0.4,
+     "verdict": "in_line"
     },
     {
      "id": "C2003-H5",
@@ -1628,7 +1680,11 @@
       "startedOn": "2024-12-10",
       "nextDue": null
      },
-     "fund": "nj-elss"
+     "fund": "nj-elss",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": 6.3,
+     "verdict": "beating"
     },
     {
      "id": "C2004-H2",
@@ -1664,7 +1720,11 @@
       "startedOn": "2024-12-10",
       "nextDue": "2027-01-05"
      },
-     "fund": "nj-flexi"
+     "fund": "nj-flexi",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": 5.6,
+     "verdict": "beating"
     },
     {
      "id": "C2004-H3",
@@ -1700,7 +1760,11 @@
       "startedOn": "2024-12-10",
       "nextDue": "2026-12-15"
      },
-     "fund": "vertex-mid"
+     "fund": "vertex-mid",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": 7.2,
+     "verdict": "beating"
     },
     {
      "id": "C2004-H4",
@@ -1727,7 +1791,11 @@
      "sharedOn": null,
      "folio": null,
      "sip": null,
-     "fund": null
+     "fund": null,
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": -18.7,
+     "verdict": "trailing"
     }
    ],
    "sips": [
@@ -2124,7 +2192,11 @@
      "sharedOn": null,
      "folio": "NJ-51007",
      "sip": null,
-     "fund": "nj-overnight"
+     "fund": "nj-overnight",
+     "benchmark": "CRISIL Composite Bond",
+     "benchmarkCagr3": 6.8,
+     "vsBenchmark": -0.3,
+     "verdict": "in_line"
     },
     {
      "id": "C2005-H2",
@@ -2160,7 +2232,11 @@
       "startedOn": "2023-12-10",
       "nextDue": "2027-01-01"
      },
-     "fund": "nj-flexi"
+     "fund": "nj-flexi",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": 5.6,
+     "verdict": "beating"
     },
     {
      "id": "C2005-H3",
@@ -2196,7 +2272,11 @@
       "startedOn": "2023-12-10",
       "nextDue": "2027-01-01"
      },
-     "fund": "orbit-n50"
+     "fund": "orbit-n50",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": -0.2,
+     "verdict": "in_line"
     }
    ],
    "sips": [
@@ -2541,7 +2621,11 @@
       "startedOn": "2023-12-10",
       "nextDue": "2027-01-10"
      },
-     "fund": "nj-flexi"
+     "fund": "nj-flexi",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": 5.6,
+     "verdict": "beating"
     },
     {
      "id": "C2006-H2",
@@ -2577,7 +2661,11 @@
       "startedOn": "2023-12-10",
       "nextDue": "2027-01-10"
      },
-     "fund": "vertex-mid"
+     "fund": "vertex-mid",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": 7.2,
+     "verdict": "beating"
     },
     {
      "id": "C2006-H3",
@@ -2607,7 +2695,11 @@
      "sharedOn": null,
      "folio": "PN-40177",
      "sip": null,
-     "fund": "pinnacle-small"
+     "fund": "pinnacle-small",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": 9.4,
+     "verdict": "beating"
     },
     {
      "id": "C2006-H4",
@@ -2634,7 +2726,11 @@
      "sharedOn": null,
      "folio": null,
      "sip": null,
-     "fund": null
+     "fund": null,
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": -1,
+     "verdict": "in_line"
     },
     {
      "id": "C2006-H5",
@@ -2661,7 +2757,11 @@
      "sharedOn": null,
      "folio": null,
      "sip": null,
-     "fund": null
+     "fund": null,
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": -5.1,
+     "verdict": "trailing"
     },
     {
      "id": "C2006-H6",
@@ -3147,7 +3247,11 @@
       "startedOn": "2023-12-10",
       "nextDue": "2026-12-20"
      },
-     "fund": "nj-flexi"
+     "fund": "nj-flexi",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": 5.6,
+     "verdict": "beating"
     },
     {
      "id": "C2007-H2",
@@ -3183,7 +3287,11 @@
       "startedOn": "2023-12-10",
       "nextDue": "2026-12-20"
      },
-     "fund": "apex-blue"
+     "fund": "apex-blue",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": -1.1,
+     "verdict": "in_line"
     },
     {
      "id": "C2007-H3",
@@ -3213,7 +3321,11 @@
      "sharedOn": null,
      "folio": "HZ-31770",
      "sip": null,
-     "fund": "horizon-lc"
+     "fund": "horizon-lc",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": -1.8,
+     "verdict": "trailing"
     },
     {
      "id": "C2007-H4",
@@ -3249,7 +3361,11 @@
       "startedOn": "2024-12-10",
       "nextDue": "2026-12-20"
      },
-     "fund": "nj-baf"
+     "fund": "nj-baf",
+     "benchmark": "CRISIL Hybrid 50+50 Moderate",
+     "benchmarkCagr3": 10,
+     "vsBenchmark": 3.4,
+     "verdict": "beating"
     }
    ],
    "sips": [
@@ -3652,7 +3768,11 @@
       "startedOn": "2023-12-10",
       "nextDue": "2027-01-05"
      },
-     "fund": "apex-blue"
+     "fund": "apex-blue",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": -1.1,
+     "verdict": "in_line"
     },
     {
      "id": "C2008-H2",
@@ -3688,7 +3808,11 @@
       "startedOn": "2023-12-10",
       "nextDue": "2027-01-05"
      },
-     "fund": "horizon-lc"
+     "fund": "horizon-lc",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": -1.8,
+     "verdict": "trailing"
     },
     {
      "id": "C2008-H3",
@@ -3724,7 +3848,11 @@
       "startedOn": "2023-12-10",
       "nextDue": "2027-01-05"
      },
-     "fund": "summit-100"
+     "fund": "summit-100",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": -2.2,
+     "verdict": "trailing"
     },
     {
      "id": "C2008-H4",
@@ -3754,7 +3882,11 @@
      "sharedOn": "2026-12-02",
      "folio": null,
      "sip": null,
-     "fund": "zenith-value"
+     "fund": "zenith-value",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": -9.9,
+     "verdict": "trailing"
     },
     {
      "id": "C2008-H5",
@@ -3784,7 +3916,11 @@
      "sharedOn": "2026-12-02",
      "folio": null,
      "sip": null,
-     "fund": "pinnacle-small"
+     "fund": "pinnacle-small",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": 9.4,
+     "verdict": "beating"
     }
    ],
    "sips": [
@@ -4201,7 +4337,11 @@
       "startedOn": "2023-12-10",
       "nextDue": "2027-01-03"
      },
-     "fund": "nj-flexi"
+     "fund": "nj-flexi",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": 5.6,
+     "verdict": "beating"
     },
     {
      "id": "C3001-H2",
@@ -4231,7 +4371,11 @@
      "sharedOn": null,
      "folio": "NJ-10002",
      "sip": null,
-     "fund": "nj-arb"
+     "fund": "nj-arb",
+     "benchmark": "CRISIL Composite Bond",
+     "benchmarkCagr3": 6.8,
+     "vsBenchmark": 0.4,
+     "verdict": "in_line"
     }
    ],
    "sips": [
@@ -4530,7 +4674,11 @@
       "startedOn": "2023-12-10",
       "nextDue": "2027-01-08"
      },
-     "fund": "nj-elss"
+     "fund": "nj-elss",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": 6.3,
+     "verdict": "beating"
     },
     {
      "id": "C3002-H2",
@@ -4566,7 +4714,11 @@
       "startedOn": "2023-12-10",
       "nextDue": "2027-01-08"
      },
-     "fund": "vertex-mid"
+     "fund": "vertex-mid",
+     "benchmark": "Nifty 50 TRI",
+     "benchmarkCagr3": 12,
+     "vsBenchmark": 7.2,
+     "verdict": "beating"
     }
    ],
    "sips": [

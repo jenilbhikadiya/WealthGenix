@@ -507,7 +507,7 @@ select option, select optgroup { background: var(--bg-2); color: var(--ink); }
 .msg.wait.think { display: grid; gap: 10px; padding: 12px 16px 14px; min-width: min(300px, 78%); white-space: normal;
   background: linear-gradient(var(--surface-2), var(--surface-2)) padding-box, linear-gradient(var(--card), var(--card)) padding-box,
     linear-gradient(120deg, rgba(var(--primary-rgb), .55), rgba(var(--navy-rgb), .45), rgba(var(--primary-2-rgb), .55)) border-box;
-  border: 1px solid transparent; box-shadow: 0 10px 30px -18px rgba(var(--primary-rgb), .55); overflow: hidden; }
+  border: 1px solid transparent; box-shadow: 0 10px 30px -18px rgba(var(--primary-rgb), .55); overflow: clip; min-height: max-content; }
 .think-head { display: flex; align-items: center; gap: 10px; }
 .think-orb { position: relative; width: 36px; height: 36px; display: grid; place-items: center; flex: none; }
 .think-orb::before { content: ""; position: absolute; inset: -3px; border-radius: 50%;
@@ -2075,6 +2075,15 @@ body.pd-chat-open .pd-chat { transform: none; opacity: 1; visibility: visible; t
 .pd-chat .chat-log { padding: 16px; }
 .pd-chat .chat-chips { padding: 8px 16px 10px; border-top: 1px solid var(--line); max-height: 132px; overflow-y: auto; }
 .pd-chat .chat-input { padding: 12px 16px 10px; }
+/* Thinking card always shown whole (16 Dec, jenil: only a sliver showed above
+   the chips). Rows are sized to their content, so a card or a chart can never
+   be squeezed to a sliver when the log is full; the log keeps room for the
+   card; and the suggestion chips fold away while an answer is coming. */
+.chat-log { grid-auto-rows: max-content; }
+.chat.in-sheet .chat-log, .pd-chat .chat-log { min-height: min(240px, 40vh); min-height: min(240px, 40dvh); }
+.chat-chips { transition: opacity .2s, max-height .25s var(--ease), padding .25s var(--ease); max-height: 400px; }
+.chat.is-busy .chat-chips, .pd-chat.is-busy .chat-chips { opacity: 0; max-height: 0; padding-top: 0; padding-bottom: 0; overflow: hidden; pointer-events: none; border-top-color: transparent; }
+@media (prefers-reduced-motion: reduce) { .chat-chips { transition: none; } }
 .pd-trace { margin-top: 6px; }
 /* Charts in any chat answer (js/chatcharts.js): General, E-Wealth and the
    Partner Copilot. Colours are the calm chart palette (--v1..--v6). */
