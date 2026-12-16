@@ -55,7 +55,7 @@
   }
   const ADVISOR_SUB = {
     findings: "An NJ advisor walks you through every finding and fixes them with you.",
-    whatif: "An NJ advisor can set up this SIP and these switches with you.",
+    needs: "An NJ advisor can set up the SIPs these family needs call for, invested through them and their app.",
     switch: "Your NJ advisor compares these options with you, and you invest through them and their app.",
     goal: "Your NJ advisor turns this plan into SIPs, invested through them and their app.",
   };
@@ -414,49 +414,288 @@
     return { init, relang: () => plan && render(), get plan() { return plan; }, name: () => plan && t(GOAL_NAMES[plan.type]) };
   })();
 
-  // ---------------------------------------------------------- What-if simulator
-  function initWhatIf() {
-    ["#wiSip", "#wiYears", "#wiSwitch"].forEach(s => $(s).addEventListener("input", simulate));
-    $("#wiReset").onclick = () => { resetWhatIf(); };
-  }
-  function resetWhatIf() {
-    const { input, analysis } = current;
-    $("#wiSip").max = Math.max(100000, Math.ceil((input.sip || 0) * 3 / 5000) * 5000);
-    $("#wiSip").value = input.sip || 0; $("#wiYears").value = input.goal.years; $("#wiSwitch").checked = false;
-    $(".wi-switch").hidden = !analysis.njSuggestions.some(s => s.with);
-    simulate();
-  }
-  function simulate() {
-    if (!current) return;
-    const base = current.analysis, inp = structuredClone(current.input);
-    inp.sip = +$("#wiSip").value; inp.goal = { ...inp.goal, years: +$("#wiYears").value };
-    if ($("#wiSwitch").checked) {
-      const map = new Map(base.njSuggestions.filter(s => s.with).map(s => [s.replace, s.with]));
-      inp.holdings = inp.holdings.map(h => {
-        const nm = (h.kind || "mf") === "mf" ? (CFG.funds.find(x => x.id === h.fund) || {}).name : h.name;
-        const w = map.get(nm);
-        return w ? { fund: w, invested: h.invested, value: h.value, years: h.years, owner: h.owner } : h;
-      });
-      // Money moved into the same scheme is one holding, not several look-alikes.
-      const merged = [];
-      inp.holdings.forEach(h => {
-        const same = (h.kind || "mf") === "mf" && merged.find(m => (m.kind || "mf") === "mf" && m.fund === h.fund);
-        if (same) { same.invested += h.invested; same.value += h.value; same.years = Math.max(same.years, h.years); }
-        else merged.push({ ...h });
-      });
-      inp.holdings = merged;
+  // ---------------------------------------------------------- Family needs
+  // Replaces the old what-if simulator (2026-12-16, from jenil's reference):
+  // the investor creates family needs (goals), maps the holdings and SIP in
+  // this scan to them, and each need shows current vs target, projected
+  // value, a status and the extra SIP or lump sum that closes the gap. All
+  // numbers come from XRayEngine.needPlan; nothing here asks the AI.
+  const NEED_NAMES = { retirement: "Retirement", wealth: "Wealth creation", house: "Buying a home", education: "Child's education",
+    wedding: "Marriage", car: "Buying a car", other: "Other", emergency: "Emergency fund", life: "Life cover" };
+  const NEED_ICONS = {
+    retirement: "M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9zM12 12v7a2 2 0 0 0 4 0",
+    wealth: "M3 17l6-6 4 4 8-8M15 7h6v6",
+    house: "M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6",
+    education: "M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5",
+    wedding: "M14 14a5 5 0 1 1-10 0 5 5 0 0 1 10 0zM20 14a5 5 0 1 1-10 0 5 5 0 0 1 10 0z",
+    car: "M3 13l2-5h14l2 5v5H3zM7 18v2M17 18v2M3 13h18",
+    other: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",
+    emergency: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 9v6M9 12h6",
+    life: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z",
+  };
+  const GOAL_TYPES = ["house", "education", "wedding", "car", "other", "wealth"];
+  const NEED_COST = { house: 5000000, education: 2500000, wedding: 1500000, car: 1000000, other: 500000, wealth: 10000000 };
+  const NEED_YEARS = { house: 5, education: 10, wedding: 8, car: 3, other: 5, wealth: 15 };
+  const needIcon = type => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${NEED_ICONS[type] || NEED_ICONS.other}"/></svg>`;
+  const Needs = (() => {
+    let needs = [], rows = [], key = "", editing = null, formType = "education", mapDraft = null, seq = 0;
+    const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
+    const ahead = months => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + Math.round(months)); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
+    const monthLabel = months => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + Math.round(months)); return d.toLocaleDateString(L.locale(), { month: "short", year: "numeric" }); };
+    const money = v => "₹" + fmt(v);
+    function hash(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = (h * 33 + str.charCodeAt(i)) >>> 0; return h.toString(36); }
+    const save = () => { try { localStorage.setItem(key, JSON.stringify(needs)); } catch (_) {} };
+    const mappedOf = n => ({ value: rows.reduce((s, r) => s + r.value * (+(n.alloc || {})[r.key] || 0) / 100, 0), sip: +n.sip || 0 });
+    const planOf = n => E.needPlan(n, mappedOf(n), CFG, today());
+    const usedElsewhere = (rowKey, id) => needs.filter(n => n.id !== id).reduce((s, n) => s + (+(n.alloc || {})[rowKey] || 0), 0);
+    function guessType(name) {
+      const s = String(name || "").toLowerCase();
+      return /retire/.test(s) ? "retirement" : /home|house|flat/.test(s) ? "house" : /educat|child|college|school/.test(s) ? "education"
+        : /wedding|marriage/.test(s) ? "wedding" : /car\b/.test(s) ? "car" : /emergenc/.test(s) ? "emergency" : /wealth/.test(s) ? "wealth" : "other";
     }
-    const x = E.analyse(inp, CFG);
-    const g0 = base.checks.find(c => c.key === "goal").data, g1 = x.checks.find(c => c.key === "goal").data;
-    $("#wiSipV").textContent = "₹" + fmt(inp.sip); $("#wiYearsV").textContent = f("n.years.long", { n: inp.goal.years });
-    $("#wiScore0").textContent = base.score; $("#wiScore1").textContent = x.score;
-    $("#wiScore1").className = x.score > base.score ? "up" : x.score < base.score ? "down" : "";
-    $("#wiGoal0").textContent = g0.progress + "%"; $("#wiGoal1").textContent = g1.progress + "%";
-    $("#wiGoal1").className = g1.progress > g0.progress ? "up" : g1.progress < g0.progress ? "down" : "";
-    $("#wiCorpus").textContent = f("wi.corpus", { p: fmt(g1.projected), g: fmt(g1.goal.amount) });
-    $("#wiBar0").style.width = Math.min(100, g0.progress) + "%"; $("#wiBar1").style.width = Math.min(100, g1.progress) + "%";
-    $("#wiNote").textContent = g1.progress >= 100 ? f("wi.ontrack", { v: fmt(g1.projected - g1.goal.amount) }) : f("wi.short", { v: fmt(g1.extraSipNeeded) });
-  }
+    // First visit to a scan: one need from the goal the scan already has, with everything mapped to it.
+    function seed() {
+      const g = current.input.goal || {}, gd = (current.analysis.checks.find(c => c.key === "goal") || {}).data || {};
+      if (!g.amount) return [];
+      const type = guessType(g.name), years = Math.max(1, +g.years || 1);
+      const n = { id: "n" + (++seq), type: type === "retirement" || type === "emergency" ? "other" : type, name: g.name || "", member: "",
+        cost: Math.round(g.amount / Math.pow(1 + E.NEED_INFLATION[type] / 100, years) / 1000) * 1000, date: ahead(years * 12),
+        inflation: E.NEED_INFLATION[type], ret: gd.expectedReturn ?? E.needReturn(years, CFG), ownTarget: g.amount,
+        alloc: Object.fromEntries(rows.map(r => [r.key, 100])), sip: current.input.sip || 0 };
+      if (n.type === "other" && !n.name) n.name = t("My goal");
+      return [n];
+    }
+    function reset() {
+      if (!current || !$("#needs")) return;
+      rows = E.holdingRows(current.input, CFG);
+      key = "wg_needs:" + hash(JSON.stringify(rows.map(r => [r.name, Math.round(r.value)])) + "|" + (current.input.sip || 0));
+      let saved = null; try { saved = JSON.parse(localStorage.getItem(key) || "null"); } catch (_) {}
+      needs = Array.isArray(saved) ? saved : seed();
+      seq = needs.reduce((m, n) => Math.max(m, +String(n.id).slice(1) || 0), seq);
+      $("#needForm").hidden = true; $("#needMap").hidden = true;
+      render();
+    }
+    // ---------------- cards and summary
+    function keys(n, p) {
+      if (n.type === "retirement") return f("nd.k.ret", { e: fmt(n.monthlyExp || 0), l: p.lifeExp, k: p.kittyRet });
+      if (n.type === "emergency") return f("nd.k.em", { e: fmt(n.monthlyExp || 0), m: n.months || 6 });
+      if (n.type === "life") return f("nd.k.life", { e: fmt(n.monthlyExp || 0), y: n.coverYears || 15, d: fmt(n.liabilities || 0) });
+      return f(+n.ownTarget > 0 ? "nd.k.own" : "nd.k.goal", { c: fmt(n.cost || 0), i: p.inflation, r: p.expectedReturn });
+    }
+    function status(p) {
+      const s = { matured: ["🏁", t("Matured: the target date has passed.")],
+        ontrack: ["👍", p.type === "life" ? t("On track: your cover is enough for this need.") : t("On track: the mapped investments are expected to reach the target.")],
+        required: ["💡", f("nd.st.req", { s: fmt(p.extraSip), l: fmt(p.lumpsum) })],
+        improve: ["⚠️", p.type === "emergency" ? f("nd.st.em", { s: fmt(p.extraSip), l: fmt(p.lumpsum) }) : f("nd.st.imp", { s: fmt(p.extraSip), l: fmt(p.lumpsum) })],
+        cover: ["💡", f("nd.st.cover", { g: fmt(p.coverGap) })] }[p.status];
+      return `<p class="nc-status st-${p.status}"><span aria-hidden="true">${s[0]}</span><span>${esc(s[1])}</span></p>`;
+    }
+    function remaining(months) {
+      const y = Math.floor(months / 12), m = months % 12;
+      return y && m ? f("nd.ym", { y, m }) : y ? f("n.years.long", { n: y }) : f("nd.m", { m });
+    }
+    function card(n) {
+      const p = planOf(n), name = t(NEED_NAMES[n.type]);
+      const title = n.member ? `${esc(n.member)} – ${esc(name)}` : esc(name);
+      const sub = n.name && n.name !== name ? `<small class="nc-name">${esc(n.name)}</small>` : "";
+      const val = (label, v, cls = "") => `<div class="${cls}"><small>${label}</small><b>${v}</b></div>`;
+      const vals = n.type === "life"
+        ? val(t("Existing cover"), money(p.existing)) + val(t("Cover needed"), money(p.target)) + val(t("Cover gap"), money(p.coverGap), p.coverGap ? "neg" : "")
+        : val(t("Current value"), money(p.current))
+          + val(n.type === "emergency" ? t("Target") : f("nd.target.by", { d: monthLabel(p.months) }), money(p.target))
+          + val(n.type === "emergency" ? t("Still needed") : t("Projected value"), money(n.type === "emergency" ? p.gap : p.projected));
+      const proj = n.type === "life" ? p.funded : p.projectedPct;
+      const legend = n.type === "life" ? f("nd.leg.life", { a: p.funded })
+        : n.type === "emergency" || p.matured ? f("nd.leg.now", { a: p.funded }) : f("nd.leg", { a: p.funded, b: p.projectedPct });
+      const flows = n.type === "life" || p.matured ? "" : `<details class="nc-flows"><summary>${t("Monthly cashflows")}</summary><dl>
+          <dt>${t("Inflows (SIP)")}</dt><dd>${money(p.sip)} ${t("a month")}</dd>
+          <dt>${t("Outflows (SWP)")}</dt><dd>₹0</dd>
+          ${n.type === "emergency" ? "" : `<dt>${t("Time remaining")}</dt><dd>${remaining(p.months)}</dd>
+          <dt>${f("nd.proj.at", { r: p.expectedReturn })}</dt><dd>${money(p.projected)}</dd>`}
+          <dt>${t("Gap to the target")}</dt><dd>${money(p.gap)}</dd>
+          ${p.gap ? `<dt>${t("Closes the gap")}</dt><dd>${f("nd.either", { s: fmt(p.extraSip), l: fmt(p.lumpsum) })}</dd>` : ""}
+        </dl></details>`;
+      return `<article class="need-card glass st-${p.status}" data-id="${esc(n.id)}">
+        <div class="nc-top"><span class="nc-ico">${needIcon(n.type)}</span>
+          <div class="nc-id"><b>${title}</b>${sub}<small class="nc-keys">${esc(keys(n, p))}</small></div>
+          <button type="button" class="nc-edit" data-edit="${esc(n.id)}" aria-label="${t("Edit this need")}" title="${t("Edit this need")}"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div>
+        <div class="nc-vals">${vals}</div>
+        <div class="nc-bar" role="img" aria-label="${esc(legend)}"><i class="proj" style="width:${proj}%"></i><i class="now" style="width:${p.funded}%"></i></div>
+        <small class="nc-legend">${esc(legend)}</small>
+        ${status(p)}
+        ${flows}
+        ${n.type === "life" ? "" : `<button type="button" class="link-btn nc-map" data-map="${esc(n.id)}">${t("Map investments")}</button>`}
+      </article>`;
+    }
+    function render() {
+      if (!$("#needs") || !current) return;
+      const plans = needs.map(n => ({ plan: planOf(n), mappedValue: mappedOf(n).value }));
+      const total = rows.reduce((s, r) => s + r.value, 0), sum = E.needsSummary(plans, total);
+      $("#needsTitle").innerHTML = `${t("Family needs")}${needs.length ? ` <span class="nd-count">${needs.length}</span>` : ""}`;
+      $("#needsSummary").innerHTML = `
+        <div><small>${t("Mapped investments")}</small><b>${money(sum.mapped)}</b><span>${f("nd.pct.port", { p: sum.mappedPct })}</span></div>
+        <div><small>${t("Unmapped investments")}</small><b>${money(sum.unmapped)}</b><span>${f("nd.pct.port", { p: total ? 100 - sum.mappedPct : 0 })}</span></div>
+        <div class="ns-add"><small>${t("Additional investment required")}</small>${sum.extraSip || sum.lumpsum
+          ? `<b>${money(sum.extraSip)} <em>${t("a month (SIP)")}</em></b><i>${t("or")}</i><b>${money(sum.lumpsum)} <em>${t("once (lump sum)")}</em></b>`
+          : `<b>₹0</b><span>${t(needs.length ? "Every need is on track." : "Create a need to see this.")}</span>`}</div>`;
+      $("#needsList").innerHTML = needs.length ? needs.map(card).join("")
+        : `<div class="needs-empty glass"><span class="nc-ico">${needIcon("other")}</span><p>${t("It is always better to plan for your needs. Let's create your first family need!")}</p><button type="button" class="btn btn-ghost btn-sm" data-first>${t("+ Create a need")}</button></div>`;
+      $("#needMapBtn").hidden = !needs.some(n => n.type !== "life") || !rows.length;
+    }
+    // ---------------- create / edit
+    function defaults(type) {
+      const age = +(current && current.input.age) || 35;
+      const base = { type, name: "", member: "", inflation: E.NEED_INFLATION[type], ownTarget: "" };
+      if (GOAL_TYPES.includes(type)) { const y = NEED_YEARS[type]; return { ...base, cost: NEED_COST[type], date: ahead(y * 12), ret: E.needReturn(y, CFG) }; }
+      if (type === "retirement") return { ...base, age, retireAge: Math.max(60, age + 1), lifeExp: 85, monthlyExp: 50000, kittyRet: 7, ret: E.needReturn(Math.max(60, age + 1) - age, CFG) };
+      if (type === "emergency") return { ...base, monthlyExp: 50000, months: 6 };
+      return { ...base, monthlyExp: 50000, coverYears: 15, existing: 0, liabilities: 0, goalsAmt: 0 };
+    }
+    const FIELDS = ["name", "member", "cost", "date", "age", "retireAge", "lifeExp", "monthlyExp", "kittyRet", "months", "existing", "coverYears", "liabilities", "goalsAmt", "inflation", "ret", "ownTarget"];
+    const formEl = () => $("#needForm");
+    function fill(v) {
+      FIELDS.forEach(k => { const el = formEl().elements[k]; if (el) el.value = v[k] ?? ""; });
+      formEl().elements.ret.dataset.touched = "";
+    }
+    function read() {
+      const v = { type: formType };
+      FIELDS.forEach(k => { const el = formEl().elements[k]; if (!el) return; v[k] = el.type === "number" ? (el.value === "" ? "" : +el.value) : el.value.trim(); });
+      return v;
+    }
+    function setType(type, keep) {
+      formType = type;
+      $$("#nfTypes [data-type]").forEach(b => { const on = b.dataset.type === type; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+      const group = GOAL_TYPES.includes(type) && type !== "wealth" ? "goal" : type;
+      $$("#needForm [data-for]").forEach(l => { l.hidden = !l.dataset.for.split(" ").includes(group); });
+      if (!keep) fill(defaults(type));
+      estimate();
+    }
+    function estimate() {
+      const v = read(), el = formEl().elements;
+      if (!el.ret.dataset.touched && (GOAL_TYPES.includes(v.type) || v.type === "retirement")) {
+        const p0 = E.needPlan({ ...v, ret: "" }, { value: 0, sip: 0 }, CFG, today());
+        if (p0.expectedReturn != null) el.ret.value = p0.expectedReturn;
+      }
+      const p = E.needPlan(read(), { value: 0, sip: 0 }, CFG, today());
+      const lbl = v.type === "life" ? t("Life cover needed") : v.type === "emergency" ? t("Emergency fund needed")
+        : p.matured ? t("The target date has to be in the future.") : f("nd.est", { d: monthLabel(p.months) });
+      $("#nfEst").innerHTML = `<small>${esc(lbl)}</small>${p.matured ? "" : `<b>${money(p.target)}</b>`}${v.type === "life" && p.existing ? `<span>${f("nd.est.life", { g: fmt(p.coverGap) })}</span>` : ""}`;
+    }
+    function openForm(id) {
+      const n = needs.find(x => x.id === id);
+      editing = n ? n.id : null;
+      $("#needMap").hidden = true; formEl().hidden = false; $("#nfDone").hidden = true;
+      $$("#needForm .nf-grid, #needForm .nf-types, #nfEst, #needForm > .nf-btns").forEach(e => { e.hidden = false; });
+      $("#nfTitle").textContent = t(n ? "Edit family need" : "Create a family need");
+      $("#nfSave").textContent = t(n ? "Update" : "Add this need");
+      $("#nfDelete").hidden = !n;
+      if (n) { setType(n.type, true); fill({ ...defaults(n.type), ...n }); formEl().elements.ret.dataset.touched = n.ret !== "" && n.ret != null ? "1" : ""; estimate(); }
+      else setType(formType === "life" ? "education" : formType);
+      formEl().scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    function submit(e) {
+      e.preventDefault();
+      const v = read(), p = E.needPlan(v, { value: 0, sip: 0 }, CFG, today());
+      if (GOAL_TYPES.includes(v.type) && (!(v.cost > 0) && !(v.ownTarget > 0) || p.matured)) { toast(t(p.matured ? "The target date has to be in the future." : "Enter what the goal costs today.")); return; }
+      if (["retirement", "emergency", "life"].includes(v.type) && !(v.monthlyExp > 0)) { toast(t("Enter your monthly household expenses.")); return; }
+      if (editing) {
+        const n = needs.find(x => x.id === editing); Object.assign(n, v);
+        save(); render(); formEl().hidden = true; editing = null; toast(t("Family need updated."));
+        return;
+      }
+      const n = { id: "n" + (++seq), ...v, alloc: {}, sip: 0 };
+      needs.push(n); save(); render();
+      editing = null; formEl().dataset.last = n.id;
+      $$("#needForm .nf-grid, #needForm .nf-types, #nfEst, #needForm > .nf-btns").forEach(x => { x.hidden = true; });
+      $("#nfDone").hidden = false; $("#nfToMap").hidden = n.type === "life" || !rows.length;
+    }
+    // ---------------- map investments
+    function openMap(id) {
+      const list = needs.filter(n => n.type !== "life");
+      if (!list.length || !rows.length) return;
+      formEl().hidden = true; $("#needMap").hidden = false; $("#nmOk").hidden = true;
+      $("#nmNeed").innerHTML = list.map(n => `<option value="${esc(n.id)}">${esc((n.member ? n.member + " – " : "") + t(NEED_NAMES[n.type]) + (n.name ? " · " + n.name : ""))}</option>`).join("");
+      $("#nmNeed").value = list.some(n => n.id === id) ? id : list[0].id;
+      const owners = [...new Set(rows.map(r => r.owner).filter(Boolean))];
+      $("#nmOwnerWrap").hidden = owners.length < 2;
+      $("#nmOwner").innerHTML = `<option value="">${t("All investors")}</option>` + owners.map(o => `<option>${esc(o)}</option>`).join("");
+      loadDraft();
+      $("#needMap").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    function loadDraft() {
+      const n = needs.find(x => x.id === $("#nmNeed").value);
+      mapDraft = { id: n.id, alloc: { ...(n.alloc || {}) }, sip: +n.sip || 0 };
+      $("#nmSip").value = mapDraft.sip || "";
+      drawMap();
+    }
+    function drawMap() {
+      const owner = $("#nmOwner").value;
+      $("#nmRows").innerHTML = `<div class="nm-row nm-hd"><span>${t("Holding")}</span><span>${t("Value")}</span><span>${t("% to this need")}</span><span>${t("Amount")}</span></div>`
+        + rows.filter(r => !owner || r.owner === owner).map(r => {
+          const free = Math.max(0, 100 - usedElsewhere(r.key, mapDraft.id)), pct = +mapDraft.alloc[r.key] || 0;
+          return `<div class="nm-row"><span><b>${esc(r.name)}</b><small>${esc(t(r.category))}${r.owner ? " · " + esc(r.owner) : ""} · ${f("nd.free", { p: Math.round(free) })}</small></span>
+            <span>${money(r.value)}</span>
+            <span><input type="number" min="0" max="${free}" step="5" value="${pct || ""}" placeholder="0" ${!free && !pct ? "disabled" : ""} data-row="${r.key}" aria-label="${t("% to this need")}: ${esc(r.name)}" /></span>
+            <span class="nm-amt" data-amt="${r.key}">${money(r.value * pct / 100)}</span></div>`;
+        }).join("");
+      totals();
+    }
+    function totals() {
+      const total = rows.reduce((s, r) => s + r.value, 0);
+      const mapped = rows.reduce((s, r) => s + r.value * Math.min(100, usedElsewhere(r.key, mapDraft.id) + (+mapDraft.alloc[r.key] || 0)) / 100, 0);
+      const pc = v => total ? Math.round(v / total * 100) : 0;
+      $("#nmTotals").innerHTML = `<div><small>${t("Total portfolio")}</small><b>${money(total)}</b></div>
+        <div><small>${t("Mapped")}</small><b>${money(mapped)}</b><span>${pc(mapped)}%</span></div>
+        <div><small>${t("Unmapped")}</small><b>${money(total - mapped)}</b><span>${100 - pc(mapped)}%</span></div>`;
+      const scanSip = +current.input.sip || 0, otherSip = needs.filter(n => n.id !== mapDraft.id).reduce((s, n) => s + (+n.sip || 0), 0);
+      const left = scanSip - otherSip - mapDraft.sip;
+      $("#nmSipNote").textContent = !scanSip ? t("Your scan has no SIP. Enter a SIP you plan to start.")
+        : left >= 0 ? f("nd.sip.free", { u: fmt(left), t: fmt(scanSip) }) : f("nd.sip.over", { u: fmt(-left), t: fmt(scanSip) });
+    }
+    function init() {
+      if (!$("#needs")) return;
+      $("#nfTypes").innerHTML = E.NEED_TYPES.map(k => `<button type="button" role="radio" aria-checked="false" data-type="${k}">${needIcon(k)}<span>${t(NEED_NAMES[k])}</span></button>`).join("");
+      $("#nfTypes").addEventListener("click", e => { const b = e.target.closest("[data-type]"); if (b && !editing) setType(b.dataset.type); else if (b && editing) toast(t("To change the type, create a new need.")); });
+      formEl().addEventListener("input", e => { if (e.target.name === "ret") e.target.dataset.touched = "1"; estimate(); });
+      formEl().addEventListener("submit", submit);
+      $("#nfReset").onclick = () => { const n = editing && needs.find(x => x.id === editing); if (n) { fill({ ...defaults(n.type), ...n }); estimate(); } else setType(formType); };
+      $("#nfDelete").onclick = () => { needs = needs.filter(n => n.id !== editing); editing = null; save(); render(); formEl().hidden = true; toast(t("Family need deleted.")); };
+      $("#nfClose").onclick = () => { formEl().hidden = true; editing = null; };
+      $("#nfAnother").onclick = () => openForm(null);
+      $("#nfToMap").onclick = () => openMap(formEl().dataset.last);
+      $("#needAddBtn").onclick = () => openForm(null);
+      $("#needMapBtn").onclick = () => openMap(null);
+      $("#needsList").addEventListener("click", e => {
+        const ed = e.target.closest("[data-edit]"), mp = e.target.closest("[data-map]");
+        if (ed) openForm(ed.dataset.edit); else if (mp) openMap(mp.dataset.map); else if (e.target.closest("[data-first]")) openForm(null);
+      });
+      $("#nmNeed").onchange = loadDraft;
+      $("#nmOwner").onchange = drawMap;
+      $("#nmRows").addEventListener("input", e => {
+        const k = e.target.dataset.row; if (k == null) return;
+        const free = Math.max(0, 100 - usedElsewhere(+k, mapDraft.id));
+        let v = Math.max(0, +e.target.value || 0); if (v > free) { v = free; e.target.value = Math.round(free); }
+        mapDraft.alloc[k] = v;
+        const r = rows.find(x => x.key === +k); $(`[data-amt="${k}"]`).textContent = money(r.value * v / 100);
+        totals();
+      });
+      $("#nmSip").addEventListener("input", e => { mapDraft.sip = Math.max(0, +e.target.value || 0); totals(); });
+      $("#nmSave").onclick = () => {
+        const n = needs.find(x => x.id === mapDraft.id);
+        n.alloc = Object.fromEntries(Object.entries(mapDraft.alloc).filter(([, v]) => v > 0)); n.sip = mapDraft.sip;
+        save(); render(); $("#nmOk").hidden = false;
+      };
+      $("#nmCancel").onclick = $("#nmClose").onclick = () => { $("#needMap").hidden = true; };
+    }
+    function relang() {
+      if (!$("#needs")) return;
+      $$("#nfTypes [data-type] span").forEach(s => { s.textContent = t(NEED_NAMES[s.parentElement.dataset.type]); });
+      render();
+      if (!formEl().hidden) estimate();
+      if (!$("#needMap").hidden && mapDraft) drawMap();
+    }
+    return { init, reset, render, relang, get needs() { return needs.map(n => ({ ...n, plan: planOf(n) })); } };
+  })();
 
   // ---------------------------------------------------------- MF Central mock
   // Shown to users as "MF Central"; ids stay "aa" (from the old Account Aggregator mock)
@@ -748,7 +987,7 @@
       chipList: [f("chip.score", { s: a.score }), t("How do my funds compare to Nifty 50?"), t("How can I save tax?"), t("Am I on track for my goal?")],
     });
 
-    resetWhatIf();
+    Needs.reset();
     L.apply(rep);
 
     // scroll + animate
@@ -1050,6 +1289,7 @@
       menu.hidden = true; L.set(b.dataset.lang); mark();
       if (!USER) initBusiness(true);
       Goal.relang();
+      Needs.relang();
       $$(".h-row select[name=kind] option").forEach(o => { o.textContent = t(KINDS[o.value]); });
       if (current) {
         toast(t("Rewriting your report in the new language…"));
@@ -1189,7 +1429,7 @@
   document.addEventListener("DOMContentLoaded", async () => {
     if (window.NJRoles) window.NJRoles.mountSwitcher();
     wireStoreLinks();
-    initLang(); initTabs(); initManual(); initCAS(); initAA(); Goal.init(); initWhatIf(); initChat(); initLead();
+    initLang(); initTabs(); initManual(); initCAS(); initAA(); Goal.init(); Needs.init(); initChat(); initLead();
     if (!USER) initBusiness();
     initReportScreen(); initSaved();
     $("#pdfBtn").onclick = () => window.print();
