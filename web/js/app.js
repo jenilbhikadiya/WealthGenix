@@ -1042,7 +1042,7 @@
   // ---------------------------------------------------------- language
   function initLang() {
     const btn = $("#langBtn"), menu = $("#langMenu");
-    const mark = () => { $("#langCode").textContent = { en: "EN", hi: "हि", gu: "ગુ" }[L.lang]; $$("[data-lang]", menu).forEach(b => b.classList.toggle("on", b.dataset.lang === L.lang)); };
+    const mark = () => { $("#langCode").textContent = { en: "EN", hi: "हि", gu: "ગુ" }[L.lang]; $$("[data-lang]", menu).forEach(b => { const on = b.dataset.lang === L.lang; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); };
     btn.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute("aria-expanded", !menu.hidden); };
     document.addEventListener("click", e => { if (!e.target.closest(".lang-wrap")) { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); } });
     menu.addEventListener("click", async e => {
