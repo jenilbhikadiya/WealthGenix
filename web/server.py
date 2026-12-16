@@ -1085,11 +1085,11 @@ class Handler(SimpleHTTPRequestHandler):
             log.finish(error="the visitor pressed Stop or left before the model answered (model call cancelled)")
             return
         except Exception as e:
-            log.finish(error=f"model call failed: {e!r}. The browser shows its built-in answer tagged 'AI model unavailable'")
+            log.finish(error=f"model call failed: {e!r}. The chat shows 'AI server not responding'")
             return self.send_json(502, {"error": str(e)})
         text = clean_reply(reply or "", md=True)
         if not text:
-            log.finish(error="the model's answer was empty after cleaning; the browser shows its built-in answer")
+            log.finish(error="the model's answer was empty after cleaning; the chat shows 'AI server not responding'")
             return self.send_json(502, {"error": "the model's answer was empty after cleaning"})
         web = getattr(execute, "web", None)
         if not tail and web is not None and web.found:
@@ -1239,24 +1239,13 @@ class Handler(SimpleHTTPRequestHandler):
         log = chatlog.ChatLog(who, question, client=("open client " + client_id) if client_id else ("whole book" if scope["role"] == "partner" else "own account"),
                               language=lang, history=f"{len(history) - 1} earlier messages")
 
-        def offline(note=None):
-            plan = njdata.route(scope, question, client_id, history)
-            why = {None: "no model configured" if not BASE_URL else "offline mode asked by the browser"}.get(note, note)
-            if not plan:
-                log.finish(error=f"{why}; the built-in router has no answer for this question, so the browser answers it "
-                                 "(general built-in answer or the copilot's help text)")
-                return self.send_json(200, {"reply": None, "mode": "offline", "tools": [], "note": note,
-                                            "help": njdata.help_text(scope, (njdata.get_client(scope, client_id)["profile"]["name"] if client_id else None))})
-            results = [execute(n, a) for n, a in plan["calls"]]
-            for (n, a), out in zip(plan["calls"], results):
-                log.tool(n, a, out)
-            reply = njdata.write_offline(scope, plan, results)
-            log.finish(reply, source=f"BUILT-IN rules engine, no model ({why}) + NJ records")
-            return self.send_json(200, {"reply": reply, "mode": "offline", "intent": plan["intent"],
-                                        "tools": [{"name": n, "args": a} for n, a in plan["calls"]], "note": note})
+        def no_answer(why, status=503):
+            # No built-in answer: the browser says the AI server is not responding.
+            log.finish(error=f"{why}; no answer sent (the chat shows 'AI server not responding')")
+            return self.send_json(status, {"error": why})
 
-        if not BASE_URL or body.get("offline"):
-            return offline()
+        if not BASE_URL:
+            return no_answer("No model configured. Set XRAY_LLM_BASE_URL in .env.")
         role_file = ROOT / "agent" / ("partner.md" if scope["role"] == "partner" else "ewealth.md")
         role_text = role_file.read_text(encoding="utf-8") if role_file.exists() else ""
         if scope["role"] == "ewealth":
@@ -1333,13 +1322,7 @@ class Handler(SimpleHTTPRequestHandler):
                     mode, reply, trace = value
                     reply = clean_reply(reply, md=True)
                     if not reply:
-                        log.add("Model", "gave no answer text, so the built-in answer is used")
-                        return offline(note="model gave no answer")
-                    if trace and not web_text and not re.search(r"\d", reply) and njdata.route(scope, question, client_id, history):
-                        # It looked the data up but its answer has no figures at all (a small
-                        # model drifting into generic text): the grounded answer is better.
-                        log.add("Model", "its answer used none of the looked-up figures, so the built-in grounded answer is used")
-                        return offline(note="model answer had no data")
+                        return no_answer("the model gave no answer text", 502)
                     if not web_tail and web_execute.found:
                         web_tail = websearch.sources_line(web_execute.found[-1])
                     reply += web_tail
@@ -1348,9 +1331,8 @@ class Handler(SimpleHTTPRequestHandler):
         except Cancelled:
             log.finish(error="the visitor pressed Stop or left; model call cancelled")
             return
-        except Exception as e:  # model unreachable: fall back to the grounded offline answer
-            log.add("Model", f"call failed: {e!r}")
-            return offline(note="model unavailable")
+        except Exception as e:  # model unreachable: no built-in answer
+            return no_answer(f"model call failed: {e!r}", 502)
 
     def do_GET(self):
         if self.path.split("?")[0] == "/api/health":
@@ -1439,20 +1421,20 @@ class Handler(SimpleHTTPRequestHandler):
             return self.nj_ask(body)
 
         if path == "/api/chatlog":
-            # An answer the browser wrote itself (chart, built-in answer when no
-            # model is reachable): logged here so the terminal shows every message.
+            # A chat message the browser handled itself (no AI model connected,
+            # so no answer): logged here so the terminal shows every message.
             chat = {"general": "General chat", "ewealth": "E-Wealth chat", "partner": "Partner copilot"}.get(str(body.get("chat")), "Chat")
             log = chatlog.ChatLog(chat, str(body.get("question") or "")[:500], browser=True)
             if body.get("why"):
                 log.add("Why", str(body["why"])[:200])
-            log.finish(str(body.get("answer") or "")[:4000], source="IN THE BROWSER: " + str(body.get("source") or "built-in answer")[:200])
+            log.finish(str(body.get("answer") or "")[:4000], source="IN THE BROWSER: " + str(body.get("source") or "no answer")[:200])
             return self.send_json(200, {"ok": True})
 
         if not BASE_URL:
             if path == "/api/chat":
                 q = next((str(m.get("content") or "") for m in reversed(body.get("messages") or []) if isinstance(m, dict) and m.get("role") == "user"), "")
                 chatlog.ChatLog("General chat", q).finish(error="no model configured (XRAY_LLM_BASE_URL is empty in web/.env); "
-                                                          "the browser answers with its built-in writer instead")
+                                                          "the chat shows 'AI server not responding'")
             return self.send_json(503, {"error": "No model configured. Set XRAY_LLM_BASE_URL in .env."})
 
         analysis = compact(body.get("analysis"))
@@ -1564,7 +1546,7 @@ if __name__ == "__main__":
         sys.exit(f"XRAY_FLAVOR must be one of {', '.join(FLAVORS)}, got {FLAVOR!r}")
     print(f"NJ WealthGenix on http://localhost:{PORT}")
     print(f"  flavor: {FLAVOR} ({'NJ presentation' if FLAVOR == 'nj' else 'real users'})")
-    print(f"  model : {MODEL + ' @ ' + BASE_URL + ' (shown as ' + LABEL + ')' if BASE_URL else 'not configured (offline AI writer)'}")
+    print(f"  model : {MODEL + ' @ ' + BASE_URL + ' (shown as ' + LABEL + ')' if BASE_URL else 'not configured (chats say the AI server is not responding; reports use the offline writer)'}")
     print(f"  agent : {AGENT_FILE}")
     print(f"  login : OTP login + saved scans on this server, data in {accounts.Store.default_path()}")
     print(f"  web   : {websearch.PROVIDER + ' search (only the question is sent)' if websearch.configured() else 'off (no live data for IPOs, stocks, news)'}")

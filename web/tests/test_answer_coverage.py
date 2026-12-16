@@ -7,8 +7,8 @@ tabular format" came back as the book summary with no table, and "show bar
 graph for riya's bad performance scheme" charted every fund. Three layers:
   - njdata.requirements(): what a question asks for (count, topics, clients
     named, "bad" qualifier, top N, table / list format);
-  - the offline rules engine honours them (book table, laggards only,
-    multi-part questions answered part by part);
+  - the data router picks the right NJ data for them (laggards only,
+    multi-part questions); the model always writes the answer;
   - with a model: the checklist is the prompt's last line, the server checks
     the answer against it and asks for ONE rewrite when something is missing,
     and thinking is turned on only for multi-part questions (XRAY_LLM_THINKING=auto).
@@ -33,12 +33,6 @@ from test_ai_hygiene import free_port  # noqa: E402
 PARTNER = njdata.resolve_session("partner", "demo-partner-priya")
 RIYA = next(c["id"] for c in njdata._clients_in_scope(PARTNER) if c["profile"]["name"].startswith("Riya"))
 BOOK_Q = "can you tell me how many clients do I have and show me their scores in tabular format"
-
-
-def offline(q, client_id=None, scope=PARTNER):
-    plan = njdata.route(scope, q, client_id)
-    assert plan, q
-    return plan, njdata.write_offline(scope, plan, [njdata.run_tool(scope, n, a) for n, a in plan["calls"]])
 
 
 class Requirements(unittest.TestCase):
@@ -85,54 +79,27 @@ class Requirements(unittest.TestCase):
             self.assertFalse(njdata.wants_thinking(q), q)
 
 
-class OfflineAnswers(unittest.TestCase):
-    def test_book_count_and_score_table(self):
-        plan, text = offline(BOOK_Q)
-        self.assertEqual(plan["intent"], "book_list")
-        self.assertIn("7 clients", text)
-        self.assertIn("| Score |", text)
-        self.assertIn("Riya Kapoor", text)
-        self.assertEqual(njdata.missing(BOOK_Q, text), [])
-        rows = [x for x in text.splitlines() if x.startswith("| ") and "/100" in x]
-        self.assertEqual(len(rows), 8)  # every client and lead
-        scores = [int(x.split("|")[2].strip().split("/")[0]) for x in rows]
-        self.assertEqual(scores, sorted(scores))  # lowest first
+class DataLookup(unittest.TestCase):
+    """The router only picks which NJ data to put in the prompt (endpoints
+    without function calling). It never writes an answer: the model does."""
+    def plan(self, q, client_id=None, scope=PARTNER):
+        plan = njdata.route(scope, q, client_id)
+        self.assertTrue(plan, q)
+        return plan
 
-    def test_plain_overview_unchanged(self):
-        plan, text = offline("How is my book doing?")
-        self.assertEqual(plan["intent"], "book")
-        plan, _ = offline("how many clients do I have")
-        self.assertEqual(plan["intent"], "book")
+    def test_book_questions(self):
+        self.assertEqual(self.plan(BOOK_Q)["intent"], "book_list")
+        self.assertEqual(self.plan("How is my book doing?")["intent"], "book")
 
-    def test_bad_performance_lists_only_laggards(self):
-        plan, text = offline("which of Riya's funds are performing badly?", RIYA)
-        self.assertTrue(plan["bad"])
-        self.assertIn("3 of Riya's 5 funds trail their benchmark", text)
-        self.assertIn("Zenith Value Fund", text)
-        self.assertNotIn("Pinnacle Small Cap Fund", text)  # it beats its benchmark
-        self.assertLess(text.index("Zenith"), text.index("Horizon"))  # worst first
-
-    def test_returns_without_qualifier_show_every_fund_vs_benchmark(self):
-        _, text = offline("how are her funds performing?", RIYA)
-        self.assertIn("Pinnacle Small Cap Fund", text)
-        self.assertIn("Benchmark", text)
-
-    def test_multi_part_question_answers_each_part(self):
-        plan, text = offline("show the SIPs and is the goal on track?", RIYA)
-        self.assertEqual(plan["intent"], "multi")
-        self.assertIn("Active SIPs", text)
-        self.assertIn("Goal 'Home down payment'", text)
-
-    def test_table_format_for_holdings_and_sips(self):
-        for q in ("show her holdings in a table", "show the SIPs in a table"):
-            _, text = offline(q, RIYA)
-            self.assertIn("|---", text, q)
-
-    def test_ewealth_bad_funds(self):
+    def test_bad_performance_and_multi_part(self):
+        self.assertTrue(self.plan("which of Riya's funds are performing badly?", RIYA)["bad"])
+        self.assertEqual(self.plan("show the SIPs and is the goal on track?", RIYA)["intent"], "multi")
         scope = njdata.resolve_session("ewealth", "demo-ewealth-meera")
-        plan, text = offline("which of my funds are doing badly?", None, scope)
-        self.assertTrue(plan["bad"])
-        self.assertTrue("trail" in text or "None of your funds" in text, text)
+        self.assertTrue(self.plan("which of my funds are doing badly?", None, scope)["bad"])
+
+    def test_no_built_in_answer_writer(self):
+        self.assertFalse(hasattr(njdata, "write_offline"))
+        self.assertFalse(hasattr(njdata, "help_text"))
 
 
 class ModelSelfCheck(unittest.TestCase):
