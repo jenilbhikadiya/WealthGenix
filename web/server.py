@@ -22,6 +22,7 @@ import chatlog
 import marketdata
 import markettools
 import njdata
+import voice
 import websearch
 import os
 import queue
@@ -1339,6 +1340,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(200, {"ai": bool(BASE_URL), "model": LABEL if BASE_URL else None,
                                         "agent": AGENT_FILE.name, "web": websearch.configured()})
         path = self.path.split("?")[0]
+        if path == "/api/voice":
+            return self.send_json(200, voice.config())
         if self.account_api("GET", path):
             return
         if path.startswith("/api/nj/"):
@@ -1368,7 +1371,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(200, marketdata.scheme(int(path.rsplit("/", 1)[1])))
             except Exception as e:
                 return self.send_json(502, {"error": str(e)})
-        blocked = ("/.env", "/mock", "/njdata.py", "/leads", "/agent", "/server.py", "/marketdata.py", "/markettools.py", "/websearch.py", "/build.py", "/__pycache__", "/dist", "/.cache", "/data", "/accounts.py")
+        blocked = ("/.env", "/mock", "/njdata.py", "/leads", "/agent", "/server.py", "/marketdata.py", "/markettools.py", "/websearch.py", "/voice.py", "/build.py", "/__pycache__", "/dist", "/.cache", "/data", "/accounts.py")
         if path.startswith(blocked):
             return self.send_error(404)
         if path == "/js/flavor.js":
@@ -1388,8 +1391,40 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def voice_post(self, path):
+        """Voice bot (voice.py): speech to text and text to speech on NJ's own
+        speech servers. The answer itself still comes from /api/chat or
+        /api/nj/ask, like a typed question."""
+        qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        length = int(self.headers.get("Content-Length") or 0)
+        if length > voice.MAX_AUDIO:
+            return self.send_json(413, {"error": "Recording too long."})
+        raw = self.rfile.read(length) if length else b""
+        try:
+            if path == "/api/voice/stt":
+                t0 = time.time()
+                text = voice.transcribe(raw, self.headers.get("Content-Type", ""), qs.get("lang", ["en"])[0])
+                if chatlog.ON:
+                    sys.stderr.write(f"[voice] heard ({time.time() - t0:.1f} s, {len(raw) // 1024} KB): {chatlog.short(text, 120)}\n")
+                return self.send_json(200, {"text": text})
+            body = json.loads(raw or b"{}")
+            audio, ctype = voice.synthesize((body or {}).get("text", ""), (body or {}).get("lang", "en"))
+        except voice.VoiceError as e:
+            sys.stderr.write(f"[voice] {e}\n")
+            return self.send_json(e.status, {"error": str(e)})
+        except ValueError:
+            return self.send_json(400, {"error": "bad json"})
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(audio)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(audio)
+
     def do_POST(self):
         path = self.path.split("?")[0]
+        if path in ("/api/voice/stt", "/api/voice/tts"):
+            return self.voice_post(path)
         try:
             body = self.read_json()
         except Exception:
@@ -1550,6 +1585,7 @@ if __name__ == "__main__":
     print(f"  agent : {AGENT_FILE}")
     print(f"  login : OTP login + saved scans on this server, data in {accounts.Store.default_path()}")
     print(f"  web   : {websearch.PROVIDER + ' search (only the question is sent)' if websearch.configured() else 'off (no live data for IPOs, stocks, news)'}")
+    print(f"  voice : {voice.describe()}")
     print("  logs  : " + ("every chat message is printed below: question, data and tools used, SOURCE of the answer, answer"
                           + (" (whole answers)" if chatlog.FULL else " (first 300 chars; XRAY_CHAT_LOG=full for all, 0 for none)")
                           if chatlog.ON else "chat logs off (XRAY_CHAT_LOG=0)"))

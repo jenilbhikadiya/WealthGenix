@@ -146,8 +146,10 @@
   function initChat() {
     $("#pdChatForm").addEventListener("submit", e => { e.preventDefault(); const v = $("#pdChatInput").value.trim(); if (v) { $("#pdChatInput").value = ""; ask(v); } });
     $("#pdChips").onclick = e => { const b = e.target.closest("button"); if (b) ask(b.textContent); };
-    $("#pdChatClear").onclick = () => { if (pending) pending.abort(); chats[selected || "book"] = []; setChat(); mood("idle"); };
-    $("#pdStop").onclick = () => { if (pending) pending.abort(); };
+    $("#pdChatClear").onclick = () => { if (root.XRayVoice) root.XRayVoice.stop("partner"); if (pending) pending.abort(); chats[selected || "book"] = []; setChat(); mood("idle"); };
+    $("#pdStop").onclick = () => { if (root.XRayVoice) root.XRayVoice.stop("partner"); if (pending) pending.abort(); };
+    // Voice bot: a mic in the copilot form; spoken questions go through ask().
+    if (root.XRayVoice) root.XRayVoice.attach({ id: "partner", form: $("#pdChatForm"), input: $("#pdChatInput"), before: $("#pdStop"), ask: q => ask(q), stop: () => { if (pending) pending.abort(); }, mascot: M });
     // The copilot is a side panel. Its one entry point is the floating robot
     // mascot (the same one as the General chat); Close or Esc hides the panel
     // and the robot comes back.
@@ -170,7 +172,7 @@
       }
       if (on) setTimeout(() => $("#pdChatInput").focus({ preventScroll: true }), 300);
     };
-    $("#pdChatClose").onclick = () => open(false);
+    $("#pdChatClose").onclick = () => { if (root.XRayVoice) root.XRayVoice.stop("partner"); open(false); };
     document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("pd-chat-open")) open(false); });
     openChat = open;
   }
@@ -331,10 +333,12 @@
       // again (or the next question) goes to the model cleanly.
       hist.pop();
       if (selected === key || (key === "book" && !selected)) addMsg("bot err", out.content);
+      if (root.XRayVoice) root.XRayVoice.answered("partner", out.content, true);
       return;
     }
     hist.push({ role: "assistant", ...out });
     if (selected === key || (key === "book" && !selected)) addMsg("bot", out.content, out.tools, out.mode, out.chart);
+    if (root.XRayVoice) root.XRayVoice.answered("partner", out.content); // asked by voice: read it out
   }
 
   root.PartnerDesk = { init, select, ask, answer, openCopilot: on => openChat(on !== false) };

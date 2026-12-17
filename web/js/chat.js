@@ -324,6 +324,7 @@
         cur.m.appendChild(tag);
       }
       R().setState("happy");
+      if (root.XRayVoice) root.XRayVoice.answered("general", cur.raw.trim()); // asked by voice: read it out
       // A reply that suggests an NJ advisor gets direct actions: call the
       // advisor now (their number) or book a free call.
       const adv = root.NJAdvisor && root.NJAdvisor.contact();
@@ -356,12 +357,14 @@
       const rb = el("button", "retry", t("Retry")); rb.type = "button";
       rb.onclick = () => { err.remove(); ask(q, true); };
       err.appendChild(rb); log.appendChild(err); scrollEnd();
+      if (root.XRayVoice) root.XRayVoice.answered("general", t(why), true);
     } finally {
       if (mine()) { live = null; wait.remove(); setBusy(false); }
     }
   }
 
   function clearChat() {
+    if (root.XRayVoice) root.XRayVoice.stop("general");
     seq++; live = null; lastChart = null;
     svc.clear(); setBusy(false);
     log.innerHTML = ""; R().setState("idle");
@@ -414,6 +417,7 @@
   }
   function close() {
     if (sheet.hidden) return;
+    if (root.XRayVoice) root.XRayVoice.stop("general");
     sheet.classList.remove("open");
     document.removeEventListener("keydown", trapFocus);
     const done = () => {
@@ -460,7 +464,9 @@
       input.value = ""; ask(v);
     });
     // In Stop mode the button is type=button, so the click does not submit.
-    sendBtn.addEventListener("click", () => { if (sendBtn.classList.contains("is-stop")) { stopReply(); input.focus({ preventScroll: true }); } });
+    sendBtn.addEventListener("click", () => { if (sendBtn.classList.contains("is-stop")) { if (root.XRayVoice) root.XRayVoice.stop("general"); stopReply(); input.focus({ preventScroll: true }); } });
+    // Voice bot: a mic in the same form; spoken questions go through ask().
+    if (root.XRayVoice) root.XRayVoice.attach({ id: "general", form: $("#chatForm"), input, before: sendBtn, ask: q => ask(q), stop: () => { if (busy) stopReply(); }, mascot: R });
     chat.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return;
       if (b.dataset.action === "scan") return goScan();
