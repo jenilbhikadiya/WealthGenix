@@ -295,6 +295,27 @@ A small robot (inline SVG, no image files) floats at the bottom corner of every 
   **Show my report now**, which uses the offline writer. The report call gives up after 45 s.
 - Limits live in `LIMIT` at the top of `js/ai.js`.
 
+## Voice bot (all 3 chats)
+
+Every chat (General, E-Wealth client, Partner Copilot) has a mic button next to Send.
+Tap it and ask out loud in English, Hindi or Gujarati (the site's language). The words
+become the question and go through the same chat as a typed one (same AI model, tools,
+rules and charts); the answer appears on screen and is read out; then the bot listens
+again, so a conversation runs hands-free. Tap the mic or End, type, or stay quiet for
+8 seconds to stop. Stop and Clear chat stop the voice too.
+
+| | Best (on-prem) | Without it |
+|---|---|---|
+| Listening | `XRAY_STT_URL`: NJ's own OpenAI-compatible speech-to-text server (e.g. faster-whisper / Speaches). The browser records the question and `server.py` passes it on (`POST /api/voice/stt`). | The browser listens: on-device where it can (Chrome `processLocally`), else the browser's speech service, which in Chrome sends the spoken question to Google. Only the question, never a portfolio. `XRAY_VOICE_BROWSER_CLOUD=0` allows on-device only. |
+| Speaking | `XRAY_TTS_URL`: NJ's own OpenAI-compatible text-to-speech server (e.g. Kokoro-FastAPI, Piper). `POST /api/voice/tts`. Voices per language: `XRAY_TTS_VOICE_EN/HI/GU`. | Only voices that run on the device. Cloud browser voices (like Chrome's "Google हिन्दी") are never used, because answers can hold portfolio figures. With no device voice for the language, the answer stays on screen only. |
+
+What is read out: the answer without markdown, links or the sources line; table rows as
+short phrases; long answers stop at a sentence near 900 characters with "The full answer
+is on your screen." Files: `js/voice.js`, `voice.py`, `.env.example`. Tests:
+`python3 -m unittest tests.test_voice` and `node tests/voice-e2e.mjs [screenshot-dir]`
+(Chromium with a fake microphone, `tests/mock_voice.py` as the speech server).
+Mic needs https or localhost.
+
 ## Roles: General, E-Wealth client, Partner
 
 The page has a **View as** dropdown (General / E-Wealth client / Partner), or open `/?role=ewealth` or `/?role=partner`.

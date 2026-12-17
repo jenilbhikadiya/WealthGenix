@@ -2,6 +2,7 @@
 
     python3 tests/mock_llm.py PORT [MODE]
 
+MOCK_REPLY_JSON='{"en": "...", "hi": "...", "gu": "..."}' gives fixed chat answers (picked by the question's script).
 MODE: ok | think | reasoning | hermes | tools | fence | error | strict | dumb | md | long | partial | selfname | agent
   agent            a capable model that picks its own tools: rank_funds for any ranking question
                    (with the year / period / category it read), fund_returns for "how did <fund>
@@ -25,7 +26,7 @@ MODE: ok | think | reasoning | hermes | tools | fence | error | strict | dumb | 
                    summary line, no table even when one was asked for); after the server's
                    "does not yet cover" self-check message it gives the full answer with a table
 """
-import json, os, sys, time
+import json, os, re, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 MODE = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("MOCK_MODE", "ok")
 # MOCK_NOTOOLS=1: reject any request that offers tools (an endpoint without function calling).
@@ -58,6 +59,12 @@ def answer_for(body):
         return json.dumps({"headline": "Riya, your score is 54/100 — mock live headline", "summary": "Mock live summary. Second sentence.",
                            "insights": {"cost": "Mock live cost insight."}, "actions": [{"title": "Cut costs", "why": "Mock."}] * 3,
                            "nj_message": "Mock NJ message.", "partner_pitch": "Mock pitch.", "data_note": "Mock data note."})
+    if os.environ.get("MOCK_REPLY_JSON"):  # fixed answers for screenshots: {"en": ..., "hi": ..., "gu": ...}
+        q = str(last.get("content"))
+        lang = "hi" if re.search("[\u0900-\u097F]", q) else "gu" if re.search("[\u0A80-\u0AFF]", q) else "en"
+        replies = json.loads(os.environ["MOCK_REPLY_JSON"])
+        hit = next((v for k, v in replies.items() if len(k) > 2 and k in q.lower()), None)  # other keys: a word in the question
+        return hit or replies.get(lang) or replies["en"]
     tools_used = [m for m in msgs if m.get("role") == "tool"]
     if tools_used:
         return "LIVE(tools): answer from " + ", ".join(m.get("name", "?") for m in tools_used) + " → " + tools_used[-1]["content"][:120]
