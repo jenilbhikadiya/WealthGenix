@@ -168,6 +168,20 @@ Do not ask for or mention any number from the documents. Do not give investment 
 LANGS = {"hi": "Hindi (हिन्दी, Devanagari script)", "gu": "Gujarati (ગુજરાતી, Gujarati script)"}
 
 
+def question_lang(lang: str, question: str) -> str:
+    """The language to answer a chat question in: the site's language, or the
+    question's own script when the site is in English (a Hindi question on the
+    English site got an English answer in the 2026-12-20 retest)."""
+    if lang in LANGS or not question:
+        return lang
+    q = str(question)
+    if len(re.findall(r"[\u0A80-\u0AFF]", q)) >= 3:
+        return "gu" if "gu" in LANGS else lang
+    if len(re.findall(r"[\u0900-\u097F]", q)) >= 3:
+        return "hi" if "hi" in LANGS else lang
+    return lang
+
+
 def lang_note(lang: str, chat: bool = False) -> str:
     name = LANGS.get(lang)
     if not name:
@@ -1260,7 +1274,7 @@ class Handler(SimpleHTTPRequestHandler):
         question = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
         if not question:
             return self.send_json(400, {"error": "no question"})
-        lang = body.get("lang", "en")
+        lang = question_lang(body.get("lang", "en"), question)
         execute = lambda name, args: njdata.run_tool(scope, name, args)  # noqa: E731
         who = "Partner copilot" if scope["role"] == "partner" else "E-Wealth chat"
         log = chatlog.ChatLog(who, question, client=("open client " + client_id) if client_id else ("whole book" if scope["role"] == "partner" else "own account"),
@@ -1540,7 +1554,7 @@ class Handler(SimpleHTTPRequestHandler):
                 # Live web data for a GENERAL market question (IPOs, stocks, rates, news).
                 # Never for a PORTFOLIO question; only the question itself is searched.
                 last_q = next((str(m.get("content") or "") for m in reversed(history) if m.get("role") == "user"), "")
-                lang = body.get("lang", "en")
+                lang = question_lang(body.get("lang", "en"), last_q)
                 log = chatlog.ChatLog("General chat", last_q, scan=("yes" if analysis else "no"), language=lang,
                                       history=f"{len(history) - 1} earlier messages", type=scope.upper())
                 web_text, web_tail, web_res = ("", "", None) if scope == "portfolio" else \

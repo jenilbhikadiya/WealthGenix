@@ -103,5 +103,17 @@ class ToolEcho(unittest.TestCase):
                          "Steps:\n\n1. Set a goal\n\n4. Start a SIP")
 
 
+class QuestionLanguage(unittest.TestCase):
+    """Same retest: a Hindi question on the English site got an English answer."""
+
+    def test_script_picks_the_language(self):
+        import server
+        self.assertEqual(server.question_lang("en", "मेरे पोर्टफोलियो में कितना इक्विटी है?"), "hi")
+        self.assertEqual(server.question_lang("en", "SIP શું છે?"), "gu")
+        self.assertEqual(server.question_lang("en", "sabse zyada return dene wale fund"), "en")
+        self.assertEqual(server.question_lang("gu", "What is a SIP?"), "gu")  # the site's language wins
+        self.assertIn("Hindi", server.lang_note(server.question_lang("en", "मेरा SIP कितना है?"), chat=True))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -340,7 +340,11 @@ def run_tool(scope: dict, name: str, args: dict | None) -> dict:
             if via != "all":
                 hs = [h for h in hs if (h["source"] == "nj") == (via == "nj")]
             keep = ("name", "kind", "amc", "product", "category", "assetClass", "risk", "ter", "cagr3", "benchmark", "benchmarkCagr3", "vsBenchmark", "verdict", "sip", "rating", "rate", "value", "invested", "gain", "gainPct", "heldVia", "sharedOn", "folio")
+            # Totals worked out here: a small model asked "my total value and profit" added the rows up wrong.
+            val, inv = sum(h.get("value") or 0 for h in hs), sum(h.get("invested") or 0 for h in hs)
+            totals = {"value": val, "invested": inv, "gain": val - inv, "gainPct": round((val - inv) / inv * 100, 1) if inv else None}
             return {"client_id": c["id"], "name": c["profile"]["name"], "count": len(hs),
+                    "totalsOfTheseHoldings": totals,
                     "holdings": [{k: h.get(k) for k in keep if h.get(k) is not None} for h in hs]}
         if name == "get_sips":
             return {"client_id": c["id"], "name": c["profile"]["name"], "activeMonthlyTotal": c["summary"]["sipMonthly"], "sips": c["sips"]}
