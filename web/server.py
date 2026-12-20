@@ -1347,7 +1347,7 @@ class Handler(SimpleHTTPRequestHandler):
                 # model the client's basics rather than nothing (it made up an answer in the retest).
                 if scope["role"] == "ewealth" or client_id:
                     who = {} if scope["role"] == "ewealth" else {"client_id": client_id}
-                    return [("get_client_profile", dict(who)), ("get_asset_allocation", dict(who))]
+                    return [("get_client_profile", dict(who)), ("get_asset_allocation", dict(who)), ("get_holdings", dict(who))]
                 return [("book_overview", {})]
             return []
 
@@ -1387,7 +1387,7 @@ class Handler(SimpleHTTPRequestHandler):
                     if not web_tail and web_execute.found:
                         web_tail = websearch.sources_line(web_execute.found[-1])
                     reply += web_tail
-                    log.finish(reply, source=chatlog.source_line(MODEL_DESC, trace, bool(web_res), bool(rank_text), nj=mode == "live-context"))
+                    log.finish(reply, source=chatlog.source_line(MODEL_DESC, trace, bool(web_res), ("calc" if "CALCULATION FOR THIS QUESTION" in rank_text else True) if rank_text else False, nj=mode == "live-context"))
                     return self.send_json(200, {"reply": reply, "mode": mode, "tools": trace, "model": LABEL, "web": bool(web_tail)})
         except Cancelled:
             log.finish(error="the visitor pressed Stop or left; model call cancelled")
@@ -1603,7 +1603,7 @@ class Handler(SimpleHTTPRequestHandler):
                 log.add("Model", f"{MODEL_DESC} · tools offered: {', '.join(t['function']['name'] for t in tools)} · "
                                  f"thinking {'on' if think else 'off'} · budget {budget} tokens")
                 return self.tool_chat(messages, tools, execute, budget, think, check, web_tail, bool(body.get("stream")), log,
-                                      web_pre=bool(web_res), rank_ctx=bool(rank_text))
+                                      web_pre=bool(web_res), rank_ctx=("calc" if "CALCULATION FOR THIS QUESTION" in rank_text else True) if rank_text else False)
         except Cancelled:
             self.log_message("%s: the visitor left, model call cancelled", path)
             return

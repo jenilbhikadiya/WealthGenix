@@ -52,3 +52,10 @@ class Calculator(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CalcSourceLine(unittest.TestCase):
+    def test_source_names_calculator(self):
+        import chatlog
+        self.assertIn("SIP calculator (given in the prompt)", chatlog.source_line("m", [], False, "calc"))
+        self.assertNotIn("AMFI", chatlog.source_line("m", [], False, "calc"))
