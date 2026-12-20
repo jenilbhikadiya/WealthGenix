@@ -150,7 +150,9 @@ def source_line(model, tools=(), web_pre=False, rank_ctx=False, nj=False):
         used.append("AMFI fund ranking" + (" (tool rank_funds)" if "rank_funds" in names else " (given in the prompt)"))
     if "fund_returns" in names:
         used.append("AMFI fund lookup (tool fund_returns)")
-    nj_tools = [n for n in names if n not in ("web_search", "fetch_page", "rank_funds", "fund_returns")]
+    if "sip_calculator" in names:
+        used.append("SIP calculator (tool sip_calculator)")
+    nj_tools = [n for n in names if n not in ("web_search", "fetch_page", "rank_funds", "fund_returns", "sip_calculator")]
     if nj_tools or nj:
         used.append("NJ records" + (f" (tools {', '.join(dict.fromkeys(nj_tools))})" if nj_tools else ""))
     return model + (" + " + " + ".join(used) if used else " directly (no tools, no web search)")

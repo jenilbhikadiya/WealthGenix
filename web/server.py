@@ -576,7 +576,10 @@ def llm_raw(body, up=None):
         return json.loads(r.read())
 
 
-TOOL_CALL_TEXT = re.compile(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", re.S)
+# <tool_call>{...}</tool_call> is Qwen's call format. A small model also echoes a
+# tool's definition back inside <tools>...</tools> (seen 2026-12-20 with a 4B Qwen
+# in the E-Wealth chat: the visitor got the raw JSON schema of get_holdings).
+TOOL_CALL_TEXT = re.compile(r"<(tool_call|tools)>\s*(\{.*?\})\s*(?:</\1>|$)", re.S)
 
 
 def text_tool_calls(content):
@@ -584,7 +587,7 @@ def text_tool_calls(content):
     vLLM started without --tool-call-parser hands that back as plain text
     instead of tool_calls; read them ourselves so the visitor never sees it."""
     calls, text = [], strip_think(content)
-    found = [m.group(1) for m in TOOL_CALL_TEXT.finditer(text)]
+    found = [m.group(2) for m in TOOL_CALL_TEXT.finditer(text)]
     if not found:
         # Smaller models also write the call as a bare or ```json-fenced object.
         bare = re.search(r"\{.*\}", re.sub(r"```(?:json)?", "", text), re.S)
@@ -595,6 +598,11 @@ def text_tool_calls(content):
             obj = json.loads(raw)
         except ValueError:
             continue
+        if isinstance(obj, dict) and not obj.get("name") and isinstance(obj.get("function"), dict) and obj["function"].get("name"):
+            # {"type": "function", "function": {"name": ..., "parameters": <JSON schema>}}: the model meant to call
+            # this tool but wrote its definition; call it with its arguments if it gave any, else none.
+            fn = obj["function"]
+            obj = {"name": fn["name"], "arguments": fn.get("arguments") or {}}
         if isinstance(obj, dict) and obj.get("name"):
             args = obj.get("arguments") or obj.get("parameters") or {}
             calls.append({"id": f"call_text_{i}", "type": "function",
@@ -606,12 +614,17 @@ class ToolsUnsupported(Exception):
     pass
 
 
-def llm_with_tools(messages, tools, execute, up=None, max_rounds=4, max_tokens=500, tidy=None, think=None, check=None):
+def llm_with_tools(messages, tools, execute, up=None, max_rounds=4, max_tokens=500, tidy=None, think=None, check=None, ground=None):
     """Function-calling loop: the model asks for tools, we run them on NJ data
     (scoped to the session) and send the results back, until it answers.
     think: let the model reason first (complex questions only, see think_for).
     check(reply) -> what the answer left out (njdata.missing); if anything, the
     model gets ONE chance to rewrite the answer with the same tool results.
+    ground() -> [(tool, args), ...]: the lookups a question about the person's own
+    data needs (njdata.route). If the model answers such a question without
+    calling any tool, its answer is not grounded (a small model then invents
+    funds and SIPs): the server runs those lookups itself, adds them as tool
+    results, and the model answers again from them.
     Returns (reply, trace). Raises ToolsUnsupported if the endpoint rejects
     `tools` (e.g. vLLM started without --enable-auto-tool-choice)."""
     msgs, trace = [dict(m) for m in messages], []
@@ -643,11 +656,21 @@ def llm_with_tools(messages, tools, execute, up=None, max_rounds=4, max_tokens=5
             msg = data["choices"][0]["message"]
             calls = msg.get("tool_calls") or text_tool_calls(msg.get("content"))
             took = f"round {step[0]} ({time.time() - t0:.1f} s{', thinking on' if think else ''})"
+            if not calls and first and i == 0 and not trace and ground:
+                plan = [(n, a) for n, a in (ground() or []) if n]
+                if plan:
+                    log.model(f"{took} → answered without looking anything up; the server looked up "
+                              + ", ".join(n for n, _ in plan) + " and asked again")
+                    calls = [{"id": f"call_ground_{k}", "type": "function",
+                              "function": {"name": n, "arguments": json.dumps(a)}} for k, (n, a) in enumerate(plan)]
+                    msg = {"content": ""}
+                    took = None
             if not calls:
                 text = strip_think(TOOL_CALL_TEXT.sub("", msg.get("content") or ""))
                 log.model(f"{took} → wrote the answer ({len(text)} chars)" if text else f"{took} → empty answer, asking once more")
                 return text or final([])
-            log.model(f"{took} → asked for " + ", ".join(str((c.get("function") or {}).get("name")) for c in calls))
+            if took:
+                log.model(f"{took} → asked for " + ", ".join(str((c.get("function") or {}).get("name")) for c in calls))
             msgs.append({"role": "assistant", "content": "" if not msg.get("tool_calls") else strip_think(msg.get("content") or ""), "tool_calls": calls})
             fresh = 0
             for tc in calls:
@@ -739,12 +762,15 @@ def clean_reply(text, md=False):
     """The model's answer, cleaned for display (see the note above). md=True
     for the chat: lists, tables and bold stay (see clean_line)."""
     text = SPECIAL_TOKENS.sub("", strip_think(text or ""))
+    text = TOOL_CALL_TEXT.sub("", text)
     text = re.sub(r"```[a-z]*\n?|```", "", text)
     text = ECHO_TAG.sub("", text)
     text = ROLE_PREFIX.sub("", text)
     out, seen = [], set()
     for line in text.split("\n"):
         line = clean_line(line, md)
+        if re.fullmatch(r"\s*\d{1,2}[.)]\s*", line):
+            continue  # an empty numbered item ("5.") from a small model that ran out of things to say
         if line.strip() == "" or re.fullmatch(r"\s*([-*_=]\s*){3,}", line):
             if out and out[-1] != "":
                 out.append("")
@@ -1291,6 +1317,11 @@ class Handler(SimpleHTTPRequestHandler):
         execute = lambda name, args: (lambda out: (log.tool(name, args, out), out)[1])(logged(name, args))  # noqa: E731
         log.add("Model", f"{MODEL_DESC} · tools offered: {len(tools)} · thinking {'on' if think else 'off'} · budget {budget} tokens")
 
+        def ground():
+            # The NJ lookups this question needs, for a model that answers without any.
+            plan = njdata.route(scope, question, client_id, history)
+            return plan["calls"] if plan else []
+
         def tidy(n, a):
             if n in web_names or n in markettools.NAMES:
                 return n, (a if isinstance(a, dict) else (json.loads(a) if isinstance(a, str) and a.strip().startswith("{") else {}))
@@ -1299,7 +1330,7 @@ class Handler(SimpleHTTPRequestHandler):
             def work(up, emit):
                 try:
                     emit("done", ("live-tools",) + llm_with_tools(messages, tools, execute, up=up, max_tokens=budget,
-                                                                 tidy=tidy, think=think, check=check))
+                                                                 tidy=tidy, think=think, check=check, ground=ground))
                 except ToolsUnsupported:
                     log.add("Note", "the model endpoint has no function calling: data looked up by the server and put in the prompt")
                     # Endpoint without function calling: look the data up ourselves and give it to the model as context.

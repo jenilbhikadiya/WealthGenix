@@ -1,0 +1,107 @@
+"""E-Wealth and Partner answers about NJ records are always grounded in the records.
+
+    cd web && python3 -m unittest tests.test_grounding
+
+Found in the 2026-12-20 retest with a real small Qwen model: asked "Show my SIPs
+in a table", the E-Wealth chat answered without calling any tool and made up
+five SIPs (HDFC Balanced Fund, SBI Bluechip...). Meera's real SIPs are
+different. Now, when the model answers a question about the person's own data
+without looking anything up, the server runs the lookups the question needs
+(njdata.route), gives them to the model as tool results and asks again.
+General questions ("What is a SIP?", market rankings) are left alone.
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import urllib.request
+from pathlib import Path
+
+WEB = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(WEB))
+sys.path.insert(0, str(WEB / "tests"))
+os.environ.setdefault("XRAY_LLM_BASE_URL", "")
+import njdata  # noqa: E402
+from test_ai_hygiene import free_port  # noqa: E402
+
+MEERA = next(c["ewealthToken"] for c in njdata.book()["clients"] if c["profile"]["name"].startswith("Meera"))
+
+
+class Grounding(unittest.TestCase):
+    """mock_llm `ok` mode never calls a tool: it is the model that skips the lookup."""
+    procs = []
+
+    @classmethod
+    def setUpClass(cls):
+        cls.log = tempfile.NamedTemporaryFile("w+", suffix=".jsonl", delete=False).name
+        mp, cls.sp = free_port(), free_port()
+        cls.procs.append(subprocess.Popen([sys.executable, str(WEB / "tests" / "mock_llm.py"), str(mp), "ok"],
+                                          env={**os.environ, "MOCK_LOG": cls.log}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+        env = {**os.environ, "XRAY_LLM_BASE_URL": f"http://127.0.0.1:{mp}/v1", "XRAY_TOP_WARM": "0", "XRAY_LIVE_DATA": "0"}
+        cls.procs.append(subprocess.Popen([sys.executable, str(WEB / "server.py"), "--port", str(cls.sp)], cwd=WEB, env=env,
+                                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+        for _ in range(50):
+            try:
+                urllib.request.urlopen(f"http://127.0.0.1:{cls.sp}/api/health", timeout=1)
+                return
+            except OSError:
+                time.sleep(0.1)
+
+    @classmethod
+    def tearDownClass(cls):
+        for p in cls.procs:
+            p.terminate()
+
+    def ask(self, role, token, q, client=None):
+        body = {"messages": [{"role": "user", "content": q}], "lang": "en", **({"clientId": client} if client else {})}
+        req = urllib.request.Request(f"http://127.0.0.1:{self.sp}/api/nj/ask", data=json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json", "X-NJ-Role": role, "Authorization": "Bearer " + token})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return json.loads(r.read())
+
+    def test_own_data_question_gets_the_records(self):
+        out = self.ask("ewealth", MEERA, "Show my SIPs in a table")
+        self.assertEqual([t["name"] for t in out["tools"]][:1], ["get_sips"])
+        self.assertIn("LIVE(tools)", out["reply"])
+
+    def test_partner_book_question_gets_the_records(self):
+        out = self.ask("partner", "demo-partner-priya", "How is my book doing?")
+        self.assertIn("book_overview", [t["name"] for t in out["tools"]])
+        self.assertIn("LIVE(tools)", out["reply"])
+
+    def test_general_question_is_left_alone(self):
+        out = self.ask("ewealth", MEERA, "What is a SIP?")
+        self.assertEqual(out["tools"], [])
+        self.assertNotIn("LIVE(tools)", out["reply"])
+
+
+class ToolEcho(unittest.TestCase):
+    """Same retest: the E-Wealth chat showed visitors the raw definition of a tool,
+    <tools>{"type": "function", "function": {"name": "get_holdings", ...}}</tools>."""
+
+    def setUp(self):
+        import server
+        self.s = server
+
+    ECHO = ('<tools>\n{"type": "function", "function": {"name": "get_holdings", "description": "The client\'s holdings",'
+            ' "parameters": {"type": "object", "properties": {"held_via": {"type": "string"}}}}}\n</tools>')
+
+    def test_echoed_definition_becomes_a_call(self):
+        calls = self.s.text_tool_calls(self.ECHO)
+        self.assertEqual([c["function"]["name"] for c in calls], ["get_holdings"])
+        self.assertEqual(json.loads(calls[0]["function"]["arguments"]), {})  # the schema is not passed as arguments
+
+    def test_never_shown(self):
+        self.assertEqual(self.s.clean_reply(self.ECHO, md=True), "")
+        self.assertEqual(self.s.clean_reply("Here you go.\n" + self.ECHO, md=True), "Here you go.")
+
+    def test_empty_numbered_items_dropped(self):
+        self.assertEqual(self.s.clean_reply("Steps:\n\n1. Set a goal\n\n2.\n\n3.\n\n4. Start a SIP", md=True),
+                         "Steps:\n\n1. Set a goal\n\n4. Start a SIP")
+
+
+if __name__ == "__main__":
+    unittest.main()
