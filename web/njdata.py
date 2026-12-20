@@ -329,22 +329,29 @@ def run_tool(scope: dict, name: str, args: dict | None) -> dict:
                     "byAssetClass": c["summary"]["assetClasses"], "lookThrough": c["summary"]["underlying"],
                     "riskProfile": c["profile"]["riskProfile"]}
         if name == "get_holdings":
-            hs = c["holdings"]
-            if args.get("asset_class"):
-                hs = [h for h in hs if h["assetClass"] == args["asset_class"]]
-            if args.get("kind"):
-                hs = [h for h in hs if h["kind"] == args["kind"]]
-            if args.get("name"):
-                hs = [h for h in hs if str(args["name"]).lower() in h["name"].lower()]
             via = args.get("held_via") or "all"
-            if via != "all":
-                hs = [h for h in hs if (h["source"] == "nj") == (via == "nj")]
+            hs = [h for h in c["holdings"] if via == "all" or (h["source"] == "nj") == (via == "nj")]
+            # A small model adds filters nobody asked for (name="outside", asset_class="Equity" for
+            # "what do I hold outside NJ?") and then reports nothing. A filter that leaves no holding is
+            # dropped and named, so the answer still covers what the client asked about.
+            ignored = []
+            tests = {"asset_class": lambda h, v: h["assetClass"] == v, "kind": lambda h, v: h["kind"] == v,
+                     "name": lambda h, v: str(v).lower() in h["name"].lower()}
+            for key, test in tests.items():
+                if args.get(key):
+                    kept = [h for h in hs if test(h, args[key])]
+                    if kept or not hs:
+                        hs = kept
+                    else:
+                        ignored.append(f"{key}={args[key]}")
             keep = ("name", "kind", "amc", "product", "category", "assetClass", "risk", "ter", "cagr3", "benchmark", "benchmarkCagr3", "vsBenchmark", "verdict", "sip", "rating", "rate", "value", "invested", "gain", "gainPct", "heldVia", "sharedOn", "folio")
             # Totals worked out here: a small model asked "my total value and profit" added the rows up wrong.
             val, inv = sum(h.get("value") or 0 for h in hs), sum(h.get("invested") or 0 for h in hs)
             totals = {"value": val, "invested": inv, "gain": val - inv, "gainPct": round((val - inv) / inv * 100, 1) if inv else None}
             return {"client_id": c["id"], "name": c["profile"]["name"], "count": len(hs),
                     "totalsOfTheseHoldings": totals,
+                    **({"filtersIgnoredBecauseNothingMatched": ignored} if ignored else {}),
+                    "wholePortfolio": {k: c["summary"][k] for k in ("totalValue", "invested", "njValue", "outsideValue") if k in c["summary"]},
                     "holdings": [{k: h.get(k) for k in keep if h.get(k) is not None} for h in hs]}
         if name == "get_sips":
             return {"client_id": c["id"], "name": c["profile"]["name"], "activeMonthlyTotal": c["summary"]["sipMonthly"], "sips": c["sips"]}

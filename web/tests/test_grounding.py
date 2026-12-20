@@ -117,3 +117,22 @@ class QuestionLanguage(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HoldingFilters(unittest.TestCase):
+    """A filter that matches nothing is dropped, and whole-portfolio totals always come back."""
+
+    def setUp(self):
+        import njdata
+        self.nj = njdata
+        meera = next(c for c in njdata.book()["clients"] if c["profile"]["name"].startswith("Meera"))
+        self.scope = {"role": "ewealth", "client": meera["id"]}
+
+    def test_name_filter_matching_nothing_is_ignored(self):
+        r = self.nj.run_tool(self.scope, "get_holdings", {"held_via": "outside", "name": "outside"})
+        self.assertGreater(r["count"], 0)
+        self.assertEqual(r["filtersIgnoredBecauseNothingMatched"], ["name=outside"])
+
+    def test_whole_portfolio_totals(self):
+        r = self.nj.run_tool(self.scope, "get_holdings", {"kind": "mf", "held_via": "outside"})
+        self.assertEqual(r["wholePortfolio"]["outsideValue"], 1276000)
