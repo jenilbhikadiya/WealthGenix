@@ -155,3 +155,17 @@ class NonEnglishGrounding(unittest.TestCase):
     def test_hindi_question_gets_client_basics(self):
         import server
         self.assertEqual(server.question_lang("en", "मेरे पोर्टफोलियो में कितना इक्विटी है?"), "hi")
+
+
+class RupeeWords(unittest.TestCase):
+    """Tool data carries rupee figures in words too, so a small model can't slip a decimal."""
+
+    def test_book_overview_in_crore_and_lakh(self):
+        import njdata
+        r = njdata.run_tool({"role": "partner", "partner": "P1001"}, "book_overview", {})
+        self.assertEqual(r["aumWithNJ_inr"], "₹2.16 crore")
+        self.assertEqual(r["outsideNJ_inr"], "₹28.05 lakh")
+
+    def test_small_amount(self):
+        import njdata
+        self.assertEqual(njdata.inr_text(14000), "₹14,000")

@@ -275,7 +275,40 @@ def tidy_call(scope: dict, name, args, open_client=None):
     return name, args
 
 
+MONEY_KEYS = {"value", "invested", "gain", "amount", "totalValue", "njValue", "outsideValue", "sipMonthly", "aumWithNJ",
+              "outsideNJ", "sipBookMonthly", "activeMonthlyTotal", "extraFeesYearly", "extraSip", "target", "corpus"}
+
+
+def inr_text(v: float) -> str:
+    """₹ in Indian words: ₹72.85 lakh, ₹2.16 crore, ₹14,000."""
+    a = abs(v)
+    if a >= 1e7:
+        return f"₹{v / 1e7:.2f} crore"
+    if a >= 1e5:
+        return f"₹{v / 1e5:.2f} lakh"
+    return "₹" + f"{v:,.0f}"
+
+
+def with_inr(out):
+    """Every rupee figure also as words (aumWithNJ 21556000 -> aumWithNJ_inr "₹2.16 crore"):
+    the 4B model turned 7285000 into "₹7.285 L" in the 2026-12-20 retest, ten times too small."""
+    if isinstance(out, list):
+        return [with_inr(x) for x in out]
+    if not isinstance(out, dict):
+        return out
+    res = {}
+    for k, v in out.items():
+        res[k] = with_inr(v)
+        if k in MONEY_KEYS and isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) >= 1000:
+            res[k + "_inr"] = inr_text(v)
+    return res
+
+
 def run_tool(scope: dict, name: str, args: dict | None) -> dict:
+    return with_inr(_run_tool(scope, name, args))
+
+
+def _run_tool(scope: dict, name: str, args: dict | None) -> dict:
     args = args or {}
     spec = next((t for t in TOOLS if t["name"] == name), None)
     if not spec:
