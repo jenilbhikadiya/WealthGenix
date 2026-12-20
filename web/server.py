@@ -772,6 +772,11 @@ def clean_line(line, md=False):
     return hide_model(line).rstrip()
 
 
+# A phrase said three or more times in a row ("... के बारे में आईडी आई निवेश के वितरण ..." x 60):
+# a small model stuck in a loop in Hindi, where the sentence check below never fires. Keep it once.
+PHRASE_LOOP = re.compile(r"(.{20,200}?)(?:\s*\1){2,}.*", re.S)
+
+
 def clean_reply(text, md=False):
     """The model's answer, cleaned for display (see the note above). md=True
     for the chat: lists, tables and bold stay (see clean_line)."""
@@ -780,6 +785,7 @@ def clean_reply(text, md=False):
     text = re.sub(r"```[a-z]*\n?|```", "", text)
     text = ECHO_TAG.sub("", text)
     text = ROLE_PREFIX.sub("", text)
+    text = PHRASE_LOOP.sub(lambda m: m.group(1).rstrip(" ,") + " …" if re.search(r"[^\W\d_]{3}", m.group(1)) else m.group(0), text)
     out, seen = [], set()
     for line in text.split("\n"):
         line = clean_line(line, md)
@@ -1334,7 +1340,16 @@ class Handler(SimpleHTTPRequestHandler):
         def ground():
             # The NJ lookups this question needs, for a model that answers without any.
             plan = njdata.route(scope, question, client_id, history)
-            return plan["calls"] if plan else []
+            if plan:
+                return plan["calls"]
+            if question_lang("en", question) != "en":
+                # The router reads English and Hinglish only; for a Hindi or Gujarati question give the
+                # model the client's basics rather than nothing (it made up an answer in the retest).
+                if scope["role"] == "ewealth" or client_id:
+                    who = {} if scope["role"] == "ewealth" else {"client_id": client_id}
+                    return [("get_client_profile", dict(who)), ("get_asset_allocation", dict(who))]
+                return [("book_overview", {})]
+            return []
 
         def tidy(n, a):
             if n in web_names or n in markettools.NAMES:

@@ -136,3 +136,22 @@ class HoldingFilters(unittest.TestCase):
     def test_whole_portfolio_totals(self):
         r = self.nj.run_tool(self.scope, "get_holdings", {"kind": "mf", "held_via": "outside"})
         self.assertEqual(r["wholePortfolio"]["outsideValue"], 1276000)
+
+
+class PhraseLoop(unittest.TestCase):
+    def test_loop_kept_once(self):
+        import server
+        out = server.clean_reply("Intro line.\n" + "के बारे में आईडी आई निवेश के वितरण " * 30 + "end", True)
+        self.assertEqual(out.count("आईडी"), 1)
+        self.assertTrue(out.startswith("Intro line."))
+
+    def test_table_untouched(self):
+        import server
+        t = "| " + " | ".join(["---"] * 14) + " |\n| a | b |"
+        self.assertIn("---", server.clean_reply(t, True))
+
+
+class NonEnglishGrounding(unittest.TestCase):
+    def test_hindi_question_gets_client_basics(self):
+        import server
+        self.assertEqual(server.question_lang("en", "मेरे पोर्टफोलियो में कितना इक्विटी है?"), "hi")
