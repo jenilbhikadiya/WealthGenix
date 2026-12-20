@@ -356,7 +356,10 @@ def _run_tool(scope: dict, name: str, args: dict | None) -> dict:
         if name == "get_client_profile":
             return {"client_id": c["id"], "relationship": c["relationship"], "leadSource": c["leadSource"], **c["profile"],
                     "totalValue": c["summary"]["totalValue"], "invested": c["summary"]["invested"],
-                    "njValue": c["summary"]["njValue"], "outsideValue": c["summary"]["outsideValue"], "sipMonthly": c["summary"]["sipMonthly"]}
+                    "njValue": c["summary"]["njValue"], "outsideValue": c["summary"]["outsideValue"], "sipMonthly": c["summary"]["sipMonthly"],
+                    # The alerts ride along: asked "is Kavita's portfolio suitable for her risk profile?", the model
+                    # read only this profile and said yes, missing the risk-mismatch alert (2026-12-20 retest).
+                    "alerts": [{"title": a["title"], "detail": a["detail"]} for a in alerts(c)]}
         if name == "get_asset_allocation":
             return {"client_id": c["id"], "name": c["profile"]["name"], "totalValue": c["summary"]["totalValue"],
                     "byAssetClass": c["summary"]["assetClasses"], "lookThrough": c["summary"]["underlying"],

@@ -169,3 +169,10 @@ class RupeeWords(unittest.TestCase):
     def test_small_amount(self):
         import njdata
         self.assertEqual(njdata.inr_text(14000), "₹14,000")
+
+
+class ProfileAlerts(unittest.TestCase):
+    def test_profile_carries_risk_mismatch(self):
+        import njdata
+        r = njdata.run_tool({"role": "partner", "partner": "P1001"}, "get_client_profile", {"client_id": "C2003"})
+        self.assertIn("Riskier than the risk profile", [a["title"] for a in r["alerts"]])
