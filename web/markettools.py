@@ -115,7 +115,78 @@ TOOLS = [
         "parameters": {"type": "object", "properties": {"name": {"type": "string", "description": "The scheme name as asked"}},
                        "required": ["name"]}}},
 ]
+TOOLS.append({"type": "function", "function": {
+    "name": "sip_calculator",
+    "description": "Future value of a monthly SIP and/or a one-time (lumpsum) investment at an assumed yearly return. "
+                   "Use for ANY 'how much will I have' / 'what will it grow to' question; never do this maths yourself.",
+    "parameters": {"type": "object", "properties": {
+        "monthly": {"type": "number", "description": "Monthly SIP in rupees (0 if none)"},
+        "lumpsum": {"type": "number", "description": "One-time amount in rupees invested at the start (0 if none)"},
+        "years": {"type": "number", "description": "How many years"},
+        "annual_return_pct": {"type": "number", "description": "Assumed yearly return in percent, e.g. 12"},
+    }, "required": ["years", "annual_return_pct"]}}})
 NAMES = {t["function"]["name"] for t in TOOLS}
+
+
+def _inr(v):
+    """₹ amount the Indian way: 50,45,760 (and lakh / crore in words)."""
+    v = round(v)
+    s, neg = str(abs(v)), v < 0
+    head, tail = s[:-3], s[-3:]
+    while len(head) > 2:
+        tail, head = head[-2:] + "," + tail, head[:-2]
+    txt = ("-" if neg else "") + "₹" + (head + "," if head else "") + tail
+    words = f"₹{abs(v) / 1e7:.2f} crore" if abs(v) >= 1e7 else f"₹{abs(v) / 1e5:.2f} lakh" if abs(v) >= 1e5 else ""
+    return txt + (f" ({words})" if words else "")
+
+
+def calculate(args):
+    """SIP: FV = P x ((1+i)^n - 1) / i x (1+i), i = r/12, paid at the start of each month
+    (how Indian SIP calculators, e.g. AMFI's, show it). Lumpsum: P x (1+r)^years."""
+    try:
+        monthly = float(args.get("monthly") or 0)
+        lump = float(args.get("lumpsum") or 0)
+        years = float(args.get("years") or 0)
+        rate = float(args.get("annual_return_pct") or 0)
+    except (TypeError, ValueError):
+        return {"error": "monthly, lumpsum, years and annual_return_pct must be numbers"}
+    if years <= 0 or years > 60 or not (monthly > 0 or lump > 0) or not -50 < rate < 100:
+        return {"error": "need years (1-60), a yearly return and a monthly SIP or a lumpsum"}
+    n, i = round(years * 12), rate / 100 / 12
+    fv_sip = monthly * (((1 + i) ** n - 1) / i * (1 + i) if i else n)
+    fv_lump = lump * (1 + rate / 100) ** years
+    invested = monthly * n + lump
+    total = fv_sip + fv_lump
+    return {"monthlySip": _inr(monthly), "lumpsum": _inr(lump), "years": years, "assumedYearlyReturn": f"{rate:g}%",
+            "totalInvested": _inr(invested), "estimatedValue": _inr(total), "estimatedGain": _inr(total - invested),
+            "note": "Estimate at a constant assumed return, before tax and costs; real returns vary and are not guaranteed."}
+
+
+_AMT = r"(?:₹|rs\.?|inr|rupees?)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|lakhs?|lacs?|l|crores?|cr)?\b"
+_MULT = {"k": 1e3, "thousand": 1e3, "l": 1e5, "lakh": 1e5, "lakhs": 1e5, "lac": 1e5, "lacs": 1e5, "crore": 1e7, "crores": 1e7, "cr": 1e7}
+
+
+def parse_calc(question):
+    """'invest ₹10,000 every month for 15 years at 12%' -> sip_calculator args, else None."""
+    q = str(question or "").lower()
+    yrs = re.search(r"(\d+(?:\.\d+)?)\s*(?:years?|yrs?|saal|varsh|वर्ष|साल|વર્ષ)", q)
+    pct = re.search(r"(\d+(?:\.\d+)?)\s*(?:%|percent|per cent|pc\b)", q)
+    if not (yrs and pct):
+        return None
+    amounts = [(m, float(m.group(1).replace(",", "")) * _MULT.get(m.group(2) or "", 1))
+               for m in re.finditer(_AMT, q) if m.start() not in (yrs.start(), pct.start())]
+    amounts = [(m, v) for m, v in amounts if v >= 100]
+    if not amounts:
+        return None
+    monthly_rx = re.compile(r"(every|each|per|a|/)\s*(month|mo)\b|monthly|\bsip\b|mahina|mahine|महीने|મહિને", re.I)
+    args = {"years": float(yrs.group(1)), "annual_return_pct": float(pct.group(1)), "monthly": 0, "lumpsum": 0}
+    for m, v in amounts[:2]:
+        after = q[m.end():m.end() + 25]
+        if monthly_rx.search(after) or (len(amounts) == 1 and monthly_rx.search(q)):
+            args["monthly"] = args["monthly"] or v
+        else:
+            args["lumpsum"] = args["lumpsum"] or v
+    return args
 
 
 def _int(v, default=None):
@@ -203,17 +274,30 @@ def run(name, args):
         return rank(args)
     if name == "fund_returns":
         return lookup(args)
+    if name == "sip_calculator":
+        return calculate(args)
     return {"error": f"unknown tool {name}"}
 
 
 def context(question, info=None):
     """The ranking this question asks for, as prompt text (or ""). Given to
     the model on every path, so an endpoint without function calling, or a
-    model that skips the tool, still answers from real AMFI numbers."""
+    model that skips the tool, still answers from real AMFI numbers.
+    A 'how much will ₹X a month grow to' question gets the worked-out figure
+    the same way: small models get compound-interest maths wrong or skip it."""
+    import json
+    calc = parse_calc(question)
+    if calc:
+        out = calculate(calc)
+        if "error" not in out:
+            if info is not None:
+                info.append("SIP/lumpsum calculation " + json.dumps(calc))
+            return ("\n\nCALCULATION FOR THIS QUESTION (worked out by the app; give the estimated value, the amount invested "
+                    "and the gain exactly as here, and say it assumes a constant return and is not guaranteed):\n"
+                    + json.dumps(out, ensure_ascii=False) + "\n")
     rq = parse_rank(question)
     if not rq:
         return ""
-    import json
     data = rank({"period": rq["period"], "year": rq["year"], "fy": rq["fy"], "category": rq["category"],
                  "n": rq["n"], "order": rq["order"]})
     if info is not None:  # for the chat log
@@ -231,7 +315,7 @@ def context(question, info=None):
 
 TOOL_NOTE = ("\n\nTOOLS: you can look things up before answering. rank_funds = any top/best/worst funds question (by 1/3/5-year "
              "return, a calendar year like 2022, or a financial year). fund_returns = one named scheme's returns, including a "
-             "given year. web_search (when offered) = stocks, IPOs, indices, gold, rates, news, AUM. Use a tool whenever the "
+             "given year. sip_calculator = what a SIP or lumpsum grows to (never do that maths yourself). web_search (when offered) = stocks, IPOs, indices, gold, rates, news, AUM. Use a tool whenever the "
              "answer needs figures; never quote returns from memory. If a tool says data is unavailable, say so plainly and "
              "offer what you can do instead. Answer every question the user asks, even loosely worded ones: work out what "
              "they most likely mean, say how you read it in a few words, and answer.\n")

@@ -168,6 +168,20 @@ Do not ask for or mention any number from the documents. Do not give investment 
 LANGS = {"hi": "Hindi (हिन्दी, Devanagari script)", "gu": "Gujarati (ગુજરાતી, Gujarati script)"}
 
 
+def question_lang(lang: str, question: str) -> str:
+    """The language to answer a chat question in: the site's language, or the
+    question's own script when the site is in English (a Hindi question on the
+    English site got an English answer in the 2026-12-20 retest)."""
+    if lang in LANGS or not question:
+        return lang
+    q = str(question)
+    if len(re.findall(r"[\u0A80-\u0AFF]", q)) >= 3:
+        return "gu" if "gu" in LANGS else lang
+    if len(re.findall(r"[\u0900-\u097F]", q)) >= 3:
+        return "hi" if "hi" in LANGS else lang
+    return lang
+
+
 def lang_note(lang: str, chat: bool = False) -> str:
     name = LANGS.get(lang)
     if not name:
@@ -576,7 +590,10 @@ def llm_raw(body, up=None):
         return json.loads(r.read())
 
 
-TOOL_CALL_TEXT = re.compile(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", re.S)
+# <tool_call>{...}</tool_call> is Qwen's call format. A small model also echoes a
+# tool's definition back inside <tools>...</tools> (seen 2026-12-20 with a 4B Qwen
+# in the E-Wealth chat: the visitor got the raw JSON schema of get_holdings).
+TOOL_CALL_TEXT = re.compile(r"<(tool_call|tools)>\s*(\{.*?\})\s*(?:</\1>|$)", re.S)
 
 
 def text_tool_calls(content):
@@ -584,7 +601,7 @@ def text_tool_calls(content):
     vLLM started without --tool-call-parser hands that back as plain text
     instead of tool_calls; read them ourselves so the visitor never sees it."""
     calls, text = [], strip_think(content)
-    found = [m.group(1) for m in TOOL_CALL_TEXT.finditer(text)]
+    found = [m.group(2) for m in TOOL_CALL_TEXT.finditer(text)]
     if not found:
         # Smaller models also write the call as a bare or ```json-fenced object.
         bare = re.search(r"\{.*\}", re.sub(r"```(?:json)?", "", text), re.S)
@@ -595,6 +612,11 @@ def text_tool_calls(content):
             obj = json.loads(raw)
         except ValueError:
             continue
+        if isinstance(obj, dict) and not obj.get("name") and isinstance(obj.get("function"), dict) and obj["function"].get("name"):
+            # {"type": "function", "function": {"name": ..., "parameters": <JSON schema>}}: the model meant to call
+            # this tool but wrote its definition; call it with its arguments if it gave any, else none.
+            fn = obj["function"]
+            obj = {"name": fn["name"], "arguments": fn.get("arguments") or {}}
         if isinstance(obj, dict) and obj.get("name"):
             args = obj.get("arguments") or obj.get("parameters") or {}
             calls.append({"id": f"call_text_{i}", "type": "function",
@@ -606,12 +628,17 @@ class ToolsUnsupported(Exception):
     pass
 
 
-def llm_with_tools(messages, tools, execute, up=None, max_rounds=4, max_tokens=500, tidy=None, think=None, check=None):
+def llm_with_tools(messages, tools, execute, up=None, max_rounds=4, max_tokens=500, tidy=None, think=None, check=None, ground=None):
     """Function-calling loop: the model asks for tools, we run them on NJ data
     (scoped to the session) and send the results back, until it answers.
     think: let the model reason first (complex questions only, see think_for).
     check(reply) -> what the answer left out (njdata.missing); if anything, the
     model gets ONE chance to rewrite the answer with the same tool results.
+    ground() -> [(tool, args), ...]: the lookups a question about the person's own
+    data needs (njdata.route). If the model answers such a question without
+    calling any tool, its answer is not grounded (a small model then invents
+    funds and SIPs): the server runs those lookups itself, adds them as tool
+    results, and the model answers again from them.
     Returns (reply, trace). Raises ToolsUnsupported if the endpoint rejects
     `tools` (e.g. vLLM started without --enable-auto-tool-choice)."""
     msgs, trace = [dict(m) for m in messages], []
@@ -643,11 +670,21 @@ def llm_with_tools(messages, tools, execute, up=None, max_rounds=4, max_tokens=5
             msg = data["choices"][0]["message"]
             calls = msg.get("tool_calls") or text_tool_calls(msg.get("content"))
             took = f"round {step[0]} ({time.time() - t0:.1f} s{', thinking on' if think else ''})"
+            if not calls and first and i == 0 and not trace and ground:
+                plan = [(n, a) for n, a in (ground() or []) if n]
+                if plan:
+                    log.model(f"{took} → answered without looking anything up; the server looked up "
+                              + ", ".join(n for n, _ in plan) + " and asked again")
+                    calls = [{"id": f"call_ground_{k}", "type": "function",
+                              "function": {"name": n, "arguments": json.dumps(a)}} for k, (n, a) in enumerate(plan)]
+                    msg = {"content": ""}
+                    took = None
             if not calls:
                 text = strip_think(TOOL_CALL_TEXT.sub("", msg.get("content") or ""))
                 log.model(f"{took} → wrote the answer ({len(text)} chars)" if text else f"{took} → empty answer, asking once more")
                 return text or final([])
-            log.model(f"{took} → asked for " + ", ".join(str((c.get("function") or {}).get("name")) for c in calls))
+            if took:
+                log.model(f"{took} → asked for " + ", ".join(str((c.get("function") or {}).get("name")) for c in calls))
             msgs.append({"role": "assistant", "content": "" if not msg.get("tool_calls") else strip_think(msg.get("content") or ""), "tool_calls": calls})
             fresh = 0
             for tc in calls:
@@ -735,16 +772,25 @@ def clean_line(line, md=False):
     return hide_model(line).rstrip()
 
 
+# A phrase said three or more times in a row ("... के बारे में आईडी आई निवेश के वितरण ..." x 60):
+# a small model stuck in a loop in Hindi, where the sentence check below never fires. Keep it once.
+PHRASE_LOOP = re.compile(r"(.{20,200}?)(?:\s*\1){2,}.*", re.S)
+
+
 def clean_reply(text, md=False):
     """The model's answer, cleaned for display (see the note above). md=True
     for the chat: lists, tables and bold stay (see clean_line)."""
     text = SPECIAL_TOKENS.sub("", strip_think(text or ""))
+    text = TOOL_CALL_TEXT.sub("", text)
     text = re.sub(r"```[a-z]*\n?|```", "", text)
     text = ECHO_TAG.sub("", text)
     text = ROLE_PREFIX.sub("", text)
+    text = PHRASE_LOOP.sub(lambda m: m.group(1).rstrip(" ,") + " …" if re.search(r"[^\W\d_]{3}", m.group(1)) else m.group(0), text)
     out, seen = [], set()
     for line in text.split("\n"):
         line = clean_line(line, md)
+        if re.fullmatch(r"\s*\d{1,2}[.)]\s*", line):
+            continue  # an empty numbered item ("5.") from a small model that ran out of things to say
         if line.strip() == "" or re.fullmatch(r"\s*([-*_=]\s*){3,}", line):
             if out and out[-1] != "":
                 out.append("")
@@ -1234,7 +1280,7 @@ class Handler(SimpleHTTPRequestHandler):
         question = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
         if not question:
             return self.send_json(400, {"error": "no question"})
-        lang = body.get("lang", "en")
+        lang = question_lang(body.get("lang", "en"), question)
         execute = lambda name, args: njdata.run_tool(scope, name, args)  # noqa: E731
         who = "Partner copilot" if scope["role"] == "partner" else "E-Wealth chat"
         log = chatlog.ChatLog(who, question, client=("open client " + client_id) if client_id else ("whole book" if scope["role"] == "partner" else "own account"),
@@ -1291,6 +1337,20 @@ class Handler(SimpleHTTPRequestHandler):
         execute = lambda name, args: (lambda out: (log.tool(name, args, out), out)[1])(logged(name, args))  # noqa: E731
         log.add("Model", f"{MODEL_DESC} · tools offered: {len(tools)} · thinking {'on' if think else 'off'} · budget {budget} tokens")
 
+        def ground():
+            # The NJ lookups this question needs, for a model that answers without any.
+            plan = njdata.route(scope, question, client_id, history)
+            if plan:
+                return plan["calls"]
+            if question_lang("en", question) != "en":
+                # The router reads English and Hinglish only; for a Hindi or Gujarati question give the
+                # model the client's basics rather than nothing (it made up an answer in the retest).
+                if scope["role"] == "ewealth" or client_id:
+                    who = {} if scope["role"] == "ewealth" else {"client_id": client_id}
+                    return [("get_client_profile", dict(who)), ("get_asset_allocation", dict(who)), ("get_holdings", dict(who))]
+                return [("book_overview", {})]
+            return []
+
         def tidy(n, a):
             if n in web_names or n in markettools.NAMES:
                 return n, (a if isinstance(a, dict) else (json.loads(a) if isinstance(a, str) and a.strip().startswith("{") else {}))
@@ -1299,7 +1359,7 @@ class Handler(SimpleHTTPRequestHandler):
             def work(up, emit):
                 try:
                     emit("done", ("live-tools",) + llm_with_tools(messages, tools, execute, up=up, max_tokens=budget,
-                                                                 tidy=tidy, think=think, check=check))
+                                                                 tidy=tidy, think=think, check=check, ground=ground))
                 except ToolsUnsupported:
                     log.add("Note", "the model endpoint has no function calling: data looked up by the server and put in the prompt")
                     # Endpoint without function calling: look the data up ourselves and give it to the model as context.
@@ -1327,7 +1387,7 @@ class Handler(SimpleHTTPRequestHandler):
                     if not web_tail and web_execute.found:
                         web_tail = websearch.sources_line(web_execute.found[-1])
                     reply += web_tail
-                    log.finish(reply, source=chatlog.source_line(MODEL_DESC, trace, bool(web_res), bool(rank_text), nj=mode == "live-context"))
+                    log.finish(reply, source=chatlog.source_line(MODEL_DESC, trace, bool(web_res), ("calc" if "CALCULATION FOR THIS QUESTION" in rank_text else True) if rank_text else False, nj=mode == "live-context"))
                     return self.send_json(200, {"reply": reply, "mode": mode, "tools": trace, "model": LABEL, "web": bool(web_tail)})
         except Cancelled:
             log.finish(error="the visitor pressed Stop or left; model call cancelled")
@@ -1509,7 +1569,7 @@ class Handler(SimpleHTTPRequestHandler):
                 # Live web data for a GENERAL market question (IPOs, stocks, rates, news).
                 # Never for a PORTFOLIO question; only the question itself is searched.
                 last_q = next((str(m.get("content") or "") for m in reversed(history) if m.get("role") == "user"), "")
-                lang = body.get("lang", "en")
+                lang = question_lang(body.get("lang", "en"), last_q)
                 log = chatlog.ChatLog("General chat", last_q, scan=("yes" if analysis else "no"), language=lang,
                                       history=f"{len(history) - 1} earlier messages", type=scope.upper())
                 web_text, web_tail, web_res = ("", "", None) if scope == "portfolio" else \
@@ -1543,7 +1603,7 @@ class Handler(SimpleHTTPRequestHandler):
                 log.add("Model", f"{MODEL_DESC} · tools offered: {', '.join(t['function']['name'] for t in tools)} · "
                                  f"thinking {'on' if think else 'off'} · budget {budget} tokens")
                 return self.tool_chat(messages, tools, execute, budget, think, check, web_tail, bool(body.get("stream")), log,
-                                      web_pre=bool(web_res), rank_ctx=bool(rank_text))
+                                      web_pre=bool(web_res), rank_ctx=("calc" if "CALCULATION FOR THIS QUESTION" in rank_text else True) if rank_text else False)
         except Cancelled:
             self.log_message("%s: the visitor left, model call cancelled", path)
             return

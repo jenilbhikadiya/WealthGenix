@@ -275,7 +275,40 @@ def tidy_call(scope: dict, name, args, open_client=None):
     return name, args
 
 
+MONEY_KEYS = {"value", "invested", "gain", "amount", "totalValue", "njValue", "outsideValue", "sipMonthly", "aumWithNJ",
+              "outsideNJ", "sipBookMonthly", "activeMonthlyTotal", "extraFeesYearly", "extraSip", "target", "corpus"}
+
+
+def inr_text(v: float) -> str:
+    """₹ in Indian words: ₹72.85 lakh, ₹2.16 crore, ₹14,000."""
+    a = abs(v)
+    if a >= 1e7:
+        return f"₹{v / 1e7:.2f} crore"
+    if a >= 1e5:
+        return f"₹{v / 1e5:.2f} lakh"
+    return "₹" + f"{v:,.0f}"
+
+
+def with_inr(out):
+    """Every rupee figure also as words (aumWithNJ 21556000 -> aumWithNJ_inr "₹2.16 crore"):
+    the 4B model turned 7285000 into "₹7.285 L" in the 2026-12-20 retest, ten times too small."""
+    if isinstance(out, list):
+        return [with_inr(x) for x in out]
+    if not isinstance(out, dict):
+        return out
+    res = {}
+    for k, v in out.items():
+        res[k] = with_inr(v)
+        if k in MONEY_KEYS and isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) >= 1000:
+            res[k + "_inr"] = inr_text(v)
+    return res
+
+
 def run_tool(scope: dict, name: str, args: dict | None) -> dict:
+    return with_inr(_run_tool(scope, name, args))
+
+
+def _run_tool(scope: dict, name: str, args: dict | None) -> dict:
     args = args or {}
     spec = next((t for t in TOOLS if t["name"] == name), None)
     if not spec:
@@ -323,24 +356,38 @@ def run_tool(scope: dict, name: str, args: dict | None) -> dict:
         if name == "get_client_profile":
             return {"client_id": c["id"], "relationship": c["relationship"], "leadSource": c["leadSource"], **c["profile"],
                     "totalValue": c["summary"]["totalValue"], "invested": c["summary"]["invested"],
-                    "njValue": c["summary"]["njValue"], "outsideValue": c["summary"]["outsideValue"], "sipMonthly": c["summary"]["sipMonthly"]}
+                    "njValue": c["summary"]["njValue"], "outsideValue": c["summary"]["outsideValue"], "sipMonthly": c["summary"]["sipMonthly"],
+                    # The alerts ride along: asked "is Kavita's portfolio suitable for her risk profile?", the model
+                    # read only this profile and said yes, missing the risk-mismatch alert (2026-12-20 retest).
+                    "alerts": [{"title": a["title"], "detail": a["detail"]} for a in alerts(c)]}
         if name == "get_asset_allocation":
             return {"client_id": c["id"], "name": c["profile"]["name"], "totalValue": c["summary"]["totalValue"],
                     "byAssetClass": c["summary"]["assetClasses"], "lookThrough": c["summary"]["underlying"],
                     "riskProfile": c["profile"]["riskProfile"]}
         if name == "get_holdings":
-            hs = c["holdings"]
-            if args.get("asset_class"):
-                hs = [h for h in hs if h["assetClass"] == args["asset_class"]]
-            if args.get("kind"):
-                hs = [h for h in hs if h["kind"] == args["kind"]]
-            if args.get("name"):
-                hs = [h for h in hs if str(args["name"]).lower() in h["name"].lower()]
             via = args.get("held_via") or "all"
-            if via != "all":
-                hs = [h for h in hs if (h["source"] == "nj") == (via == "nj")]
+            hs = [h for h in c["holdings"] if via == "all" or (h["source"] == "nj") == (via == "nj")]
+            # A small model adds filters nobody asked for (name="outside", asset_class="Equity" for
+            # "what do I hold outside NJ?") and then reports nothing. A filter that leaves no holding is
+            # dropped and named, so the answer still covers what the client asked about.
+            ignored = []
+            tests = {"asset_class": lambda h, v: h["assetClass"] == v, "kind": lambda h, v: h["kind"] == v,
+                     "name": lambda h, v: str(v).lower() in h["name"].lower()}
+            for key, test in tests.items():
+                if args.get(key):
+                    kept = [h for h in hs if test(h, args[key])]
+                    if kept or not hs:
+                        hs = kept
+                    else:
+                        ignored.append(f"{key}={args[key]}")
             keep = ("name", "kind", "amc", "product", "category", "assetClass", "risk", "ter", "cagr3", "benchmark", "benchmarkCagr3", "vsBenchmark", "verdict", "sip", "rating", "rate", "value", "invested", "gain", "gainPct", "heldVia", "sharedOn", "folio")
+            # Totals worked out here: a small model asked "my total value and profit" added the rows up wrong.
+            val, inv = sum(h.get("value") or 0 for h in hs), sum(h.get("invested") or 0 for h in hs)
+            totals = {"value": val, "invested": inv, "gain": val - inv, "gainPct": round((val - inv) / inv * 100, 1) if inv else None}
             return {"client_id": c["id"], "name": c["profile"]["name"], "count": len(hs),
+                    "totalsOfTheseHoldings": totals,
+                    **({"filtersIgnoredBecauseNothingMatched": ignored} if ignored else {}),
+                    "wholePortfolio": {k: c["summary"][k] for k in ("totalValue", "invested", "njValue", "outsideValue") if k in c["summary"]},
                     "holdings": [{k: h.get(k) for k in keep if h.get(k) is not None} for h in hs]}
         if name == "get_sips":
             return {"client_id": c["id"], "name": c["profile"]["name"], "activeMonthlyTotal": c["summary"]["sipMonthly"], "sips": c["sips"]}

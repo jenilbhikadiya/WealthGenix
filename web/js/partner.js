@@ -223,15 +223,21 @@
     // "Show X's portfolio as a chart", "pie of money outside NJ for my book"...:
     // the app draws the chart from the same NJ data the desk shows
     // (js/chatcharts.js), and the AI model writes the answer from its figures.
-    const CC = root.XRayCharts, key = clientId || "book";
-    const cname = clientId ? (detail[clientId] ? detail[clientId].profile.name : (clients.find(c => c.id === clientId) || {}).name) : null;
+    const CC = root.XRayCharts;
+    // A chart of one client asked from the book view ("Riya's funds as a bar graph"): draw it for
+    // that client, not the book (the book has no fund-level data, so no chart was drawn).
+    const named = !clientId && clients.find(c => new RegExp("\\b" + c.name.split(" ")[0] + "\\b", "i").test(q));
+    const chartClient = clientId || (named && CC && CC.detect(q, { book: false }) ? named.id : null);
+    const key = chartClient || "book";
+    const cname = chartClient ? (detail[chartClient] ? detail[chartClient].profile.name : (clients.find(c => c.id === chartClient) || {}).name) : null;
     const who = cname ? cname.split(" ")[0].replace(/[^\w]/g, "") : null;
-    const creq = CC && CC.detect(q, { last: lastChart[key], book: !clientId, who });
+    const creq = CC && CC.detect(q, { last: lastChart[key], book: !chartClient, who });
     let chart = null, send = messages;
     if (creq) {
       try {
         const res = await CC.answer(creq, {
-          lang, mode: "partner", client: clientId ? detail[clientId] : null, book: clientId ? null : { clients, overview: me && me.overview },
+          lang, mode: "partner", client: chartClient ? (detail[chartClient] = detail[chartClient] || await R().api("api/nj/clients/" + chartClient)) : null,
+          book: chartClient ? null : { clients, overview: me && me.overview },
           fetchJSON: url => AI0.timedFetch(url, {}, 20000).then(r => (r.ok ? r.json() : null)),
           growth: root.XRayData && root.XRayData.growth ? h => root.XRayData.growth(h || []) : null,
         });
