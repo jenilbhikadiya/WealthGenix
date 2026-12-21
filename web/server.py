@@ -467,6 +467,25 @@ TAG = {"general": "(Question type: GENERAL)", "portfolio": "(Question type: PORT
 HISTORY_TURNS = int(os.environ.get("XRAY_CHAT_HISTORY", "10"))  # messages of the conversation sent with a question
 
 
+# Longest question a visitor may send (jenil 2026-12-21: "add some max limit of
+# characters like user should not be able to enter anything above that limit").
+# The chat boxes stop at the same number (js/charlimit.js); this refuses anything
+# longer that is sent straight to the API. The chart data the app appends to a
+# chart question (chatcharts.js modelNote) is not counted.
+MAX_QUESTION = int(os.environ.get("XRAY_MAX_QUESTION", "500"))
+CHART_NOTE = "\n\n(The app has drawn the chart"
+
+
+def question_too_long(raw) -> bool:
+    last = next((m for m in reversed(raw or []) if isinstance(m, dict) and m.get("role") == "user"), None)
+    text = str((last or {}).get("content") or "").split(CHART_NOTE)[0].strip()
+    return len(text) > MAX_QUESTION
+
+
+def too_long_reply():
+    return {"error": f"Question too long: please keep it under {MAX_QUESTION} characters.", "maxChars": MAX_QUESTION}
+
+
 def chat_history(raw):
     """The conversation sent to the model with a new question: the last
     HISTORY_TURNS user/assistant messages. The question itself is kept up to
@@ -1367,6 +1386,8 @@ class Handler(SimpleHTTPRequestHandler):
                 njdata.get_client(scope, client_id)
             except njdata.AccessDenied as e:
                 return self.send_json(403, {"error": str(e)})
+        if question_too_long(body.get("messages")):
+            return self.send_json(413, too_long_reply())
         history = chat_history(body.get("messages"))
         question = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
         if not question:
@@ -1616,6 +1637,9 @@ class Handler(SimpleHTTPRequestHandler):
                 log.add("Why", str(body["why"])[:200])
             log.finish(str(body.get("answer") or "")[:4000], source="IN THE BROWSER: " + str(body.get("source") or "no answer")[:200])
             return self.send_json(200, {"ok": True})
+
+        if path == "/api/chat" and question_too_long(body.get("messages")):
+            return self.send_json(413, too_long_reply())
 
         if not BASE_URL:
             if path == "/api/chat":
