@@ -149,6 +149,7 @@
     $("#pdChatClear").onclick = () => { if (root.XRayVoice) root.XRayVoice.stop("partner"); if (pending) pending.abort(); chats[selected || "book"] = []; setChat(); mood("idle"); };
     $("#pdStop").onclick = () => { if (root.XRayVoice) root.XRayVoice.stop("partner"); if (pending) pending.abort(); };
     // Voice bot: a mic in the copilot form; spoken questions go through ask().
+    if (root.XRayLimit) root.XRayLimit.attach($("#pdChatInput"), $("#pdChatForm"));
     if (root.XRayVoice) root.XRayVoice.attach({ id: "partner", form: $("#pdChatForm"), input: $("#pdChatInput"), before: $("#pdStop"), ask: q => ask(q), stop: () => { if (pending) pending.abort(); }, mascot: M });
     // The copilot is a side panel. Its one entry point is the floating robot
     // mascot (the same one as the General chat); Close or Esc hides the panel
@@ -309,6 +310,8 @@
   const mood = s => { if (M()) M().setState(s); };
 
   async function ask(q) {
+    if (root.XRayLimit) q = root.XRayLimit.clip(q).trim();
+    if (!q) return;
     openChat(true);
     if (pending) pending.abort();
     const key = selected || "book";

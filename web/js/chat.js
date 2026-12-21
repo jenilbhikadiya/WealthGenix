@@ -263,6 +263,7 @@
   }
   async function ask(q, isRetry) {
     q = (q || "").trim();
+    if (root.XRayLimit) q = root.XRayLimit.clip(q).trim();
     if (!q) return;
     if (busy) stopReply(); // a new question while a reply is coming: stop it, then ask
     const my = ++seq;
@@ -466,6 +467,7 @@
     // In Stop mode the button is type=button, so the click does not submit.
     sendBtn.addEventListener("click", () => { if (sendBtn.classList.contains("is-stop")) { if (root.XRayVoice) root.XRayVoice.stop("general"); stopReply(); input.focus({ preventScroll: true }); } });
     // Voice bot: a mic in the same form; spoken questions go through ask().
+    if (root.XRayLimit) root.XRayLimit.attach(input, $("#chatForm"));
     if (root.XRayVoice) root.XRayVoice.attach({ id: "general", form: $("#chatForm"), input, before: sendBtn, ask: q => ask(q), stop: () => { if (busy) stopReply(); }, mascot: R });
     chat.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return;

@@ -2208,3 +2208,8 @@ body:has(#history:not([hidden])) .nav-cta { display: none; }
 .pd-chat .voice-bar { margin: 8px 16px 0; }
 @media (max-width: 560px) { .voice-bar { margin: 0 14px; gap: 8px; font-size: 12.5px; } .voice-bar .vb-heard { display: none; } }
 @media (prefers-reduced-motion: reduce) { .chat-mic::after, .chat-mic .ic-wave path, .voice-bar .vb-dot { animation: none !important; } }
+
+/* Question length limit (js/charlimit.js): counter from 80% of the limit. */
+.chat-limit { margin: -12px 22px 12px; font-size: 12px; color: var(--muted); text-align: right; }
+.chat-limit.full { color: var(--bad); }
+.pd-chat .chat-limit { margin: -6px 16px 8px; }
