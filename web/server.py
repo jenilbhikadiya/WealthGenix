@@ -16,14 +16,6 @@ The agent file is sent as the system prompt on every call.
 """
 import argparse
 import json
-import accounts
-import agentprompt
-import chatlog
-import marketdata
-import markettools
-import njdata
-import voice
-import websearch
 import os
 import queue
 import re
@@ -53,7 +45,19 @@ def load_env(path: Path) -> None:
         os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
 
+# .env first: the modules below read their settings (voice servers, web search,
+# chat log, market data) from the environment when they are imported.
 load_env(ROOT / ".env")
+
+import accounts  # noqa: E402
+import agentprompt  # noqa: E402
+import chatlog  # noqa: E402
+import ctxbudget  # noqa: E402
+import marketdata  # noqa: E402
+import markettools  # noqa: E402
+import njdata  # noqa: E402
+import voice  # noqa: E402
+import websearch  # noqa: E402
 
 BASE_URL = os.environ.get("XRAY_LLM_BASE_URL", "").rstrip("/")
 API_KEY = os.environ.get("XRAY_LLM_API_KEY", "")
@@ -416,6 +420,16 @@ def question_scope(messages, analysis) -> str:
     return "general"
 
 
+SCAN_TOOL = {"type": "function", "function": {
+    "name": "get_my_scan",
+    "description": "The visitor's own portfolio scan (holdings, values, score, issues, goal). Call it ONLY when the question "
+                   "is about the visitor's own money, investments, goal or situation but their scan is not in the prompt. "
+                   "Never for a general question.",
+    "parameters": {"type": "object", "properties": {}}}}
+
+SCAN_NOTE = (" Only if the question is really about the investor's own money after all (however it is worded), "
+             "call get_my_scan and answer it as a PORTFOLIO question from that data.")
+
 SCOPE_NOTE = {
     "general": ("\nQUESTION TYPE: GENERAL. The latest question is about investing in general, not about this investor. "
                 "Answer it from general knowledge (agent section 12) like a teacher. Do NOT mention the investor's portfolio, "
@@ -426,6 +440,26 @@ SCOPE_NOTE = {
                   "(the rule's action, an NJ option, or the free NJ partner call)."),
 }
 TAG = {"general": "(Question type: GENERAL)", "portfolio": "(Question type: PORTFOLIO)"}
+
+
+HISTORY_TURNS = int(os.environ.get("XRAY_CHAT_HISTORY", "10"))  # messages of the conversation sent with a question
+
+
+def chat_history(raw):
+    """The conversation sent to the model with a new question: the last
+    HISTORY_TURNS user/assistant messages. The question itself is kept up to
+    2,000 characters, the previous answer up to 2,400 (a follow-up such as
+    "explain the second point" needs it), and older answers up to 900: enough
+    to follow the thread without paying for every old answer again on each
+    question. ctxbudget.fit trims more if the model's window still runs short."""
+    msgs = [{"role": m["role"], "content": str(m.get("content") or "")} for m in (raw or [])
+            if isinstance(m, dict) and m.get("role") in ("user", "assistant")][-HISTORY_TURNS:]
+    last_answer = max((i for i, m in enumerate(msgs) if m["role"] == "assistant"), default=-1)
+    for i, m in enumerate(msgs):
+        cap = 2000 if m["role"] == "user" else 2400 if i == last_answer else 900
+        if len(m["content"]) > cap:
+            m["content"] = m["content"][:cap].rstrip() + " …"
+    return msgs
 
 
 def tag_last_user(history, scope):
@@ -448,7 +482,13 @@ def post_model(body, up, stream=False):
     body = dict(body)
     think = body.pop("_think", None)
     think = THINKING if think is None else bool(think)
-    full = {"model": MODEL, "temperature": TEMPERATURE, **body}
+    retried = body.pop("_ctx_retry", False)
+    # Prompt + answer must fit the model's context window: trim old turns and
+    # long tool results, and cap the answer budget (ctxbudget.py).
+    sent, fitted = ctxbudget.fit(body, BASE_URL, API_KEY)
+    log = chatlog.of(up)
+    log.model("context: " + ctxbudget.describe(fitted))
+    full = {"model": MODEL, "temperature": TEMPERATURE, **sent}
     if _extras_ok and (not think or THINKING_MODE == "auto"):
         full["chat_template_kwargs"] = {"enable_thinking": think}
     req = urllib.request.Request(
@@ -461,12 +501,19 @@ def post_model(body, up, stream=False):
     try:
         return up.opener().open(req, timeout=TIMEOUT)
     except urllib.error.HTTPError as e:
-        if "chat_template_kwargs" in full and e.code in (400, 422) and not up.cancelled:
-            detail = e.read().decode("utf-8", "replace")[:300]
-            if "chat_template_kwargs" in detail or "extra" in detail.lower() or "unrecognized" in detail.lower() or "enable_thinking" in detail:
+        if e.code in (400, 413, 422) and not up.cancelled:
+            detail = e.read().decode("utf-8", "replace")[:500]
+            if "chat_template_kwargs" in full and ("chat_template_kwargs" in detail or "extra" in detail.lower()
+                                                  or "unrecognized" in detail.lower() or "enable_thinking" in detail):
                 _extras_ok = False
                 sys.stderr.write("[x-ray] endpoint rejects chat_template_kwargs; sending requests without it\n")
-                return post_model({**body, "_think": think}, up, stream)
+                return post_model({**body, "_think": think, "_ctx_retry": retried}, up, stream)
+            if ctxbudget.too_long_error(detail) and not retried:
+                # Our estimate was too low for this model: count tighter and try once more.
+                ctxbudget.tighten()
+                log.model(f"the model server said the prompt was too long ({detail[:160]!r}); trimmed more and asked again")
+                return post_model({**body, "_think": think, "_ctx_retry": True}, up, stream)
+            raise urllib.error.HTTPError(e.url, e.code, f"{e.reason}: {detail[:300]}", e.headers, None) from None
         raise
 
 
@@ -624,6 +671,19 @@ def text_tool_calls(content):
     return calls
 
 
+TOOL_RESULT_CHARS = int(os.environ.get("XRAY_TOOL_RESULT_CHARS", "12000"))
+
+
+def tool_text(out):
+    """A tool result as the model sees it, at most TOOL_RESULT_CHARS characters:
+    one huge lookup (a whole book, long web pages) must not fill the model's
+    context or slow every later round."""
+    text = json.dumps(out, ensure_ascii=False)
+    if len(text) <= TOOL_RESULT_CHARS:
+        return text
+    return text[:TOOL_RESULT_CHARS] + f" … [result cut at {TOOL_RESULT_CHARS} characters; ask a narrower question or use a filter for the rest]"
+
+
 class ToolsUnsupported(Exception):
     pass
 
@@ -703,7 +763,7 @@ def llm_with_tools(messages, tools, execute, up=None, max_rounds=4, max_tokens=5
                     out, fresh = execute(name, args), fresh + 1
                     trace.append({"name": name, "args": args})
                 msgs.append({"role": "tool", "tool_call_id": tc.get("id") or name, "name": name,
-                             "content": json.dumps(out, ensure_ascii=False)})
+                             "content": tool_text(out)})
             if not fresh:
                 break  # a model stuck repeating the same lookup: make it answer
         return final([{"role": "user", "content": "Answer now from the tool results above, in the structured format and at the answer length asked for (lists or a table where there are several items). Do not call any tool."}])
@@ -1076,11 +1136,17 @@ class Handler(SimpleHTTPRequestHandler):
         finally:
             events.close()  # runs model_events' finally: cancels the upstream call
 
-    def chat_tools(self, question, scope, analysis, log=chatlog.NULL):
+    def chat_tools(self, question, scope, analysis, log=chatlog.NULL):  # noqa: C901
         """Tools for the General chat: AMFI rankings and fund lookups always;
         web search for general questions when a search backend is set (only
         the question is ever searched, never portfolio details)."""
         tools, web = list(markettools.TOOLS), None
+        # The question looked general, but a visitor with a scan can word a
+        # personal question in ways no keyword list foresees ("how bad is it?",
+        # "can I retire at 50?"). The model can then fetch the scan itself.
+        scan_tool = bool(analysis) and scope != "portfolio"
+        if scan_tool:
+            tools.append(SCAN_TOOL)
         if websearch.configured() and scope != "portfolio":
             web = self.web_tools(question, websearch.private_terms(analysis))
             tools += websearch.TOOLS
@@ -1094,6 +1160,10 @@ class Handler(SimpleHTTPRequestHandler):
                     args = {}
             if name in markettools.NAMES:
                 out = markettools.run(name, args)
+            elif name == "get_my_scan" and scan_tool:
+                out = {"note": "The investor's own scan. The question is about their money after all: answer as a "
+                               "PORTFOLIO question with these exact names and numbers.",
+                       "analysis": compact(analysis)}
             elif name in web_names and web:
                 out = web(name, args)
             else:
@@ -1275,8 +1345,7 @@ class Handler(SimpleHTTPRequestHandler):
                 njdata.get_client(scope, client_id)
             except njdata.AccessDenied as e:
                 return self.send_json(403, {"error": str(e)})
-        history = [{"role": m["role"], "content": str(m.get("content") or "")[:2000]} for m in body.get("messages", [])
-                   if isinstance(m, dict) and m.get("role") in ("user", "assistant")][-10:]
+        history = chat_history(body.get("messages"))
         question = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
         if not question:
             return self.send_json(400, {"error": "no question"})
@@ -1553,7 +1622,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(200, {"ai": normalise_doc(parse_json(text)), "model": LABEL})
 
             if path == "/api/chat":
-                history = [m for m in body.get("messages", []) if isinstance(m, dict) and m.get("role") in ("user", "assistant")][-10:]
+                history = chat_history(body.get("messages"))
                 scope = question_scope(history, analysis)
                 if scope == "portfolio":
                     context = "\nThe investor's scan analysis:\n" + json.dumps(analysis, ensure_ascii=False)
@@ -1590,7 +1659,7 @@ class Handler(SimpleHTTPRequestHandler):
                     *rank_info, "live web results" if web_res else ""])) or "none beyond the standing top-10 lists")
                 messages = [
                     {"role": "system", "content": chat_core() + today_note() + market_context()
-                        + chat_extras(active) + context + SCOPE_NOTE[scope]
+                        + chat_extras(active) + context + SCOPE_NOTE[scope] + (SCAN_NOTE if analysis and scope != "portfolio" else "")
                         + market_note(history) + web_text + rank_text + markettools.TOOL_NOTE
                         + njdata.CHAT_FORMAT + lang_note(lang, chat=True) + njdata.length_note(last_q) + njdata.asked_note(last_q)},
                     *tag_last_user(history, scope),
