@@ -167,3 +167,13 @@ class SpeechServerDown(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_env_file_is_read_before_the_modules_that_use_it():
+    """voice.py, websearch.py, chatlog.py and marketdata.py read their settings
+    when imported, so server.py must load web/.env before importing them
+    (before 2026-12-21 XRAY_STT_URL / XRAY_TTS_URL in .env were ignored)."""
+    src = (Path(__file__).resolve().parent.parent / "server.py").read_text(encoding="utf-8")
+    at = src.index('load_env(ROOT / ".env")')
+    for mod in ("voice", "websearch", "chatlog", "marketdata", "ctxbudget"):
+        assert src.index(f"\nimport {mod}") > at, mod
