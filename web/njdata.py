@@ -535,6 +535,10 @@ INTENTS = [
     ("family", r"\b(wife|husband|spouse|father|mother|parents?|son|daughter|brother|sister)('s)? (portfolio|holdings|account|investments|funds|sips)|family (portfolio|x-?ray)"),
     ("brief", r"talking point|call prep|prepare|brief|summar|overview of (this|the) client|before (my|the) (call|meeting)|what should i (discuss|talk|say)|tell me about|who is"),
     ("outside", r"outside|other platform|not (with|through|via) nj|elsewhere|consolidat|held away|another (app|platform|distributor)"),
+    # "how much money i have total" (2026-12-21 careless-user voice test): no
+    # intent matched, no tool ran, and the model made up ₹15,290,000.
+    ("value", r"how much (money )?(do |does )?(i|he|she|they) (have|own)|how much is (my|his|her|their)|total (value|money|worth|amount|portfolio)|"
+              r"net ?worth|portfolio (value|worth|size)|(value|worth) of (my|his|her|their) (portfolio|investments)|kitna paisa|kitne paise|kul paisa"),
     ("sips", r"\bsips?\b|systematic|monthly invest|instal|kab cut|katega|next (due|debit)|due date"),
     ("fixed", r"\bbonds?\b|\bfds?\b|fixed deposit|deposit"),
     ("gold", r"\bgold\b"),
@@ -649,6 +653,7 @@ def _route1(scope: dict, question: str, client_id: str | None) -> dict | None:
                 "fixed": [("get_holdings", {"asset_class": "Debt"})],
                 "gold": [("get_holdings", {"asset_class": "Gold"})],
                 "outside": [("get_holdings", {"held_via": "outside"})],
+                "value": [("get_asset_allocation", {})],
                 "sips": [("get_sips", {}), ("get_alerts", {})],
                 "transactions": [("get_transactions", {})],
                 "goal": [("get_goal_progress", {})],
