@@ -40,6 +40,15 @@ RANK = re.compile(r"\b(top|best|highest|leading|rank(ed|ing)?|performing|perform
                   r"poorest|bottom|gainers?|losers?|outperform\w*|sabse|sabase|sauthi|sau thi|zyada|jyada|vadhu|vadhare)\b|टॉप|सबसे|बेस्ट|ટોપ|સૌથી|શ્રેષ્ઠ", re.I)
 RETURN = re.compile(r"\b(returns?|gave|given|provided|delivered|made|earned|grew|growth|gain(ed|s)?|performance|perform(ed|ing)?|cagr)\b"
                     r"|रिटर्न|રિટર્ન", re.I)
+# "i want invest 5000 monthly which fund best give me name": a request for advice,
+# not for a ranking. The top of an all-fund return ranking is sector and theme
+# funds (pharma, defence, one country), which the 2026-12-21 careless-user test
+# showed being offered to a first-time SIP investor as "the best funds".
+ADVICE = re.compile(r"\b(i want|i wanna|i wish|for me|should i|shud i|can i|me invest|my (sip|money|salary)|i (have|can put|can invest)|"
+                    r"suggest|recommend|give me (a |the )?names?|tell me (a |the )?names?|good for|mere liye|mujhe|konsa|kaunsa|kya lu|"
+                    r"which (one|fund|scheme) (is |should |shud |to )?(best|good|better|buy|invest|choose|pick|select))\b"
+                    r"|मेरे लिए|मुझे|कौन सा|મારા માટે|મારે|કયું", re.I)
+EXPLICIT = re.compile(r"\b(top|bottom)\s*\d|\b\d{1,2}\s*(best|top|worst)\b|\branking\b|\bperform\w*|\bhighest\b|\bcagr\b", re.I)
 WORST = re.compile(r"\b(worst|lowest|least|poorest|bottom|losers?)\b", re.I)
 
 
@@ -77,6 +86,8 @@ def parse_rank(question):
     year, fy = parse_year(s)
     lo = s.lower()
     cat = next((c for rx, c in CAT_WORDS if re.search(rx, lo)), None)
+    if ADVICE.search(s) and not (cat or year or EXPLICIT.search(s) or RETURN.search(s)):
+        return None  # "which fund is best for me": advice (kind of fund, goal, risk), not a return ranking
     fundish = bool(FUND.search(s)) or bool(cat)  # "best flexi cap over 3 years" is about funds
     loose = not fundish and (RETURN.search(s) or year) and not NON_MF.search(s)
     if fundish and NON_MF.search(s) and not FUND.search(NON_MF.sub("", s)):
@@ -374,7 +385,8 @@ def context(question, info=None, india=True):
 
 
 TOOL_NOTE = ("\n\nTOOLS: you can look things up before answering. rank_funds = any top/best/worst funds question (by 1/3/5-year "
-             "return, a calendar year like 2022, or a financial year). fund_returns = one named scheme's returns, including a "
+             "return, a calendar year like 2022, or a financial year); for \"which fund is best for me\" with no category, first say "
+             "which kind of fund fits and rank only that category (never hand a first investor sector or theme funds). fund_returns = one named scheme's returns, including a "
              "given year. sip_calculator = what a SIP or lumpsum grows to (never do that maths yourself). web_search (when offered) = stocks, IPOs, indices, gold, rates, news, AUM. Use a tool whenever the "
              "answer needs figures; never quote returns from memory. If a tool says data is unavailable, say so plainly and "
              "offer what you can do instead. Answer every question the user asks, even loosely worded ones: work out what "

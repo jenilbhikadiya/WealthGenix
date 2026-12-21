@@ -31,7 +31,7 @@ ASSET_KINDS = {"mf": "mf", "stock": "stocks", "ipo": "stocks", "fd": "fixed", "b
 
 # Words in the question that pull in a topic (English, Hindi, Gujarati).
 TOPIC_WORDS = {
-    "mf": r"mutual|\bfunds?\b|scheme|\bsips?\b|\bnav\b|\belss\b|index fund|\betfs?\b|expense ratio|\bter\b|exit load|"
+    "mf": r"mutual|\bmut[aiu]{1,2}a?l\b|\bmfs?\b|\bfunds?\b|\bfnds?\b|scheme|\bsips?\b|\bnav\b|\belss\b|index fund|\betfs?\b|expense ratio|\bter\b|exit load|"
           r"large ?cap|mid ?cap|small ?cap|flexi|multi ?cap|\bdebt\b|liquid|hybrid|\bamcs?\b|fund house|direct plan|regular plan|"
           r"idcw|riskometer|\bstp\b|\bswp\b|aum|म्यूचुअल|फंड|फ़ंड|योजना|एसआईपी|મ્યુચ્યુઅલ|ફંડ|યોજના|એસઆઈપી",
     "stocks": r"\bstocks?\b|\bshares?\b|\bequity shares?\b|\bipos?\b|listing|sensex|\bnse\b|\bbse\b|शेयर|स्टॉक|आईपीओ|શેર|સ્ટોક|આઈપીઓ",

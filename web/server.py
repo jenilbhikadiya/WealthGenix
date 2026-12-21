@@ -240,8 +240,14 @@ def chat_extras(active: set) -> str:
     return ("\n## Guidance for this question\n\n" + text + "\n") if text else ""
 
 
-def market_context() -> str:
-    """Live AMFI top schemes for the chat model, when the ranking is ready."""
+def market_context(question=None) -> str:
+    """Live AMFI top schemes for the chat model, when the ranking is ready.
+    Only for a question that asks for a ranking: in every prompt the small model
+    dropped these names (a Taiwan fund, pharma funds) into unrelated answers
+    such as "wht shud i do now" after a scan (2026-12-21 careless-user test).
+    Other questions can still call rank_funds."""
+    if question is not None and not markettools.parse_rank(question):
+        return ""
     parts = []
     for period in (1, 3):
         r = marketdata.top(period, 10)
@@ -364,7 +370,8 @@ PERSONAL_RE = re.compile(
 # short question with no finance subject of its own ("how bad is it?", "can I retire
 # at 50 with this?", "am I ok?") is about the scan (2026-12-21 retest: the model
 # asked "what do you mean?" instead).
-VAGUE_SCAN_RE = re.compile(r"\b(it|this|that|these|things|everything|overall|situation|retire|retirement|on track|"
+VAGUE_SCAN_RE = re.compile(r"\b(now|next|shud|should|improve|fix|what now|kya karu|kya karun|ab kya|"
+                           r"it|this|that|these|things|everything|overall|situation|retire|retirement|on track|"
                            r"worried|worry|safe|okay|ok|fine|bad|good|doing)\b|\bcan i\b|\bhow am i\b|ये|यह|इसमें|આ\b", re.I)
 FINANCE_TOPIC_RE = re.compile(r"\b(sip|elss|nav|ipo|etf|gold|silver|fd|tax|ltcg|stcg|nifty|sensex|index|mutual|stock|share|"
                               r"bond|ppf|nps|expense ratio|ter|debt fund|lumpsum|crypto|insurance|inflation|repo|rbi|sebi)\b", re.I)
@@ -1417,7 +1424,7 @@ class Handler(SimpleHTTPRequestHandler):
                                           extra=today_note() + chat_extras(active))
         else:
             system = njdata.system_prompt(scope, client_id, GUARDRAILS, role_text, lang_note(lang, chat=True))
-        system += market_context() + market_note(history)
+        system += market_context(question) + market_note(history)
         private = websearch.private_terms(scope=scope)
         web_text, web_tail, web_res = self.web_context(question, private)
         names = njdata.names_in(scope, question)
@@ -1706,7 +1713,7 @@ class Handler(SimpleHTTPRequestHandler):
                     "the investor's scan (portfolio question)" if scope == "portfolio" else ("scan left out (general question)" if analysis else ""),
                     *rank_info, "live web results" if web_res else ""])) or "none beyond the standing top-10 lists")
                 messages = [
-                    {"role": "system", "content": chat_core() + today_note() + market_context()
+                    {"role": "system", "content": chat_core() + today_note() + market_context(last_q)
                         + chat_extras(active) + context + SCOPE_NOTE[scope] + (SCAN_NOTE if analysis and scope != "portfolio" else "")
                         + market_note(history) + web_text + rank_text + markettools.TOOL_NOTE
                         + njdata.CHAT_FORMAT + lang_note(lang, chat=True) + njdata.length_note(last_q) + njdata.asked_note(last_q)},

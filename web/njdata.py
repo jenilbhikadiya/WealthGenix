@@ -535,7 +535,7 @@ INTENTS = [
     ("family", r"\b(wife|husband|spouse|father|mother|parents?|son|daughter|brother|sister)('s)? (portfolio|holdings|account|investments|funds|sips)|family (portfolio|x-?ray)"),
     ("brief", r"talking point|call prep|prepare|brief|summar|overview of (this|the) client|before (my|the) (call|meeting)|what should i (discuss|talk|say)|tell me about|who is"),
     ("outside", r"outside|other platform|not (with|through|via) nj|elsewhere|consolidat|held away|another (app|platform|distributor)"),
-    ("sips", r"\bsips?\b|systematic|monthly invest|instal"),
+    ("sips", r"\bsips?\b|systematic|monthly invest|instal|kab cut|katega|next (due|debit)|due date"),
     ("fixed", r"\bbonds?\b|\bfds?\b|fixed deposit|deposit"),
     ("gold", r"\bgold\b"),
     ("overlap", r"overlap|same stocks|duplicate|too many (similar )?funds"),
