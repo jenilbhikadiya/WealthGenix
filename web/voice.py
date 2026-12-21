@@ -58,6 +58,24 @@ def config():
     return {"stt": bool(STT_URL), "tts": bool(TTS_URL), "browserCloud": BROWSER_CLOUD, "langs": list(LANGS)}
 
 
+# Whisper's "prompt": words it should expect. Without it, Hindi "म्यूचुअल फंड"
+# came back as "मियूचूल फण्ड" and "डेट फंड" as "DET FUND" (2026-12-21 voice
+# test), and the model then repeated the misheard words in its answer.
+# XRAY_STT_PROMPT_EN / _HI / _GU replace these.
+STT_PROMPT = {
+    "en": "WealthGenix investing questions: mutual fund, SIP, lumpsum, NAV, ELSS, debt fund, index fund, Nifty 50, "
+          "Sensex, expense ratio, LTCG, STCG, NJ partner, E-Wealth, portfolio, lakh, crore, rupees.",
+    "hi": "म्यूचुअल फंड, एसआईपी (SIP), डेट फंड, इक्विटी फंड, इंडेक्स फंड, एफडी (FD), एनएवी (NAV), ईएलएसएस (ELSS), "
+          "पोर्टफोलियो, निवेश, रिटर्न, टैक्स, लाख, करोड़, रुपये, NJ पार्टनर।",
+    "gu": "મ્યુચ્યુઅલ ફંડ, એસઆઈપી (SIP), ડેટ ફંડ, ઇક્વિટી ફંડ, ઇન્ડેક્સ ફંડ, એફડી (FD), એનએવી (NAV), પોર્ટફોલિયો, "
+          "રોકાણ, રિટર્ન, ટેક્સ, લાખ, કરોડ, રૂપિયા, NJ પાર્ટનર.",
+}
+
+
+def stt_prompt(lang):
+    return os.environ.get("XRAY_STT_PROMPT_" + lang.upper(), "").strip() or STT_PROMPT.get(lang, "")
+
+
 def _lang(lang):
     lang = str(lang or "en").lower()[:2]
     return lang if lang in LANGS else "en"
@@ -99,6 +117,8 @@ def transcribe(audio: bytes, ctype: str, lang: str, opener=None) -> str:
     field("language", _lang(lang))
     field("response_format", "json")
     field("temperature", "0")
+    if stt_prompt(_lang(lang)):
+        field("prompt", stt_prompt(_lang(lang)))
     parts.append((f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="question.{_ext(ctype)}"\r\n'
                   f'Content-Type: {(ctype or "audio/webm").split(";")[0]}\r\n\r\n').encode() + audio + b"\r\n")
     parts.append(f"--{boundary}--\r\n".encode())

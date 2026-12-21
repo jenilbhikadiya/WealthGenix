@@ -50,6 +50,29 @@ class Calculator(unittest.TestCase):
         self.assertNotIn("NJ records", chatlog.source_line("m", [{"name": "sip_calculator"}]))
 
 
+class GoalSip(unittest.TestCase):
+    """2026-12-21 retest: "mujhe 5 saal me ghar ke liye 20 lakh chahiye, kitna SIP karu?"
+    got "₹16,666 a month" (20 lakh / 60, no growth) and "₹10,000,000 invested"."""
+
+    def test_goal_maths(self):
+        out = m.calculate({"target_amount": 2000000, "years": 5, "annual_return_pct": 12})
+        self.assertEqual(out["monthlySipNeeded"], "₹24,246")
+        self.assertTrue(out["orLumpsumToday"].startswith("₹11,34,85"))
+
+    def test_goal_questions_are_read(self):
+        g = m.parse_goal("mujhe 5 saal me ghar ke liye 20 lakh chahiye, kitna SIP karu?")
+        self.assertEqual([x["annual_return_pct"] for x in g], [8.0, 10.0, 12.0])  # no return given: three
+        self.assertEqual(g[0]["target_amount"], 2000000)
+        g = m.parse_goal("I need 1 crore in 15 years at 12%, how much SIP do I need?")
+        self.assertEqual(g, [{"target_amount": 1e7, "years": 15.0, "annual_return_pct": 12.0}])
+        self.assertIsNone(m.parse_goal("If I invest 10000 a month for 15 years at 12%, how much will I have?"))
+        ctx = m.context("I want 50 lakh for my daughter's education in 12 years, how much should I invest monthly?")
+        self.assertIn("monthlySipNeeded", ctx)
+
+    def test_foreign_question_gets_no_indian_ranking(self):
+        self.assertEqual(m.context("What is the best US index fund?", india=False), "")
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -117,9 +117,11 @@ TOOLS = [
 ]
 TOOLS.append({"type": "function", "function": {
     "name": "sip_calculator",
-    "description": "Future value of a monthly SIP and/or a one-time (lumpsum) investment at an assumed yearly return. "
-                   "Use for ANY 'how much will I have' / 'what will it grow to' question; never do this maths yourself.",
+    "description": "Future value of a monthly SIP and/or a one-time (lumpsum) investment at an assumed yearly return; "
+                   "or, with target_amount, the monthly SIP (or lumpsum today) needed to reach a goal. "
+                   "Use for ANY 'how much will I have' / 'how much SIP do I need for ₹X' question; never do this maths yourself.",
     "parameters": {"type": "object", "properties": {
+        "target_amount": {"type": "number", "description": "Goal amount in rupees, when the question asks how much to invest to reach it"},
         "monthly": {"type": "number", "description": "Monthly SIP in rupees (0 if none)"},
         "lumpsum": {"type": "number", "description": "One-time amount in rupees invested at the start (0 if none)"},
         "years": {"type": "number", "description": "How many years"},
@@ -143,6 +145,8 @@ def _inr(v):
 def calculate(args):
     """SIP: FV = P x ((1+i)^n - 1) / i x (1+i), i = r/12, paid at the start of each month
     (how Indian SIP calculators, e.g. AMFI's, show it). Lumpsum: P x (1+r)^years."""
+    if args.get("target_amount"):
+        return goal(args)
     try:
         monthly = float(args.get("monthly") or 0)
         lump = float(args.get("lumpsum") or 0)
@@ -160,6 +164,51 @@ def calculate(args):
     return {"monthlySip": _inr(monthly), "lumpsum": _inr(lump), "years": years, "assumedYearlyReturn": f"{rate:g}%",
             "totalInvested": _inr(invested), "estimatedValue": _inr(total), "estimatedGain": _inr(total - invested),
             "note": "Estimate at a constant assumed return, before tax and costs; real returns vary and are not guaranteed."}
+
+
+def goal(args):
+    """Monthly SIP (paid at the start of each month) or lumpsum today needed to
+    reach target_amount in `years` at an assumed yearly return."""
+    try:
+        target = float(args.get("target_amount") or 0)
+        years = float(args.get("years") or 0)
+        rate = float(args.get("annual_return_pct") or 0)
+    except (TypeError, ValueError):
+        return {"error": "target_amount, years and annual_return_pct must be numbers"}
+    if target <= 0 or years <= 0 or years > 60 or not -50 < rate < 100:
+        return {"error": "need a goal amount, years (1-60) and a yearly return"}
+    n, i = round(years * 12), rate / 100 / 12
+    factor = ((1 + i) ** n - 1) / i * (1 + i) if i else n
+    monthly = target / factor
+    lump = target / (1 + rate / 100) ** years
+    return {"goalAmount": _inr(target), "years": years, "assumedYearlyReturn": f"{rate:g}%",
+            "monthlySipNeeded": _inr(monthly), "totalInvestedBySip": _inr(monthly * n), "orLumpsumToday": _inr(lump),
+            "note": "Estimate at a constant assumed return, before tax and costs; real returns vary and are not guaranteed."}
+
+
+_GOAL_RX = re.compile(r"\b(need|want|goal|target|corpus|accumulate|reach|save up|chahiye|chaiye|jaruri|lakshya)\b|चाहिए|लक्ष्य|જોઈએ|લક્ષ્ય", re.I)
+_HOW_MUCH_RX = re.compile(r"how much (sip|should i|do i|to invest|monthly|per month|a month)|kitn[aie] (sip|invest|nivesh|paisa)|"
+                          r"\bsip\b.{0,20}\b(kitna|how much)|कितनी? (एसआईपी|SIP|निवेश)|કેટલી? (એસઆઈપી|SIP|રોકાણ)", re.I)
+
+
+def parse_goal(question):
+    """'I need 20 lakh in 5 years, how much SIP?' -> [goal args at the asked
+    return, or at 8/10/12% when none is given], else None."""
+    q = str(question or "").lower()
+    if not (_GOAL_RX.search(q) and _HOW_MUCH_RX.search(q)):
+        return None
+    yrs = re.search(r"(\d+(?:\.\d+)?)\s*(?:years?|yrs?|saal|sal|varsh|वर्ष|साल|વર્ષ)", q)
+    pct = re.search(r"(\d+(?:\.\d+)?)\s*(?:%|percent|per cent|pc\b)", q)
+    if not yrs:
+        return None
+    skip = {yrs.start(1)} | ({pct.start(1)} if pct else set())
+    amounts = [float(m.group(1).replace(",", "")) * _MULT.get(m.group(2) or "", 1)
+               for m in re.finditer(_AMT, q) if m.start(1) not in skip]
+    amounts = [v for v in amounts if v >= 10000]
+    if not amounts:
+        return None
+    rates = [float(pct.group(1))] if pct else [8.0, 10.0, 12.0]
+    return [{"target_amount": max(amounts), "years": float(yrs.group(1)), "annual_return_pct": r} for r in rates]
 
 
 _AMT = r"(?:₹|rs\.?|inr|rupees?)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|lakhs?|lacs?|l|crores?|cr)?\b"
@@ -279,13 +328,24 @@ def run(name, args):
     return {"error": f"unknown tool {name}"}
 
 
-def context(question, info=None):
+def context(question, info=None, india=True):
     """The ranking this question asks for, as prompt text (or ""). Given to
     the model on every path, so an endpoint without function calling, or a
     model that skips the tool, still answers from real AMFI numbers.
     A 'how much will ₹X a month grow to' question gets the worked-out figure
     the same way: small models get compound-interest maths wrong or skip it."""
     import json
+    goals = parse_goal(question)
+    if goals:
+        outs = [goal(g) for g in goals]
+        if all("error" not in o for o in outs):
+            if info is not None:
+                info.append("goal SIP calculation " + json.dumps(goals[0]["target_amount"]) + f" in {goals[0]['years']:g} years")
+            return ("\n\nCALCULATION FOR THIS QUESTION (worked out by the app: the monthly SIP needed for the goal"
+                    + ("" if len(outs) == 1 else "; the question gave no return, so it is shown at 8%, 10% and 12% a year, "
+                       "say which return suits the time frame (a short goal suits debt/hybrid, i.e. the lower figure)")
+                    + "; use these figures exactly and say they assume a constant return and are not guaranteed):\n"
+                    + json.dumps(outs, ensure_ascii=False) + "\n")
     calc = parse_calc(question)
     if calc:
         out = calculate(calc)
@@ -296,7 +356,7 @@ def context(question, info=None):
                     "and the gain exactly as here, and say it assumes a constant return and is not guaranteed):\n"
                     + json.dumps(out, ensure_ascii=False) + "\n")
     rq = parse_rank(question)
-    if not rq:
+    if not rq or not india:  # another country's funds: the AMFI (India) ranking would mislead
         return ""
     data = rank({"period": rq["period"], "year": rq["year"], "fy": rq["fy"], "category": rq["category"],
                  "n": rq["n"], "order": rq["order"]})

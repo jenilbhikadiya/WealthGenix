@@ -1381,7 +1381,7 @@ class Handler(SimpleHTTPRequestHandler):
         # Last lines: the answer length, then the checklist of what this question asks for.
         log.add("Web search", self.web_note(question, "general", web_text, web_res))
         rank_info = []
-        rank_text = markettools.context(question, rank_info)
+        rank_text = markettools.context(question, rank_info, india=market_of(question) == "India")
         if rank_info:
             log.add("Data given", "; ".join(rank_info))
         system += web_text + rank_text + markettools.TOOL_NOTE + njdata.length_note(question) + njdata.asked_note(question, names)
@@ -1653,7 +1653,8 @@ class Handler(SimpleHTTPRequestHandler):
                 # for (if any) and live web results are given as data, and the model can
                 # call rank_funds / fund_returns / web_search itself (TOOL_NOTE).
                 rank_info = []
-                rank_text = markettools.context(last_q, rank_info) if scope != "portfolio" or markettools.parse_rank(last_q) else ""
+                rank_text = markettools.context(last_q, rank_info, india=market_of(last_q) == "India") \
+                    if scope != "portfolio" or markettools.parse_rank(last_q) else ""
                 log.add("Data given", "; ".join(filter(None, [
                     "the investor's scan (portfolio question)" if scope == "portfolio" else ("scan left out (general question)" if analysis else ""),
                     *rank_info, "live web results" if web_res else ""])) or "none beyond the standing top-10 lists")
