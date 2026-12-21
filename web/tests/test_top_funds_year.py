@@ -75,6 +75,19 @@ class ParseQuestion(unittest.TestCase):
         self.assertIsNone(markettools.parse_rank("top 10 funds by AUM"))
         self.assertIsNone(markettools.parse_rank("top 10 funds for a 2000 rs sip")["year"])
 
+    def test_advice_is_not_a_ranking(self):
+        """2026-12-21 careless-user test: "which fund best give me name" got the
+        10 highest 3-year returns (9 sector/theme funds) as "the best funds"."""
+        for q in ("i want invest 5000 monthly which fund best give me name", "konsa fund best hai",
+                  "sabse best fund mere liye", "मेरे लिए सबसे अच्छा फंड कौन सा है"):
+            self.assertIsNone(markettools.parse_rank(q), q)
+        for q in ("best flexi cap fund for me", "top 5 funds for me by 3 year return", "which fund gave best return in 2022",
+                  "best mutual funds"):
+            self.assertIsNotNone(markettools.parse_rank(q), q)
+        md = (Path(__file__).resolve().parent.parent / "agent" / "agent.md").read_text(encoding="utf-8")
+        self.assertIn('"Which fund is best for me?"', md)
+        self.assertIn("most SIPs start from ₹500", md)
+
     def test_worst_category_and_hinglish(self):
         r = markettools.parse_rank("worst 5 small cap funds in 2020")
         self.assertEqual((r["order"], r["category"], r["n"]), ("worst", "Small Cap", 5))

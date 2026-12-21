@@ -169,3 +169,17 @@ def test_spoken_language_is_answered_in_that_language():
     assert "Tamil" in server.lang_note("ta", chat=True)
     assert server.lang_note("ta") == ""  # the report stays in the site's languages
     assert server.question_lang("en", "SIP क्या है भाई") == "hi"
+
+
+def test_careless_follow_ups_and_no_standing_fund_list():
+    """2026-12-21 careless-user test: "wht shud i do now" after a scan was read
+    as a general question, and the model filled the answer with names from the
+    standing top-10 list (a Taiwan fund, pharma funds) that sat in every prompt."""
+    import server
+    for q in ("wht shud i do now", "what should i do next", "ab kya karu"):
+        assert server.vague_about_scan(q), q
+    assert not server.vague_about_scan("what should i know about sip")
+    assert server.market_context("wht shud i do now") == ""
+    assert server.market_context("is crypto good") == ""
+    src = (Path(__file__).resolve().parent.parent / "server.py").read_text(encoding="utf-8")
+    assert "market_context()" not in src.split("def market_context", 1)[1]
