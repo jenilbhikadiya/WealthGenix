@@ -77,6 +77,21 @@ def parse_year(q):
     return None, False
 
 
+def is_advice(question) -> bool:
+    """'which fund is best for me' with no category, year or return asked for."""
+    s = question or ""
+    if not (ADVICE.search(s) and RANK.search(s) and FUND.search(s)):
+        return False
+    lo = s.lower()
+    return not (any(re.search(rx, lo) for rx, _ in CAT_WORDS) or parse_year(s)[0] or EXPLICIT.search(s) or RETURN.search(s))
+
+
+ADVICE_NOTE = ("\n\nFUND-CHOICE QUESTION: the visitor asks which fund is best for them but names no category. Do not name any "
+               "scheme and do not write any return figure or table in this answer (you have no ranking for it). Say which kind "
+               "of fund fits and why, ask in one line for their goal, years and comfort with ups and downs, and offer to show "
+               "the top funds of that kind (for example \"top flexi cap funds\") if they want names.\n")
+
+
 def parse_rank(question):
     """A ranking request in the question, however loosely worded, or None.
     "top 10 which provided highest returns in year 2022" -> {n: 10, year: 2022}."""
@@ -366,6 +381,10 @@ def context(question, info=None, india=True):
             return ("\n\nCALCULATION FOR THIS QUESTION (worked out by the app; give the estimated value, the amount invested "
                     "and the gain exactly as here, and say it assumes a constant return and is not guaranteed):\n"
                     + json.dumps(out, ensure_ascii=False) + "\n")
+    if is_advice(question):
+        if info is not None:
+            info.append("fund-choice note (no ranking)")
+        return ADVICE_NOTE
     rq = parse_rank(question)
     if not rq or not india:  # another country's funds: the AMFI (India) ranking would mislead
         return ""

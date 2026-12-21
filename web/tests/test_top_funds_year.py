@@ -84,8 +84,14 @@ class ParseQuestion(unittest.TestCase):
         for q in ("best flexi cap fund for me", "top 5 funds for me by 3 year return", "which fund gave best return in 2022",
                   "best mutual funds"):
             self.assertIsNotNone(markettools.parse_rank(q), q)
+        # The model then wrote a made-up "top Balanced Advantage funds" table without
+        # any tool: the prompt now forbids scheme names and figures for this question.
+        note = markettools.context("i want invest 5000 monthly which fund best give me name")
+        self.assertIn("Do not name any scheme", note)
+        self.assertNotIn("FUND-CHOICE", markettools.context("best flexi cap fund for me"))
         md = (Path(__file__).resolve().parent.parent / "agent" / "agent.md").read_text(encoding="utf-8")
         self.assertIn('"Which fund is best for me?"', md)
+        self.assertIn("never write a fund table from memory", md)
         self.assertIn("most SIPs start from ₹500", md)
 
     def test_worst_category_and_hinglish(self):
