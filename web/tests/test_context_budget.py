@@ -148,3 +148,13 @@ def test_agent_prompt_has_no_canned_example_answers():
         assert canned not in chat_part, canned
     partner = (WEB / "agent" / "partner.md").read_text(encoding="utf-8")
     assert "₹48.2 L" not in partner
+
+
+def test_vague_questions_after_a_scan_are_about_the_scan():
+    scan = {"investor": {"name": "Asha"}, "holdings": []}
+    ask = lambda q, a=scan: server.question_scope([{"role": "user", "content": q}], a)  # noqa: E731
+    for q in ("how bad is it?", "can I retire at 50 with this?", "am I ok?"):
+        assert ask(q) == "portfolio", q
+    for q in ("hey", "What is an expense ratio?", "Is it good to invest in ELSS?", "is gold good?"):
+        assert ask(q) == "general", q
+    assert ask("how bad is it?", None) == "general"  # no scan: nothing to be about

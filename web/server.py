@@ -353,6 +353,21 @@ PERSONAL_RE = re.compile(
     r"|मेरा|मेरे|मेरी|मुझे|मैंने|हमारा|हमारे|हमारी|क्या मैं|मेरे लिए|पोर्टफोलियो"
     r"|મારું|મારો|મારા|મારી|મને|મેં|અમારું|અમારા|અમારી|શું હું|મારા માટે|પોર્ટફોલિયો",
     re.I)
+# After a scan the chat greets "I've read your scan. Ask me anything about it", so a
+# short question with no finance subject of its own ("how bad is it?", "can I retire
+# at 50 with this?", "am I ok?") is about the scan (2026-12-21 retest: the model
+# asked "what do you mean?" instead).
+VAGUE_SCAN_RE = re.compile(r"\b(it|this|that|these|things|everything|overall|situation|retire|retirement|on track|"
+                           r"worried|worry|safe|okay|ok|fine|bad|good|doing)\b|\bcan i\b|\bhow am i\b|ये|यह|इसमें|આ\b", re.I)
+FINANCE_TOPIC_RE = re.compile(r"\b(sip|elss|nav|ipo|etf|gold|silver|fd|tax|ltcg|stcg|nifty|sensex|index|mutual|stock|share|"
+                              r"bond|ppf|nps|expense ratio|ter|debt fund|lumpsum|crypto|insurance|inflation|repo|rbi|sebi)\b", re.I)
+
+
+def vague_about_scan(question: str) -> bool:
+    q = (question or "").strip()
+    return 0 < len(q.split()) <= 8 and bool(VAGUE_SCAN_RE.search(q)) and not FINANCE_TOPIC_RE.search(q)
+
+
 FOLLOW_UP_RE = re.compile(r"^\s*(and|also|what about|how about|why|then|so|ok|okay|और|तो|क्यों|અને|તો|કેમ)\b", re.I)
 
 
@@ -412,7 +427,7 @@ def question_scope(messages, analysis) -> str:
     if not users or not analysis:
         return "general"
     q = users[-1]
-    if is_personal(q, analysis):
+    if is_personal(q, analysis) or vague_about_scan(q):
         return "portfolio"
     # A short follow-up ("and the cost?", "why?") keeps the previous question's type.
     if len(users) > 1 and (len(q.split()) <= 5 or FOLLOW_UP_RE.search(q)):
