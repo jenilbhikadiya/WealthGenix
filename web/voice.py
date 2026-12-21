@@ -55,7 +55,8 @@ def tts_voice(lang):
 
 def config():
     """What the page may use (GET /api/voice)."""
-    return {"stt": bool(STT_URL), "tts": bool(TTS_URL), "browserCloud": BROWSER_CLOUD, "langs": list(LANGS)}
+    return {"stt": bool(STT_URL), "tts": bool(TTS_URL), "browserCloud": BROWSER_CLOUD, "langs": list(LANGS),
+            "autoLang": bool(STT_URL) and AUTO}
 
 
 # Whisper's "prompt": words it should expect. Without it, Hindi "म्यूचुअल फंड"
@@ -100,8 +101,49 @@ class VoiceError(Exception):
         self.status = status
 
 
-def transcribe(audio: bytes, ctype: str, lang: str, opener=None) -> str:
-    """Spoken question -> text, on NJ's own speech server."""
+# Spoken-language auto-detect (default on): the visitor may speak any language,
+# whatever language the site is in. Whisper detects it from the audio itself;
+# XRAY_STT_AUTO=0 goes back to "the site's language only".
+AUTO = os.environ.get("XRAY_STT_AUTO", "1").strip().lower() not in ("0", "off", "false", "no")
+# Whisper's language names (verbose_json gives "hindi" on OpenAI, "hi" on others) -> codes.
+WHISPER_CODES = {
+    "english": "en", "hindi": "hi", "gujarati": "gu", "marathi": "mr", "tamil": "ta", "telugu": "te", "kannada": "kn",
+    "malayalam": "ml", "bengali": "bn", "punjabi": "pa", "urdu": "ur", "odia": "or", "oriya": "or", "assamese": "as",
+    "nepali": "ne", "sindhi": "sd", "sanskrit": "sa", "arabic": "ar", "spanish": "es", "french": "fr", "german": "de",
+    "chinese": "zh", "japanese": "ja", "russian": "ru", "portuguese": "pt", "italian": "it", "korean": "ko",
+}
+SCRIPTS = [("gu", r"[\u0A80-\u0AFF]"), ("hi", r"[\u0900-\u097F]"), ("bn", r"[\u0980-\u09FF]"), ("pa", r"[\u0A00-\u0A7F]"),
+           ("or", r"[\u0B00-\u0B7F]"), ("ta", r"[\u0B80-\u0BFF]"), ("te", r"[\u0C00-\u0C7F]"), ("kn", r"[\u0C80-\u0CFF]"),
+           ("ml", r"[\u0D00-\u0D7F]"), ("ur", r"[\u0600-\u06FF]")]
+
+
+# Languages that share a script with the one SCRIPTS names (Marathi in Devanagari, Assamese in Bengali script...).
+SAME_SCRIPT = {"hi": ("mr", "ne", "sa"), "bn": ("as",), "ur": ("ar", "sd")}
+
+
+def lang_code(name) -> str:
+    """'hindi' / 'hi' / 'Hindi' -> 'hi'; '' if unknown."""
+    n = str(name or "").strip().lower()
+    if n in WHISPER_CODES:
+        return WHISPER_CODES[n]
+    return n[:2] if re.fullmatch(r"[a-z]{2}(-[a-z]{2})?", n) else ""
+
+
+def script_lang(text) -> str:
+    """The language a transcript's script points to ('' for Latin text)."""
+    for code, rx in SCRIPTS:
+        if len(re.findall(rx, text or "")) >= 3:
+            return code
+    return ""
+
+
+def transcribe(audio: bytes, ctype: str, lang: str, opener=None, auto=None):
+    """Spoken question -> (text, language code), on NJ's own speech server.
+    With auto-detect, Whisper picks the language from the audio (the visitor
+    may speak any language); `lang` (the site's language) only chooses the
+    vocabulary hint. The code comes from the server's answer, else from the
+    transcript's script, else it is the site's language."""
+    auto = AUTO if auto is None else auto
     if not STT_URL:
         raise VoiceError("No speech-to-text server set up (XRAY_STT_URL).", 503)
     if not audio:
@@ -114,8 +156,9 @@ def transcribe(audio: bytes, ctype: str, lang: str, opener=None) -> str:
     def field(name, value):
         parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode())
     field("model", STT_MODEL)
-    field("language", _lang(lang))
-    field("response_format", "json")
+    if not auto:
+        field("language", _lang(lang))
+    field("response_format", "verbose_json" if auto else "json")
     field("temperature", "0")
     if stt_prompt(_lang(lang)):
         field("prompt", stt_prompt(_lang(lang)))
@@ -132,11 +175,21 @@ def transcribe(audio: bytes, ctype: str, lang: str, opener=None) -> str:
         raise VoiceError(f"Speech server error {e.code}")
     except Exception as e:  # unreachable, timeout
         raise VoiceError(f"Speech server not reachable ({type(e).__name__})")
+    detected = ""
     try:
-        text = json.loads(raw).get("text", "")
+        data = json.loads(raw)
+        text = data.get("text", "")
+        detected = lang_code(data.get("language"))
     except (ValueError, AttributeError):
         text = raw  # response_format text
-    return re.sub(r"\s+", " ", str(text or "")).strip()[:500]
+    text = re.sub(r"\s+", " ", str(text or "")).strip()[:500]
+    if not auto:
+        return text, _lang(lang)
+    by_script = script_lang(text)
+    # Whisper often labels Hindi speech "ur" while writing Devanagari: the script wins for Indic scripts.
+    if by_script and by_script != detected and detected not in SAME_SCRIPT.get(by_script, ()):
+        detected = by_script
+    return text, detected or ("en" if re.search(r"[a-z]", text, re.I) else _lang(lang))
 
 
 def synthesize(text: str, lang: str, opener=None):
@@ -146,7 +199,12 @@ def synthesize(text: str, lang: str, opener=None):
     text = re.sub(r"\s+", " ", str(text or "")).strip()[:MAX_TEXT]
     if not text:
         raise VoiceError("Nothing to read.", 400)
-    body = {"model": TTS_MODEL, "input": text, "voice": tts_voice(_lang(lang)), "response_format": TTS_FORMAT}
+    code = lang_code(lang) or "en"
+    if code not in LANGS and not os.environ.get("XRAY_TTS_VOICE_" + code.upper(), "").strip():
+        # A language the visitor spoke that has no voice set up: an English voice
+        # would garble it, so the answer stays on screen only.
+        raise VoiceError(f"No voice set up for language '{code}' (XRAY_TTS_VOICE_{code.upper()}).", 404)
+    body = {"model": TTS_MODEL, "input": text, "voice": tts_voice(code), "response_format": TTS_FORMAT}
     req = urllib.request.Request(_endpoint(TTS_URL, "/audio/speech"), data=json.dumps(body).encode(), method="POST",
                                  headers={"Content-Type": "application/json",
                                           **({"Authorization": "Bearer " + TTS_KEY} if TTS_KEY else {})})

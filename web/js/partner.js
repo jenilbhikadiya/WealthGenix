@@ -217,7 +217,7 @@
   // question that is not about the data (e.g. "top 10 funds", "what is an
   // ELSS", another country) gets the general WealthGenix answer.
   async function answer(messages, clientId, signal) {
-    const lang = root.I18N ? root.I18N.lang : "en";
+    const lang = (root.XRayVoice && root.XRayVoice.askLang()) || (root.I18N ? root.I18N.lang : "en");
     const q = messages[messages.length - 1].content;
     const AI0 = root.XRayAI;
     // "Show X's portfolio as a chart", "pie of money outside NJ for my book"...:

@@ -2,7 +2,8 @@
 
     python3 tests/mock_voice.py PORT [MODE]
 
-POST /v1/audio/transcriptions  (multipart: file, model, language) -> {"text": ...}
+POST /v1/audio/transcriptions  (multipart: file, model, language?, response_format) -> {"text": ...}
+     With response_format=verbose_json also {"language": MOCK_STT_LANG or "english"} (auto-detect).
      The text is the content of MOCK_STT_FILE, else MOCK_STT_TEXT, else a fixed question per language (en/hi/gu).
 POST /v1/audio/speech          (JSON: model, input, voice) -> a short WAV tone
 MODE: ok | error (every call fails with HTTP 500) | slow (answers after 40 s)
@@ -61,7 +62,10 @@ class H(BaseHTTPRequestHandler):
             file = os.environ.get("MOCK_STT_FILE")  # a test can change the heard question between rounds
             text = (open(file, encoding="utf-8").read().strip() if file and os.path.exists(file) else "") \
                 or os.environ.get("MOCK_STT_TEXT") or QUESTIONS.get(f.get("language"), QUESTIONS["en"])
-            return self.send(200, json.dumps({"text": " " + text + " "}, ensure_ascii=False).encode(), "application/json")
+            out = {"text": " " + text + " "}
+            if f.get("response_format") == "verbose_json":  # auto-detect: say which language was heard, as Whisper does
+                out["language"] = os.environ.get("MOCK_STT_LANG") or f.get("language") or "english"
+            return self.send(200, json.dumps(out, ensure_ascii=False).encode(), "application/json")
         if self.path.endswith("/audio/speech"):
             body = json.loads(raw or b"{}")
             LOG.write(json.dumps({"path": self.path, **body}, ensure_ascii=False) + "\n"); LOG.flush()

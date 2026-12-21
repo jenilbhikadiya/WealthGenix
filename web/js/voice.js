@@ -30,7 +30,7 @@
   function config() {
     if (cfg) return Promise.resolve(cfg);
     if (!cfgP) cfgP = fetch("api/voice", { cache: "no-store" }).then(r => (r.ok ? r.json() : {})).catch(() => ({}))
-      .then(j => (cfg = { stt: !!j.stt, tts: !!j.tts, browserCloud: j.browserCloud !== false }));
+      .then(j => (cfg = { stt: !!j.stt, tts: !!j.tts, browserCloud: j.browserCloud !== false, autoLang: !!j.autoLang }));
     return cfgP;
   }
   const secure = () => root.isSecureContext !== false;
@@ -103,7 +103,9 @@
       const blob = new Blob(chunks, { type: rec.mimeType || mime || "audio/webm" });
       const r = await fetch("api/voice/stt?lang=" + lg, { method: "POST", headers: { "Content-Type": blob.type }, body: blob });
       if (!r.ok) { const e = new Error("speech server " + r.status); e.server = true; throw e; }
-      return ((await r.json()).text || "").trim();
+      // The speech server detects the spoken language itself (any language).
+      const j = await r.json();
+      return { text: (j.text || "").trim(), lang: j.lang || "" };
     })();
     return { promise: p, stop: () => stop(), cancel: () => { cancelled = true; stop(); } };
   }
@@ -144,7 +146,7 @@
     s = s.replace(/([^.!?।\n:])\n+/g, "$1. ").replace(/\s+/g, " ").replace(/\s+([.,!?।])/g, "$1").replace(/([.!?।])\1+/g, "$1").trim();
     if (s.length > SPOKEN_MAX) {
       const cut = s.slice(0, SPOKEN_MAX), end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("। "), cut.lastIndexOf("? "), cut.lastIndexOf("! "));
-      s = (end > SPOKEN_MAX / 3 ? cut.slice(0, end + 1) : cut + "…") + " " + REST[lg];
+      s = (end > SPOKEN_MAX / 3 ? cut.slice(0, end + 1) : cut + "…") + " " + (REST[lg] || REST.en);
     }
     return s;
   }
@@ -154,7 +156,7 @@
   // (which can hold portfolio figures) to the browser maker's servers.
   function voices() { try { return (root.speechSynthesis && speechSynthesis.getVoices()) || []; } catch (_) { return []; } }
   function localVoice(lg) {
-    const loc = LOCALE[lg].toLowerCase(), base = lg;
+    const loc = (LOCALE[lg] || lg).toLowerCase(), base = lg;
     const vs = voices().filter(v => v.localService);
     return vs.find(v => v.lang.replace("_", "-").toLowerCase() === loc)
       || vs.find(v => v.lang.toLowerCase().startsWith(base + "-") || v.lang.toLowerCase() === base)
@@ -248,7 +250,7 @@
     };
     st.set = set;
     const end = (msg) => {
-      st.on = false; st.armed = false;
+      st.on = false; st.armed = false; askLang = null;
       if (st.job) { st.job.cancel ? st.job.cancel() : st.job.stop(); st.job = null; }
       set("idle", msg || "");
       if (msg) { clearTimeout(st.hideT); st.hideT = setTimeout(() => { if (!st.on) set("idle", ""); }, 6000); }
@@ -262,15 +264,17 @@
       if (!st.on) return;
       if (!eng) return end(t("Voice input is not available in this browser. Please type your question."));
       const name = { en: "English", hi: "हिन्दी", gu: "ગુજરાતી" }[st.lg];
-      set("listening", t("Listening… speak in") + " " + name + (eng === "cloud" ? " · " + t("your browser's speech service hears the question") : ""));
+      const auto = eng === "server" && (await config()).autoLang;
+      set("listening", (auto ? t("Listening… speak in any language") : t("Listening… speak in") + " " + name)
+        + (eng === "cloud" ? " · " + t("your browser's speech service hears the question") : ""));
       const hooks = {
         interim: txt => { set("listening", bar.querySelector(".vb-text").textContent, txt); const m = o.mascot && o.mascot(); if (m && m.listen) m.listen(); },
         processing: () => set("thinking", t("Getting your words…")),
         level: v => { bar.style.setProperty("--lvl", v.toFixed(2)); const m = o.mascot && o.mascot(); if (m && m.listen && v > 0.15) m.listen(); },
       };
       st.job = eng === "server" ? recordOnce(st.lg, hooks) : recogniseOnce(st.lg, eng === "local", hooks);
-      let text = "";
-      try { text = await st.job.promise; }
+      let text = "", spoken = "";
+      try { const res = await st.job.promise; text = typeof res === "string" ? res : res.text; spoken = typeof res === "string" ? "" : res.lang; }
       catch (e) {
         st.job = null;
         if (!st.on) return;
@@ -285,6 +289,9 @@
       if (!st.on) return;
       if (!text) return end(t("I didn't hear anything, so voice chat is paused. Tap the mic to talk again."));
       st.armed = true;
+      // Spoken in another language than the site's: answer and read it out in that language.
+      st.lg = spoken || st.lg;
+      askLang = spoken || null;
       set("thinking", t("Thinking about your question…"), text);
       o.ask(text);
     }
@@ -316,6 +323,7 @@
   // bot listens again.
   async function answered(id, text, failed) {
     const st = bots[id];
+    askLang = null;
     if (!st || !st.armed || !st.on) return;
     st.armed = false;
     const lg = st.lg;
@@ -342,5 +350,8 @@
   function stop(id) { const st = bots[id]; if (st && (st.on || st.job)) st.end(); }
   function active(id) { const st = bots[id]; return !!(st && st.on); }
 
-  root.XRayVoice = { attach, answered, stop, active, spokenText, config, _engines: { listenEngine, speakEngine, localVoice } };
+  // The language of the question being asked by voice (detected from the audio),
+  // for the chats to answer in; null for a typed question.
+  let askLang = null;
+  root.XRayVoice = { attach, answered, stop, active, spokenText, config, askLang: () => askLang, _engines: { listenEngine, speakEngine, localVoice } };
 })(window);
