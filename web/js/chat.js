@@ -48,7 +48,7 @@
       const tok = piece => { if (this.pending === p) { p.text += piece; onToken(piece); } };
       this.note = null; // "cut": the model stopped mid-answer
       try {
-        const reply = await this.ai.chatStream(this.analysis, this.history.slice(-12), L() ? L().lang : "en", tok,
+        const reply = await this.ai.chatStream(this.analysis, this.history.slice(-12), (root.XRayVoice && root.XRayVoice.askLang()) || (L() ? L().lang : "en"), tok,
           { signal: p.ctrl.signal, onNote: n => { if (this.pending === p) this.note = n; } });
         if (this.pending !== p) return null; // stopped, cleared or replaced meanwhile
         this.history.push({ role: "assistant", content: reply });

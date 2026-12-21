@@ -63,7 +63,7 @@ async function check(name, fn) {
   run(["tests/mock_llm.py", String(lp), "ok"], { MOCK_REPLY_JSON: JSON.stringify(REPLIES) });
   run(["tests/mock_voice.py", String(vp)], { MOCK_LOG: voiceLog, MOCK_STT_FILE: sttFile });
   const common = { XRAY_LLM_BASE_URL: `http://127.0.0.1:${lp}/v1`, XRAY_LLM_MODEL: "mock", XRAY_TOP_WARM: "0", XRAY_LIVE_DATA: "0", XRAY_CHAT_LOG: "0", XRAY_SEARCH_PROVIDER: "" };
-  run(["server.py", "--port", String(sp)], { ...common, XRAY_STT_URL: `http://127.0.0.1:${vp}/v1`, XRAY_TTS_URL: `http://127.0.0.1:${vp}/v1` });
+  run(["server.py", "--port", String(sp)], { ...common, XRAY_STT_URL: `http://127.0.0.1:${vp}/v1`, XRAY_TTS_URL: `http://127.0.0.1:${vp}/v1`, XRAY_TTS_VOICE_HI: "hi-voice" });
   run(["server.py", "--port", String(sp2)], { ...common, XRAY_STT_URL: "", XRAY_TTS_URL: "", XRAY_VOICE_BROWSER_CLOUD: "0" });
   await Promise.all([up(`http://127.0.0.1:${sp}/api/health`), up(`http://127.0.0.1:${sp2}/api/health`), up(`http://127.0.0.1:${vp}/`).catch(() => {})]);
 
@@ -90,7 +90,7 @@ async function check(name, fn) {
   const waitBar = (page, form, state, ms = 15000) => page.waitForFunction(([f, s]) => { const b = document.querySelector(f).previousElementSibling; return b && !b.hidden && b.dataset.state === s; }, [form, state], { timeout: ms });
 
   // One voice round: tap mic, hear the question, answer read out, listening again.
-  async function round(page, form, logSel, want, { shots = [], heard, lang = "en" } = {}) {
+  async function round(page, form, logSel, want, { shots = [], heard } = {}) {
     fs.writeFileSync(sttFile, heard || "");
     const before = ttsLog().length;
     await page.click(form + " .chat-mic");
@@ -103,7 +103,9 @@ async function check(name, fn) {
     const log = ttsLog().slice(before);
     const stt = log.find(x => x.path.endsWith("/transcriptions")), tts = log.find(x => x.path.endsWith("/speech"));
     assert.ok(stt, "question sent to the speech server");
-    assert.strictEqual(stt.fields.language, lang);
+    // Auto-detect (2026-12-21): Whisper is not told the site's language, it says which one it heard.
+    assert.strictEqual(stt.fields.language, undefined);
+    assert.strictEqual(stt.fields.response_format, "verbose_json");
     assert.ok(stt.fields.file.bytes > 1000, "audio recorded: " + stt.fields.file.bytes);
     assert.ok(tts, "answer read by the speech server");
     await page.click(form + " .chat-mic"); // end the conversation
@@ -132,7 +134,7 @@ async function check(name, fn) {
       const page = await newPage(G + `?role=general&lang=${lg}`, { theme: lg === "hi" ? "light" : "dark" });
       await page.evaluate(() => window.ChatUI.open());
       await page.waitForSelector("#chatForm .chat-mic:not([hidden])");
-      const spoken = await round(page, "#chatForm", "#chatLog", want, { lang: lg, shots: lg === "hi" ? [null, "general-hindi-speaking"] : [null, "general-gujarati-speaking"] });
+      const spoken = await round(page, "#chatForm", "#chatLog", want, { heard: lg === "hi" ? "SIP क्या है?" : "SIP શું છે?", shots: lg === "hi" ? [null, "general-hindi-speaking"] : [null, "general-gujarati-speaking"] });
       assert.ok(spoken.includes(want), spoken);
       const label = await page.getAttribute("#chatForm .chat-mic", "aria-label");
       assert.notStrictEqual(label, "Talk to WealthGenix", "mic label translated");
@@ -140,6 +142,20 @@ async function check(name, fn) {
     }
     const tts = ttsLog().filter(x => x.path.endsWith("/speech"));
     assert.ok(tts.some(x => /सिस्टमैटिक/.test(x.input)) && tts.some(x => /સિસ્ટમેટિક/.test(x.input)));
+  });
+
+  await check("Auto-detect: Hindi spoken on the English site is answered and read in Hindi", async () => {
+    const page = await newPage(G + "?role=general&lang=en");
+    await page.evaluate(() => window.ChatUI.open());
+    await page.waitForSelector("#chatForm .chat-mic:not([hidden])");
+    const before = ttsLog().length;
+    const spoken = await round(page, "#chatForm", "#chatLog", "सिस्टमैटिक", { heard: "SIP क्या है?" });
+    assert.ok(spoken.includes("सिस्टमैटिक"), spoken);
+    const tts = ttsLog().slice(before).find(x => x.path.endsWith("/speech"));
+    assert.strictEqual(tts.voice, "hi-voice", "read with the Hindi voice");
+    // Typed questions afterwards follow the site's language again.
+    assert.strictEqual(await page.evaluate(() => window.XRayVoice.askLang()), null);
+    await page.context().close();
   });
 
   await check("E-Wealth client chat by voice", async () => {

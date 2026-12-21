@@ -80,22 +80,21 @@ class WithSpeechServer(unittest.TestCase):
     def test_config(self):
         code, _, raw = call(self.port, "/api/voice")
         self.assertEqual(code, 200)
-        self.assertEqual(json.loads(raw), {"stt": True, "tts": True, "browserCloud": False, "langs": ["en", "hi", "gu"]})
+        self.assertEqual(json.loads(raw), {"stt": True, "tts": True, "browserCloud": False, "langs": ["en", "hi", "gu"],
+                                           "autoLang": True})
 
-    def test_speech_to_text_per_language(self):
-        for lang, want in (("en", "What is a SIP?"), ("hi", "SIP क्या है?"), ("gu", "SIP શું છે?")):
-            code, _, raw = call(self.port, f"/api/voice/stt?lang={lang}", b"\x1aE\xdf\xa3fake-webm", "audio/webm;codecs=opus")
-            self.assertEqual(code, 200, raw)
-            self.assertEqual(json.loads(raw)["text"], want)  # trimmed
+    def test_speech_to_text_detects_the_language(self):
+        """jenil 2026-12-21: "in audio user can speak in any language so it should be
+        auto detectable". The site's language is not forced on Whisper."""
+        code, _, raw = call(self.port, "/api/voice/stt?lang=gu", b"\x1aE\xdf\xa3fake-webm", "audio/webm;codecs=opus")
+        self.assertEqual(code, 200, raw)
+        self.assertEqual(json.loads(raw), {"text": "What is a SIP?", "lang": "en"})  # trimmed, language from Whisper
         last = self.entries()[-1]
-        self.assertEqual(last["fields"]["language"], "gu")
+        self.assertNotIn("language", last["fields"])
+        self.assertEqual(last["fields"]["response_format"], "verbose_json")
         self.assertEqual(last["fields"]["file"]["type"], "audio/webm")
         self.assertEqual(last["fields"]["file"]["filename"], "question.webm")
         self.assertEqual(last["auth"], "Bearer stt-key")
-
-    def test_unknown_language_falls_back_to_english(self):
-        call(self.port, "/api/voice/stt?lang=xx", b"abc", "audio/ogg")
-        self.assertEqual(self.entries()[-1]["fields"]["language"], "en")
 
     def test_empty_audio_is_rejected(self):
         code, _, _ = call(self.port, "/api/voice/stt?lang=en", b"", "audio/webm")
@@ -125,6 +124,75 @@ class WithSpeechServer(unittest.TestCase):
         self.assertEqual(code, 200)
 
 
+class FixedLanguage(unittest.TestCase):
+    """XRAY_STT_AUTO=0: Whisper is told the site's language, as before."""
+    @classmethod
+    def setUpClass(cls):
+        cls.log = tempfile.NamedTemporaryFile("w+", suffix=".jsonl", delete=False).name
+        cls.vport = free_port()
+        cls.mock = subprocess.Popen([sys.executable, str(WEB / "tests" / "mock_voice.py"), str(cls.vport)],
+                                    env={**os.environ, "MOCK_LOG": cls.log})
+        time.sleep(0.4)
+        base = f"http://127.0.0.1:{cls.vport}/v1"
+        cls.proc, cls.port = start_server({"XRAY_STT_URL": base, "XRAY_TTS_URL": base, "XRAY_STT_AUTO": "0"})
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.proc.terminate(); cls.mock.terminate()
+
+    def entries(self):
+        with open(self.log, encoding="utf-8") as f:
+            return [json.loads(x) for x in f if x.strip()]
+
+    def test_speech_to_text_per_language(self):
+        for lang, want in (("en", "What is a SIP?"), ("hi", "SIP क्या है?"), ("gu", "SIP શું છે?")):
+            code, _, raw = call(self.port, f"/api/voice/stt?lang={lang}", b"fake", "audio/webm")
+            self.assertEqual(code, 200, raw)
+            self.assertEqual(json.loads(raw), {"text": want, "lang": lang})
+            self.assertEqual(self.entries()[-1]["fields"]["language"], lang)
+        self.assertFalse(json.loads(call(self.port, "/api/voice")[2])["autoLang"])
+
+    def test_unknown_language_falls_back_to_english(self):
+        call(self.port, "/api/voice/stt?lang=xx", b"abc", "audio/ogg")
+        self.assertEqual(self.entries()[-1]["fields"]["language"], "en")
+
+
+class AutoDetectUnits(unittest.TestCase):
+    """voice.transcribe with a fake opener: what language comes back."""
+    def run_stt(self, reply, site="en"):
+        import importlib
+        sys.path.insert(0, str(WEB))
+        os.environ["XRAY_STT_URL"] = "http://stt.invalid/v1"
+        voice = importlib.reload(importlib.import_module("voice"))
+        sent = {}
+
+        class R:
+            def __init__(self, req): sent["body"] = req.data
+            def __enter__(self): return self
+            def __exit__(self, *a): pass
+            def read(self): return json.dumps(reply, ensure_ascii=False).encode()
+        try:
+            return voice.transcribe(b"audio", "audio/webm", site, opener=lambda req, timeout=0: R(req), auto=True), sent
+        finally:
+            os.environ.pop("XRAY_STT_URL", None)
+
+    def test_whisper_language_names_and_codes(self):
+        self.assertEqual(self.run_stt({"text": "What is SIP", "language": "english"}, "hi")[0], ("What is SIP", "en"))
+        self.assertEqual(self.run_stt({"text": "SIP म्हणजे काय आहे", "language": "mr"})[0][1], "mr")  # Marathi kept
+        self.assertEqual(self.run_stt({"text": "எஸ்ஐபி என்றால் என்ன", "language": "tamil"})[0][1], "ta")
+
+    def test_script_beats_a_wrong_label(self):
+        # Whisper often labels Hindi "ur" while it writes Devanagari.
+        self.assertEqual(self.run_stt({"text": "SIP क्या होता है", "language": "ur"})[0][1], "hi")
+        self.assertEqual(self.run_stt({"text": "SIP શું છે ભાઈ", "language": "hi"})[0][1], "gu")
+
+    def test_no_label_falls_back_to_script_then_english(self):
+        self.assertEqual(self.run_stt({"text": "SIP क्या है"}, "gu")[0][1], "hi")
+        self.assertEqual(self.run_stt({"text": "what is sip"}, "gu")[0][1], "en")
+        (_, _), sent = self.run_stt({"text": "x"})
+        self.assertNotIn(b'name="language"', sent["body"])
+
+
 class NoSpeechServer(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -136,7 +204,8 @@ class NoSpeechServer(unittest.TestCase):
 
     def test_config_says_browser(self):
         _, _, raw = call(self.port, "/api/voice")
-        self.assertEqual(json.loads(raw), {"stt": False, "tts": False, "browserCloud": True, "langs": ["en", "hi", "gu"]})
+        self.assertEqual(json.loads(raw), {"stt": False, "tts": False, "browserCloud": True, "langs": ["en", "hi", "gu"],
+                                           "autoLang": False})
 
     def test_endpoints_say_not_set_up(self):
         self.assertEqual(call(self.port, "/api/voice/stt?lang=en", b"abc", "audio/webm")[0], 503)

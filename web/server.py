@@ -170,13 +170,20 @@ Return ONLY a JSON object, no markdown fences, with exactly these keys:
 Do not ask for or mention any number from the documents. Do not give investment advice."""
 
 LANGS = {"hi": "Hindi (हिन्दी, Devanagari script)", "gu": "Gujarati (ગુજરાતી, Gujarati script)"}
+# Other languages a visitor may SPEAK (voice auto-detect, voice.py): the chat answers
+# in that language, though the site itself is only in English, Hindi and Gujarati.
+SPOKEN = {"mr": "Marathi (मराठी, Devanagari script)", "ta": "Tamil (தமிழ்)", "te": "Telugu (తెలుగు)",
+          "kn": "Kannada (ಕನ್ನಡ)", "ml": "Malayalam (മലയാളം)", "bn": "Bengali (বাংলা)", "pa": "Punjabi (ਪੰਜਾਬੀ, Gurmukhi script)",
+          "or": "Odia (ଓଡ଼ିଆ)", "as": "Assamese (অসমীয়া)", "ur": "Urdu (اردو)", "ne": "Nepali (नेपाली)",
+          "sd": "Sindhi", "ar": "Arabic", "es": "Spanish", "fr": "French", "de": "German", "zh": "Chinese",
+          "ja": "Japanese", "ru": "Russian", "pt": "Portuguese", "it": "Italian", "ko": "Korean"}
 
 
 def question_lang(lang: str, question: str) -> str:
     """The language to answer a chat question in: the site's language, or the
     question's own script when the site is in English (a Hindi question on the
     English site got an English answer in the 2026-12-20 retest)."""
-    if lang in LANGS or not question:
+    if lang in LANGS or lang in SPOKEN or not question:
         return lang
     q = str(question)
     if len(re.findall(r"[\u0A80-\u0AFF]", q)) >= 3:
@@ -187,7 +194,7 @@ def question_lang(lang: str, question: str) -> str:
 
 
 def lang_note(lang: str, chat: bool = False) -> str:
-    name = LANGS.get(lang)
+    name = LANGS.get(lang) or (SPOKEN.get(lang) if chat else None)
     if not name:
         return ""
     keep = ("Keep fund, scheme, company and people's names, NJ, WealthGenix, NJ E-Wealth, SIP, FD, IPO, ELSS, "
@@ -1547,10 +1554,11 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             if path == "/api/voice/stt":
                 t0 = time.time()
-                text = voice.transcribe(raw, self.headers.get("Content-Type", ""), qs.get("lang", ["en"])[0])
+                text, spoken = voice.transcribe(raw, self.headers.get("Content-Type", ""), qs.get("lang", ["en"])[0])
                 if chatlog.ON:
-                    sys.stderr.write(f"[voice] heard ({time.time() - t0:.1f} s, {len(raw) // 1024} KB): {chatlog.short(text, 120)}\n")
-                return self.send_json(200, {"text": text})
+                    sys.stderr.write(f"[voice] heard ({time.time() - t0:.1f} s, {len(raw) // 1024} KB, language {spoken}): "
+                                     f"{chatlog.short(text, 120)}\n")
+                return self.send_json(200, {"text": text, "lang": spoken})
             body = json.loads(raw or b"{}")
             audio, ctype = voice.synthesize((body or {}).get("text", ""), (body or {}).get("lang", "en"))
         except voice.VoiceError as e:

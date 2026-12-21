@@ -776,7 +776,7 @@ def length_note(question: str) -> str:
 
 def chat_budget(question: str, lang: str = "en") -> int:
     n = BUDGET[depth(question)]
-    return n * 2 if lang in ("hi", "gu") else n
+    return n if lang in ("en", "", None) else n * 2  # Indic and other scripts take far more tokens than English
 
 
 def system_prompt(scope: dict, client_id: str | None, agent_text: str, role_text: str, lang_note: str = "", extra: str = "") -> str:

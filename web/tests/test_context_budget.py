@@ -158,3 +158,14 @@ def test_vague_questions_after_a_scan_are_about_the_scan():
     for q in ("hey", "What is an expense ratio?", "Is it good to invest in ELSS?", "is gold good?"):
         assert ask(q) == "general", q
     assert ask("how bad is it?", None) == "general"  # no scan: nothing to be about
+
+
+def test_spoken_language_is_answered_in_that_language():
+    """Voice auto-detect (2026-12-21): a visitor who speaks Marathi or Tamil on
+    the English site gets the chat answer in that language."""
+    import server
+    assert server.question_lang("mr", "SIP म्हणजे काय") == "mr"
+    assert "Marathi" in server.lang_note("mr", chat=True)
+    assert "Tamil" in server.lang_note("ta", chat=True)
+    assert server.lang_note("ta") == ""  # the report stays in the site's languages
+    assert server.question_lang("en", "SIP क्या है भाई") == "hi"
