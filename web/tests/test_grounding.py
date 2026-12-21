@@ -176,3 +176,14 @@ class ProfileAlerts(unittest.TestCase):
         import njdata
         r = njdata.run_tool({"role": "partner", "partner": "P1001"}, "get_client_profile", {"client_id": "C2003"})
         self.assertIn("Riskier than the risk profile", [a["title"] for a in r["alerts"]])
+
+
+def test_total_money_question_is_grounded():
+    """2026-12-21 careless-user voice test: "how much money i have total" ran
+    no tool and the model invented ₹15,290,000 (the real total is ₹18.36 lakh)."""
+    import njdata
+    s = njdata.resolve_session("ewealth", "demo-ewealth-meera")
+    for q in ("How much money I have total.", "what is my net worth", "kitna paisa hai mere paas", "total value of my portfolio"):
+        plan = njdata.route(s, q, None)
+        assert plan and ("get_asset_allocation", {}) in plan["calls"], q
+    assert njdata.run_tool(s, "get_asset_allocation", {})["totalValue_inr"] == "₹18.36 lakh"
