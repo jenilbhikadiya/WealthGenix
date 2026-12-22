@@ -21,6 +21,10 @@
 
   // ---------------------------------------------------------- backend URL
   function backendUrl() {
+    // ?api= is a developer option. On a public site a link like /?api=https://evil.example
+    // would send a visitor's mobile, OTP and portfolio there, so it works on localhost only.
+    const dev = root.XRAY_FLAVOR !== "user" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+    if (!dev) { store.set("wg_api", null); return root.XRAY_BACKEND ? String(root.XRAY_BACKEND).replace(/\/+$/, "") : ""; }
     const q = new URLSearchParams(location.search).get("api");
     if (q && /^https?:\/\//i.test(q)) store.set("wg_api", q.replace(/\/+$/, ""));
     else if (q === "self") store.set("wg_api", null);
@@ -129,6 +133,7 @@
   function busy(btn, on) { btn.disabled = on; }
   function offline() {
     error("");
+    $("#loginOffline p").hidden = false;
     $("#loginOffline").hidden = false;
   }
 
@@ -175,6 +180,8 @@
       otpBoxes(otpLen)[0].focus();
     } catch (e) {
       if (e.status === 0) offline(); else error(e.message);
+      // No SMS login for this number (yet): the scan still works, it just isn't saved.
+      if (e.status === 403 || e.status === 502) { offline(); $("#loginOffline p").hidden = true; error(e.message); }
     } finally { busy(btn, false); }
   }
 

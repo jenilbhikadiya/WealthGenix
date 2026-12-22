@@ -112,12 +112,38 @@ Settings (in `.env` or the environment):
 | `XRAY_DB_FILE` | `data/wealthgenix.db` (next to `server.py`, git-ignored, never served) |
 | `XRAY_DEMO_MOBILE`, `XRAY_DEMO_OTP`, `XRAY_DEMO_NAME` | `9876543210`, `1234`, `Demo investor` |
 | `XRAY_SESSION_DAYS` | `30` |
-| `XRAY_BACKEND_URL` | empty = this server. Set it (or open the page with `?api=https://host`, cleared with `?api=self`) only to use a separate backend later. |
+| `XRAY_BACKEND_URL` | empty = this server. Set it only to use a separate backend later (`?api=https://host`, cleared with `?api=self`, works on localhost only). |
+| `XRAY_SMS_URL`, `XRAY_SMS_API_KEY`, `XRAY_SMS_TEXT` | empty = demo user only. With a gateway every mobile gets a random 6-digit OTP and the demo user is off |
+| `XRAY_SCAN_DAYS` | `30` (saved scans are then deleted; `0` = keep) |
 
 If the server can't be reached (for example a static `build.py` copy with no
 server), the login screen offers **Continue without saving scans**. Only the
 General role logs in here; E-Wealth and Partner keep their own logins. Portfolio
 data stays on this server.
+
+## Going live
+
+1. Serve the real-user site: `XRAY_FLAVOR=user` (or `python3 build.py user`). The default
+   `nj` flavor is the presentation: it shows the demo login, the mock MF Central and the "For NJ" pages.
+2. Set `XRAY_SMS_URL` (and `XRAY_SMS_API_KEY`). The server POSTs
+   `{"mobile": "91XXXXXXXXXX", "otp": "123456", "message": "..."}` with the key as a bearer token; any 2xx
+   means accepted. Without it only the shared demo user can log in, and everyone using it sees the same scans.
+3. Set `XRAY_LLM_BASE_URL`, `XRAY_LLM_API_KEY` and `XRAY_LLM_MODEL`. Without a model the chats say the AI server is not responding.
+4. Put HTTPS in front (nginx, Caddy, a load balancer) and pass `X-Forwarded-For` and `X-Forwarded-Proto`.
+   The microphone and sharing need HTTPS, and the per-visitor limits need the visitor's address.
+5. In `js/config.js` fill in `advisorLine.phone` and the real `partners`. While a number is all zeros no call or
+   WhatsApp button is shown, and real visitors see "NJ advisor desk" instead of the demo partners.
+6. Collect the call bookings from `leads.jsonl` (`XRAY_LEADS_FILE`), and back up `data/`.
+
+What the server does by itself (`webguard.py`): serves only the site's own files (an allowlist, so `.env`, the
+database, the leads and the source are never reachable), sends security headers, compresses text files, limits
+request size and rate per visitor, and deletes saved scans after 30 days (`XRAY_SCAN_DAYS`).
+
+```bash
+python3 -m unittest tests.test_production   # private files, headers, limits, leads, SMS login
+node tests/report-wording.test.cjs          # the built-in report text matches the numbers, 3 languages
+node tests/site-e2e.mjs                     # the whole site in a browser, both flavors (needs Playwright)
+```
 
 ## Two flavors: NJ presentation and real users
 

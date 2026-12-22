@@ -84,9 +84,18 @@ window.XRAY_CONFIG = {
   // Expected long-run returns used for goal projections (% per year).
   expectedReturn: { equity: 12.0, debt: 7.0 },
 
+  // Past falls of the Nifty 50, highest to lowest close (NSE Indices), used by
+  // the report's crash test. fall = %.
+  crashes: [
+    { name: "2008 global financial crisis", fall: 60 },   // Jan to Oct 2008
+    { name: "2020 Covid crash", fall: 38 },               // Jan to Mar 2020
+    { name: "2024-25 correction", fall: 16 },             // Sep 2024 to Mar 2025
+  ],
+
   // Free NJ advisor line shown on every "Contact an NJ advisor for free"
   // section and under chat replies when no named partner is assigned yet.
-  // TODO: replace with NJ's real advisor helpline number.
+  // TODO: replace with NJ's real advisor helpline number. While it is a row of
+  // zeros the site shows no "Call now" button.
   advisorLine: { name: "NJ advisor desk", phone: "+910000000000" },
 
   // The NJ partner shown on the report (demo persona, replace with a real

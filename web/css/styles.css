@@ -2213,3 +2213,39 @@ body:has(#history:not([hidden])) .nav-cta { display: none; }
 .chat-limit { margin: -12px 22px 12px; font-size: 12px; color: var(--muted); text-align: right; }
 .chat-limit.full { color: var(--bad); }
 .pd-chat .chat-limit { margin: -6px 16px 8px; }
+
+/* ============================== Report shortcuts, crash test, questions (22 Dec 2026) ============================== */
+.rep-nav { position: sticky; top: 0; z-index: 30; display: flex; gap: 6px; margin: 0 0 18px; padding: 6px; overflow-x: auto; scrollbar-width: none;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: var(--card-shadow); transition: top .35s var(--ease); }
+:root[data-theme="light"] .rep-nav { background: #fff; }
+.rep-nav::-webkit-scrollbar { display: none; }
+.nav:not(.hide) ~ main .rep-nav { top: 66px; }
+.rep-nav button { flex: 1 0 auto; border: 0; background: none; color: var(--muted); font: 600 13px var(--font-b); padding: 10px 14px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+.rep-nav button[hidden] { display: none; }
+.rep-nav button:hover { color: var(--ink); background: var(--surface-2); }
+.rep-nav button.on { color: var(--primary); background: rgba(var(--primary-rgb), .12); }
+.rep-nav button:focus-visible, .faq summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+#repSummary, #chartsHead, #rulesCard, #needs, #actionsHead, #switchBlock, #partnerCard { scroll-margin-top: 96px; }
+
+.crash { display: grid; gap: 18px; }
+.crash-row { display: grid; grid-template-columns: minmax(150px, 230px) 1fr minmax(150px, auto); gap: 16px; align-items: center; }
+.cr-top, .cr-nums { display: grid; gap: 2px; min-width: 0; }
+.cr-top b { font-size: 14px; } .cr-nums b { font-size: 17px; color: var(--c-bad); }
+.cr-top small, .cr-nums small { font-size: 12px; color: var(--muted); }
+.cr-nums { text-align: right; }
+.cr-bar { display: flex; height: 14px; gap: 2px; border-radius: 8px; overflow: hidden; background: var(--surface-2); }
+.cr-bar .seg { display: block; height: 100%; flex: 0 0 0%; min-width: 0; flex-shrink: 1; transition: flex-basis 1.2s var(--ease); }
+.cr-left { background: var(--v1); } .cr-lost { background: var(--c-bad); opacity: .75; }
+@media (max-width: 700px) {
+  .crash-row { grid-template-columns: 1fr auto; gap: 8px 12px; }
+  .cr-bar { grid-column: 1 / -1; grid-row: 2; }
+}
+
+.faq-list { max-width: 820px; margin: 0 auto; display: grid; gap: 10px; }
+.faq details { padding: 0; border-radius: 14px; }
+.faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 20px; font: 600 16px var(--font-b); color: var(--ink); border-radius: 14px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: ""; flex: none; width: 9px; height: 9px; border-right: 2px solid var(--primary); border-bottom: 2px solid var(--primary); transform: rotate(45deg) translate(-2px, -2px); transition: transform .25s var(--ease); }
+.faq details[open] summary::after { transform: rotate(225deg) translate(-2px, -2px); }
+.faq details p { margin: 0; padding: 0 20px 18px; color: var(--muted); line-height: 1.6; font-size: 15px; }
+@media print { .rep-nav, #faq { display: none !important; } }
