@@ -25,9 +25,12 @@
     if (e) return e[idx()];
     for (const [re, fn] of I.PATTERNS) { const m = re.exec(k); if (m) return fn(m, lang, t); }
     // A filled-in English template (f() text that apply() mapped back to
-    // English): fill the same values into this language's template. Only
-    // text with a number, so a name like "Your NJ fund" is never matched.
-    if (/\d/.test(k)) for (const [re, keys, e] of enTemplates()) {
+    // English): fill the same values into this language's template. Only text
+    // with a number, or a template with a good length of fixed words (the chat's
+    // greeting), so a name like "Your NJ fund" is never matched.
+    const num = /\d/.test(k);
+    for (const [re, keys, e, fixed] of enTemplates()) {
+      if (!num && fixed < 25) continue;
       const m = re.exec(k); if (!m) continue;
       const v = {}; keys.forEach((n, i) => { v[n] = m[i + 1]; });
       return (e[idx() + 1] || e[0]).replace(/\{(\w+)\}/g, (_, n) => v[n] ?? "");
@@ -43,7 +46,7 @@
       if (!x || /</.test(x) || !/\{\w+\}/.test(x)) continue;
       const keys = [], src = "^" + esc(clean(x)).replace(/\\\{(\w+)\\\}/g, (_, n) => { keys.push(n); return "(.+?)"; }) + "$";
       if (src === "^(.+?)$") continue; // a bare "{x}" template would match anything
-      ENTPL.push([new RegExp(src), keys, e]);
+      ENTPL.push([new RegExp(src), keys, e, x.replace(/\{\w+\}/g, "").length]);
     }
     return ENTPL;
   }

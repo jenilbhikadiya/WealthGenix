@@ -877,11 +877,74 @@
     ["Rewriting your report in the new language…", "आपकी रिपोर्ट नई भाषा में लिख रहे हैं…", "તમારો રિપોર્ટ નવી ભાષામાં લખીએ છીએ…"],
     ["Low", "कम", "ઓછું"], ["Moderate", "मध्यम", "મધ્યમ"], ["Moderately High", "मध्यम-ऊँचा", "મધ્યમ-ઊંચું"], ["Very High", "बहुत ऊँचा", "ખૂબ ઊંચું"],
     ["Overnight", "ओवरनाइट", "ઓવરનાઇટ"], ["Arbitrage", "आर्बिट्राज", "આર્બિટ્રાજ"], ["Flexi Cap", "फ़्लेक्सी कैप", "ફ્લેક્સી કેપ"], ["Balanced Advantage", "बैलेंस्ड एडवांटेज", "બેલેન્સ્ડ એડવાન્ટેજ"], ["ELSS", "ELSS", "ELSS"],
+    // Production pass: report shortcuts, crash test, share, questions (22 Dec 2026)
+    ["Delete a saved scan any time. Every scan is deleted after 30 days.", "सेव किया स्कैन कभी भी हटाएँ। हर स्कैन 30 दिन बाद हटा दिया जाता है।", "સેવ કરેલું સ્કેન ગમે ત્યારે કાઢી નાખો. દરેક સ્કેન 30 દિવસ પછી કાઢી નાખવામાં આવે છે."],
+    ["Delete any time", "कभी भी हटाएँ", "ગમે ત્યારે કાઢી નાખો"],
+    ["Opening a saved scan shows its report straight away. Nothing is scanned again, and the AI is not asked again. Scans are kept for 30 days.", "सेव किया स्कैन खोलते ही उसकी रिपोर्ट दिखती है। न दोबारा स्कैन होता है, न AI से दोबारा पूछा जाता है। स्कैन 30 दिन तक रखे जाते हैं।", "સેવ કરેલું સ્કેન ખોલતાં જ તેનો રિપોર્ટ દેખાય છે. ફરી સ્કેન થતું નથી અને AIને ફરી પૂછાતું નથી. સ્કેન 30 દિવસ સુધી રાખવામાં આવે છે."],
+    ["Upload a CAS statement or type your holdings in.", "CAS स्टेटमेंट अपलोड करें या अपनी होल्डिंग्स खुद लिखें।", "CAS સ્ટેટમેન્ટ અપલોડ કરો અથવા તમારાં હોલ્ડિંગ્સ જાતે લખો."],
+    ["Upload your CAS statement, read inside your browser, or type your holdings in.", "अपना CAS स्टेटमेंट अपलोड करें, जो आपके ब्राउज़र में ही पढ़ा जाता है, या होल्डिंग्स खुद लिखें।", "તમારું CAS સ્ટેટમેન્ટ અપલોડ કરો, જે તમારા બ્રાઉઝરમાં જ વંચાય છે, અથવા હોલ્ડિંગ્સ જાતે લખો."],
+    ["You choose what to upload or type in, and check every holding before the scan runs.", "क्या अपलोड करना या लिखना है, यह आप तय करते हैं, और स्कैन से पहले हर होल्डिंग जाँचते हैं।", "શું અપલોડ કરવું કે લખવું તે તમે નક્કી કરો છો, અને સ્કેન પહેલાં દરેક હોલ્ડિંગ તપાસો છો."],
+    ["Read-only by design", "सिर्फ़ पढ़ने के लिए", "ફક્ત વાંચવા માટે"],
+    ["Your statement is read inside your browser. Nobody can buy, sell or redeem with it.", "आपका स्टेटमेंट आपके ब्राउज़र में ही पढ़ा जाता है। इससे कोई खरीद, बिक्री या रिडीम नहीं कर सकता।", "તમારું સ્ટેટમેન્ટ તમારા બ્રાઉઝરમાં જ વંચાય છે. તેનાથી કોઈ ખરીદી, વેચાણ કે રિડીમ કરી શકતું નથી."],
+    ["Nothing is collected until you upload a CAS, which is read in your browser, or type your holdings in.", "जब तक आप CAS अपलोड न करें (जो आपके ब्राउज़र में पढ़ा जाता है) या होल्डिंग्स न लिखें, कुछ भी नहीं लिया जाता।", "તમે CAS અપલોડ કરો (જે તમારા બ્રાઉઝરમાં વંચાય છે) અથવા હોલ્ડિંગ્સ લખો ત્યાં સુધી કંઈ લેવાતું નથી."],
+    ["Example portfolio", "उदाहरण पोर्टफोलियो", "ઉદાહરણ પોર્ટફોલિયો"],
+    ["Share score", "स्कोर शेयर करें", "સ્કોર શેર કરો"],
+    ["Shares your score only, never your holdings", "सिर्फ़ आपका स्कोर शेयर होता है, होल्डिंग्स कभी नहीं", "ફક્ત તમારો સ્કોર શેર થાય છે, હોલ્ડિંગ્સ ક્યારેય નહીં"],
+    ["Report sections", "रिपोर्ट के हिस्से", "રિપોર્ટના વિભાગો"],
+    ["Summary", "सारांश", "સારાંશ"],
+    ["Charts", "चार्ट", "ચાર્ટ"],
+    ["Top 3 actions", "3 ज़रूरी कदम", "3 મુખ્ય પગલાં"],
+    ["Better options", "बेहतर विकल्प", "વધુ સારા વિકલ્પો"],
+    ["Your advisor", "आपके सलाहकार", "તમારા સલાહકાર"],
+    ["A registered NJ advisor near you calls you back", "आपके पास के रजिस्टर्ड NJ सलाहकार आपको कॉल करेंगे", "તમારી નજીકના રજિસ્ટર્ડ NJ સલાહકાર તમને કૉલ કરશે"],
+    ["Your portfolio is in good shape.", "आपका पोर्टफोलियो अच्छी हालत में है।", "તમારો પોર્ટફોલિયો સારી સ્થિતિમાં છે."],
+    ["Your portfolio is good. A few changes can make it better.", "आपका पोर्टफोलियो अच्छा है। कुछ बदलाव इसे और बेहतर बना सकते हैं।", "તમારો પોર્ટફોલિયો સારો છે. થોડા ફેરફાર તેને વધુ સારો બનાવી શકે."],
+    ["Next week", "अगले हफ़्ते", "આવતા અઠવાડિયે"],
+    ["Search your fund above to add it", "अपना फंड जोड़ने के लिए ऊपर खोजें", "તમારું ફંડ ઉમેરવા ઉપર શોધો"],
+    ["Searching AMFI schemes…", "AMFI स्कीमें खोज रहे हैं…", "AMFI સ્કીમો શોધી રહ્યા છીએ…"],
+    ["No matching scheme", "कोई मिलती-जुलती स्कीम नहीं मिली", "મળતી આવતી કોઈ સ્કીમ મળી નહીં"],
+    ["Fund search is not available right now. Please try again.", "फंड खोज अभी उपलब्ध नहीं है। कृपया फिर कोशिश करें।", "ફંડ શોધ હમણાં ઉપલબ્ધ નથી. કૃપા કરીને ફરી પ્રયાસ કરો."],
+    ["Loading NAV history…", "NAV का इतिहास ला रहे हैं…", "NAVનો ઇતિહાસ લાવી રહ્યા છીએ…"],
+    ["Could not load this scheme. Try again.", "यह स्कीम लोड नहीं हो सकी। फिर कोशिश करें।", "આ સ્કીમ લોડ થઈ શકી નહીં. ફરી પ્રયાસ કરો."],
+    ["Enter your name and a valid 10-digit mobile number", "अपना नाम और सही 10 अंकों का मोबाइल नंबर भरें", "તમારું નામ અને સાચો 10 અંકનો મોબાઇલ નંબર લખો"],
+    ["Too many requests. Please wait a few minutes and try again.", "बहुत ज़्यादा अनुरोध हो गए। कुछ मिनट रुककर फिर कोशिश करें।", "ઘણી બધી વિનંતીઓ થઈ. થોડી મિનિટ રાહ જોઈને ફરી પ્રયાસ કરો."],
+    ["Could not send the OTP right now. Please try again in a minute", "OTP अभी नहीं भेजा जा सका। एक मिनट बाद फिर कोशिश करें", "OTP હમણાં મોકલી શકાયો નહીં. એક મિનિટ પછી ફરી પ્રયાસ કરો"],
+    ["Please wait 30 seconds before asking for another OTP", "दूसरा OTP माँगने से पहले 30 सेकंड रुकें", "બીજો OTP માંગતા પહેલાં 30 સેકન્ડ રાહ જુઓ"],
+    ["Too many OTP requests. Try again in an hour", "OTP के लिए बहुत ज़्यादा अनुरोध। एक घंटे बाद फिर कोशिश करें", "OTP માટે ઘણી વિનંતીઓ થઈ. એક કલાક પછી ફરી પ્રયાસ કરો"],
+    ["Crash test", "क्रैश टेस्ट", "ક્રૅશ ટેસ્ટ"],
+    ["what past market falls would do to this portfolio today", "पिछली बाज़ार गिरावटें आज इस पोर्टफोलियो पर क्या असर डालतीं", "ભૂતકાળના બજારના ઘટાડા આજે આ પોર્ટફોલિયો પર શું અસર કરે"],
+    ["2008 global financial crisis", "2008 का वैश्विक वित्तीय संकट", "2008ની વૈશ્વિક નાણાકીય કટોકટી"],
+    ["2020 Covid crash", "2020 की कोविड गिरावट", "2020નો કોવિડ ઘટાડો"],
+    ["2024-25 correction", "2024-25 की गिरावट", "2024-25નો ઘટાડો"],
+    ["An illustration, not a forecast. It assumes your equity falls as much as the Nifty 50 did and everything else holds its value. Mid and small caps often fall more.", "यह एक उदाहरण है, अनुमान नहीं। इसमें माना गया है कि आपका इक्विटी हिस्सा निफ्टी 50 जितना गिरे और बाकी की कीमत वही रहे। मिड और स्मॉल कैप अक्सर ज़्यादा गिरते हैं।", "આ એક ઉદાહરણ છે, આગાહી નહીં. તેમાં માન્યું છે કે તમારી ઇક્વિટી નિફ્ટી 50 જેટલી ઘટે અને બાકીનાની કિંમત એ જ રહે. મિડ અને સ્મોલ કૅપ ઘણી વાર વધુ ઘટે છે."],
+    ["Good to know", "जानने योग्य बातें", "જાણવા જેવું"],
+    ["Questions before you", "सवाल, स्कैन से", "પ્રશ્નો, સ્કેન"],
+    ["scan", "पहले", "પહેલાં"],
+    ["Common questions", "आम सवाल", "સામાન્ય પ્રશ્નો"],
+    ["Is the scan really free?", "क्या स्कैन सच में मुफ़्त है?", "શું સ્કેન ખરેખર મફત છે?"],
+    ["Yes. The scan, the report and the call with an NJ advisor are free, and you don't have to invest anything.", "हाँ। स्कैन, रिपोर्ट और NJ सलाहकार के साथ कॉल मुफ़्त है, और आपको कुछ भी निवेश करना ज़रूरी नहीं है।", "હા. સ્કેન, રિપોર્ટ અને NJ સલાહકાર સાથેનો કૉલ મફત છે, અને તમારે કંઈ રોકાણ કરવું જરૂરી નથી."],
+    ["What do I need for a scan?", "स्कैन के लिए क्या चाहिए?", "સ્કેન માટે શું જોઈએ?"],
+    ["Your Consolidated Account Statement (CAS) from CAMS, KFintech, NSDL or CDSL, or just the names and amounts of what you hold. FDs, bonds, stocks and gold can be typed in.", "CAMS, KFintech, NSDL या CDSL का कंसोलिडेटेड अकाउंट स्टेटमेंट (CAS), या बस आपके निवेश के नाम और रकम। FD, बॉन्ड, शेयर और सोना खुद लिख सकते हैं।", "CAMS, KFintech, NSDL અથવા CDSLનું કન્સોલિડેટેડ અકાઉન્ટ સ્ટેટમેન્ટ (CAS), અથવા ફક્ત તમારાં રોકાણનાં નામ અને રકમ. FD, બોન્ડ, શેર અને સોનું જાતે લખી શકાય."],
+    ["Is my statement uploaded anywhere?", "क्या मेरा स्टेटमेंट कहीं अपलोड होता है?", "શું મારું સ્ટેટમેન્ટ ક્યાંય અપલોડ થાય છે?"],
+    ["No. The PDF is read inside your browser. Only the holdings go to NJ's server, to write your report and save your scan.", "नहीं। PDF आपके ब्राउज़र में ही पढ़ी जाती है। सिर्फ़ होल्डिंग्स NJ के सर्वर पर जाती हैं, ताकि आपकी रिपोर्ट लिखी जाए और स्कैन सेव हो।", "ના. PDF તમારા બ્રાઉઝરમાં જ વંચાય છે. ફક્ત હોલ્ડિંગ્સ NJના સર્વર પર જાય છે, જેથી તમારો રિપોર્ટ લખાય અને સ્કેન સેવ થાય."],
+    ["How is my score worked out?", "मेरा स्कोर कैसे निकाला जाता है?", "મારો સ્કોર કેવી રીતે ગણાય છે?"],
+    ["You start at 100. Points come off for high costs, overlapping funds, weak returns, a mix that doesn't suit your goal, and a goal you are not on track for. The report shows the points kept in each check.", "शुरुआत 100 से होती है। ज़्यादा खर्च, एक जैसे फंड, कमज़ोर रिटर्न, लक्ष्य से मेल न खाने वाले मिश्रण और पीछे चल रहे लक्ष्य पर अंक कटते हैं। रिपोर्ट हर जाँच में बचे अंक दिखाती है।", "શરૂઆત 100થી થાય છે. વધુ ખર્ચ, એકસરખાં ફંડ, નબળું વળતર, લક્ષ્યને ન અનુકૂળ મિશ્રણ અને પાછળ ચાલતા લક્ષ્ય માટે પોઇન્ટ કપાય છે. રિપોર્ટ દરેક તપાસમાં બચેલા પોઇન્ટ બતાવે છે."],
+    ["How long is my data kept?", "मेरा डेटा कब तक रखा जाता है?", "મારો ડેટા ક્યાં સુધી રાખવામાં આવે છે?"],
+    ["30 days. After that your saved scans are deleted. You can delete a scan yourself at any time from your previous scans.", "30 दिन। उसके बाद आपके सेव किए स्कैन हटा दिए जाते हैं। आप अपने पिछले स्कैन में जाकर कभी भी कोई स्कैन खुद हटा सकते हैं।", "30 દિવસ. ત્યાર પછી તમારાં સેવ કરેલાં સ્કેન કાઢી નાખવામાં આવે છે. તમે તમારાં અગાઉનાં સ્કેનમાંથી ગમે ત્યારે જાતે સ્કેન કાઢી શકો છો."],
+    ["Will WealthGenix tell me what to buy or sell?", "क्या WealthGenix बताएगा कि क्या खरीदें या बेचें?", "શું WealthGenix કહેશે કે શું ખરીદવું કે વેચવું?"],
+    ["No. The scan is educational. Specific recommendations come only from an AMFI-registered NJ advisor, after talking to you.", "नहीं। स्कैन सिर्फ़ जानकारी के लिए है। खास सलाह केवल AMFI-रजिस्टर्ड NJ सलाहकार, आपसे बात करने के बाद देते हैं।", "ના. સ્કેન ફક્ત માહિતી માટે છે. ચોક્કસ સલાહ ફક્ત AMFI-રજિસ્ટર્ડ NJ સલાહકાર, તમારી સાથે વાત કર્યા પછી આપે છે."],
   ];
   D.forEach(([en, hi, gu]) => { I.DICT[en.replace(/\s+/g, " ").trim()] = [hi, gu]; });
 
   // ---------------------------------------------------------------- templates
   Object.assign(I.TPL, {
+    "lead.title": ["Fix this with {n}", "{n} के साथ इसे ठीक करें", "{n} સાથે આ સુધારો"],
+    "share.text": ["My portfolio scored {s}/100 on the free NJ WealthGenix health check. Check yours in 30 seconds:", "मुफ़्त NJ WealthGenix हेल्थ चेक में मेरे पोर्टफोलियो को {s}/100 मिले। अपना 30 सेकंड में जाँचें:", "મફત NJ WealthGenix હેલ્થ ચેકમાં મારા પોર્ટફોલિયોને {s}/100 મળ્યા. તમારો 30 સેકન્ડમાં તપાસો:"],
+    "crash.fell": ["Nifty 50 fell about {p}%", "निफ्टी 50 करीब {p}% गिरा", "નિફ્ટી 50 લગભગ {p}% ઘટ્યો"],
+    "crash.left": ["₹{v} left, down {p}%", "₹{v} बचते, {p}% कम", "₹{v} બચે, {p}% ઓછા"],
+    "crash.tip": ["₹{l} left of ₹{v}", "₹{v} में से ₹{l} बचते", "₹{v}માંથી ₹{l} બચે"],
+    "crash.cap": ["₹{e} of your ₹{v} is in equity. That is the part a market fall would hit.", "आपके ₹{v} में से ₹{e} इक्विटी में है। बाज़ार गिरने पर असर इसी हिस्से पर पड़ेगा।", "તમારા ₹{v}માંથી ₹{e} ઇક્વિટીમાં છે. બજાર ઘટે ત્યારે અસર આ ભાગ પર પડે."],
+    "crash.soon": ["₹{e} of your ₹{v} is in equity, and your goal is only {n} years away. After a big fall there may not be enough time to recover.", "आपके ₹{v} में से ₹{e} इक्विटी में है, और लक्ष्य सिर्फ़ {n} साल दूर है। बड़ी गिरावट के बाद संभलने का समय शायद न मिले।", "તમારા ₹{v}માંથી ₹{e} ઇક્વિટીમાં છે, અને લક્ષ્ય ફક્ત {n} વર્ષ દૂર છે. મોટા ઘટાડા પછી સુધરવાનો પૂરતો સમય કદાચ ન મળે."],
     // login and saved scans (js/account.js)
     "otp.sent": ["We sent a one-time password to {m}.", "हमने {m} पर वन-टाइम पासवर्ड भेजा है।", "અમે {m} પર વન-ટાઇમ પાસવર્ડ મોકલ્યો છે."],
     "otp.digit": ["OTP digit {n}", "OTP का अंक {n}", "OTPનો અંક {n}"],
@@ -1016,14 +1079,15 @@
         summary = W.sNJ(winners.length, perf.length, goal);
         nj_message = a.njUnderperformers.length ? W.mNJreview(a.njUnderperformers.map(p => p.fund).join(", ")) : W.mNJkeep();
       } else if (a.status === "mixed") {
-        headline = W.hMixed(first, a.score);
-        summary = W.sMixed(a.njShare, extra > 0 ? fmt(extra) : null, trailing.length);
+        const njLags = a.njUnderperformers.length > 0, others = trailing.filter(p => !p.nj).length;
+        headline = !a.actions.length ? W.hClean(first, a.score) : njLags || !others ? W.hFixes(first, a.score, Math.min(3, a.actions.length)) : W.hMixed(first, a.score);
+        summary = W.sMixed(a.njShare, !njLags, extra > 0 ? fmt(extra) : null, trailing.length);
         nj_message = W.mMixed();
       } else {
-        headline = W.hNon(first, a.score, Math.min(3, a.actions.length));
+        headline = a.actions.length ? W.hNon(first, a.score, Math.min(3, a.actions.length)) : W.hClean(first, a.score);
         summary = W.sNon(a.totals.funds, fmt(a.totals.value), trailing.length, trailing[0] && trailing[0].benchmark, c.overlap.data.pairs.length > 0,
-          !!(c.fixedIncome && c.fixedIncome.severity !== "good"), !!(c.concentration && c.concentration.severity !== "good"), fmt(extra));
-        nj_message = W.mNon();
+          !!(c.fixedIncome && c.fixedIncome.severity !== "good"), !!(c.concentration && c.concentration.severity !== "good"), extra > 0 ? fmt(extra) : null);
+        nj_message = a.actions.length ? W.mNon() : W.mClean();
       }
       const cd = c.cost.data, od = c.overlap.data, al = c.allocation.data, gd = c.goal.data;
       const insights = {
@@ -1080,7 +1144,7 @@
           default: return { title: x.title, why: x.detail };
         }
       });
-      while (actions.length < 3 && a.status !== "non_nj") actions.push(W.pads[actions.length]);
+      while (actions.length < 3) actions.push(W.pads[actions.length]);
       const reasons = a.njSuggestions.map(s => {
         const tail = s.withCagr3 != null ? " " + W.rWith(s.withName, s.withCagr3, s.withTer) : "";
         if (s.with && (s.kind === "mf" || s.kind === "stock" || s.kind === "ipo"))
@@ -1105,8 +1169,11 @@
     hMixed: (n, s) => `${n}, आपका पोर्टफोलियो ${s}/100 पर है। आपका NJ फंड अच्छा चल रहा है, बाकी पैसा रिस रहा है।`,
     hNon: (n, s, k) => `${n}, आपका पोर्टफोलियो ${s}/100 पर है, और हमें ${k} जगह पैसों का रिसाव मिला।`,
     sNJ: (w, n, g) => `आपका सारा पैसा NJ Mutual Fund स्कीमों में है, और ${n} में से ${w} अपने बेंचमार्क के बराबर या आगे हैं। लागत कम है और आप ${g} के लक्ष्य की राह पर हैं।`,
-    sMixed: (p, x, tr) => `आपका ${p}% पैसा NJ के पास है और अच्छा कर रहा है। बाकी फंड पर ${x ? `हर साल ₹${x} अतिरिक्त फीस लग रही है` : "बचने लायक जोखिम हैं"}${tr ? ` और उनमें से ${tr} बेंचमार्क से पीछे हैं` : ""}।`,
-    sNon: (n, v, tr, bm, ov, fi, cc, x) => `आपके ${n} निवेश हैं, कुल ₹${v}। ${tr ? `${tr} निवेश ${bm} से पीछे है, ` : ""}${ov ? "कई फंड एक जैसे शेयर रखते हैं, " : ""}${fi ? "कुछ FD या बॉन्ड टैक्स के बाद महँगाई से कम कमाते हैं या क्रेडिट जोखिम रखते हैं, " : ""}${cc ? "कुछ शेयर या IPO का वज़न ज़्यादा है, " : ""}और आप ज़रूरत से करीब ₹${x} सालाना ज़्यादा फीस दे रहे हैं।`,
+    sMixed: (p, ok, x, tr) => `आपका ${p}% पैसा NJ के पास है${ok ? " और अच्छा कर रहा है" : ""}। ${x ? `आपके फंड पर हर साल ₹${x} अतिरिक्त फीस लग रही है` : "आपके फंड का खर्च मिलते-जुलते फंड के बराबर है"}${tr ? ` और ${tr} निवेश बेंचमार्क से पीछे हैं` : ""}।`,
+    hClean: (n, s) => `${n}, आपका पोर्टफोलियो ${s}/100 पर है, और कोई बड़ी कमी नहीं मिली।`,
+    hFixes: (n, s, k) => `${n}, आपका पोर्टफोलियो ${s}/100 पर है। ${k} सुधार इसे और मज़बूत बनाएँगे।`,
+    mClean: () => `इसे ऐसे ही बनाए रखें: NJ सलाहकार साल में एक बार इसका रिव्यू कर सकते हैं और किसी भी फंड हाउस की स्कीम में और निवेश करने में मदद कर सकते हैं।`,
+    sNon: (n, v, tr, bm, ov, fi, cc, x) => `आपके ${n} निवेश हैं, कुल ₹${v}। ${tr ? `${tr} निवेश ${bm} से पीछे है, ` : ""}${ov ? "कई फंड एक जैसे शेयर रखते हैं, " : ""}${fi ? "कुछ FD या बॉन्ड टैक्स के बाद महँगाई से कम कमाते हैं या क्रेडिट जोखिम रखते हैं, " : ""}${cc ? "कुछ शेयर या IPO का वज़न ज़्यादा है, " : ""}${x ? `और आप ज़रूरत से करीब ₹${x} सालाना ज़्यादा फीस दे रहे हैं।` : "आपके फंड का खर्च मिलते-जुलते फंड के बराबर है।"}`,
     mNJreview: f => `NJ पार्टनर के साथ एक छोटा रिव्यू ${f} को फिर से आगे ला सकता है।`,
     mNJkeep: () => "ऐसे ही चलते रहें। आपके NJ पार्टनर SIP बढ़ाने और ज़िंदगी बदलने पर योजना को सही राह पर रखने में मदद कर सकते हैं।",
     mMixed: () => `बाकी निवेश भी एक जगह लाएँ: NJ सलाहकार किसी भी फंड हाउस की स्कीम में निवेश और कमज़ोर फंड के बेहतर विकल्प चुनने में मदद करेंगे। मुफ़्त में NJ सलाहकार से संपर्क करें और अपना पोर्टफोलियो बढ़ाएँ।`,
@@ -1171,9 +1238,9 @@
     pads: [
       { title: "हर साल SIP 10% बढ़ाएँ", why: "सालाना बढ़ोतरी योजना को महँगाई और आमदनी से आगे रखती है।" },
       { title: "साल में एक बार NJ पार्टनर से रिव्यू", why: "छोटा सालाना रिव्यू आपके मिश्रण को लक्ष्य के मुताबिक रखता है।" },
-      { title: "टैक्स बचाने वाली NJ ELSS SIP जोड़ें", why: "पुरानी व्यवस्था में इक्विटी में रहते हुए टैक्स बचाएँ।" },
+      { title: "6 महीने का खर्च अलग रखें", why: "तुरंत निकाला जा सकने वाला पैसा हो तो अचानक ज़रूरत में गलत समय पर निवेश नहीं बेचना पड़ता।" },
     ],
-    rWith: (n, r, t) => `${n}: 3 साल में ${r}% सालाना, खर्च अनुपात ${t}%।`,
+    rWith: (n, r, t) => `${n}: 3 साल में ${r}% सालाना${t != null ? `, खर्च अनुपात ${t}%` : ""}।`,
     rTrail: () => "क्यों: बेंचमार्क से पीछे है।",
     rDup: () => "क्यों: दूसरे फंड जैसे ही शेयर रखता है।",
     rCost: () => "क्यों: लागत ज़्यादा है।",
@@ -1195,8 +1262,11 @@
     hMixed: (n, s) => `${n}, તમારો પોર્ટફોલિયો ${s}/100 પર છે. તમારું NJ ફંડ સારું ચાલે છે, બાકીના પૈસા લીક થાય છે.`,
     hNon: (n, s, k) => `${n}, તમારો પોર્ટફોલિયો ${s}/100 પર છે, અને અમને ${k} જગ્યાએ પૈસાનું લીકેજ મળ્યું.`,
     sNJ: (w, n, g) => `તમારા બધા પૈસા NJ Mutual Fund સ્કીમમાં છે, અને ${n}માંથી ${w} તેમના બેન્ચમાર્કની બરાબર કે આગળ છે. ખર્ચ ઓછો છે અને તમે ${g}ના લક્ષ્યના માર્ગે છો.`,
-    sMixed: (p, x, tr) => `તમારા ${p}% પૈસા NJ પાસે છે અને સારું કરે છે. બાકીના ફંડ પર ${x ? `દર વર્ષે ₹${x} વધારાની ફી લાગે છે` : "ટાળી શકાય તેવાં જોખમો છે"}${tr ? ` અને તેમાંથી ${tr} બેન્ચમાર્કથી પાછળ છે` : ""}.`,
-    sNon: (n, v, tr, bm, ov, fi, cc, x) => `તમારા ${n} રોકાણ છે, કુલ ₹${v}. ${tr ? `${tr} રોકાણ ${bm}થી પાછળ છે, ` : ""}${ov ? "ઘણાં ફંડ એક જ શેર રાખે છે, " : ""}${fi ? "કેટલીક FD કે બોન્ડ ટેક્સ પછી મોંઘવારીથી ઓછું કમાય છે અથવા ક્રેડિટ જોખમ ધરાવે છે, " : ""}${cc ? "કેટલાક શેર કે IPOનું વજન વધારે છે, " : ""}અને તમે જરૂર કરતાં વર્ષે આશરે ₹${x} વધુ ફી ચૂકવો છો.`,
+    sMixed: (p, ok, x, tr) => `તમારા ${p}% પૈસા NJ પાસે છે${ok ? " અને સારું કરે છે" : ""}. ${x ? `તમારાં ફંડ પર દર વર્ષે ₹${x} વધારાની ફી લાગે છે` : "તમારાં ફંડનો ખર્ચ સરખાં ફંડ જેટલો જ છે"}${tr ? ` અને ${tr} રોકાણ બેન્ચમાર્કથી પાછળ છે` : ""}.`,
+    hClean: (n, s) => `${n}, તમારો પોર્ટફોલિયો ${s}/100 પર છે, અને કોઈ મોટી ખામી મળી નથી.`,
+    hFixes: (n, s, k) => `${n}, તમારો પોર્ટફોલિયો ${s}/100 પર છે. ${k} સુધારા તેને વધુ મજબૂત બનાવશે.`,
+    mClean: () => `આમ જ જાળવી રાખો: NJ સલાહકાર વર્ષમાં એક વાર તેનો રિવ્યૂ કરી શકે અને કોઈ પણ ફંડ હાઉસની સ્કીમમાં વધુ રોકાણ કરવામાં મદદ કરી શકે.`,
+    sNon: (n, v, tr, bm, ov, fi, cc, x) => `તમારા ${n} રોકાણ છે, કુલ ₹${v}. ${tr ? `${tr} રોકાણ ${bm}થી પાછળ છે, ` : ""}${ov ? "ઘણાં ફંડ એક જ શેર રાખે છે, " : ""}${fi ? "કેટલીક FD કે બોન્ડ ટેક્સ પછી મોંઘવારીથી ઓછું કમાય છે અથવા ક્રેડિટ જોખમ ધરાવે છે, " : ""}${cc ? "કેટલાક શેર કે IPOનું વજન વધારે છે, " : ""}${x ? `અને તમે જરૂર કરતાં વર્ષે આશરે ₹${x} વધુ ફી ચૂકવો છો.` : "તમારાં ફંડનો ખર્ચ સરખાં ફંડ જેટલો જ છે."}`,
     mNJreview: f => `NJ પાર્ટનર સાથે એક નાનો રિવ્યૂ ${f}ને ફરી આગળ લાવી શકે.`,
     mNJkeep: () => "આમ જ ચાલુ રાખો. તમારા NJ પાર્ટનર SIP વધારવામાં અને જીવન બદલાય ત્યારે યોજનાને સાચા માર્ગે રાખવામાં મદદ કરી શકે.",
     mMixed: () => `બાકીનું રોકાણ પણ એક જગ્યાએ લાવો: NJ સલાહકાર કોઈ પણ ફંડ હાઉસની સ્કીમમાં રોકાણ અને નબળા ફંડના વધુ સારા વિકલ્પ પસંદ કરવામાં મદદ કરશે. મફતમાં NJ સલાહકારનો સંપર્ક કરો અને તમારો પોર્ટફોલિયો વધારો.`,
@@ -1261,9 +1331,9 @@
     pads: [
       { title: "દર વર્ષે SIP 10% વધારો", why: "વાર્ષિક વધારો યોજનાને મોંઘવારી અને આવકથી આગળ રાખે છે." },
       { title: "વર્ષમાં એક વાર NJ પાર્ટનર સાથે રિવ્યૂ", why: "નાનો વાર્ષિક રિવ્યૂ તમારા મિશ્રણને લક્ષ્ય મુજબ રાખે છે." },
-      { title: "ટેક્સ બચાવતી NJ ELSS SIP ઉમેરો", why: "જૂની વ્યવસ્થામાં ઇક્વિટીમાં રહીને ટેક્સ બચાવો." },
+      { title: "6 મહિનાનો ખર્ચ અલગ રાખો", why: "તરત મળી શકે તેવા પૈસા હોય તો અચાનક જરૂરમાં ખોટા સમયે રોકાણ વેચવું પડતું નથી." },
     ],
-    rWith: (n, r, t) => `${n}: 3 વર્ષમાં ${r}% વાર્ષિક, ખર્ચ ગુણોત્તર ${t}%.`,
+    rWith: (n, r, t) => `${n}: 3 વર્ષમાં ${r}% વાર્ષિક${t != null ? `, ખર્ચ ગુણોત્તર ${t}%` : ""}.`,
     rTrail: () => "કેમ: બેન્ચમાર્કથી પાછળ છે.",
     rDup: () => "કેમ: બીજા ફંડ જેવા જ શેર રાખે છે.",
     rCost: () => "કેમ: ખર્ચ વધારે છે.",

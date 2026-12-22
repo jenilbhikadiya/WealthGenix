@@ -140,7 +140,7 @@
   }
   async function mountSwitcher() {
     const right = document.querySelector(".nav-right");
-    if (!right) return;
+    if (!right || USER) return; // a demo switch: real visitors get their role from the NJ app that opens the page
     const wrap = document.createElement("div");
     wrap.className = "role-wrap";
     wrap.innerHTML = `<label class="role-sel" title="Who is using WealthGenix (demo switch)"><span>View as</span>

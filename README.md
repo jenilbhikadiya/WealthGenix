@@ -22,6 +22,6 @@ login and saved scans, so no other server is needed.
 - Without a `.env` the AI runs in an offline demo mode. To use a hosted model, set
   `XRAY_LLM_BASE_URL`, `XRAY_LLM_API_KEY` and `XRAY_LLM_MODEL`.
 
-More details in [`web/README.md`](web/README.md).
+More details in [`web/README.md`](web/README.md). Before a public deploy, read its **Going live** section.
 
 All fund data is illustrative; non-NJ fund names are fictional.

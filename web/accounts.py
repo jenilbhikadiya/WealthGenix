@@ -16,9 +16,16 @@ separate backend later by setting XRAY_BACKEND_URL:
 
 Errors come back as {"error": "..."} with the right HTTP status.
 
-For now there is one static demo user (XRAY_DEMO_MOBILE / XRAY_DEMO_OTP,
-default 9876543210 / 1234) and no SMS is sent. A verified OTP returns a random
-bearer token; only its SHA-256 is stored. Data lives in XRAY_DB_FILE
+Two ways to log in:
+- With an SMS gateway (XRAY_SMS_URL) every Indian mobile can log in with a random
+  6-digit OTP sent by SMS, and the demo user is off unless XRAY_DEMO_MOBILE is set.
+- Without one there is a single shared demo user (XRAY_DEMO_MOBILE /
+  XRAY_DEMO_OTP, default 9876543210 / 1234) and no SMS is sent: demos only,
+  because everybody who uses it sees the same saved scans.
+Saved scans are deleted XRAY_SCAN_DAYS (default 30) days after the scan, as the
+consent screen promises.
+
+A verified OTP returns a random bearer token; only its SHA-256 is stored. Data lives in XRAY_DB_FILE
 (default web/data/wealthgenix.db). Portfolio data never leaves this server.
 """
 import hashlib
@@ -28,7 +35,10 @@ import os
 import re
 import secrets
 import sqlite3
+import sys
 import threading
+import time
+import urllib.request
 import uuid
 from datetime import datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
@@ -38,6 +48,9 @@ ROOT = Path(__file__).resolve().parent
 
 MAX_TRIES = 5
 OTP_TTL = timedelta(minutes=5)
+OTP_GAP = 30          # seconds before the same mobile can ask for another SMS
+OTP_PER_HOUR = 6      # SMS per mobile per hour
+SMS_TEXT = "{otp} is your NJ WealthGenix OTP. It is valid for 5 minutes. Do not share it with anyone."
 MAX_JSON = 4 * 1024 * 1024
 SOURCES = {"aa", "upload", "manual", "sample", "family", "ewealth", "other"}
 IGNORED = {"avatar", "id", "name", "tagline", "sampleLabel"}  # display-only: a new name is not a new portfolio
@@ -77,6 +90,22 @@ def normalise(mobile):
 
 def mask(mobile):
     return mobile if not mobile or len(mobile) < 4 else "+91 ••••••" + mobile[-4:]
+
+
+# ---------------------------------------------------------------- SMS
+def send_sms(mobile, otp):
+    """POST the OTP to NJ's SMS gateway (or a small adapter in front of it):
+    {"mobile": "91XXXXXXXXXX", "otp": "123456", "message": "..."} with the key as
+    a bearer token. Any 2xx answer means it was accepted."""
+    env = os.environ.get
+    text = (env("XRAY_SMS_TEXT") or SMS_TEXT).replace("{otp}", otp)
+    headers = {"Content-Type": "application/json"}
+    if env("XRAY_SMS_API_KEY"):
+        headers["Authorization"] = "Bearer " + env("XRAY_SMS_API_KEY")
+    req = urllib.request.Request(env("XRAY_SMS_URL"), method="POST", headers=headers,
+                                 data=json.dumps({"mobile": "91" + mobile, "otp": otp, "message": text}).encode())
+    with urllib.request.urlopen(req, timeout=10) as r:
+        r.read(2000)
 
 
 # ---------------------------------------------------------------- fingerprint
@@ -136,14 +165,18 @@ class Store:
         p = Path(os.environ.get("XRAY_DB_FILE") or ROOT / "data" / "wealthgenix.db")
         return p if p.is_absolute() else ROOT / p
 
-    def __init__(self, path=None, demo_mobile=None, demo_otp=None, demo_name=None, session_days=None):
+    def __init__(self, path=None, demo_mobile=None, demo_otp=None, demo_name=None, session_days=None, sms=None, scan_days=None):
         env = os.environ.get
         self.path = Path(path) if path else self.default_path()
-        self.demo_mobile = normalise(demo_mobile or env("XRAY_DEMO_MOBILE", "9876543210"))
+        self.sms = sms or (send_sms if env("XRAY_SMS_URL", "").strip() else None)
+        self.demo_mobile = normalise(demo_mobile or env("XRAY_DEMO_MOBILE") or (None if self.sms else "9876543210"))
         self.demo_otp = str(demo_otp or env("XRAY_DEMO_OTP", "1234")).strip()
         self.demo_name = demo_name or env("XRAY_DEMO_NAME", "Demo investor")
         self.session_ttl = timedelta(days=max(1, int(session_days or env("XRAY_SESSION_DAYS", "30"))))
-        self.pending = {}  # mobile -> (expires, tries); in memory like the backend
+        self.scan_ttl = timedelta(days=int(scan_days or env("XRAY_SCAN_DAYS", "30")))  # 0 = keep until deleted
+        self.pending = {}  # mobile -> (expires, tries, otp); in memory like the backend
+        self.sent = {}     # mobile -> times of the last OTP texts
+        self.purged = 0.0
         self.lock = threading.Lock()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.db() as c:
@@ -173,12 +206,39 @@ class Store:
         mobile = normalise(raw_mobile)
         if mobile is None:
             raise ApiError(400, "Enter a valid 10-digit mobile number")
-        if mobile != self.demo_mobile:
+        demo = mobile == self.demo_mobile
+        if not demo and not self.sms:
             raise ApiError(403, "This mobile number is not registered")
+        otp = self.demo_otp if demo else f"{secrets.randbelow(10 ** 6):06d}"
+        if not demo:
+            self._sms_allowed(mobile)
+            try:
+                self.sms(mobile, otp)
+            except (OSError, ValueError) as e:  # URLError and HTTPError are OSErrors
+                sys.stderr.write(f"[accounts] SMS gateway failed: {e!r}\n")
+                raise ApiError(502, "Could not send the OTP right now. Please try again in a minute") from e
         with self.lock:
-            self.pending[mobile] = (now() + OTP_TTL, 0)
-        return {"ok": True, "sentTo": mask(mobile), "length": len(self.demo_otp),
+            t = now()
+            self.pending = {m: p for m, p in self.pending.items() if p[0] > t}
+            self.pending[mobile] = (t + OTP_TTL, 0, otp)
+        return {"ok": True, "sentTo": mask(mobile), "length": len(otp),
                 "expiresInSeconds": int(OTP_TTL.total_seconds())}
+
+    def _sms_allowed(self, mobile):
+        t = time.monotonic()
+        with self.lock:
+            self.sent = {m: v for m, v in self.sent.items() if v[-1] > t - 3600}
+            times = [x for x in self.sent.get(mobile, []) if x > t - 3600]
+            if times and times[-1] > t - OTP_GAP:
+                raise ApiError(429, "Please wait 30 seconds before asking for another OTP")
+            if len(times) >= OTP_PER_HOUR:
+                raise ApiError(429, "Too many OTP requests. Try again in an hour")
+            self.sent[mobile] = times + [t]
+
+    def describe(self):
+        if self.sms:
+            return "SMS OTP for every mobile" + (f", plus the demo user {mask(self.demo_mobile)}" if self.demo_mobile else "")
+        return "DEMO login only, one shared user, no SMS (set XRAY_SMS_URL before real visitors use it)"
 
     def verify(self, raw_mobile, otp):
         mobile = normalise(raw_mobile)
@@ -190,14 +250,15 @@ class Store:
                 self.pending.pop(mobile, None)
                 raise ApiError(410, "OTP expired. Request a new one")
             code = re.sub(r"\D", "", str(otp or ""))
-            if not hmac.compare_digest(code.encode(), self.demo_otp.encode()):
+            if not hmac.compare_digest(code.encode(), p[2].encode()):
                 tries = p[1] + 1
                 if tries >= MAX_TRIES:
                     self.pending.pop(mobile, None)
                     raise ApiError(429, "Too many wrong attempts. Request a new OTP")
-                self.pending[mobile] = (p[0], tries)
+                self.pending[mobile] = (p[0], tries, p[2])
                 raise ApiError(401, f"Wrong OTP. {MAX_TRIES - tries} attempts left")
-            self.pending.pop(mobile, None)
+            if mobile != self.demo_mobile:  # an OTP works once; the demo one is shared, so two people can log in together
+                self.pending.pop(mobile, None)
         token = secrets.token_urlsafe(32)
         t, expires = now(), now() + self.session_ttl
         with self.db() as c:
@@ -237,6 +298,17 @@ class Store:
         return {"ok": True}
 
     # ------------------------------------------------------------ scans
+    def purge(self):
+        """Delete scans past their keeping time and expired sessions (at most once an hour)."""
+        t = time.monotonic()
+        if self.purged and t - self.purged < 3600:
+            return
+        self.purged = t
+        with self.db() as c:
+            if self.scan_ttl:
+                c.execute("DELETE FROM portfolio_scan WHERE created_at < ?", (iso(now() - self.scan_ttl),))
+            c.execute("DELETE FROM app_session WHERE expires_at < ?", (iso(now()),))
+
     @staticmethod
     def _summary(r):
         return {"id": r["id"], "fingerprint": r["fingerprint"], "source": r["source"], "title": r["title"],
@@ -343,6 +415,7 @@ class Store:
             if path == "/api/v1/scans" or path.startswith("/api/v1/scans/"):
                 rest = path[len("/api/v1/scans"):].strip("/")
                 user = self.require(authorization)
+                self.purge()
                 if not rest:
                     if method == "GET":
                         return 200, {"scans": self.list(user)}

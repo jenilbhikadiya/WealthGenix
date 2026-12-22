@@ -46,7 +46,18 @@
   function advisorContact() {
     const p = (current && current.partner) || (EW && EW.partner) || null;
     const line = CFG.advisorLine || {};
-    return { name: p ? p.name : t(line.name || "NJ advisor desk"), phone: (p && p.phone) || line.phone || "" };
+    return { name: p ? p.name : t(line.name || "NJ advisor desk"), phone: realPhone(p && p.phone) || realPhone(line.phone) };
+  }
+  // Placeholder numbers (+91 00000 00000 in config.js) are never offered to call:
+  // the button only shows once a real number is filled in.
+  function realPhone(ph) { const d = String(ph || "").replace(/\D/g, ""); return d.length >= 10 && d.length <= 13 && !/0{6}/.test(d) ? String(ph) : ""; }
+  // The partner for a report. The partners in config.js with an ARN-0000xx number are
+  // demo people: real visitors get the NJ advisor desk instead of a made-up name and rating.
+  const DESK = { name: (CFG.advisorLine || {}).name || "NJ advisor desk", desk: true, phone: (CFG.advisorLine || {}).phone || "" };
+  function partnerFor(city) {
+    if (EW) return EW.partner;
+    const list = CFG.partners.filter(p => !USER || !/^ARN-0{3,}/i.test(p.arn || ""));
+    return list.find(p => p.city.toLowerCase() === String(city || "").trim().toLowerCase()) || list[0] || DESK;
   }
   function phoneLabel(ph) {
     const d = String(ph || "").replace(/[^\d+]/g, "");
@@ -106,6 +117,9 @@
   // ---------------------------------------------------------- manual form
   function fundOptions(sel) {
     const opt = f => `<option value="${f.id}" ${f.id === sel ? "selected" : ""}>${esc(f.name)} · ${esc(f.category)}</option>`;
+    // Real visitors choose from real schemes only: the ones they add with the AMFI
+    // search (or a statement), never the fictional demo funds in config.js.
+    if (USER) return `<option value="" ${sel ? "" : "selected"}>${esc(t("Search your fund above to add it"))}</option>${CFG.funds.filter(f => f.isLive || f.amfiCode || f.nj).map(opt).join("")}`;
     return `<optgroup label="NJ Mutual Fund">${CFG.funds.filter(f => f.nj).map(opt).join("")}</optgroup>
             <optgroup label="Other funds">${CFG.funds.filter(f => !f.nj).map(opt).join("")}</optgroup>`;
   }
@@ -129,7 +143,9 @@
         <label class="check x-nj"><input type="checkbox" name="viaNJ" ${h.viaNJ ? "checked" : ""} /> Held via NJ</label>
       </div>`;
     const kindSel = row.querySelector("[name=kind]");
-    kindSel.onchange = () => { row.dataset.kind = kindSel.value; };
+    const need = () => { row.querySelector("[name=fund]").required = kindSel.value === "mf"; }; // a hidden required field would block the form
+    kindSel.onchange = () => { row.dataset.kind = kindSel.value; need(); };
+    need();
     row.querySelector(".rm").onclick = () => { if ($$(".h-row").length > 1) row.remove(); };
     $("#holdingRows").appendChild(row);
     if (L.lang !== "en") L.apply(row);
@@ -155,36 +171,39 @@
       if (q.length < 3) { list.hidden = true; return; }
       t = setTimeout(async () => {
         const my = ++seq;
-        list.hidden = false; list.innerHTML = "<li>Searching AMFI schemes…</li>";
+        list.hidden = false; list.innerHTML = `<li>${esc(L.t("Searching AMFI schemes…"))}</li>`;
         try {
           const rows = await window.XRayData.search(q);
           if (my !== seq) return;
-          list.innerHTML = rows.length ? rows.map(r => `<li data-code="${r.code}">${esc(r.name)}<small>#${r.code}</small></li>`).join("") : "<li>No matching scheme</li>";
-        } catch (_) { list.innerHTML = "<li>Live search needs the WealthGenix server and internet access.</li>"; }
+          list.innerHTML = rows.length ? rows.map(r => `<li data-code="${r.code}">${esc(r.name)}<small>#${r.code}</small></li>`).join("") : `<li>${esc(L.t("No matching scheme"))}</li>`;
+        } catch (_) { list.innerHTML = `<li>${esc(L.t("Fund search is not available right now. Please try again."))}</li>`; }
       }, 300);
     });
     list.addEventListener("click", async e => {
       const li = e.target.closest("li[data-code]"); if (!li) return;
-      list.innerHTML = "<li>Loading NAV history…</li>";
+      list.innerHTML = `<li>${esc(L.t("Loading NAV history…"))}</li>`;
       try {
         const f = await window.XRayData.addScheme(+li.dataset.code);
         refreshFundSelects();
-        addRow({ fund: f.id, invested: 100000, value: 100000, years: 3 });
+        // Fill the first mutual fund row that has no fund yet, else add a row.
+        const free = $$(".h-row").find(r => r.dataset.kind === "mf" && !$("[name=fund]", r).value);
+        if (free) $("[name=fund]", free).value = f.id;
+        else addRow({ fund: f.id, invested: 100000, value: 100000, years: 3 });
         toast(`Added ${f.name} · ${f.cagr3}% 3-yr return (AMFI, ${window.XRayData.fmtDate(f.asOf)})`);
         input.value = ""; list.hidden = true;
-      } catch (_) { list.innerHTML = "<li>Could not load this scheme. Try again.</li>"; }
+      } catch (_) { list.innerHTML = `<li>${esc(L.t("Could not load this scheme. Try again."))}</li>`; }
     });
     document.addEventListener("click", e => { if (!e.target.closest("#liveSearch")) list.hidden = true; });
   }
 
   function initManual() {
     initLiveSearch();
-    if (USER) addRow(); // real users start from one row, not a demo portfolio
+    if (USER) addRow({ fund: "", invested: 100000, value: 120000, years: 3 }); // real users start from one row, not a demo portfolio
     else [{ fund: "apex-blue", invested: 300000, value: 360000, years: 3 },
      { kind: "fd", name: "SBI FD", rating: "Bank", rate: 6.5, maturity: 2, invested: 300000, value: 320000, years: 1 },
      { fund: "zenith-value", invested: 200000, value: 212000, years: 3 },
      { fund: "nj-flexi", invested: 150000, value: 215000, years: 3 }].forEach(addRow);
-    $("#addRow").onclick = () => addRow({ fund: "nj-elss", invested: 100000, value: 120000, years: 2 });
+    $("#addRow").onclick = () => addRow({ fund: USER ? "" : "nj-elss", invested: 100000, value: 120000, years: 2 });
     $("#manualForm").addEventListener("submit", e => {
       e.preventDefault();
       run(formInput(), { source: "manual" });
@@ -802,6 +821,7 @@
   }
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
+  let marketReady = Promise.resolve(); // live AMFI returns (js/data.js), set at start-up
   let running = false; // one scan at a time: double clicks and a second tap are ignored
   // opts.source: aa | upload | manual (saved with the scan).
   // Logged in: a portfolio scanned before opens its saved report (no engine,
@@ -815,6 +835,8 @@
         const hit = await ACC.match(input);
         if (hit) { await openSaved(hit.id, { matched: true }); return; }
       }
+      // A scan started right after the page opened waits a little for the live returns.
+      await Promise.race([marketReady, wait(6000)]);
       // Switch ideas use the live AMFI ranking; never hold the scan up for long.
       if (window.XRayData && window.XRayData.loadPicks) await Promise.race([window.XRayData.loadPicks(), wait(4000)]);
       const analysis = E.analyse(input, CFG);
@@ -825,7 +847,7 @@
       const aiPromise = AI.explain(analysis, L.lang, { signal: stopAI.signal });
       await scanAnimation(aiPromise, () => stopAI.abort());
       const ai = await aiPromise;
-      const partner = EW ? EW.partner : CFG.partners.find(p => p.city.toLowerCase() === String(input.city || "").toLowerCase()) || CFG.partners[0];
+      const partner = partnerFor(input.city);
       current = { input, analysis, ai, partner };
       if (ACC && ACC.active) {
         const scan = current;
@@ -852,7 +874,7 @@
     try { scan = await ACC.load(id); } catch (e) { return toast(t("Could not open this scan. Please try again.")); }
     const r = scan.result || {};
     if (!r.analysis || !r.ai) return toast(t("Could not open this scan. Please try again."));
-    current = { input: scan.input, analysis: r.analysis, ai: r.ai, partner: r.partner || CFG.partners[0], savedId: scan.id, savedAt: scan.createdAt };
+    current = { input: scan.input, analysis: r.analysis, ai: r.ai, partner: (!USER && r.partner) || partnerFor(scan.input.city), savedId: scan.id, savedAt: scan.createdAt };
     showReport(true);
     render();
     scrollTo({ top: 0 });
@@ -913,12 +935,15 @@
       ["With NJ", `${a.njShare}%`, a.njShare >= 50 ? "pos" : ""],
     ].map(([l, v, c]) => `<div class="kpi"><small>${t(l)}</small><b class="${c}">${v}</b></div>`).join("");
 
-    // NJ banner
+    // NJ banner: praises the NJ funds only when they keep pace
+    const ck0 = x => (((x.checks || []).find(k => k.key === "performance") || {}).data || {}).funds || [];
     const ban = $("#njBanner");
     if (a.status === "nj_client") {
       ban.innerHTML = `<div class="inner good"><span class="ico">🏆</span><div><b>Great choice. Your money is with NJ.</b><p>${esc(ai.nj_message)}</p></div><button class="btn btn-ghost btn-sm" data-lead>Book a review</button></div>`;
     } else {
-      ban.innerHTML = `<div class="inner push"><span class="ico">💡</span><div><b>${a.status === "mixed" ? "Your NJ fund is working. The rest can do better." : "There is a better way to grow this money."}</b><p>${esc(ai.nj_message)}</p></div><button type="button" class="btn btn-gold btn-sm magnetic" data-lead>${t("Contact an NJ advisor for free")}</button></div>`;
+      ban.innerHTML = `<div class="inner push"><span class="ico">💡</span><div><b>${!a.actions.length ? "Your portfolio is in good shape."
+        : a.status !== "mixed" ? "There is a better way to grow this money."
+        : a.njUnderperformers.length || !ck0(a).some(p => !p.nj && p.verdict === "trailing") ? "Your portfolio is good. A few changes can make it better." : "Your NJ fund is working. The rest can do better."}</b><p>${esc(ai.nj_message)}</p></div><button type="button" class="btn btn-gold btn-sm magnetic" data-lead>${t("Contact an NJ advisor for free")}</button></div>`;
     }
 
     // "Contact an NJ advisor for free" after each feature of the report
@@ -957,13 +982,13 @@
     // partner card
     $("#partnerCard").innerHTML = `
       <span class="eyebrow"><span class="dot"></span> ${t(a.status === "nj_client" ? "Your NJ partner" : "Recommended NJ partner")}</span>
-      <div class="p-top"><span class="avatar">${partner.name.split(" ").map(w => w[0]).join("")}</span><div><b>${esc(partner.name)}</b><small>${esc(partner.firm)} · ${esc(partner.city)} · ${esc(partner.arn)}</small></div></div>
-      <div class="p-stats"><span><b>★ ${partner.rating}</b>rating</span><span><b>${partner.clients}+</b>families</span><span><b>${partner.years} yrs</b>experience</span></div>
+      ${partner.desk ? `<div class="p-top"><span class="avatar">NJ</span><div><b>${esc(t(partner.name))}</b><small>${t("A registered NJ advisor near you calls you back")}</small></div></div>` : `<div class="p-top"><span class="avatar">${partner.name.split(" ").map(w => w[0]).join("")}</span><div><b>${esc(partner.name)}</b><small>${esc(partner.firm)} · ${esc(partner.city)} · ${esc(partner.arn)}</small></div></div>
+      <div class="p-stats"><span><b>★ ${partner.rating}</b>rating</span><span><b>${partner.clients}+</b>families</span><span><b>${partner.years} yrs</b>experience</span></div>`}
       <p class="muted">${esc(ai.partner_pitch)}</p>
       <div class="p-btns">
         <button class="btn btn-primary magnetic" data-lead>Fix this with an NJ partner<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-        <a class="btn btn-ghost" href="tel:${partner.phone}">Call</a>
-        <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/${partner.whatsapp}?text=${encodeURIComponent(f("wa.text", { n: partner.name.split(" ")[0], s: a.score }))}">WhatsApp</a>
+        ${realPhone(partner.phone) ? `<a class="btn btn-ghost" href="tel:${esc(partner.phone)}">Call</a>` : ""}
+        ${realPhone(partner.whatsapp) ? `<a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/${partner.whatsapp}?text=${encodeURIComponent(f("wa.text", { n: partner.name.split(" ")[0], s: a.score }))}">WhatsApp</a>` : ""}
       </div>`;
     wireStoreLinks(rep);
 
@@ -994,6 +1019,7 @@
       $$("#charts .c-body").forEach(el => io.observe(el));
     };
     animateIn();
+    if (initReportNav.mark) requestAnimationFrame(initReportNav.mark);
     M.magnetic(rep); M.tilt(rep);
   }
 
@@ -1093,6 +1119,19 @@
       body: perf.length ? `<div class="bars" id="perfChart">${perf.map(p => hbar({ label: p.fund, sub: `${p.nj ? "<b>NJ</b>" : ""}${p.live ? "<i>● LIVE</i>" : ""}`, w: Math.max(p.cagr3, 0) / pmax * 100, color: vcol(p.verdict),
         marker: p.benchmarkCagr3 / pmax * 100, markerTitle: `${p.benchmark} ${p.benchmarkCagr3}%`, value: `${p.cagr3}%`, tip: `${p.fund}: ${p.cagr3}% · ${p.benchmark} ${p.benchmarkCagr3}%` })).join("")}
         ${legend([["var(--v1)", t("Beating")], ["var(--v3)", t("In line")], ["var(--c-bad)", t("Trailing")], ["var(--ink)", f("bm.legend", { n: esc(CFG.benchmarks.equity.name), v: CFG.benchmarks.equity.cagr3 }), 1]])}</div>` : empty("No holdings with a return to compare yet.") }));
+
+    // Crash test: what past Nifty 50 falls would do to the equity part of this portfolio.
+    const inShares = a.holdings.reduce((s, h) => s + (h.equity || 0) * h.value, 0), yrs = input.goal && input.goal.years;
+    if (inShares > 0 && (CFG.crashes || []).length) {
+      const total = a.totals.value, falls = CFG.crashes.map(c => ({ ...c, loss: inShares * c.fall / 100 }));
+      wide.push(chartCard({ key: "crash", wide: true, title: "Crash test", sub: t("what past market falls would do to this portfolio today"),
+        body: `<div class="crash">${falls.map(c => { const left = total - c.loss, pc = Math.round(c.loss / total * 100);
+          return `<div class="crash-row" title="${esc(f("crash.tip", { l: fmt(left), v: fmt(total) }))}"><div class="cr-top"><b>${esc(t(c.name))}</b><small>${esc(f("crash.fell", { p: c.fall }))}</small></div>
+            <div class="cr-bar"><i class="seg cr-left" data-w="${100 - pc}"></i><i class="seg cr-lost" data-w="${pc}"></i></div>
+            <div class="cr-nums"><b>−₹${fmt(c.loss)}</b><small>${esc(f("crash.left", { v: fmt(left), p: pc }))}</small></div></div>`; }).join("")}</div>
+          <p class="c-cap">${esc(f(yrs && yrs <= 3 && inShares / total > .3 ? "crash.soon" : "crash.cap", { e: fmt(inShares), v: fmt(total), n: yrs }))}</p>
+          <p class="c-cap">${t("An illustration, not a forecast. It assumes your equity falls as much as the Nifty 50 did and everything else holds its value. Mid and small caps often fall more.")}</p>` }));
+    }
 
     // 6. Cost: each fund's expense ratio vs its category median.
     const cc = ck("cost"), rows = cc.data.rows;
@@ -1285,13 +1324,15 @@
     const modal = $("#leadModal");
     // A call can be booked from a scan report or from a goal plan.
     let from = "xray";
-    const goalPartner = () => (EW ? EW.partner : CFG.partners[0]);
+    const goalPartner = () => partnerFor("");
     document.addEventListener("click", e => {
       const goal = e.target.closest("[data-lead-goal]") && Goal.plan;
       if ((e.target.closest("[data-lead]") && current) || goal) {
         from = goal ? "goal" : "xray";
-        $("#lmPartner").textContent = goal ? goalPartner().name : current.partner.name;
+        $("#leadTitle").textContent = f("lead.title", { n: t(goal ? goalPartner().name : current.partner.name) });
         $("#leadForm").hidden = false; $("#leadDone").hidden = true;
+        fillSlots();
+        const ph = $("#leadSubmit [name=phone]"); if (!ph.value && ACC && ACC.user && ACC.user.mobile) ph.value = ACC.user.mobile;
         $("#leadSubmit [name=name]").value = goal ? (($("#manualForm [name=name]") || {}).value || "").trim() : current.analysis.investor.name;
         modal.hidden = false;
         setTimeout(() => $("#leadSubmit [name=phone]").focus({ preventScroll: true }), 50);
@@ -1299,6 +1340,17 @@
       if (e.target.closest("[data-close]") || e.target === modal) modal.hidden = true;
     });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && !modal.hidden) modal.hidden = true; });
+    // Call slots from the current time in India, so a passed slot is never offered.
+    const slots = () => {
+      const now = new Date(Date.now() + (330 + new Date().getTimezoneOffset()) * 6e4), day = now.getDay();
+      const on = n => { const d = new Date(now); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+      return [
+        ...(now.getHours() < 17 ? [["Today, 6–8 PM", on(0)]] : []),
+        ["Tomorrow, 10 AM–12 PM", on(1)], ["Tomorrow, 4–6 PM", on(1)],
+        day >= 1 && day <= 4 ? ["This weekend", on(6 - day)] : ["Next week", on(((8 - day) % 7) || 7)],
+      ];
+    };
+    const fillSlots = () => { $("#leadSubmit [name=slot]").innerHTML = slots().map(([s, d]) => `<option value="${esc(s)}" data-date="${d}">${esc(t(s))}</option>`).join(""); };
     let sending = false;
     $("#leadSubmit").addEventListener("submit", async e => {
       e.preventDefault();
@@ -1314,16 +1366,16 @@
         top_actions: current.ai.actions.slice(0, 3).map(x => x.title),
         opportunity: a.njSuggestions.map(s => `${s.replace} → ${s.withName}`),
       };
-      try { localStorage.setItem("xray_leads", JSON.stringify([...(JSON.parse(localStorage.getItem("xray_leads") || "[]")), lead])); } catch (_) {}
+      lead.slot_date = ($("#leadSubmit [name=slot]").selectedOptions[0] || { dataset: {} }).dataset.date || "";
+      if (!USER) try { localStorage.setItem("xray_leads", JSON.stringify([...(JSON.parse(localStorage.getItem("xray_leads") || "[]")), lead])); } catch (_) {}
       const post = AI.timedFetch("api/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lead) }, 12000);
-      if (USER) {
-        // Real users: only say "Call booked" once the server has the request.
-        const btn = $("#leadSubmit button"); sending = true; btn.disabled = true;
-        const ok = await post.then(r => r.ok, () => false);
-        sending = false; btn.disabled = false;
-        if (!ok) return toast(t("Could not save your request. Check your connection and try again."));
-      } else post.catch(() => {}); // the NJ demo also works offline
-      $("#leadDoneText").textContent = f(USER ? "lead.done.user" : "lead.done", { n: lead.partner, s: t(lead.slot) });
+      // Only say "Call booked" once the server has the request.
+      const btn = $("#leadSubmit button"); sending = true; btn.disabled = true;
+      const res = await post.catch(() => null);
+      sending = false; btn.disabled = false;
+      if (!res || !res.ok) return toast(t(res && res.status === 400 ? "Enter your name and a valid 10-digit mobile number"
+        : res && res.status === 429 ? "Too many requests. Please wait a few minutes and try again." : "Could not save your request. Check your connection and try again."));
+      $("#leadDoneText").textContent = f(USER ? "lead.done.user" : "lead.done", { n: t(lead.partner), s: t(lead.slot) });
       if ($("#leadCard") && !a) $("#leadCard").innerHTML = `
         <div class="row"><b>${esc(lead.investor)}</b><span>${t("Goal-based investing")}</span></div>
         <div class="row"><span>${t("Goal")}</span><b>${esc(Goal.name())} · ${f("n.years", { n: gp.years })}</b></div>
@@ -1433,6 +1485,40 @@
     });
   }
 
+  // Shares the score and the site's address only: never a name, fund or amount.
+  function initShare() {
+    $("#shareBtn").onclick = async () => {
+      if (!current) return;
+      const text = f("share.text", { s: current.analysis.score }), url = location.origin + "/";
+      if (navigator.share) {
+        try { await navigator.share({ title: "NJ WealthGenix", text, url }); return; } catch (e) { if (e.name === "AbortError") return; }
+      }
+      window.open("https://wa.me/?text=" + encodeURIComponent(`${text} ${url}`), "_blank", "noopener");
+    };
+  }
+  // Shortcuts to the sections of the report; the one on screen is marked.
+  function initReportNav() {
+    const nav = $("#repNav"), links = $$("button", nav), target = b => document.getElementById(b.dataset.to);
+    links.forEach(b => { b.onclick = () => target(b).scrollIntoView({ behavior: M.reduced ? "auto" : "smooth", block: "start" }); });
+    let tick = false;
+    const mark = () => {
+      tick = false;
+      if (!document.body.classList.contains("report-mode")) return;
+      const shown = links.filter(b => { const el = target(b), ok = el && !el.hidden && el.offsetParent !== null; b.hidden = !ok; return ok; });
+      let on = shown[0];
+      shown.forEach(b => { if (target(b).getBoundingClientRect().top < innerHeight * .35) on = b; });
+      if (innerHeight + scrollY > document.documentElement.scrollHeight - 40) on = shown[shown.length - 1];
+      links.forEach(b => {
+        const is = b === on;
+        if (is && !b.classList.contains("on")) nav.scrollTo({ left: b.offsetLeft - 40, behavior: "smooth" });
+        b.classList.toggle("on", is);
+        if (is) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+      });
+    };
+    addEventListener("scroll", () => { if (!tick) { tick = true; requestAnimationFrame(mark); } }, { passive: true });
+    initReportNav.mark = mark;
+  }
+
   function toast(msg) {
     const el = $("#toast"); el.textContent = msg; el.classList.add("show");
     clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 2800);
@@ -1515,15 +1601,19 @@
     if (!USER) initBusiness();
     initReportScreen(); initSaved();
     $("#pdfBtn").onclick = () => window.print();
+    initShare(); initReportNav();
+    marketReady = Promise.all([window.XRayData.load().catch(() => {}), aiReady]);
+    // The login must work from the first second: it used to wait for the live data,
+    // and until then "Scan my portfolio" went past it.
+    if (ROLE === "general" && ACC) ACC.boot();
+    if (ROLE === "partner" && window.PartnerDesk) window.PartnerDesk.init({ toast });
+    if (ROLE === "ewealth") initEwealth();
     await aiReady;
     await initAI();
     window.ChatUI.refreshStatus();
-    await window.XRayData.load();
+    await marketReady;
     window.XRayData.loadPicks(); // best real scheme per category, for switch ideas (background)
     const ds = CFG.dataStatus;
     if (ds.mode === "live") toast(f("live.loaded", { d: L.date(ds.asOf) }));
-    if (ROLE === "partner") return window.PartnerDesk && window.PartnerDesk.init({ toast });
-    if (ROLE === "ewealth") return initEwealth();
-    if (ACC) await ACC.boot(); // login first; saved scans load after it
   });
 })();

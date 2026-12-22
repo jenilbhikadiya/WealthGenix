@@ -15,6 +15,8 @@ The model must expose an OpenAI-compatible /chat/completions endpoint
 The agent file is sent as the system prompt on every call.
 """
 import argparse
+import gzip
+import ipaddress
 import json
 import os
 import queue
@@ -57,6 +59,7 @@ import marketdata  # noqa: E402
 import markettools  # noqa: E402
 import njdata  # noqa: E402
 import voice  # noqa: E402
+import webguard  # noqa: E402
 import websearch  # noqa: E402
 
 BASE_URL = os.environ.get("XRAY_LLM_BASE_URL", "").rstrip("/")
@@ -84,7 +87,7 @@ THINKING = THINKING_MODE in ("1", "on", "true", "always")
 THINK_EXTRA = int(os.environ.get("XRAY_LLM_THINK_TOKENS", "1500"))
 _extras_ok = True  # False once the endpoint has rejected chat_template_kwargs
 PORT = int(os.environ.get("PORT", "8080"))
-LEADS_FILE = ROOT / "leads.jsonl"
+LEADS_FILE = ROOT / os.environ.get("XRAY_LEADS_FILE", "leads.jsonl")
 FLAVORS = ("nj", "user")
 FLAVOR = os.environ.get("XRAY_FLAVOR", "nj").strip().lower()
 
@@ -107,6 +110,16 @@ def flavor_js(flavor: str, backend: str | None = None) -> str:
     if backend:
         js += f"window.XRAY_BACKEND = {json.dumps(backend)};\n"
     return js
+
+
+# Limits per visitor (0 = off). Bodies: a scan with its report is well under 6 MB.
+MAX_BODY = 6 * 1024 * 1024
+LIMITS = {
+    "otp": webguard.RateLimit(int(os.environ.get("XRAY_RATE_OTP", "20")), 600),    # OTP requests + checks, per 10 minutes
+    "lead": webguard.RateLimit(int(os.environ.get("XRAY_RATE_LEAD", "20")), 3600),  # call bookings, per hour
+    "ai": webguard.RateLimit(int(os.environ.get("XRAY_RATE_AI", "60")), 60),        # model and voice calls, per minute
+}
+_leads_lock = threading.Lock()
 
 # Appended after the user's agent file so the output always parses and the
 # compliance basics hold, whatever the agent file says.
@@ -1030,8 +1043,32 @@ def normalise_doc(ai):
 
 
 class Handler(SimpleHTTPRequestHandler):
+    server_version, sys_version = "WealthGenix", ""
+    timeout = 120  # a client that stops sending (or reading) can't hold a thread for ever
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
+
+    def visitor(self):
+        """The visitor's address for rate limits, or None when it can't be known:
+        behind a reverse proxy it is the last X-Forwarded-For entry (the one the
+        proxy added); a proxy that adds none would make everyone look the same."""
+        ip = self.client_address[0]
+        try:
+            near = not ipaddress.ip_address(ip).is_global
+        except ValueError:
+            near = True
+        if not near:
+            return ip
+        return (self.headers.get("X-Forwarded-For") or "").split(",")[-1].strip() or None
+
+    def limited(self, kind):
+        """True (and a 429 is sent) when this visitor has used up the limit."""
+        who = self.visitor()
+        if who is None or LIMITS[kind].allow(who):
+            return False
+        self.send_json(429, {"error": "Too many requests. Please wait a few minutes and try again."})
+        return True
 
     def send_header(self, keyword, value):
         if keyword.lower() == "cache-control":
@@ -1045,6 +1082,10 @@ class Handler(SimpleHTTPRequestHandler):
         if not getattr(self, "_cache_set", False):
             self.send_header("Cache-Control", "no-cache")
         self._cache_set = False
+        https = (self.headers.get("X-Forwarded-Proto", "") if getattr(self, "headers", None) else "").lower() == "https"
+        for k, v in webguard.security_headers(getattr(self, "_page", None), os.environ.get("XRAY_BACKEND_URL", "").strip().rstrip("/"), https).items():
+            self.send_header(k, v)
+        self._page = None
         super().end_headers()
 
     def log_message(self, fmt, *args):
@@ -1059,10 +1100,13 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        self.wfile.write(raw)
+        if self.command != "HEAD":
+            self.wfile.write(raw)
 
     def read_json(self):
         length = int(self.headers.get("Content-Length") or 0)
+        if not 0 <= length <= MAX_BODY:
+            raise OverflowError("body too large")
         return json.loads(self.rfile.read(length) or b"{}")
 
     def client_gone(self):
@@ -1550,33 +1594,56 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(200, marketdata.scheme(int(path.rsplit("/", 1)[1])))
             except Exception as e:
                 return self.send_json(502, {"error": str(e)})
-        blocked = ("/.env", "/mock", "/njdata.py", "/leads", "/agent", "/server.py", "/marketdata.py", "/markettools.py", "/websearch.py", "/voice.py", "/build.py", "/__pycache__", "/dist", "/.cache", "/data", "/accounts.py")
-        if path.startswith(blocked):
-            return self.send_error(404)
-        if path == "/js/flavor.js":
-            return self.send_text(flavor_js(FLAVOR), "application/javascript")
         if path in ("/", "/index.html"):
-            return self.send_text(flavor_html((ROOT / "index.html").read_text(encoding="utf-8"), FLAVOR), "text/html")
-        if FLAVOR == "user" and path.startswith(("/screenshots", "/samples/sample-cas", "/samples/statements-mixed")):
-            return self.send_error(404)  # demo material stays out of the real-user site
-        return super().do_GET()
+            page = flavor_html((ROOT / "index.html").read_text(encoding="utf-8"), FLAVOR)
+            self._page = page
+            return self.send_text(page, "text/html")
+        if path == "/js/flavor.js":
+            return self.send_text(flavor_js(FLAVOR), "text/javascript")
+        # Demo material stays out of the real-user site.
+        f = webguard.public_file(self.path, ("screenshots", "samples") if FLAVOR == "user" else ())
+        if f is None:
+            return self.send_error(404)
+        raw, zipped, tag = webguard.packed(f)
+        self.send_bytes(raw, webguard.PUBLIC_TYPES[f.suffix.lower()], zipped, tag)
+
+    def do_HEAD(self):
+        self.do_GET()  # send_bytes and send_json leave the body out
 
     def send_text(self, text, ctype):
         raw = text.encode("utf-8")
+        self.send_bytes(raw, ctype + "; charset=utf-8", gzip.compress(raw, 6), webguard.etag(raw))
+
+    def send_bytes(self, raw, ctype, zipped, tag):
+        """A page or file: gzip when the browser takes it, 304 when it already has it."""
+        if tag in (self.headers.get("If-None-Match") or ""):
+            self.send_response(304)
+            self.send_header("ETag", tag)
+            self.send_header("Vary", "Accept-Encoding")
+            return self.end_headers()
+        use_zip = zipped is not None and "gzip" in (self.headers.get("Accept-Encoding") or "")
+        body = zipped if use_zip else raw
         self.send_response(200)
-        self.send_header("Content-Type", ctype + "; charset=utf-8")
-        self.send_header("Content-Length", str(len(raw)))
-        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("ETag", tag)
+        self.send_header("Vary", "Accept-Encoding")
+        if use_zip:
+            self.send_header("Content-Encoding", "gzip")
         self.end_headers()
-        self.wfile.write(raw)
+        if self.command != "HEAD":
+            self.wfile.write(body)
 
     def voice_post(self, path):
         """Voice bot (voice.py): speech to text and text to speech on NJ's own
         speech servers. The answer itself still comes from /api/chat or
         /api/nj/ask, like a typed question."""
         qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-        length = int(self.headers.get("Content-Length") or 0)
-        if length > voice.MAX_AUDIO:
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return self.send_json(400, {"error": "bad request"})
+        if not 0 <= length <= voice.MAX_AUDIO:
             return self.send_json(413, {"error": "Recording too long."})
         raw = self.rfile.read(length) if length else b""
         try:
@@ -1604,20 +1671,35 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         path = self.path.split("?")[0]
         if path in ("/api/voice/stt", "/api/voice/tts"):
-            return self.voice_post(path)
+            return None if self.limited("ai") else self.voice_post(path)
         try:
             body = self.read_json()
+        except OverflowError:
+            return self.send_json(413, {"error": "Request too large."})
         except Exception:
             return self.send_json(400, {"error": "bad json"})
         if not isinstance(body, dict):
             body = {}
+        if path in ("/api/v1/auth/otp", "/api/v1/auth/verify") and self.limited("otp"):
+            return
+        if path in ("/api/chat", "/api/xray", "/api/doccheck", "/api/nj/ask") and self.limited("ai"):
+            return
         if self.account_api("POST", path, body):
             return
 
         if path == "/api/lead":
-            body["received_at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
-            with LEADS_FILE.open("a", encoding="utf-8") as f:
-                f.write(json.dumps(body, ensure_ascii=False) + "\n")
+            if self.limited("lead"):
+                return
+            lead = webguard.clean_lead(body)
+            if lead is None:
+                return self.send_json(400, {"error": "Enter your name and a valid 10-digit mobile number"})
+            lead["received_at"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+            try:
+                with _leads_lock, LEADS_FILE.open("a", encoding="utf-8") as f:
+                    f.write(json.dumps(lead, ensure_ascii=False) + "\n")
+            except OSError as e:
+                self.log_message("lead not saved: %r", e)
+                return self.send_json(500, {"error": "Could not save the request"})
             return self.send_json(200, {"ok": True})
 
         if path == "/api/market":
@@ -1687,7 +1769,7 @@ class Handler(SimpleHTTPRequestHandler):
                     last = next((str(m.get("content") or "") for m in reversed(history) if m.get("role") == "user"), "")
                     context = ("\nThe visitor has not run a scan yet, so you have no portfolio data. Answer general investing questions simply."
                                + (" They asked about their own portfolio: explain the idea in general, then invite them to run the free scan "
-                                  "(upload a CAS statement, connect MF Central, or type their holdings); it takes about 30 seconds."
+                                  f"(upload a CAS statement{', connect MF Central,' if FLAVOR == 'nj' else ''} or type their holdings); it takes about 30 seconds."
                                   if is_personal(last) else ""))
                 # Live web data for a GENERAL market question (IPOs, stocks, rates, news).
                 # Never for a PORTFOLIO question; only the question itself is searched.
@@ -1767,7 +1849,7 @@ if __name__ == "__main__":
     print(f"  flavor: {FLAVOR} ({'NJ presentation' if FLAVOR == 'nj' else 'real users'})")
     print(f"  model : {MODEL + ' @ ' + BASE_URL + ' (shown as ' + LABEL + ')' if BASE_URL else 'not configured (chats say the AI server is not responding; reports use the offline writer)'}")
     print(f"  agent : {AGENT_FILE}")
-    print(f"  login : OTP login + saved scans on this server, data in {accounts.Store.default_path()}")
+    print(f"  login : {account_store().describe()}; saved scans in {accounts.Store.default_path()}")
     print(f"  web   : {websearch.PROVIDER + ' search (only the question is sent)' if websearch.configured() else 'off (no live data for IPOs, stocks, news)'}")
     print(f"  voice : {voice.describe()}")
     print("  logs  : " + ("every chat message is printed below: question, data and tools used, SOURCE of the answer, answer"
@@ -1775,4 +1857,6 @@ if __name__ == "__main__":
                           if chatlog.ON else "chat logs off (XRAY_CHAT_LOG=0)"))
     if os.environ.get("XRAY_TOP_WARM", "1") != "0":
         marketdata.warm_top()  # ranks every Indian scheme in the background for "top funds" questions
-    ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+    ThreadingHTTPServer.daemon_threads = True
+    ThreadingHTTPServer.request_queue_size = 128  # default 5: a busy moment would refuse visitors
+    ThreadingHTTPServer((os.environ.get("XRAY_HOST", "0.0.0.0"), PORT), Handler).serve_forever()
