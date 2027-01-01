@@ -1891,6 +1891,7 @@ if __name__ == "__main__":
     PORT = args.port or PORT
     if FLAVOR not in FLAVORS:
         sys.exit(f"XRAY_FLAVOR must be one of {', '.join(FLAVORS)}, got {FLAVOR!r}")
+    mfcentral.open_lock()
     print(f"NJ WealthGenix on http://localhost:{PORT}")
     print(f"  flavor: {FLAVOR} ({'NJ presentation' if FLAVOR == 'nj' else 'real users'})")
     print(f"  model : {MODEL + ' @ ' + BASE_URL + ' (shown as ' + LABEL + ')' if BASE_URL else 'not configured (chats say the AI server is not responding; reports use the offline writer)'}")

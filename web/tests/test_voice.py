@@ -39,7 +39,7 @@ def wait_up(url):
 
 def start_server(env_extra):
     port = free_port()
-    env = {**os.environ, "XRAY_LLM_BASE_URL": "", "XRAY_TOP_WARM": "0", "XRAY_LIVE_DATA": "0", "XRAY_CHAT_LOG": "0", **env_extra}
+    env = {**os.environ, "XRAY_LLM_BASE_URL": "", "XRAY_TOP_WARM": "0", "XRAY_LIVE_DATA": "0", "XRAY_CHAT_LOG": "0", "XRAY_MFC_ENV": "off", **env_extra}
     p = subprocess.Popen([sys.executable, str(WEB / "server.py"), "--port", str(port)], cwd=WEB, env=env,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     wait_up(f"http://127.0.0.1:{port}/api/health")

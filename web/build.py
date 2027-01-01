@@ -16,7 +16,7 @@ from pathlib import Path
 from server import FLAVORS, flavor_html, flavor_js
 
 ROOT = Path(__file__).resolve().parent
-COMMON = ["index.html", "assets", "css", "js", "vendor", "agent", "server.py", "marketdata.py", "njdata.py", "websearch.py", "voice.py", "webguard.py", "accounts.py", "mfcentral.py", "requirements.txt", "agentprompt.py", "chatlog.py", "ctxbudget.py", "markettools.py", "mock", ".env.example", "README.md", "robots.txt", "manifest.webmanifest"]
+COMMON = ["index.html", "assets", "css", "js", "vendor", "agent", "server.py", "marketdata.py", "njdata.py", "websearch.py", "voice.py", "webguard.py", "accounts.py", "mfcentral.py", "mfc.lock", "requirements.txt", "agentprompt.py", "chatlog.py", "ctxbudget.py", "markettools.py", "mock", ".env.example", "README.md", "robots.txt", "manifest.webmanifest"]
 NJ_ONLY = ["samples", "screenshots"]
 USER_SAMPLES: list = []
 

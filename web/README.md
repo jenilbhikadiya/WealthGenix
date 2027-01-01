@@ -157,16 +157,23 @@ setting is there the site does not show MF Central.
 
 ```bash
 pip install -r requirements.txt      # the cryptography package, used only for this
-# put the keys folder (uat.env, prod.env and the .njl files; git-ignored) here in web/,
-# or fill in the XRAY_MFC_* lines of .env (names and meaning in .env.example)
+# the keys are in mfc.lock (encrypted): the server asks for its password at start
 python3 mfcentral.py check           # settings, keys, and a real token from MF Central
 python3 mfcentral.py try             # one real fetch with your own PAN and OTP; prints field names only
 ```
 
-Run both on a server MF Central accepts calls from, on `XRAY_MFC_ENV=uat` first. Not yet confirmed against the real
-service, because NJ's reference doesn't spell them out: the AES mode (CBC with the IV is used), how the key is
-taken from the hash (`XRAY_MFC_AES_KEY_RULE`), what the signature covers (the encrypted text), and the field names of
-the three requests and the holdings document. If `check` passes and `try` fails, compare these with the Java class.
+`mfc.lock` holds every UAT and production value and key, encrypted with a password (scrypt, AES-256-GCM). Enter
+starts the site without MF Central; three wrong passwords stop it. A server that restarts by itself has nobody to type
+it: give that service `XRAY_MFC_LOCK_PASSWORD` in its own secret settings. To change a value, put `uat.env` / `prod.env`
+and the `.njl` files in `keys/` (git-ignored), run `python3 mfcentral.py lock`, and delete `keys/`. `XRAY_MFC_ENV` picks
+`uat` (default), `prod` or `off`.
+
+Checked against the real UAT service on 2027-01-01: the login, the AES key and mode, and the signature are right (MF
+Central reads our requests and we read its answers). **Not working yet:** NJ's UAT client (`njindiainvest`) has no
+access to `submitcasdetailrequest` and `getcasdocument` ("does not have access for this API"). It does have access to
+the newer `newCasRequest` → `validateQRCode` flow, which asks for PAN and mobile or email, and sends the investor to
+MF Central's own page. Building it needs that page's address format and the QR step from NJ or MF Central. Until then
+set `XRAY_MFC_ENV=off` on a public site.
 
 `python3 -m unittest tests.test_mfcentral` runs the flow against a stand-in server (`tests/mock_mfc.py`).
 
