@@ -44,7 +44,7 @@
         name: h.name, category: h.category, amc: h.amc || "", nj: !!h.nj, value: h.value, sharePct: pct(h.value),
         ter: ter != null ? ter : null, median: median != null ? median : null,
         terExcess: ter != null && median != null ? round(ter - median, 2) : null,
-        cagr1: f.cagr1 != null ? f.cagr1 : null, cagr3: p.cagr3 != null ? p.cagr3 : (f.cagr3 != null ? f.cagr3 : null), cagr5: f.cagr5 != null ? f.cagr5 : null,
+        cagr1: f.cagr1 != null ? f.cagr1 : null, cagr3: p.cagr3 != null ? p.cagr3 : (f.cagr3 != null && !f.noRecord ? f.cagr3 : null), cagr5: f.cagr5 != null ? f.cagr5 : null,
         gap: p.gap != null ? p.gap : null, lag: p.gap != null ? round(-p.gap, 1) : null, verdict: p.verdict || "", benchmark: p.benchmark || "", benchmarkCagr3: p.benchmarkCagr3 != null ? p.benchmarkCagr3 : null,
         risk: f.risk || "", equity: h.equity != null ? h.equity : (f.equity || 0),
         regular: /\bregular\b/i.test(h.name), idcw: /\b(idcw|dividend)\b/i.test(h.name),

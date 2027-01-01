@@ -73,7 +73,8 @@
       id, name: s.name, amc: s.fundHouse || "", nj: !!s.nj, category: s.category, sebiCategory: s.sebiCategory || "",
       // Gold and silver ETFs / FoFs hold metal, not shares (AMFI files them under "Other Scheme").
       type: metal ? "gold" : TYPE(s.category), equity: metal ? 0 : EQUITY_SHARE[s.category] ?? .9, ter: CFG.categoryTER[s.category] ?? 1, terKnown: false,
-      cagr1: s.cagr1, cagr3: s.cagr3 ?? s.cagr1 ?? 0, cagr5: s.cagr5, risk: "", top: [], isLive: true, asOf: s.navDate, stale: s.stale, amfiCode: code,
+      cagr1: s.cagr1, cagr3: s.cagr3 ?? s.cagr1 ?? 0, noRecord: s.cagr3 == null, // too new to compare over 3 years
+      cagr5: s.cagr5, risk: "", top: [], isLive: true, asOf: s.navDate, stale: s.stale, amfiCode: code,
     };
     CFG.funds.push(f);
     return f;

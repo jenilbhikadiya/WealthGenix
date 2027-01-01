@@ -173,10 +173,13 @@
       el.classList.remove("done"); el.textContent = "";
       if (reduced) { el.textContent = text; el.classList.add("done"); return res(); }
       let i = 0;
-      (function tick() {
+      el._finish = () => { i = text.length - 1; tick(); }; // printing shows the whole text
+      function tick() {
+        if (i >= text.length) return;
         el.textContent = text.slice(0, ++i);
-        if (i < text.length) setTimeout(tick, speed); else { el.classList.add("done"); res(); }
-      })();
+        if (i < text.length) setTimeout(tick, speed); else { el._finish = null; el.classList.add("done"); res(); }
+      }
+      tick();
     });
   }
 

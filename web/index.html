@@ -242,13 +242,13 @@
             <label>Your name<input name="name" required value="" placeholder="Your name" /></label>
             <label>Age<input name="age" type="number" min="18" max="90" required value="32" /></label>
             <label>City<input name="city" value="" placeholder="e.g. Surat" /></label>
-            <label>Monthly SIP (₹)<input name="sip" type="number" min="0" step="500" value="20000" /></label>
+            <label>Monthly SIP (₹)<input name="sip" type="number" min="0" step="any" value="20000" /></label>
             <label>Goal<input name="goalName" value="Child's education" /></label>
-            <label>Goal amount (₹)<input name="goalAmount" type="number" min="10000" step="10000" value="3000000" /></label>
-            <label>Years to goal<input name="goalYears" type="number" min="1" max="40" value="8" /></label>
+            <label>Goal amount (₹)<input name="goalAmount" type="number" required min="10000" step="any" value="3000000" /></label>
+            <label>Years to goal<input name="goalYears" type="number" required min="1" max="40" value="8" /></label>
             <label>Tax slab (%)<select name="taxSlab"><option>0</option><option>5</option><option>10</option><option>20</option><option selected>30</option></select></label>
             <label>Tax regime<select name="taxRegime"><option value="new" selected>New regime</option><option value="old">Old regime</option></select></label>
-            <label>80C already used (₹)<input name="used80C" type="number" min="0" max="150000" step="5000" value="50000" /></label>
+            <label>80C already used (₹)<input name="used80C" type="number" min="0" max="150000" step="any" value="50000" /></label>
           </div>
           <div class="live-search" id="liveSearch">
             <label>Add any real fund (live AMFI data)<input id="fundSearch" placeholder="Type a scheme name, e.g. Parag Parikh Flexi Cap" autocomplete="off" /></label>
@@ -326,11 +326,11 @@
               <option value="travel">Travel</option>
               <option value="other">Something else</option>
             </select></label>
-            <label>Cost today (₹)<input name="cost" type="number" min="10000" step="10000" value="2500000" required /></label>
+            <label>Cost today (₹)<input name="cost" type="number" min="10000" step="any" value="2500000" required /></label>
             <label>Years to goal<input name="years" type="number" min="1" max="40" value="10" required /></label>
-            <label>Inflation for this goal (% a year)<input name="inflation" type="number" min="0" max="15" step="0.5" value="10" /></label>
-            <label>Already saved for it (₹)<input name="saved" type="number" min="0" step="10000" value="300000" /></label>
-            <label>Monthly SIP you can invest (₹)<input name="sip" type="number" min="0" step="500" value="15000" /></label>
+            <label>Inflation for this goal (% a year)<input name="inflation" type="number" min="0" max="15" step="any" value="10" /></label>
+            <label>Already saved for it (₹)<input name="saved" type="number" min="0" step="any" value="300000" /></label>
+            <label>Monthly SIP you can invest (₹)<input name="sip" type="number" min="0" step="any" value="15000" /></label>
             <label>Yearly SIP step-up (%)<input name="stepup" type="number" min="0" max="25" step="1" value="10" /></label>
             <label>Risk appetite<select name="risk">
               <option value="low">Low: I can't bear big falls</option>
@@ -446,21 +446,21 @@
           <div class="nf-grid">
             <label data-for="other">Name of the need<input name="name" maxlength="50" placeholder="e.g. Parents' pilgrimage" /></label>
             <label>For whom<input name="member" maxlength="30" placeholder="e.g. Self, Aarav" /></label>
-            <label data-for="goal wealth">Cost today (₹)<input name="cost" type="number" min="0" step="10000" /></label>
+            <label data-for="goal wealth">Cost today (₹)<input name="cost" type="number" min="0" step="any" /></label>
             <label data-for="goal wealth">Target date<input name="date" type="month" /></label>
             <label data-for="retirement">Current age<input name="age" type="number" min="18" max="80" /></label>
             <label data-for="retirement">Retirement age<input name="retireAge" type="number" min="30" max="85" /></label>
             <label data-for="retirement">Life expectancy<input name="lifeExp" type="number" min="50" max="110" /></label>
-            <label data-for="retirement emergency life">Monthly household expenses (₹)<input name="monthlyExp" type="number" min="0" step="1000" /></label>
-            <label data-for="retirement">Return on the retirement kitty (% a year)<input name="kittyRet" type="number" min="0" max="15" step="0.5" /></label>
+            <label data-for="retirement emergency life">Monthly household expenses (₹)<input name="monthlyExp" type="number" min="0" step="any" /></label>
+            <label data-for="retirement">Return on the retirement kitty (% a year)<input name="kittyRet" type="number" min="0" max="15" step="any" /></label>
             <label data-for="emergency">Months of cover<input name="months" type="number" min="1" max="36" /></label>
-            <label data-for="life">Existing life cover (₹)<input name="existing" type="number" min="0" step="100000" /></label>
+            <label data-for="life">Existing life cover (₹)<input name="existing" type="number" min="0" step="any" /></label>
             <label data-for="life">Years of expenses to cover<input name="coverYears" type="number" min="1" max="40" /></label>
-            <label data-for="life">Outstanding loans (₹)<input name="liabilities" type="number" min="0" step="10000" /></label>
-            <label data-for="life">Money set aside for life goals (₹)<input name="goalsAmt" type="number" min="0" step="10000" /></label>
-            <label data-for="goal wealth retirement">Inflation (% a year)<input name="inflation" type="number" min="0" max="15" step="0.5" /></label>
-            <label data-for="goal wealth retirement">Expected return (% a year)<input name="ret" type="number" min="0" max="20" step="0.5" /></label>
-            <label data-for="goal wealth retirement" class="nf-own">Your own target (₹, optional)<input name="ownTarget" type="number" min="0" step="10000" placeholder="Leave empty to use the estimate" /></label>
+            <label data-for="life">Outstanding loans (₹)<input name="liabilities" type="number" min="0" step="any" /></label>
+            <label data-for="life">Money set aside for life goals (₹)<input name="goalsAmt" type="number" min="0" step="any" /></label>
+            <label data-for="goal wealth retirement">Inflation (% a year)<input name="inflation" type="number" min="0" max="15" step="any" /></label>
+            <label data-for="goal wealth retirement">Expected return (% a year)<input name="ret" type="number" min="0" max="20" step="any" /></label>
+            <label data-for="goal wealth retirement" class="nf-own">Your own target (₹, optional)<input name="ownTarget" type="number" min="0" step="any" placeholder="Leave empty to use the estimate" /></label>
           </div>
           <div class="nf-est" id="nfEst"></div>
           <div class="nf-btns">
@@ -482,7 +482,7 @@
           </div>
           <div class="nm-totals" id="nmTotals"></div>
           <div class="nm-rows" id="nmRows"></div>
-          <label class="nm-sip">Monthly SIP towards this need (₹)<input id="nmSip" type="number" min="0" step="500" /><small id="nmSipNote"></small></label>
+          <label class="nm-sip">Monthly SIP towards this need (₹)<input id="nmSip" type="number" min="0" step="any" /><small id="nmSipNote"></small></label>
           <div class="nf-btns"><button type="button" class="btn btn-primary btn-sm" id="nmSave">Save mapping</button><button type="button" class="btn btn-ghost btn-sm" id="nmCancel">Cancel</button><span class="nm-ok" id="nmOk" hidden>✓ Investments mapped to this need.</span></div>
         </div>
 

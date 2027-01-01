@@ -132,14 +132,14 @@
     row.dataset.kind = kind;
     row.innerHTML = `<select name="kind" aria-label="Type">${Object.entries(KINDS).map(([k, l]) => `<option value="${k}" ${k === kind ? "selected" : ""}>${l}</option>`).join("")}</select>
       <span class="h-name"><select name="fund" aria-label="Fund">${fundOptions(h.fund)}</select><input name="name" placeholder="Name, e.g. HDFC Bank / SBI FD" value="${esc(h.name || "")}" /></span>
-      <input name="invested" type="number" min="1000" step="1000" value="${h.invested}" required aria-label="Invested" />
-      <input name="value" type="number" min="0" step="1000" value="${h.value}" required aria-label="Current value" />
-      <input name="years" type="number" min="0.1" max="40" step="0.1" value="${h.years}" required aria-label="Years held" />
+      <input name="invested" type="number" min="1" step="any" value="${h.invested}" required aria-label="Invested" />
+      <input name="value" type="number" min="0" step="any" value="${h.value}" required aria-label="Current value" />
+      <input name="years" type="number" min="0.1" max="40" step="any" value="${h.years}" required aria-label="Years held" />
       <button type="button" class="rm" aria-label="Remove">×</button>
       <div class="h-extra">
-        <label class="x-rate">Rate %<input name="rate" type="number" step="0.05" value="${h.rate ?? 7}" /></label>
+        <label class="x-rate">Rate %<input name="rate" type="number" min="0" max="30" step="any" value="${h.rate ?? 7}" /></label>
         <label class="x-rating">Rating<select name="rating">${RATINGS.map(r => `<option ${r === (h.rating || (kind === "fd" ? "Bank" : "AAA")) ? "selected" : ""}>${r}</option>`).join("")}</select></label>
-        <label class="x-mat">Matures in (yrs)<input name="maturity" type="number" min="0" step="0.5" value="${h.maturity ?? 3}" /></label>
+        <label class="x-mat">Matures in (yrs)<input name="maturity" type="number" min="0" step="any" value="${h.maturity ?? 3}" /></label>
         <label class="check x-nj"><input type="checkbox" name="viaNJ" ${h.viaNJ ? "checked" : ""} /> Held via NJ</label>
       </div>`;
     const kindSel = row.querySelector("[name=kind]");
@@ -189,7 +189,7 @@
         const free = $$(".h-row").find(r => r.dataset.kind === "mf" && !$("[name=fund]", r).value);
         if (free) $("[name=fund]", free).value = f.id;
         else addRow({ fund: f.id, invested: 100000, value: 100000, years: 3 });
-        toast(`Added ${f.name} · ${f.cagr3}% 3-yr return (AMFI, ${window.XRayData.fmtDate(f.asOf)})`);
+        toast(`Added ${f.name}${f.noRecord ? "" : ` · ${f.cagr3}% 3-yr return`} (AMFI, ${window.XRayData.fmtDate(f.asOf)})`);
         input.value = ""; list.hidden = true;
       } catch (_) { list.innerHTML = `<li>${esc(L.t("Could not load this scheme. Try again."))}</li>`; }
     });
@@ -214,10 +214,13 @@
   function formInput(holdings, nameOverride) {
     if (EW) return ewInput(holdings || $$(".h-row").map(readRow));
     const fd = new FormData($("#manualForm"));
+    // A statement upload doesn't check this form: an empty or out-of-range box counts as its starting value.
+    const num = k => { const i = $("#manualForm").elements[k], v = i.value === "" ? NaN : +i.value;
+      return v >= +(i.min || 0) && v <= +(i.max || Infinity) ? v : +i.defaultValue; };
     const name = (nameOverride || fd.get("name") || t("Investor")).toString().trim();
     return {
-      id: "manual", name, age: +fd.get("age"), city: fd.get("city"), avatar: initials(name),
-      goal: { name: fd.get("goalName") || t("My goal"), amount: +fd.get("goalAmount"), years: +fd.get("goalYears") },
+      id: "manual", name, age: num("age"), city: fd.get("city"), avatar: initials(name),
+      goal: { name: fd.get("goalName") || t("My goal"), amount: num("goalAmount"), years: num("goalYears") },
       sip: +fd.get("sip"), taxSlab: +fd.get("taxSlab"), taxRegime: fd.get("taxRegime"), used80C: +fd.get("used80C"),
       holdings: holdings || $$(".h-row").map(readRow),
     };
@@ -828,6 +831,7 @@
   // no AI call); a new or changed portfolio is scanned and then saved.
   async function run(input, opts = {}) {
     if (!input.holdings.length) return toast(t("Add at least one holding"));
+    if (!input.holdings.some(h => h.value > 0)) return toast(t("Enter the current value of at least one holding"));
     if (running) return toast(t("A scan is already running"));
     running = true;
     try {
@@ -1601,6 +1605,16 @@
     if (!USER) initBusiness();
     initReportScreen(); initSaved();
     $("#pdfBtn").onclick = () => window.print();
+    // A PDF is always the light theme, with the headline written out in full.
+    let screenTheme = null;
+    addEventListener("beforeprint", () => {
+      const head = $("#aiHeadline"); if (head._finish) head._finish();
+      $("#aiSummary").style.opacity = 1;
+      $$("#charts .c-body").forEach(animateChart); // also the charts they haven't scrolled to yet
+      if (screenTheme === null) screenTheme = document.documentElement.getAttribute("data-theme");
+      document.documentElement.setAttribute("data-theme", "light");
+    });
+    addEventListener("afterprint", () => { if (screenTheme !== null) document.documentElement.setAttribute("data-theme", screenTheme); screenTheme = null; });
     initShare(); initReportNav();
     marketReady = Promise.all([window.XRayData.load().catch(() => {}), aiReady]);
     // The login must work from the first second: it used to wait for the live data,
