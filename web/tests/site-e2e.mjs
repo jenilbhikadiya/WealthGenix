@@ -80,6 +80,10 @@ for (const phone of [false, true]) for (const lang of phone ? ["hi"] : ["en", "g
   await p.unroute("**/api/lead"); await p.click("#leadSubmit button"); await p.waitForSelector("#leadDone", { state: "visible" });
   await t.shot("booked");
   await p.locator("#leadDone [data-close]").click();
+  const mode = on => p.waitForFunction(on => document.body.classList.contains("report-mode") === on, on, { timeout: 4000 }).then(() => true, () => false);
+  await p.evaluate(() => history.back()); t("Back returns to the home view", await mode(false));
+  await p.evaluate(() => history.forward()); t("Forward opens the report again", await mode(true));
+  await p.evaluate(() => document.querySelector("#againBtn").click()); t("New scan leaves the report", await mode(false));
   await p.reload(); await p.waitForSelector(".scan-item"); t("the scan is saved and still there after a reload", (await p.locator(".scan-item").count()) >= 1);
 }]);
 jobs.push(["MF Central", {}, async (p, t) => {

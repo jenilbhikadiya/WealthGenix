@@ -2262,3 +2262,10 @@ body:has(#history:not([hidden])) .nav-cta { display: none; }
   #report, #report * { transition: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 @media (max-width: 359px) { .gauge { overflow: hidden; } } /* the corners of the rotated dial stuck out */
+
+/* Light theme: small coloured text one shade deeper, so it reads on its tinted
+   background (WCAG AA, 4.5:1). Fills, charts and large text keep the theme colours. */
+:root[data-theme="light"] :is(.eyebrow, .avatar, .rep-nav button.on, .link-btn, .uplift, .w-sev.sev-good, .chart-card.sev-good .sev, .c-ai summary, .need-card summary, .hero-copy .hero-stats small) { color: #0f6b63; }
+:root[data-theme="light"] :is(.status-badge.mixed) { color: #075985; }
+:root[data-theme="light"] :is(.trust-badge, .status-badge.nj, .data-badge.live, .tag-live, .nj-tag, .cas-privacy) { color: #065f46; }
+:root[data-theme="light"] :is(.data-badge.illus, .tag.t-warn, .w-sev.sev-medium, .chart-card.sev-medium .sev) { color: #92400e; }

@@ -1855,6 +1855,8 @@ if __name__ == "__main__":
     print("  logs  : " + ("every chat message is printed below: question, data and tools used, SOURCE of the answer, answer"
                           + (" (whole answers)" if chatlog.FULL else " (first 300 chars; XRAY_CHAT_LOG=full for all, 0 for none)")
                           if chatlog.ON else "chat logs off (XRAY_CHAT_LOG=0)"))
+    if os.environ.get("XRAY_LIVE_DATA", "1") != "0":
+        marketdata.warm_market()
     if os.environ.get("XRAY_TOP_WARM", "1") != "0":
         marketdata.warm_top()  # ranks every Indian scheme in the background for "top funds" questions
     ThreadingHTTPServer.daemon_threads = True
