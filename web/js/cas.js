@@ -116,7 +116,11 @@
       const viaNJ = !!(njArn && h.advisor && h.advisor.toUpperCase() === njArn);
       if (h.kind !== "mf") { res.push({ ...h, name: h.raw, issuer: h.raw, viaNJ }); continue; }
       const n = norm(h.raw);
-      let f = CFG.funds.find(x => norm(x.name) === n) || CFG.funds.find(x => n.includes(norm(x.name)) || norm(x.name).includes(n));
+      let f = null;
+      if (h.code && live && root.XRayData) { // MF Central: the server matched the ISIN to AMFI's scheme code
+        try { f = await root.XRayData.addScheme(h.code); } catch (_) { /* match by name below */ }
+      }
+      f = f || CFG.funds.find(x => norm(x.name) === n) || CFG.funds.find(x => n.includes(norm(x.name)) || norm(x.name).includes(n));
       if (!f && live && root.XRayData) {
         try {
           const rows = await root.XRayData.search(h.raw);
@@ -229,5 +233,5 @@
     return all;
   }
 
-  root.XRayCAS = { read, readMany, parse, pdfText, inspect, FIELDS };
+  root.XRayCAS = { resolve, read, readMany, parse, pdfText, inspect, FIELDS };
 })(window);

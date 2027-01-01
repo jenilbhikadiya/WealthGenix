@@ -52,6 +52,7 @@ def load_env(path: Path) -> None:
 load_env(ROOT / ".env")
 
 import accounts  # noqa: E402
+import mfcentral  # noqa: E402
 import agentprompt  # noqa: E402
 import chatlog  # noqa: E402
 import ctxbudget  # noqa: E402
@@ -92,9 +93,14 @@ FLAVORS = ("nj", "user")
 FLAVOR = os.environ.get("XRAY_FLAVOR", "nj").strip().lower()
 
 
-def flavor_html(html: str, flavor: str) -> str:
+def flavor_html(html: str, flavor: str, mfc: bool | None = None) -> str:
     """Keep only the markup for this flavor. NJ-only blocks are wrapped in
-    <!-- nj-only --> ... <!-- /nj-only -->, real-user blocks in user-only."""
+    <!-- nj-only --> ... <!-- /nj-only -->, real-user blocks in user-only.
+    The same for MF Central: mfc-only blocks when it is set up on this server,
+    no-mfc blocks when it is not (None = leave both for the server, as build.py does)."""
+    if mfc is not None:
+        gone = "no-mfc" if mfc else "mfc-only"
+        html = re.sub(rf"[ \t]*<!-- {gone} -->.*?<!-- /{gone} -->\n?", "", html, flags=re.S)
     drop = "user-only" if flavor == "nj" else "nj-only"
     html = re.sub(rf"[ \t]*<!-- {drop} -->.*?<!-- /{drop} -->\n?", "", html, flags=re.S)
     html = re.sub(r"<html\b", f'<html data-flavor="{flavor}"', html, count=1)
@@ -109,6 +115,8 @@ def flavor_js(flavor: str, backend: str | None = None) -> str:
           'document.documentElement.setAttribute("data-flavor", window.XRAY_FLAVOR);\n')
     if backend:
         js += f"window.XRAY_BACKEND = {json.dumps(backend)};\n"
+    elif not accounts.login_available():
+        js += "window.XRAY_LOGIN = false;\n"  # no way to send an OTP: scans work, nothing is saved
     return js
 
 
@@ -1396,6 +1404,31 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_json(status, payload)
         return True
 
+    # ------------------------------------------------------------ MF Central
+    def mfc_api(self, path, body):
+        """Live holdings from MF Central with the investor's OTP (mfcentral.py)."""
+        if not mfcentral.configured():
+            return self.send_json(503, {"error": "MF Central is not available right now. Please try again later."})
+        try:
+            if path == "/api/mfc/start":
+                return self.send_json(200, mfcentral.start(body.get("pan"), body.get("mobile"), body.get("consent")))
+            out = mfcentral.finish(body.get("id"), body.get("otp"))
+        except mfcentral.MfcError as e:
+            if e.detail:
+                self.log_message("MF Central: %s", e.detail)
+            return self.send_json(e.status, {"error": e.message})
+        except Exception as e:  # noqa: BLE001 - settings or an unexpected answer; the type only, it could quote holdings
+            self.log_message("MF Central: %s", type(e).__name__)
+            return self.send_json(502, {"error": "MF Central is not available right now. Please try again later."})
+        if os.environ.get("XRAY_LIVE_DATA", "1") != "0":
+            try:
+                codes = marketdata.isin_codes({h["isin"] for h in out["holdings"]})
+                for h in out["holdings"]:
+                    h["code"] = codes.get(h["isin"])
+            except (OSError, ValueError) as e:
+                self.log_message("AMFI scheme list: %r", e)
+        return self.send_json(200, out)
+
     def nj_scope(self, body=None):
         role = (body or {}).get("role") or self.headers.get("X-NJ-Role", "")
         auth = self.headers.get("Authorization", "")
@@ -1604,7 +1637,7 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception as e:
                 return self.send_json(502, {"error": str(e)})
         if path in ("/", "/index.html"):
-            page = flavor_html((ROOT / "index.html").read_text(encoding="utf-8"), FLAVOR)
+            page = flavor_html((ROOT / "index.html").read_text(encoding="utf-8"), FLAVOR, mfcentral.configured())
             self._page = page
             return self.send_text(page, "text/html")
         if path == "/js/flavor.js":
@@ -1689,12 +1722,15 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(400, {"error": "bad json"})
         if not isinstance(body, dict):
             body = {}
-        if path in ("/api/v1/auth/otp", "/api/v1/auth/verify") and self.limited("otp"):
+        if path in ("/api/v1/auth/otp", "/api/v1/auth/verify", "/api/mfc/start", "/api/mfc/verify") and self.limited("otp"):
             return
         if path in ("/api/chat", "/api/xray", "/api/doccheck", "/api/nj/ask") and self.limited("ai"):
             return
         if self.account_api("POST", path, body):
             return
+
+        if path in ("/api/mfc/start", "/api/mfc/verify"):
+            return self.mfc_api(path, body)
 
         if path == "/api/lead":
             if self.limited("lead"):
@@ -1859,6 +1895,7 @@ if __name__ == "__main__":
     print(f"  model : {MODEL + ' @ ' + BASE_URL + ' (shown as ' + LABEL + ')' if BASE_URL else 'not configured (chats say the AI server is not responding; reports use the offline writer)'}")
     print(f"  agent : {AGENT_FILE}")
     print(f"  login : {account_store().describe()}; saved scans in {accounts.Store.default_path()}")
+    print(f"  MF Central: {mfcentral.describe()}")
     print(f"  web   : {websearch.PROVIDER + ' search (only the question is sent)' if websearch.configured() else 'off (no live data for IPOs, stocks, news)'}")
     print(f"  voice : {voice.describe()}")
     print("  logs  : " + ("every chat message is printed below: question, data and tools used, SOURCE of the answer, answer"

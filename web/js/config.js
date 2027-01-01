@@ -1,8 +1,8 @@
 /* ==========================================================================
    NJ WealthGenix — configuration
    Everything a non-developer may want to change lives in this file.
-   All fund figures below are ILLUSTRATIVE DEMO DATA for the hackathon.
-   Replace them with live NAV / TER / return data before any real use.
+   NJ scheme returns and the benchmark below are starting values: the server
+   replaces them with live AMFI figures (js/data.js). TERs are not live.
    ========================================================================== */
 
 window.XRAY_CONFIG = {
@@ -98,19 +98,10 @@ window.XRAY_CONFIG = {
   // zeros the site shows no "Call now" button.
   advisorLine: { name: "NJ advisor desk", phone: "+910000000000" },
 
-  // The NJ partner shown on the report (demo persona, replace with a real
-  // partner lookup by city / PIN code).
-  partners: [
-    { name: "Priya Shah", firm: "Shah Wealth Advisors", city: "Surat",
-      arn: "ARN-000000", rating: 4.9, clients: 640, years: 11,
-      phone: "+910000000000", whatsapp: "910000000000" },
-    { name: "Rahul Mehta", firm: "Mehta Financial Services", city: "Mumbai",
-      arn: "ARN-000001", rating: 4.8, clients: 520, years: 9,
-      phone: "+910000000001", whatsapp: "910000000001" },
-    { name: "Ananya Iyer", firm: "Iyer Investments", city: "Bengaluru",
-      arn: "ARN-000002", rating: 4.9, clients: 410, years: 8,
-      phone: "+910000000002", whatsapp: "910000000002" },
-  ],
+  // NJ partners shown on the report, by the investor's city. Empty = every report
+  // shows the NJ advisor desk. One entry per partner:
+  //   { name, firm, city, arn: "ARN-...", rating, clients, years, phone: "+91...", whatsapp: "91..." }
+  partners: [],
 
   // Category median expense ratios (%), used by the cost check.
   categoryTER: {
@@ -143,7 +134,8 @@ window.XRAY_CONFIG = {
       category: "Overnight", type: "debt", equity: 0.0, ter: 0.08, cagr1: 6.3, cagr3: 6.5, cagr5: 5.4, risk: "Low",
       top: [] },
 
-    // ------------------------ Other AMCs (fictional) -----------------------
+    // ---- Fictional funds: test fixtures and the sample E-Wealth / Partner book.
+    // ---- Investors never see them in a list.
     { id: "apex-blue", name: "Apex Bluechip Fund", amc: "Apex MF", nj: false,
       category: "Large Cap", type: "equity", equity: 0.97, ter: 1.72, cagr1: 9.4, cagr3: 10.9, cagr5: 12.4, risk: "Very High",
       top: ["HDFC Bank","ICICI Bank","Reliance","Infosys","L&T","TCS","Axis Bank","Bharti Airtel","SBI","ITC"] },
@@ -190,24 +182,6 @@ window.XRAY_CONFIG = {
 
   // Switch ideas come from live AMFI data (js/data.js loadPicks -> marketPicks),
   // from any fund house. No NJ scheme is hard-wired as the answer.
-
-  // ------------------------------------------------------------------------
-  // Mock MF Central response (hackathon demo of the MF Central consent flow;
-  // the key is still called aaMock, from when this was an Account Aggregator).
-  // MF Central returns mutual funds only (CAMS + KFintech folios). A real
-  // integration replaces this with the user's own MF data.
-  // ------------------------------------------------------------------------
-  aaMock: {
-    age: 34, city: "", goal: { name: "Home down payment", amount: 5000000, years: 3 }, sip: 25000,
-    holdings: [
-      { fund: "apex-blue",      invested: 350000, value: 432000, years: 3 },
-      { fund: "horizon-lc",     invested: 300000, value: 362000, years: 3 },
-      { fund: "summit-100",     invested: 250000, value: 296000, years: 3 },
-      { fund: "pinnacle-small", invested: 150000, value: 228000, years: 3 },
-      { fund: "meridian-cb",    invested: 300000, value: 318000, years: 1 },
-      { fund: "vertex-mid",     invested: 200000, value: 236000, years: 2 },
-    ],
-  },
 
   // ------------------------------------------------------------------------
   // Test fixtures: rules-engine docs, backend parity cases and role tests.

@@ -76,10 +76,11 @@ Test it without a GPU: `python3 tests/mock_llm.py 9100 dumb` starts a fake OpenA
 
 ## Login and saved scans (built into server.py)
 
-The site opens on the landing page. **Scan your portfolio** asks for a **mobile OTP login** (the login is cached in this browser until Log out or 30 days), then opens the scan section with a **Connect MF Central** popup (Connect runs the mock fetch, Skip keeps the site as it was). Login and saved scans run inside the web server itself
+The site opens on the landing page. **Scan your portfolio** asks for a **mobile OTP login** (the login is cached in this browser until Log out or 30 days), then opens the scan section with a **Connect MF Central** popup (only when MF Central is set up, see below; Skip keeps the site as it was). Login and saved scans run inside the web server itself
 (`accounts.py`, Python standard library + SQLite), so **no Spring Boot backend is needed**:
-`python3 server.py` is the only thing to start. For now one static demo user
-works: mobile `9876543210`, OTP `1234` (no SMS is sent). After login the
+`python3 server.py` is the only thing to start. OTPs go out through your SMS gateway
+(`XRAY_SMS_URL`). Without one the site skips the login: scans work but are not saved.
+To test the login without SMS set `XRAY_DEMO_MOBILE` and `XRAY_DEMO_OTP`. After login the
 **Your previous scans** list shows every saved scan. Opening one shows its stored
 report: the rules engine and the AI model are not run again. A new scan runs only
 when the portfolio is new or changed; the server compares a fingerprint of the
@@ -97,7 +98,7 @@ separate backend later without changing the page:
 
 | Endpoint | What it does |
 |---|---|
-| `POST /api/v1/auth/otp` `{mobile}` | "sends" the OTP (demo number only, others get 403) |
+| `POST /api/v1/auth/otp` `{mobile}` | sends the OTP by SMS (403 without a gateway, except for the test login) |
 | `POST /api/v1/auth/verify` `{mobile, otp}` | `{token, expiresAt, user}`; 5 wrong tries, OTP valid 5 minutes |
 | `GET /api/v1/auth/me`, `POST /api/v1/auth/logout` | Bearer token |
 | `GET /api/v1/scans` | the user's saved scans, newest first |
@@ -110,10 +111,10 @@ Settings (in `.env` or the environment):
 | Setting | Default |
 |---|---|
 | `XRAY_DB_FILE` | `data/wealthgenix.db` (next to `server.py`, git-ignored, never served) |
-| `XRAY_DEMO_MOBILE`, `XRAY_DEMO_OTP`, `XRAY_DEMO_NAME` | `9876543210`, `1234`, `Demo investor` |
+| `XRAY_DEMO_MOBILE`, `XRAY_DEMO_OTP`, `XRAY_DEMO_NAME` | empty = off. Set the first two for a shared test login without SMS; never on a public site |
 | `XRAY_SESSION_DAYS` | `30` |
 | `XRAY_BACKEND_URL` | empty = this server. Set it only to use a separate backend later (`?api=https://host`, cleared with `?api=self`, works on localhost only). |
-| `XRAY_SMS_URL`, `XRAY_SMS_API_KEY`, `XRAY_SMS_TEXT` | empty = demo user only. With a gateway every mobile gets a random 6-digit OTP and the demo user is off |
+| `XRAY_SMS_URL`, `XRAY_SMS_API_KEY`, `XRAY_SMS_TEXT` | empty = no login, scans are not saved. With a gateway every mobile gets a random 6-digit OTP |
 | `XRAY_SCAN_DAYS` | `30` (saved scans are then deleted; `0` = keep) |
 
 If the server can't be reached (for example a static `build.py` copy with no
@@ -124,16 +125,17 @@ data stays on this server.
 ## Going live
 
 1. Serve the real-user site: `XRAY_FLAVOR=user` (or `python3 build.py user`). The default
-   `nj` flavor is the presentation: it shows the demo login, the mock MF Central and the "For NJ" pages.
+   `nj` flavor is the presentation: it shows the "For NJ" pages and the sample E-Wealth and Partner screens.
 2. Set `XRAY_SMS_URL` (and `XRAY_SMS_API_KEY`). The server POSTs
    `{"mobile": "91XXXXXXXXXX", "otp": "123456", "message": "..."}` with the key as a bearer token; any 2xx
-   means accepted. Without it only the shared demo user can log in, and everyone using it sees the same scans.
+   means accepted. Without it nobody can log in and no scan is saved. Leave `XRAY_DEMO_MOBILE` empty.
 3. Set `XRAY_LLM_BASE_URL`, `XRAY_LLM_API_KEY` and `XRAY_LLM_MODEL`. Without a model the chats say the AI server is not responding.
-4. Put HTTPS in front (nginx, Caddy, a load balancer) and pass `X-Forwarded-For` and `X-Forwarded-Proto`.
+4. Set up MF Central (next section), or leave it out: the site then offers CAS upload and manual entry.
+5. Put HTTPS in front (nginx, Caddy, a load balancer) and pass `X-Forwarded-For` and `X-Forwarded-Proto`.
    The microphone and sharing need HTTPS, and the per-visitor limits need the visitor's address.
-5. In `js/config.js` fill in `advisorLine.phone` and the real `partners`. While a number is all zeros no call or
-   WhatsApp button is shown, and real visitors see "NJ advisor desk" instead of the demo partners.
-6. Collect the call bookings from `leads.jsonl` (`XRAY_LEADS_FILE`), and back up `data/`.
+6. In `js/config.js` fill in `advisorLine.phone` and the real `partners`. While the number is all zeros no call or
+   WhatsApp button is shown, and while there are no partners reports show "NJ advisor desk".
+7. Collect the call bookings from `leads.jsonl` (`XRAY_LEADS_FILE`), and back up `data/`.
 
 What the server does by itself (`webguard.py`): serves only the site's own files (an allowlist, so `.env`, the
 database, the leads and the source are never reachable), sends security headers, compresses text files, limits
@@ -144,6 +146,28 @@ python3 -m unittest tests.test_production   # private files, headers, limits, le
 node tests/report-wording.test.cjs          # the built-in report text matches the numbers, 3 languages
 node tests/site-e2e.mjs                     # the whole site in a browser, both flavors (needs Playwright)
 ```
+
+## MF Central
+
+`mfcentral.py` fetches an investor's real holdings: PAN and mobile, then the OTP MF Central texts them, then the
+scan. It follows NJ's Java integration (`ewaportfoliows`): password-grant token, AES-encrypted body, detached RS256
+signature, `submitcasdetailrequest` → `investorconsent` → `getcasdocument`. Answers with a missing or wrong signature
+are refused. PAN, mobile, OTP and holdings are not logged, and the PAN is not stored. There is no mock: until every
+setting is there the site does not show MF Central.
+
+```bash
+pip install -r requirements.txt      # the cryptography package, used only for this
+# fill in the XRAY_MFC_* lines of .env (names and meaning in .env.example)
+python3 mfcentral.py check           # settings, keys, and a real token from MF Central
+python3 mfcentral.py try             # one real fetch with your own PAN and OTP; prints field names only
+```
+
+Run both on a server MF Central accepts calls from, on `XRAY_MFC_ENV=uat` first. Not yet confirmed against the real
+service, because NJ's reference doesn't spell them out: the AES mode (CBC with the IV is used), how the key is
+taken from the hash (`XRAY_MFC_AES_KEY_RULE`), what the signature covers (the encrypted text), and the field names of
+the three requests and the holdings document. If `check` passes and `try` fails, compare these with the Java class.
+
+`python3 -m unittest tests.test_mfcentral` runs the flow against a stand-in server (`tests/mock_mfc.py`).
 
 ## Two flavors: NJ presentation and real users
 
@@ -163,15 +187,13 @@ python3 build.py nj                # same for the NJ presentation, in dist/nj/
 | For NJ section (lanes, funnel, guardrails, live scan/lead/AUM counters) and its nav link | Internal business pitch |
 | "NJ Partner app · New lead" card after booking a call (shows AUM opportunity) | What the partner sees, not the investor |
 | Sample investors tab, "Watch a demo scan" button, "Try a sample statement" link | Demo shortcuts |
-| MF Central tab and popup | Still a mock that returns a sample mutual fund portfolio |
 | Family scan tab | Builds families from the sample investors only |
 | "AI · demo mode" pill and "Explained by … (demo mode)" label | Debug status |
-| Hackathon footer line | Replaced by a plain disclaimer |
 | URL options `sample`, `autorun`, `demo`, `fast` | Ignored in the real-user flavor |
 
 In the real-user flavor the server strips the NJ-only markup from `index.html`
-before sending it (blocks wrapped in `<!-- nj-only -->…<!-- /nj-only -->`), and the
-manual form starts from a single holding row instead of a demo portfolio. Demo
+before sending it (blocks wrapped in `<!-- nj-only -->…<!-- /nj-only -->`). In both
+flavors the manual form starts from one empty row. Demo
 screenshots and sample statements are not served.
 
 After a scan (form, upload or sample), the page switches to the investor's
@@ -284,8 +306,8 @@ Tests (offline, with a fake SearXNG that logs every request it gets):
 - Replace the illustrative fund data in `js/config.js` with live NAV/TER/returns
   (non-NJ fund names are fictional placeholders).
 - Set the exact NJ E-Wealth Play Store, App Store and web URLs in `appLinks`.
-- Replace the demo partners with a real partner lookup.
-- Wire the real MF Central API (the MF Central tab and popup are a simulated consent flow).
+- Add the real partners (`partners` in `js/config.js`) or a partner lookup.
+- Confirm MF Central against the real service (see "MF Central").
 
 ## Features added in December 2026
 
