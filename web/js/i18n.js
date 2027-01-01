@@ -580,6 +580,13 @@
     ["You hold", "आपके पास", "તમારી પાસે"],
     ["Consider", "विचार करें", "વિચારો"],
     ["Why:", "क्यों:", "કેમ:"],
+    ["trailing benchmark", "बेंचमार्क से पीछे है", "બેન્ચમાર્કથી પાછળ છે"],
+    ["trailing the Nifty 50", "Nifty 50 से पीछे है", "Nifty 50થી પાછળ છે"],
+    ["duplicate holdings", "दूसरे फंड जैसी ही होल्डिंग्स हैं", "બીજા ફંડ જેવાં જ હોલ્ડિંગ છે"],
+    ["high cost", "खर्च ज़्यादा है", "ખર્ચ વધારે છે"],
+    ["Pick bonds that mature before your goal, with your NJ partner.", "अपने NJ पार्टनर के साथ ऐसे बॉन्ड चुनें जो आपके लक्ष्य से पहले पूरे हों।", "તમારા NJ પાર્ટનર સાથે એવા બોન્ડ પસંદ કરો જે તમારા લક્ષ્ય પહેલાં પાકે."],
+    ["Spread deposits so each stays within insurance limits or is AAA-rated.", "जमा रकम ऐसे बाँटें कि हर हिस्सा बीमा सीमा में रहे या AAA रेटिंग वाला हो।", "ડિપોઝિટ એવી રીતે વહેંચો કે દરેક ભાગ વીમાની મર્યાદામાં રહે અથવા AAA રેટિંગવાળો હોય."],
+    ["Apply to IPOs with UPI through your NJ advisor, who sees your funds, bonds and FDs in one picture", "अपने NJ सलाहकार के ज़रिए UPI से IPO में आवेदन करें, जो आपके फंड, बॉन्ड और FD एक साथ देखते हैं", "તમારા NJ સલાહકાર દ્વારા UPIથી IPOમાં અરજી કરો, જે તમારા ફંડ, બોન્ડ અને FD એક સાથે જુએ છે"],
     ["Lower tax", "कम टैक्स", "ઓછો ટેક્સ"],
     ["Safer", "ज़्यादा सुरक्षित", "વધુ સુરક્ષિત"],
     ["Spread risk", "जोखिम बाँटें", "જોખમ વહેંચો"],
@@ -943,6 +950,15 @@
 
   // ---------------------------------------------------------------- templates
   Object.assign(I.TPL, {
+    "sw.top": ["Top {c} schemes in India", "भारत की टॉप {c} स्कीमें", "ભારતની ટોપ {c} સ્કીમ"],
+    "sw.note": ["Compare live returns and costs for every {c} scheme in India with an NJ advisor, who can help pick one.", "भारत की हर {c} स्कीम के ताज़ा रिटर्न और खर्च की तुलना NJ सलाहकार के साथ करें, जो एक चुनने में मदद कर सकते हैं।", "ભારતની દરેક {c} સ્કીમના તાજા વળતર અને ખર્ચની સરખામણી NJ સલાહકાર સાથે કરો, જે એક પસંદ કરવામાં મદદ કરી શકે છે."],
+    "sw.with": ["{n}: {r}% a year over 3 years (AMFI NAVs)", "{n}: 3 साल में {r}% सालाना (AMFI NAV)", "{n}: 3 વર્ષમાં {r}% વાર્ષિક (AMFI NAV)"],
+    "sw.with.asof": ["{n}: {r}% a year over 3 years (AMFI NAVs as of {d})", "{n}: 3 साल में {r}% सालाना ({d} की AMFI NAV)", "{n}: 3 વર્ષમાં {r}% વાર્ષિક ({d}ની AMFI NAV)"],
+    "sw.ter": [", {r}% expense ratio", ", खर्च अनुपात {r}%", ", ખર્ચ ગુણોત્તર {r}%"],
+    "sw.earns": ["earns {p}% after {s}% tax, below {i}% inflation; arbitrage funds are taxed as equity", "{s}% टैक्स के बाद {p}% कमाता है, जो {i}% महँगाई से कम है; आर्बिट्राज फंड पर इक्विटी की तरह टैक्स लगता है", "{s}% ટેક્સ પછી {p}% કમાય છે, જે {i}% મોંઘવારીથી ઓછું છે; આર્બિટ્રાજ ફંડ પર ઇક્વિટીની જેમ ટેક્સ લાગે છે"],
+    "sw.rated": ["rated {r}, which carries default risk", "रेटिंग {r} है, जिसमें पैसा डूबने का जोखिम है", "રેટિંગ {r} છે, જેમાં પૈસા ડૂબવાનું જોખમ છે"],
+    "sw.late": ["matures in {y} years, after your goal", "{y} साल में पूरा होगा, आपके लक्ष्य के बाद", "{y} વર્ષમાં પાકશે, તમારા લક્ષ્ય પછી"],
+    "sw.dicgc": ["₹{v} in one bank is above the ₹{l} DICGC deposit insurance limit", "एक बैंक में ₹{v}, DICGC जमा बीमा की ₹{l} की सीमा से ऊपर है", "એક બેંકમાં ₹{v}, DICGC ડિપોઝિટ વીમાની ₹{l}ની મર્યાદાથી ઉપર છે"],
     "lead.title": ["Fix this with {n}", "{n} के साथ इसे ठीक करें", "{n} સાથે આ સુધારો"],
     "share.text": ["My portfolio scored {s}/100 on the free NJ WealthGenix health check. Check yours in 30 seconds:", "मुफ़्त NJ WealthGenix हेल्थ चेक में मेरे पोर्टफोलियो को {s}/100 मिले। अपना 30 सेकंड में जाँचें:", "મફત NJ WealthGenix હેલ્થ ચેકમાં મારા પોર્ટફોલિયોને {s}/100 મળ્યા. તમારો 30 સેકન્ડમાં તપાસો:"],
     "crash.fell": ["Nifty 50 fell about {p}%", "निफ्टी 50 करीब {p}% गिरा", "નિફ્ટી 50 લગભગ {p}% ઘટ્યો"],
@@ -1058,6 +1074,7 @@
   const P = (re, hi, gu) => I.PATTERNS.push([re, (m, l, t) => (l === "hi" ? hi : gu)(m, t)]);
   P(/^\+(-?[\d.]+)% a year$/, m => `+${m[1]}% प्रति वर्ष`, m => `+${m[1]}% પ્રતિ વર્ષ`);
   P(/^([\d.]+)% 3y$/, m => `${m[1]}% 3 साल`, m => `${m[1]}% 3 વર્ષ`);
+  P(/^Top (.+) schemes in India$/, (m, t) => `भारत की टॉप ${t(m[1])} स्कीमें`, (m, t) => `ભારતની ટોપ ${t(m[1])} સ્કીમ`);
   P(/^(\d+) yrs$/, m => `${m[1]} साल`, m => `${m[1]} વર્ષ`);
   P(/^(.+) · (.+) risk$/, (m, t) => `${t(m[1])} · ${t(m[2])} जोखिम`, (m, t) => `${t(m[1])} · ${t(m[2])} જોખમ`);
   P(/^₹(.+) uninsured$/, m => `₹${m[1]} बीमा से बाहर`, m => `₹${m[1]} વીમા બહાર`);

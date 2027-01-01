@@ -993,6 +993,10 @@
     $("#actions").innerHTML = ai.actions.slice(0, 3).map((x, i) => `<li style="--d:${i * .15}s"><b>${esc(x.title)}</b><p>${esc(x.why)}</p></li>`).join("");
 
     // Switch ideas: real schemes from any fund house (live AMFI data), to act on with an NJ advisor
+    const end = L.lang === "hi" ? "।" : ".";
+    const whyText = s => t(s.reason.replace(/\.$/, "")).replace(/[.।]$/, "") + end + (s.withCagr3 != null
+      ? " " + f(s.asOf ? "sw.with.asof" : "sw.with", { n: s.withName, r: s.withCagr3, d: s.asOf ? L.date(s.asOf) : "" }) + (s.withTer != null ? f("sw.ter", { r: s.withTer }) : "") + end
+      : s.note ? " " + (s.category ? f("sw.note", { c: t(s.category) }) : t(s.note)) : "");
     const sw = a.njSuggestions;
     $("#switchBlock").hidden = !sw.length;
     $("#switchBlock .sub-h").textContent = t("Better options to discuss with an NJ advisor");
@@ -1001,9 +1005,9 @@
         <div class="from-to">
           <div class="side old"><small>You hold</small><b>${esc(s.replace)}</b><em class="${String(s.fromVal || "").length > 8 ? "long" : ""}">${esc(s.fromVal || (s.replaceCagr3 != null ? s.replaceCagr3 + "%" : ""))}</em></div>
           <span class="arrow"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-          <div class="side new"><small>${s.withAmc ? esc(s.withAmc) : "Consider"}</small><b>${esc(s.withName)}</b><em class="${String(s.toVal || "").length > 8 ? "long" : ""}">${esc(t(s.toVal || s.withCagr3 + "%"))}</em></div>
+          <div class="side new"><small>${s.withAmc ? esc(s.withAmc) : "Consider"}</small><b>${esc(!s.with && s.category ? f("sw.top", { c: t(s.category) }) : t(s.withName))}</b><em class="${String(s.toVal || "").length > 8 ? "long" : ""}">${esc(t(s.toVal || s.withCagr3 + "%"))}</em></div>
         </div>
-        <p class="why">${ai.reasons && ai.reasons[i] ? esc(ai.reasons[i]) : `${t("Why:")} ${esc(s.reason.replace(/\.$/, ""))}.${s.withCagr3 != null ? ` ${esc(s.withName)}: ${s.withCagr3}% a year over 3 years (AMFI NAVs${s.asOf ? " as of " + esc(L.date(s.asOf)) : ""})${s.withTer != null ? `, ${s.withTer}% expense ratio` : ""}.` : s.note ? " " + esc(s.note) : ""}`}</p>
+        <p class="why">${ai.reasons && ai.reasons[i] ? esc(ai.reasons[i]) : `${t("Why:")} ${esc(whyText(s))}`}</p>
       </div>`).join("");
 
     // partner card
@@ -1267,8 +1271,10 @@
       rs = r && r.triggered && r.triggered.length ? r : null;
       $("#rulesCard").hidden = !rs;
       if (!rs) return;
-      const by = s => rs.triggered.filter(x => x.severity === s);
-      const issues = rs.triggered.filter(x => x.severity in RANK);
+      // The sentences in the visitor's language. data-noi18n: already translated.
+      const shown = rs.triggered.map(x => ({ ...x, ...window.XRayRules.localise(x, L.lang, t) }));
+      const by = s => shown.filter(x => x.severity === s);
+      const issues = shown.filter(x => x.severity in RANK);
       const sub = f("rules.sub", { n: issues.length, g: by("good").length });
       $("#rulesTitle").textContent = f("rules.title", { n: rs.total });
       $("#rulesSub").textContent = sub;
@@ -1278,7 +1284,7 @@
         return n ? `<span class="rc-chip sev-${s}"><i></i>${t(label)} <b>${n}</b></span>` : "";
       }).join("");
       const top = issues.slice().sort((x, y) => RANK[x.severity] - RANK[y.severity]).slice(0, 3);
-      $("#rulesTop").innerHTML = top.map(x => `<li class="sev-${x.severity}"><b>${esc(x.title)}</b><span>${esc(x.finding)}</span></li>`).join("");
+      $("#rulesTop").innerHTML = top.map(x => `<li class="sev-${x.severity}" data-noi18n><b>${esc(x.title)}</b><span>${esc(x.finding)}</span></li>`).join("");
       $("#rulesTop").hidden = !top.length;
 
       // popup content
@@ -1289,7 +1295,7 @@
       $("#rulesList").innerHTML = GROUPS.map(([s, label]) => {
         const list = by(s);
         return list.length ? `<section class="rm-group sev-${s}" data-sev="${s}"><h4>${t(label)} <small>${list.length}</small></h4><ul>${list.map(x =>
-          `<li class="rm-rule sev-${s}"><div class="rm-top"><b>${esc(x.title)}</b><code>${esc(x.id)}</code></div><p>${esc(x.finding)}</p>${s !== "good" && x.meaning ? `<p class="rm-why">${esc(x.meaning)}</p>` : ""}${s !== "good" && x.action ? `<p class="rm-act">→ ${esc(x.action)}</p>` : ""}</li>`).join("")}</ul></section>` : "";
+          `<li class="rm-rule sev-${s}" data-noi18n><div class="rm-top"><b>${esc(x.title)}</b><code>${esc(x.id)}</code></div><p>${esc(x.finding)}</p>${s !== "good" && x.meaning ? `<p class="rm-why">${esc(x.meaning)}</p>` : ""}${s !== "good" && x.action ? `<p class="rm-act">→ ${esc(x.action)}</p>` : ""}</li>`).join("")}</ul></section>` : "";
       }).join("") + `<p class="rm-empty" hidden>${t("No rule matches your search.")}</p>`;
       L.apply(modal());
       $("#rulesSearch").value = ""; sev = "all"; filter();
@@ -1326,6 +1332,7 @@
 
     function init() {
       $("#rulesOpen").addEventListener("click", open);
+      addEventListener("xray:lang", () => { if (rs) render(rs); });
       modal().addEventListener("click", e => {
         if (e.target === modal() || e.target.closest("[data-close]")) return close();
         const tab = e.target.closest(".rm-tab"); if (tab) { sev = tab.dataset.sev; filter(); }

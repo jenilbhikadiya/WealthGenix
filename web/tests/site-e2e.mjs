@@ -67,6 +67,16 @@ for (const phone of [false, true]) for (const lang of phone ? ["hi"] : ["en", "g
   await p.selectOption(".h-row [name=kind]", "stock"); await p.fill(".h-row [name=name]", "HDFC Bank"); await p.fill(".h-row [name=years]", "2");
   await p.locator(".h-row [name=invested]").first().fill("245678"); await p.locator(".h-row [name=value]").first().fill("301234.55"); await p.fill("#manualForm [name=sip]", "7350"); // any amount is fine
   await p.click("#manualForm [type=submit]"); await scanned(p);
+  const own = { en: /^[\x00-\u08ff\u2000-\u20ff→]*$/, hi: /[\u0900-\u097F]/, gu: /[\u0A80-\u0AFF]/ };
+  const foreign = re => p.evaluate(re => [...document.querySelectorAll("#rulesTop b, #rulesTop span, #rulesList .rm-rule b, #rulesList .rm-rule p, #switchGrid .why")].map(x => x.textContent).filter(x => !new RegExp(re).test(x) || /[{}]|undefined|NaN/.test(x)), re.source);
+  let left = await foreign(own[lang]); t("findings and better options are in the language", !left.length, left.slice(0, 3).join(" | "));
+  await p.click("#rulesOpen"); await p.waitForTimeout(300); await t.fits("the findings popup"); await t.shot("rules"); await p.keyboard.press("Escape");
+  if (await p.isVisible("#switchBlock")) { await p.locator("#switchBlock").scrollIntoViewIfNeeded(); await p.waitForTimeout(500); await t.shot("options"); }
+  for (const to of ["hi", "gu", "en", lang]) { // switching the language rewrites the findings at once
+    await p.evaluate(to => window.I18N.set(to), to); left = await p.evaluate(re => [...document.querySelectorAll("#rulesTop span, #rulesList .rm-rule p")].map(x => x.textContent).filter(x => !new RegExp(re).test(x)), own[to].source);
+    t(`findings follow a switch to ${to}`, !left.length, left.slice(0, 2).join(" | "));
+  }
+  await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await p.waitForFunction(() => scrollY === 0);
   await t.fits("report");
   t("the crash test is there", (await p.locator(".crash-row").count()) === 3);
   t("nothing undefined, null or NaN on the page", !/undefined|\bnull\b|NaN/.test(await p.evaluate(() => document.querySelector("#report").innerText)));

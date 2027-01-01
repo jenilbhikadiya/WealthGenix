@@ -196,6 +196,15 @@
   }
 
   const MAX_MATCHES = 3;
+  const TEXT = ["title", "finding", "meaning", "action"];
+
+  // The values a rule's sentences use, kept with the result so localise() can
+  // write the same sentences in another language (also for a saved scan).
+  function pick(r, ctx, goalName) {
+    const v = {};
+    TEXT.forEach(k => String(r[k] || "").replace(/\{(\w+)/g, (m, f) => { if (ctx[f] != null) v[f] = f === "goalName" ? goalName : ctx[f]; }));
+    return v;
+  }
 
   // Returns { version, total, triggered[], counts }. triggered is sorted by
   // severity (high first), then by rulebook order.
@@ -203,6 +212,7 @@
     book = book || root.XRAY_RULEBOOK;
     if (!book || !a || !a.checks) return { version: book ? book.version : null, total: 0, triggered: [], counts: {} };
     const { P, lists } = context(a, cfg);
+    const goalName = ((a.investor || {}).goal || {}).name || "goal";
     const out = [];
     book.rules.forEach((r, i) => {
       const scope = r.scope && r.scope !== "portfolio" ? lists[r.scope] || [] : [null];
@@ -216,6 +226,7 @@
         id: r.id, category: r.category, check: r.check, severity: r.severity, title: r.title,
         finding: hits.slice(0, MAX_MATCHES).map(c => render(r.finding, c)).join(" ") + (hits.length > MAX_MATCHES ? ` (+${hits.length - MAX_MATCHES} more)` : ""),
         meaning: render(r.meaning, hits[0]), action: render(r.action, hits[0]), matches: hits.length, order: i,
+        vars: hits.slice(0, MAX_MATCHES).map(c => pick(r, c, goalName)),
       });
     });
     out.sort((x, y) => (SEV_ORDER[x.severity] - SEV_ORDER[y.severity]) || (x.order - y.order));
@@ -223,6 +234,26 @@
     const counts = { high: 0, medium: 0, low: 0, info: 0, good: 0 };
     out.forEach(x => { counts[x.severity]++; });
     return { version: book.version, total: book.rules.length, triggered: out, counts };
+  }
+
+  // A rule that fired, in Hindi or Gujarati: { title, finding, meaning, action }.
+  // `t` translates the few values that are words of ours (a category, a rating).
+  // English, or a scan saved before the values were kept, returns the English.
+  const WORDS = { category: 1, rating: 1, goalName: 1 };
+  function localise(x, lang, t) {
+    const tr = ((root.XRAY_RULEBOOK_I18N || {})[lang] || {})[x.id];
+    const en = { title: x.title, finding: x.finding, meaning: x.meaning, action: x.action };
+    if (!tr || (!x.vars && TEXT.some((k, i) => tr[i].includes("{")))) return en;
+    const list = x.vars && x.vars.length ? x.vars : [{}];
+    const word = (k, v) => WORDS[k] || (k === "name" && (x.id === "OVL-07" || x.id === "OVL-08")) ? t(v)
+      : k === "fundNames" ? String(v).replace(/ and others$/, lang === "hi" ? " और अन्य" : " અને અન્ય") : v;
+    const vals = list.map(v => Object.fromEntries(Object.entries(v).map(([k, y]) => [k, word(k, y)])));
+    const more = (x.matches || 1) - list.length;
+    return {
+      title: render(tr[0], vals[0]),
+      finding: vals.map(v => render(tr[1], v)).join(" ") + (more > 0 ? (lang === "hi" ? ` (+${more} और)` : ` (+${more} વધુ)`) : ""),
+      meaning: render(tr[2], vals[0]), action: render(tr[3], vals[0]),
+    };
   }
 
   // The slice sent to the model: the most important issues and a few
@@ -235,7 +266,7 @@
     return { total: rules.total, counts: rules.counts, issues: issues.map(slim), strengths: good.map(r => ({ id: r.id, check: r.check, finding: r.finding })) };
   }
 
-  const api = { evaluate, context, forModel, render, test };
+  const api = { evaluate, context, forModel, localise, render, test };
   root.XRayRules = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
