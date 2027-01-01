@@ -1702,11 +1702,7 @@ body.scan-locked #scan { display: none; }
    that lift on focus, and steps that slide in. Logic stays in js/account.js.
    ========================================================================== */
 .login-screen { background: var(--overlay); background-image: none; backdrop-filter: blur(14px) saturate(130%); -webkit-backdrop-filter: blur(14px) saturate(130%); animation: lsFade .45s var(--ease); }
-.login-screen::before, .login-screen::after { content: ""; position: fixed; width: 520px; height: 520px; border-radius: 50%; filter: blur(80px); opacity: .35; pointer-events: none; z-index: 0; animation: lsOrb 14s ease-in-out infinite alternate; }
-.login-screen::before { background: rgba(var(--primary-rgb), .55); top: -160px; left: -120px; }
-.login-screen::after { background: rgba(var(--navy-rgb), .5); bottom: -180px; right: -140px; animation-duration: 18s; animation-direction: alternate-reverse; }
 @keyframes lsFade { from { opacity: 0; backdrop-filter: blur(0); -webkit-backdrop-filter: blur(0); } }
-@keyframes lsOrb { to { transform: translate(90px, 60px) scale(1.15); } }
 .login-card { position: relative; z-index: 1; width: min(430px, 100%); padding: 38px 32px 28px; gap: 16px; border-radius: 8px; border: 1px solid var(--line); isolation: isolate;
   background: var(--card);
   box-shadow: none;
@@ -2207,4 +2203,4 @@ body:has(#history:not([hidden])) .nav-cta { display: none; }
 #why, #how, #checks, #scan { padding-bottom: 90px; }
 #how, #checks, #scan { margin-top: 0; }
 /* Labels on the light blue and light grey chart colours are dark, so they read */
-.split i:is([style*="--v2"], [style*="--v6"]), .stack .seg:is([style*="--v2"], [style*="--v6"]) b { color: var(--ink); text-shadow: none; }
+.split i.eq, .stack .seg:is([style*="--v2"], [style*="--v6"]) b { color: var(--ink); text-shadow: none; }
