@@ -12,7 +12,7 @@ Every API body is {"request": AES(json), "signature": detached RS256 JWS}, and e
 answer is {"response": ..., "signature": ...}: the signature is checked first, then
 the answer is decrypted. A 401 fetches a new token and retries once.
 
-Secrets come only from the environment / .env (XRAY_MFC_*) and the two key files;
+Secrets come only from the environment / .env (XRAY_MFC_*) or keys/<env>.env, and the two key files;
 nothing is stored in the repo. PAN, mobile, OTP and holdings are never logged.
 Without the settings the site simply has no MF Central option: there is no mock.
 
@@ -68,8 +68,22 @@ def _env(name, default=""):
     return os.environ.get(name, default).strip()
 
 
+def load_settings(path=None):
+    """Fill the XRAY_MFC_ values that are not set (or empty) from keys/uat.env or
+    keys/prod.env, chosen by XRAY_MFC_ENV. The keys folder is git-ignored and never served."""
+    path = Path(path or ROOT / "keys" / f"{_env('XRAY_MFC_ENV', 'uat').lower() or 'uat'}.env")
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        k, eq, v = line.strip().partition("=")
+        if eq and k.startswith("XRAY_MFC_") and not _env(k):
+            os.environ[k] = v.strip()
+
+
 def missing():
     """What is still needed before MF Central can be used (names only)."""
+    if _env("XRAY_MFC_ENV").lower() == "off":
+        return ["XRAY_MFC_ENV is off"]
     out = [k for k in REQUIRED if not _env(k)]
     return out if HAVE_CRYPTO else out + ["the cryptography package (pip install -r requirements.txt)"]
 
@@ -473,6 +487,7 @@ def main(argv):
             if "=" in line and not line.strip().startswith("#"):
                 k, v = line.split("=", 1)
                 os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+    load_settings()
     if argv[:1] not in (["check"], ["try"]):
         return print("Usage: python3 mfcentral.py check | try") or 2
     if missing():

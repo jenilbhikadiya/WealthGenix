@@ -39,7 +39,7 @@ class Site(unittest.TestCase):
         cls.leads = Path(cls.tmp.name) / "leads.jsonl"
         env = {"XRAY_DB_FILE": str(Path(cls.tmp.name) / "t.db"), "XRAY_LEADS_FILE": str(cls.leads), "XRAY_RATE_LEAD": "4", "XRAY_RATE_OTP": "3"}
         cls.nj, cls.port = start_server(env)
-        cls.user, cls.user_port = start_server({**env, "XRAY_FLAVOR": "user"})
+        cls.user, cls.user_port = start_server({**env, "XRAY_FLAVOR": "user", "XRAY_MFC_ENV": "off"})
 
     @classmethod
     def tearDownClass(cls):

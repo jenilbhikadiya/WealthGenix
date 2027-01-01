@@ -140,8 +140,21 @@ class MfCentral(unittest.TestCase):
 
 
 class NotSetUp(unittest.TestCase):
+    def test_settings_file_fills_only_empty_values(self):
+        old = dict(os.environ)
+        try:
+            os.environ.update(XRAY_MFC_USERNAME="mine", XRAY_MFC_PASSWORD="")
+            with tempfile.TemporaryDirectory() as d:
+                f = Path(d) / "uat.env"
+                f.write_text("# note\nXRAY_MFC_USERNAME=file\nXRAY_MFC_PASSWORD=a=b\nPORT=1\n")
+                m.load_settings(f)
+            self.assertEqual((os.environ["XRAY_MFC_USERNAME"], os.environ["XRAY_MFC_PASSWORD"]), ("mine", "a=b"))
+            self.assertNotEqual(os.environ.get("PORT"), "1")
+        finally:
+            os.environ.clear(); os.environ.update(old)
+
     def test_no_mf_central_without_settings(self):
-        p, port = start_server({**{k: "" for k in m.REQUIRED}, "XRAY_FLAVOR": "user"})
+        p, port = start_server({**{k: "" for k in m.REQUIRED}, "XRAY_MFC_ENV": "off", "XRAY_FLAVOR": "user"})
         try:
             self.assertNotIn(b"MF Central", ask(port, "GET", "/")[2])
             self.assertEqual(ask(port, "POST", "/api/mfc/start", {})[0], 503)

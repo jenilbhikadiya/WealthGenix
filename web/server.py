@@ -53,6 +53,7 @@ load_env(ROOT / ".env")
 
 import accounts  # noqa: E402
 import mfcentral  # noqa: E402
+mfcentral.load_settings()
 import agentprompt  # noqa: E402
 import chatlog  # noqa: E402
 import ctxbudget  # noqa: E402
