@@ -4,3 +4,6 @@ __pycache__/
 dist/
 .cache/
 data/
+keys/
+*.njl
+*.pem

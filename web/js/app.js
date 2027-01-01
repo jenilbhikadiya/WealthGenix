@@ -1,7 +1,7 @@
 /* ==========================================================================
    NJ WealthGenix — app controller
    Flavor (js/flavor.js, set by server.py / build.py):
-     "nj"   NJ presentation: For NJ pages, MF Central mock, demo shortcuts
+     "nj"   NJ presentation: For NJ pages, demo shortcuts
      "user" real users: the investor product only. The NJ-only markup is not
             on the page, and the demo URL options below are ignored.
    URL options (NJ presentation flavor only; handy for demos and the video):
@@ -51,12 +51,11 @@
   // Placeholder numbers (+91 00000 00000 in config.js) are never offered to call:
   // the button only shows once a real number is filled in.
   function realPhone(ph) { const d = String(ph || "").replace(/\D/g, ""); return d.length >= 10 && d.length <= 13 && !/0{6}/.test(d) ? String(ph) : ""; }
-  // The partner for a report. The partners in config.js with an ARN-0000xx number are
-  // demo people: real visitors get the NJ advisor desk instead of a made-up name and rating.
+  // The partner for a report: the one in config.js for the investor's city, or the NJ advisor desk.
   const DESK = { name: (CFG.advisorLine || {}).name || "NJ advisor desk", desk: true, phone: (CFG.advisorLine || {}).phone || "" };
   function partnerFor(city) {
     if (EW) return EW.partner;
-    const list = CFG.partners.filter(p => !USER || !/^ARN-0{3,}/i.test(p.arn || ""));
+    const list = CFG.partners;
     return list.find(p => p.city.toLowerCase() === String(city || "").trim().toLowerCase()) || list[0] || DESK;
   }
   function phoneLabel(ph) {
@@ -106,7 +105,7 @@
       $$(".panel").forEach(p => p.classList.toggle("active", p.dataset.panel === btn.dataset.tab));
       move(btn);
     }));
-    if (!$(".tab.active")) { // real-user flavor: no MF Central (mock) tab, start with the first one there is
+    if (!$(".tab.active")) { // MF Central not set up: no such tab, start with the first one there is
       const first = $(".tab"); first.classList.add("active");
       $(`.panel[data-panel="${first.dataset.tab}"]`).classList.add("active");
     }
@@ -117,15 +116,14 @@
   // ---------------------------------------------------------- manual form
   function fundOptions(sel) {
     const opt = f => `<option value="${f.id}" ${f.id === sel ? "selected" : ""}>${esc(f.name)} · ${esc(f.category)}</option>`;
-    // Real visitors choose from real schemes only: the ones they add with the AMFI
-    // search (or a statement), never the fictional demo funds in config.js.
-    if (USER) return `<option value="" ${sel ? "" : "selected"}>${esc(t("Search your fund above to add it"))}</option>${CFG.funds.filter(f => f.isLive || f.amfiCode || f.nj).map(opt).join("")}`;
-    return `<optgroup label="NJ Mutual Fund">${CFG.funds.filter(f => f.nj).map(opt).join("")}</optgroup>
-            <optgroup label="Other funds">${CFG.funds.filter(f => !f.nj).map(opt).join("")}</optgroup>`;
+    // Real schemes only: the ones added with the AMFI search, a statement or MF Central,
+    // never the test funds in config.js.
+    return `<option value="" ${sel ? "" : "selected"}>${esc(t("Search your fund above to add it"))}</option>${CFG.funds.filter(f => f.isLive || f.amfiCode || f.nj || f.fromCas || f.id === sel).map(opt).join("")}`;
   }
   const KINDS = { mf: "Mutual fund", stock: "Stock", ipo: "IPO", bond: "Bond", fd: "FD", gold: "Gold" };
   const RATINGS = ["Bank", "Govt", "AAA", "AA", "A", "BBB", "Below BBB", "Unrated"];
-  function addRow(h = { fund: "apex-blue", invested: 200000, value: 240000, years: 3 }) {
+  const EMPTY_ROW = { fund: "", invested: "", value: "", years: "" };
+  function addRow(h = EMPTY_ROW) {
     const kind = h.kind || "mf";
     const row = document.createElement("div");
     row.className = "h-row";
@@ -188,7 +186,7 @@
         // Fill the first mutual fund row that has no fund yet, else add a row.
         const free = $$(".h-row").find(r => r.dataset.kind === "mf" && !$("[name=fund]", r).value);
         if (free) $("[name=fund]", free).value = f.id;
-        else addRow({ fund: f.id, invested: 100000, value: 100000, years: 3 });
+        else addRow({ ...EMPTY_ROW, fund: f.id });
         toast(`Added ${f.name}${f.noRecord ? "" : ` · ${f.cagr3}% 3-yr return`} (AMFI, ${window.XRayData.fmtDate(f.asOf)})`);
         input.value = ""; list.hidden = true;
       } catch (_) { list.innerHTML = `<li>${esc(L.t("Could not load this scheme. Try again."))}</li>`; }
@@ -198,12 +196,8 @@
 
   function initManual() {
     initLiveSearch();
-    if (USER) addRow({ fund: "", invested: 100000, value: 120000, years: 3 }); // real users start from one row, not a demo portfolio
-    else [{ fund: "apex-blue", invested: 300000, value: 360000, years: 3 },
-     { kind: "fd", name: "SBI FD", rating: "Bank", rate: 6.5, maturity: 2, invested: 300000, value: 320000, years: 1 },
-     { fund: "zenith-value", invested: 200000, value: 212000, years: 3 },
-     { fund: "nj-flexi", invested: 150000, value: 215000, years: 3 }].forEach(addRow);
-    $("#addRow").onclick = () => addRow({ fund: USER ? "" : "nj-elss", invested: 100000, value: 120000, years: 2 });
+    addRow();
+    $("#addRow").onclick = () => addRow();
     $("#manualForm").addEventListener("submit", e => {
       e.preventDefault();
       run(formInput(), { source: "manual" });
@@ -719,78 +713,107 @@
     return { init, reset, render, relang, get needs() { return needs.map(n => ({ ...n, plan: planOf(n) })); } };
   })();
 
-  // ---------------------------------------------------------- MF Central mock
-  // Shown to users as "MF Central"; ids stay "aa" (from the old Account Aggregator mock)
-  // so saved scans and the backend keep working. The response is one fixed MF portfolio.
-  function fetchMFCentral() {
-    const nm = (($("#manualForm [name=name]") || {}).value || "").trim() || ((ACC && ACC.user && ACC.user.name) || "");
-    run({ ...structuredClone(CFG.aaMock), id: "aa", name: nm || t("Your portfolio"), avatar: "MF" }, { source: "aa" });
-  }
-  function initAA() {
-    initMFC();
-    if (!$("#aaBtn")) return;
-    $("#aaBtn").onclick = () => {
-      const m = $("#aaMobile").value.replace(/\D/g, "");
-      if (m.length !== 10) { toast(t("Enter a 10-digit mobile number")); $("#aaMobile").focus(); return; }
-      const until = new Date(Date.now() + 864e5);
-      $("#consentUntil").textContent = until.toLocaleString(L.locale(), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-      $("#consentCard").hidden = false;
-      $("#consentCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
-    };
-    $("#consentNo").onclick = () => { $("#consentCard").hidden = true; toast(t("Consent rejected. Nothing was shared.")); };
-    $("#consentYes").onclick = () => {
-      $("#consentCard").hidden = true;
-      toast(t("Consent approved · fetching your funds from MF Central"));
-      setTimeout(fetchMFCentral, 900);
-    };
-  }
-
-  // "Connect MF Central" popup, right after a fresh OTP login (General role, NJ flavor).
-  // Connect -> consent -> animated fetch -> the usual scan. Skip -> the site as before.
+  // ---------------------------------------------------------- MF Central (live)
+  // Consent with PAN and mobile -> MF Central texts an OTP -> the server fetches the
+  // holdings (mfcentral.py) -> the usual scan. The popup is only in the page when the
+  // server has MF Central set up. Saved scans keep the old source id "aa".
   function initMFC() {
     const box = $("#mfc");
-    if (!box || USER || ROLE !== "general") return;
-    let timers = [];
-    const step = s => $$(".mfc-step", box).forEach(el => { el.hidden = el.dataset.step !== s; });
+    if (!box || ROLE !== "general") return;
+    let id = null, busy = false, turn = 0, timers = [];
+    const error = m => { const e = $("#mfcError"); e.textContent = m ? t(m) : ""; e.hidden = !m; if (m) setTimeout(() => e.scrollIntoView({ block: "nearest" }), 100); };
+    const step = s => { error(""); $$(".mfc-step", box).forEach(el => { el.hidden = el.dataset.step !== s; }); };
     const isOpen = () => !box.hidden;
+    const focus = s => setTimeout(() => $(s).focus({ preventScroll: true }), 80);
     function open() {
-      if (isOpen() || current) return;
-      timers.forEach(clearTimeout); timers = [];
+      if (isOpen()) return;
       box.classList.remove("fetching", "done");
       if (L.lang !== "en") L.apply(box);
       step("intro");
       box.hidden = false;
       document.body.classList.add("mfc-open");
-      setTimeout(() => $("#mfcGo").focus({ preventScroll: true }), 80);
+      focus("#mfcGo");
     }
     function close(skipped) {
+      turn++; busy = false; id = null;
       timers.forEach(clearTimeout); timers = [];
+      $("#mfcPan").value = $("#mfcOtp").value = ""; // never kept in the page
       box.hidden = true;
       document.body.classList.remove("mfc-open");
       if (skipped) toast(t("You can connect MF Central any time from Scan your portfolio."));
     }
     const skip = () => { if (!box.classList.contains("fetching") && !box.classList.contains("done")) close(true); };
-    document.addEventListener("wg:login", e => { if (e.detail && e.detail.fresh) setTimeout(open, 400); });
+    async function post(path, body, ms) {
+      let r;
+      try { r = await AI.timedFetch("api/mfc/" + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, ms); }
+      catch (_) { throw new Error("Can't reach the WealthGenix server right now."); }
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw Object.assign(new Error(j.error || "MF Central is not available right now. Please try again later."), { status: r.status });
+      return j;
+    }
+    document.addEventListener("wg:login", e => { if (e.detail && e.detail.fresh) setTimeout(() => { if (!current) open(); }, 400); });
     document.addEventListener("wg:logout", () => { if (isOpen()) close(false); });
+    $("#aaBtn").onclick = open;
     $("#mfcSkip").onclick = skip;
     $("#mfcX").onclick = skip;
     box.addEventListener("click", e => { if (e.target === box) skip(); });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && isOpen()) skip(); });
+    const details = () => { step("consent"); focus("#mfcPan"); };
     $("#mfcGo").onclick = () => {
-      const u = (ACC && ACC.user) || {};
-      $("#mfcMobile").textContent = u.masked || "+91";
-      step("consent");
-      $("#mfcYes").focus({ preventScroll: true });
+      if (!$("#mfcPhone").value) $("#mfcPhone").value = (ACC && ACC.user && ACC.user.mobile) || "";
+      details();
     };
-    $("#mfcBack").onclick = () => { step("intro"); $("#mfcGo").focus({ preventScroll: true }); };
-    $("#mfcYes").onclick = () => {
-      step("fetch");
-      box.classList.add("fetching");
-      const items = $$("#mfcProgress li", box), gap = FAST ? 120 : 700;
-      items.forEach(li => { li.className = ""; });
-      items.forEach((li, i) => timers.push(setTimeout(() => { if (i) items[i - 1].className = "ok"; li.className = "on"; }, i * gap)));
-      timers.push(setTimeout(() => { items[items.length - 1].className = "ok"; box.classList.remove("fetching"); box.classList.add("done"); }, items.length * gap));
-      timers.push(setTimeout(() => { close(false); fetchMFCentral(); }, items.length * gap + (FAST ? 200 : 1000)));
+    $("#mfcBack").onclick = () => { step("intro"); focus("#mfcGo"); };
+    $("#mfcAgain").onclick = details;
+    $("#mfcForm").onsubmit = async e => {
+      e.preventDefault();
+      if (busy) return;
+      const pan = $("#mfcPan").value.replace(/\s/g, "").toUpperCase(), mobile = $("#mfcPhone").value.replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "");
+      if (!/^[A-Z]{5}\d{4}[A-Z]$/.test(pan)) { error("Enter a valid PAN, like ABCDE1234F"); return $("#mfcPan").focus(); }
+      if (!/^[6-9]\d{9}$/.test(mobile)) { error("Enter a valid 10-digit mobile number"); return $("#mfcPhone").focus(); }
+      const my = turn;
+      busy = true; $("#mfcYes").disabled = true; error("");
+      try {
+        const r = await post("start", { pan, mobile, consent: true }, 90000);
+        if (my !== turn) return;
+        id = r.id; $("#mfcOtp").value = "";
+        $("#mfcSentTo").textContent = f("otp.sent", { m: r.sentTo });
+        step("otp"); focus("#mfcOtp");
+      } catch (err) { if (my === turn) error(err.message); }
+      finally { if (my === turn) busy = false; $("#mfcYes").disabled = false; }
+    };
+    $("#mfcOtpForm").onsubmit = async e => {
+      e.preventDefault();
+      if (busy) return;
+      const otp = $("#mfcOtp").value.replace(/\D/g, "");
+      if (otp.length < 4) { error("Enter the full OTP"); return $("#mfcOtp").focus(); }
+      const my = turn, items = $$("#mfcProgress li", box);
+      const at = n => items.forEach((li, i) => { li.className = i < n ? "ok" : i === n ? "on" : ""; });
+      busy = true; step("fetch"); box.classList.add("fetching"); at(0);
+      try {
+        const res = await post("verify", { id, otp }, 300000);
+        if (my !== turn) return;
+        at(1);
+        await Promise.race([marketReady, wait(6000)]);
+        const rows = await window.XRayCAS.resolve(res, { live: CFG.dataStatus.mode === "live" });
+        if (my !== turn) return;
+        at(2);
+        const input = formInput(rows.map(({ fund, invested, value, years, viaNJ }) => ({ fund, invested, value, years, viaNJ })),
+          $("#manualForm [name=name]").value.trim() || (ACC && ACC.user && ACC.user.name) || t("Your portfolio"));
+        const sip = $("#manualForm [name=sip]");
+        if (sip.value === sip.defaultValue) input.sip = res.sip; // their real SIPs of the last month, unless they typed one
+        refreshFundSelects();
+        timers.push(setTimeout(() => {
+          at(3); box.classList.remove("fetching"); box.classList.add("done");
+          timers.push(setTimeout(() => { close(false); run({ ...input, id: "aa", avatar: "MF" }, { source: "aa" }); }, FAST ? 200 : 900));
+        }, FAST ? 50 : 400));
+      } catch (err) {
+        if (my !== turn) return;
+        console.warn("[WealthGenix] MF Central", err.status || err.name);
+        box.classList.remove("fetching"); busy = false;
+        step("otp"); error(err.status || /server/.test(err.message) ? err.message : "Something went wrong. Please try again.");
+        focus("#mfcOtp"); $("#mfcOtp").select();
+      }
     };
   }
 
@@ -878,7 +901,7 @@
     try { scan = await ACC.load(id); } catch (e) { return toast(t("Could not open this scan. Please try again.")); }
     const r = scan.result || {};
     if (!r.analysis || !r.ai) return toast(t("Could not open this scan. Please try again."));
-    current = { input: scan.input, analysis: r.analysis, ai: r.ai, partner: (!USER && r.partner) || partnerFor(scan.input.city), savedId: scan.id, savedAt: scan.createdAt };
+    current = { input: scan.input, analysis: r.analysis, ai: r.ai, partner: partnerFor(scan.input.city), savedId: scan.id, savedAt: scan.createdAt };
     showReport(true);
     render();
     scrollTo({ top: 0 });
@@ -1614,7 +1637,7 @@
     const aiReady = AI.health().catch(() => null);
     if (window.NJRoles) window.NJRoles.mountSwitcher();
     wireStoreLinks();
-    initLang(); initTabs(); initManual(); initCAS(); initAA(); Goal.init(); Needs.init(); initChat(); initLead(); Rules.init();
+    initLang(); initTabs(); initManual(); initCAS(); initMFC(); Goal.init(); Needs.init(); initChat(); initLead(); Rules.init();
     if (!USER) initBusiness();
     initReportScreen(); initSaved();
     $("#pdfBtn").onclick = () => window.print();

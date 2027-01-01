@@ -74,6 +74,8 @@ class Site(unittest.TestCase):
         self.assertEqual(ask(self.port, "GET", "/samples/sample-cas.pdf")[0], 200)
         self.assertEqual(ask(self.user_port, "GET", "/samples/sample-cas.pdf")[0], 404)
         html = ask(self.user_port, "GET", "/")[2].decode()
+        for word in ("Hackathon", "9876543210", "mock portfolio", "Live in this demo"):
+            self.assertNotIn(word, ask(self.port, "GET", "/")[2].decode())
         for word in ("Hackathon", "9876543210", "For NJ leadership", "MF Central", "nj-only", "RBI-licensed"):
             self.assertNotIn(word, html)
 

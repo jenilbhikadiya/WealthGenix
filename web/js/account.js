@@ -337,6 +337,11 @@
 
   async function boot() {
     if (ROLE !== "general" || !$("#login")) { resolveReady(false); return ready; }
+    if (root.XRAY_LOGIN === false) { // no OTP can be sent (no SMS gateway): no login, scans are not saved
+      session = null; store.set(SESSION_KEY, null);
+      lock(false); resolveReady(false);
+      return ready;
+    }
     initLoginForm(); initMenu(); initList(); initGate();
     if (session && session.token) {
       signedIn(); // from the cache straight away; the server check below confirms it

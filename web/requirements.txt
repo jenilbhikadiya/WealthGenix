@@ -1,0 +1,1 @@
+cryptography>=42   # only for the live MF Central connection (mfcentral.py)

@@ -20,11 +20,16 @@ const up = async (args, env, url) => {
   for (let i = 0; i < 80; i++) { try { await fetch(url); return; } catch (_) { await new Promise(r => setTimeout(r, 100)); } }
   throw new Error("did not start: " + args.join(" "));
 };
-const llm = await freePort(), nj = await freePort(), user = await freePort();
+const mfc = await freePort(), llm = await freePort(), nj = await freePort(), user = await freePort();
 await up(["tests/mock_llm.py", String(llm), "ok"], {}, `http://127.0.0.1:${llm}/`);
 const env = { XRAY_LLM_BASE_URL: `http://127.0.0.1:${llm}/v1`, XRAY_LLM_MODEL: "mock", XRAY_LIVE_DATA: "0", XRAY_TOP_WARM: "0", XRAY_CHAT_LOG: "0", XRAY_STT_URL: "", XRAY_TTS_URL: "" };
+await up(["tests/mock_mfc.py", String(mfc), tmp], {}, `http://127.0.0.1:${mfc}/`);
+// nj: test login and a stand-in MF Central. user: nothing set up, as on a new server.
+const withMfc = { XRAY_DEMO_MOBILE: "9876543210", XRAY_DEMO_OTP: "1234", XRAY_MFC_BASE_URL: `http://127.0.0.1:${mfc}`, XRAY_MFC_CLIENT_ID: "test-client", XRAY_MFC_CLIENT_SECRET: "test:secret+/=",
+  XRAY_MFC_USERNAME: "test user", XRAY_MFC_PASSWORD: "p&ss=word", XRAY_MFC_ENCRYPTION_KEY: "test-key", XRAY_MFC_AES_IV: "0123456789abcdef",
+  XRAY_MFC_PRIVATE_KEY_FILE: path.join(tmp, "private.njl"), XRAY_MFC_PUBLIC_KEY_FILE: path.join(tmp, "public.njl") };
 for (const [port, flavor] of [[nj, "nj"], [user, "user"]])
-  await up(["server.py", "--port", String(port), "--flavor", flavor], { ...env, XRAY_DB_FILE: path.join(tmp, flavor + ".db"), XRAY_LEADS_FILE: path.join(tmp, flavor + ".jsonl") }, `http://127.0.0.1:${port}/api/health`);
+  await up(["server.py", "--port", String(port), "--flavor", flavor], { ...env, ...(flavor === "nj" ? withMfc : {}), XRAY_DB_FILE: path.join(tmp, flavor + ".db"), XRAY_LEADS_FILE: path.join(tmp, flavor + ".jsonl") }, `http://127.0.0.1:${port}/api/health`);
 
 let failed = 0;
 const browser = await chromium.launch();
@@ -58,6 +63,8 @@ for (const phone of [false, true]) for (const lang of phone ? ["hi"] : ["en", "g
   await p.waitForSelector("#mfcSkip", { state: "visible" }); await p.click("#mfcSkip");
   await t.fits("home");
   await p.click("[data-tab=manual]"); await p.fill("#manualForm [name=name]", "Asha Mehta");
+  t("the form starts empty, with no made-up funds", (await p.locator(".h-row").count()) === 1 && !(await p.inputValue(".h-row [name=invested]")) && !/Apex|Horizon|Zenith|Pinnacle/.test(await p.locator(".h-row [name=fund]").innerText()));
+  await p.selectOption(".h-row [name=kind]", "stock"); await p.fill(".h-row [name=name]", "HDFC Bank"); await p.fill(".h-row [name=years]", "2");
   await p.locator(".h-row [name=invested]").first().fill("245678"); await p.locator(".h-row [name=value]").first().fill("301234.55"); await p.fill("#manualForm [name=sip]", "7350"); // any amount is fine
   await p.click("#manualForm [type=submit]"); await scanned(p);
   await t.fits("report");
@@ -86,9 +93,19 @@ for (const phone of [false, true]) for (const lang of phone ? ["hi"] : ["en", "g
   await p.evaluate(() => document.querySelector("#againBtn").click()); t("New scan leaves the report", await mode(false));
   await p.reload(); await p.waitForSelector(".scan-item"); t("the scan is saved and still there after a reload", (await p.locator(".scan-item").count()) >= 1);
 }]);
-jobs.push(["MF Central", {}, async (p, t) => {
-  await login(p); await p.waitForSelector("#mfcGo", { state: "visible" }); await p.click("#mfcGo"); await p.click("#mfcYes"); await scanned(p);
-  t("the report opens", await p.isVisible("#rName"));
+for (const phone of [false, true]) jobs.push(["MF Central" + (phone ? " phone" : ""), { phone, query: phone ? "?lang=hi" : "" }, async (p, t) => {
+  await login(p); await p.waitForSelector("#mfcGo", { state: "visible" }); await t.shot("intro"); await p.click("#mfcGo");
+  t("the mobile comes from the login", (await p.inputValue("#mfcPhone")) === "9876543210");
+  await p.fill("#mfcPan", "abcd"); await p.click("#mfcYes"); t("a wrong PAN is caught", await p.isVisible("#mfcError"));
+  await p.fill("#mfcPan", "abcde1234f"); await p.click("#mfcYes"); await p.waitForFunction(() => !document.querySelector("#mfcYes").disabled);
+  t("an unknown mobile is explained", await p.isVisible("#mfcError") && await p.isVisible("#mfcPan")); await t.shot("consent");
+  await p.fill("#mfcPhone", "98250 12345"); await p.click("#mfcYes"); await p.waitForSelector("#mfcOtp", { state: "visible" });
+  await p.fill("#mfcOtp", "111111"); await p.click("#mfcVerify"); await p.waitForSelector("#mfcError", { state: "visible" }); await t.shot("wrong-otp");
+  await p.fill("#mfcOtp", "482913"); await p.click("#mfcVerify"); await scanned(p);
+  const text = await p.innerText("#report");
+  t("the report shows the fetched funds", /Parag Parikh/.test(text) && /HDFC Flexi/.test(text) && !/Apex|Sold Fund/.test(text));
+  t("the PAN is not kept in the browser", !(await p.evaluate(() => JSON.stringify(localStorage) + document.querySelector("#report").innerText)).includes("ABCDE1234F") && !(await p.inputValue("#mfcPan")));
+  await t.fits("report"); await t.shot("report");
 }]);
 jobs.push(["statement upload", {}, async (p, t) => {
   await login(p); await p.waitForSelector("#mfcSkip", { state: "visible" }); await p.click("#mfcSkip");
@@ -114,14 +131,14 @@ for (const phone of [false, true]) jobs.push(["partner desk" + (phone ? " phone"
 }]);
 jobs.push(["real visitors", { port: user, query: "?demo=1&api=http://127.0.0.1:9", phone: true }, async (p, t) => {
   t("no demo role switch", (await p.locator("#roleSelect").count()) === 0);
-  await p.click(".hero-cta a"); await p.fill("#loginMobile", "9825012345"); await p.click("#loginSend"); await p.waitForSelector("#loginError", { state: "visible" });
-  t("the ?api= option is ignored", /registered/.test(await p.innerText("#loginError")));
-  await p.click("#loginSkip"); await p.waitForSelector("#manualForm");
+  await p.click(".hero-cta a"); await p.waitForSelector("#manualForm", { state: "visible" });
+  t("no login while no OTP can be sent", await p.isHidden("#login"));
+  t("no MF Central while it is not set up", (await p.locator("#mfc, [data-tab=aa]").count()) === 0 && !/MF Central/.test(await p.innerText("main")));
   const funds = await p.locator(".h-row [name=fund]").first().innerText();
   t("no made-up funds to choose from", !/Apex|Horizon|Zenith|Pinnacle/.test(funds), funds);
   await p.fill("#manualForm [name=name]", "Asha"); await p.click("#manualForm [type=submit]"); await p.waitForTimeout(400);
   t("a fund row left empty stops the scan", !(await p.evaluate(() => document.body.classList.contains("report-mode"))));
-  await p.selectOption(".h-row [name=kind]", "fd"); await p.fill(".h-row [name=name]", "SBI FD"); await p.click("#manualForm [type=submit]"); await scanned(p);
+  await p.selectOption(".h-row [name=kind]", "fd"); await p.fill(".h-row [name=name]", "SBI FD"); await p.fill(".h-row [name=invested]", "100000"); await p.fill(".h-row [name=value]", "120000"); await p.fill(".h-row [name=years]", "3"); await p.click("#manualForm [type=submit]"); await scanned(p);
   t("no made-up partner", /advisor desk/i.test(await p.innerText("#partnerCard")) && !/Priya|★/.test(await p.innerText("#partnerCard")));
   await t.fits("report"); await t.shot("report");
 }]);

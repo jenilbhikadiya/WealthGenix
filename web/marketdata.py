@@ -450,6 +450,25 @@ def parse_navall(text):
     return rows
 
 
+_isins = {"day": None, "codes": {}}
+_isin_lock = threading.Lock()
+
+
+def isin_codes(isins):
+    """{ISIN: AMFI scheme code} from NAVAll.txt (read once a day), so the exact plan
+    a person holds is used. Looked up here: no holding is sent anywhere."""
+    with _isin_lock:
+        if _isins["day"] != date.today().isoformat():
+            codes = {}
+            for line in _get_text(NAVALL_URL).splitlines():
+                code = line.split(";", 1)[0].strip()
+                if code.isdigit():
+                    for isin in re.findall(r"\bINF[A-Z0-9]{9}\b", line):
+                        codes[isin] = int(code)
+            _isins.update(day=date.today().isoformat(), codes=codes)
+    return {i: _isins["codes"][i] for i in isins if i in _isins["codes"]}
+
+
 def _in_category(row, cat):
     c = row["sebiCategory"].lower()
     if cat:

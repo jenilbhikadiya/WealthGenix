@@ -4,7 +4,7 @@ Standard library only (SQLite). Same API as the Spring Boot backend in
 backend/ (account/AuthService, scans/ScanService), so the site can move to a
 separate backend later by setting XRAY_BACKEND_URL:
 
-    POST   /api/v1/auth/otp      {mobile}            -> OTP "sent" (demo: fixed OTP, no SMS)
+    POST   /api/v1/auth/otp      {mobile}            -> OTP sent (test login: fixed OTP, no SMS)
     POST   /api/v1/auth/verify   {mobile, otp}       -> {token, expiresAt, user}
     GET    /api/v1/auth/me       Bearer token        -> {user}
     POST   /api/v1/auth/logout   Bearer token        -> {ok}
@@ -18,10 +18,11 @@ Errors come back as {"error": "..."} with the right HTTP status.
 
 Two ways to log in:
 - With an SMS gateway (XRAY_SMS_URL) every Indian mobile can log in with a random
-  6-digit OTP sent by SMS, and the demo user is off unless XRAY_DEMO_MOBILE is set.
-- Without one there is a single shared demo user (XRAY_DEMO_MOBILE /
-  XRAY_DEMO_OTP, default 9876543210 / 1234) and no SMS is sent: demos only,
-  because everybody who uses it sees the same saved scans.
+  6-digit OTP sent by SMS.
+- A test login, only when XRAY_DEMO_MOBILE and XRAY_DEMO_OTP are both set: one
+  shared user with a fixed OTP and no SMS. For testing only, because everybody
+  who uses it sees the same saved scans.
+With neither, nobody can log in: the site skips the login and saves no scans.
 Saved scans are deleted XRAY_SCAN_DAYS (default 30) days after the scan, as the
 consent screen promises.
 
@@ -55,6 +56,12 @@ MAX_JSON = 4 * 1024 * 1024
 SOURCES = {"aa", "upload", "manual", "sample", "family", "ewealth", "other"}
 IGNORED = {"avatar", "id", "name", "tagline", "sampleLabel"}  # display-only: a new name is not a new portfolio
 SUMMARY = "id, fingerprint, source, title, score, grade, portfolio_value, holdings, lang, ai_source, created_at, opened_at"
+
+
+def login_available():
+    """True when an OTP can reach somebody: an SMS gateway or the test login."""
+    env = lambda k: os.environ.get(k, "").strip()  # noqa: E731
+    return bool(env("XRAY_SMS_URL") or (normalise(env("XRAY_DEMO_MOBILE")) and env("XRAY_DEMO_OTP")))
 
 
 class ApiError(Exception):
@@ -169,9 +176,11 @@ class Store:
         env = os.environ.get
         self.path = Path(path) if path else self.default_path()
         self.sms = sms or (send_sms if env("XRAY_SMS_URL", "").strip() else None)
-        self.demo_mobile = normalise(demo_mobile or env("XRAY_DEMO_MOBILE") or (None if self.sms else "9876543210"))
-        self.demo_otp = str(demo_otp or env("XRAY_DEMO_OTP", "1234")).strip()
-        self.demo_name = demo_name or env("XRAY_DEMO_NAME", "Demo investor")
+        self.demo_mobile = normalise(demo_mobile or env("XRAY_DEMO_MOBILE"))
+        self.demo_otp = str(demo_otp or env("XRAY_DEMO_OTP", "")).strip()
+        if not self.demo_otp:
+            self.demo_mobile = None
+        self.demo_name = demo_name or env("XRAY_DEMO_NAME", "Test investor")
         self.session_ttl = timedelta(days=max(1, int(session_days or env("XRAY_SESSION_DAYS", "30"))))
         self.scan_ttl = timedelta(days=int(scan_days or env("XRAY_SCAN_DAYS", "30")))  # 0 = keep until deleted
         self.pending = {}  # mobile -> (expires, tries, otp); in memory like the backend
@@ -237,8 +246,10 @@ class Store:
 
     def describe(self):
         if self.sms:
-            return "SMS OTP for every mobile" + (f", plus the demo user {mask(self.demo_mobile)}" if self.demo_mobile else "")
-        return "DEMO login only, one shared user, no SMS (set XRAY_SMS_URL before real visitors use it)"
+            return "SMS OTP for every mobile" + (f", plus the test login {mask(self.demo_mobile)}" if self.demo_mobile else "")
+        if self.demo_mobile:
+            return "TEST login only, one shared user, no SMS (set XRAY_SMS_URL before real visitors use it)"
+        return "off, scans are not saved (set XRAY_SMS_URL to send OTPs)"
 
     def verify(self, raw_mobile, otp):
         mobile = normalise(raw_mobile)

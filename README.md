@@ -14,10 +14,12 @@ cd web
 python3 server.py          # http://localhost:8080
 ```
 
-Python 3 standard library only, nothing to install. The same server runs the OTP
+Python 3 standard library only, nothing to install (only the MF Central connection needs
+`pip install -r requirements.txt`). The same server runs the OTP
 login and saved scans, so no other server is needed.
 
-- Demo login: mobile **9876543210**, OTP **1234**.
+- Login needs an SMS gateway (`XRAY_SMS_URL`). Without it the login is skipped and scans are not saved.
+- MF Central shows once its `XRAY_MFC_*` settings are filled in, see `web/README.md`.
 - Real-users flavor (investor product only): `python3 server.py --flavor user`.
 - Without a `.env` the AI runs in an offline demo mode. To use a hosted model, set
   `XRAY_LLM_BASE_URL`, `XRAY_LLM_API_KEY` and `XRAY_LLM_MODEL`.
