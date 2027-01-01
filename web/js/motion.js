@@ -1,71 +1,12 @@
 /* ==========================================================================
    NJ WealthGenix — motion system (no dependencies)
-   Particle network, scroll reveals, split-text, 3D tilt, magnetic buttons,
-   cursor glow, hide-on-scroll nav, scroll progress, count-up numbers.
+   Scroll reveals, split-text, 3D tilt, magnetic buttons,
+   hide-on-scroll nav, scroll progress, count-up numbers.
    ========================================================================== */
 (function (root) {
   "use strict";
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fine = matchMedia("(pointer: fine)").matches;
-
-  const isLight = () => document.documentElement.getAttribute("data-theme") === "light";
-  function themeToggle() {
-    const btn = document.getElementById("themeBtn");
-    if (!btn) return;
-    btn.addEventListener("click", () => {
-      const next = isLight() ? "dark" : "light";
-      document.documentElement.setAttribute("data-theme", next);
-      try { localStorage.setItem("xray_theme", next); } catch (_) {}
-    });
-  }
-
-  // ---------------------------------------------------------- particle network
-  function particles() {
-    const c = document.getElementById("bgCanvas");
-    if (!c || reduced) return;
-    const ctx = c.getContext("2d");
-    let w, h, dpr, pts = [], mouse = { x: -9999, y: -9999 };
-    // Kept light so scrolling stays smooth: 1x resolution, ~30 fps, paused
-    // while the page scrolls or is hidden (glass cards blur whatever is
-    // behind them, so a moving canvas makes every scroll frame expensive).
-    function size() {
-      dpr = 1;
-      w = c.width = innerWidth; h = c.height = innerHeight;
-      const n = Math.round(Math.min(60, (innerWidth * innerHeight) / 22000));
-      pts = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .25, vy: (Math.random() - .5) * .25, r: Math.random() * 1.4 + .4 }));
-    }
-    size(); addEventListener("resize", size);
-    addEventListener("mousemove", e => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
-    let scrolling = 0, lastT = 0;
-    addEventListener("scroll", () => { clearTimeout(scrolling); scrolling = setTimeout(() => { scrolling = 0; }, 180); }, { passive: true });
-    const link = 130;
-    let lastLight = null, rgb = "";
-    (function frame(t) {
-      requestAnimationFrame(frame);
-      if (scrolling || document.hidden || t - lastT < 32) return;
-      lastT = t;
-      const light = isLight();
-      if (light !== lastLight) { lastLight = light; rgb = (getComputedStyle(document.documentElement).getPropertyValue("--particle-rgb") || "").trim() || (light ? "13,148,136" : "45,212,191"); }
-      const dot = `rgba(${rgb},${light ? .32 : .5})`, op = light ? .11 : .15;
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = dot;
-      for (const p of pts) {
-        p.x += p.vx * 2; p.y += p.vy * 2;
-        if (p.x < 0 || p.x > w) p.vx *= -1;
-        if (p.y < 0 || p.y > h) p.vy *= -1;
-        const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx, dy);
-        if (d < 140 && d > 0) { p.x += dx / d * 1.2; p.y += dy / d * 1.2; }
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
-      }
-      ctx.lineWidth = .8;
-      for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
-        const a = pts[i], b = pts[j], dx = a.x - b.x, dy = a.y - b.y;
-        if (Math.abs(dx) > link || Math.abs(dy) > link) continue;
-        const d = Math.hypot(dx, dy);
-        if (d < link) { ctx.strokeStyle = `rgba(${rgb},${(1 - d / link) * op})`; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
-      }
-    })(0);
-  }
 
   // ---------------------------------------------------------- reveals
   let io;
@@ -131,8 +72,6 @@
   }
 
   function chrome() {
-    const glow = document.getElementById("cursorGlow");
-    if (fine && glow && !reduced) addEventListener("mousemove", e => { glow.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%)`; }, { passive: true });
     const nav = document.getElementById("nav"), bar = document.getElementById("scrollProgress");
     let last = scrollY, ticking = false;
     addEventListener("scroll", () => {
@@ -193,6 +132,6 @@
     els.forEach(el => cio.observe(el));
   }
 
-  document.addEventListener("DOMContentLoaded", () => { themeToggle(); particles(); splitText(); reveals(); tilt(); magnetic(); chrome(); counters(); });
+  document.addEventListener("DOMContentLoaded", () => { splitText(); reveals(); tilt(); magnetic(); chrome(); counters(); });
   root.Motion = { observe, tilt, magnetic, countUp, typeText, reduced, split };
 })(window);

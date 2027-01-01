@@ -213,7 +213,6 @@ and **My scan** in the nav returns to the report.
 | `&demo=1` | Forces the deterministic offline AI writer |
 | `&lang=hi` / `&lang=gu` | Opens the site in Hindi or Gujarati (also in the globe menu in the nav) |
 | `&fast=1` | Shortens the scanning animation |
-| `&theme=light` / `&theme=dark` | Forces a theme (otherwise follows the device, toggle in the nav) |
 | `&device=android` / `ios` / `web` | Forces where Invest buttons go (normally detected: Android → Play Store, iPhone/iPad → App Store, desktop → NJ E-Wealth web) |
 | `&chat=1` | Opens the Ask WealthGenix chat sheet on load |
 

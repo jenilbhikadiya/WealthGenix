@@ -20,7 +20,6 @@
     ["The whole site and the AI's answers switch to this language.", "पूरी साइट और AI के जवाब इसी भाषा में दिखेंगे।", "આખી સાઇટ અને AIના જવાબો આ ભાષામાં દેખાશે."],
     ["Settings: language", "सेटिंग्स: भाषा", "સેટિંગ્સ: ભાષા"],
     ["Light / dark", "लाइट / डार्क", "લાઇટ / ડાર્ક"],
-    ["Switch light or dark theme", "लाइट या डार्क थीम चुनें", "લાઇટ અથવા ડાર્ક થીમ પસંદ કરો"],
     ["AI · demo mode", "AI · डेमो मोड", "AI · ડેમો મોડ"],
     ["Checking AI…", "AI जाँच रहे हैं…", "AI તપાસી રહ્યા છીએ…"],
     ["No model configured: using the built-in offline writer", "कोई मॉडल सेट नहीं है: बिल्ट-इन ऑफ़लाइन राइटर इस्तेमाल हो रहा है", "કોઈ મોડલ સેટ નથી: બિલ્ટ-ઇન ઑફલાઇન રાઇટર વપરાય છે"],

@@ -28,18 +28,16 @@
   let uid = 0;
 
   // ---------------------------------------------------------- the drawing
-  // 64 x 64 viewBox. Colours come from the theme (CSS variables), so the
-  // robot follows the light and dark themes on its own.
+  // 64 x 64 viewBox. Colours come from the theme (CSS variables).
   function svg(extraClass = "") {
     const id = "wgR" + (++uid);
     return `<svg class="robot-svg ${extraClass}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
   <defs>
-    <linearGradient id="${id}h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="rb-s1"/><stop offset="1" class="rb-s2"/></linearGradient>
   </defs>
   <g class="rb-all">
     <g class="rb-arm rb-arm-l"><rect x="13" y="47" width="7" height="10" rx="3.5"/></g>
     <g class="rb-arm rb-arm-r"><rect x="44" y="47" width="7" height="10" rx="3.5"/></g>
-    <rect class="rb-body" x="20" y="45" width="24" height="14" rx="7" fill="url(#${id}h)"/>
+    <rect class="rb-body rb-fill" x="20" y="45" width="24" height="14" rx="7"/>
     <circle class="rb-heart" cx="32" cy="52" r="2.4"/>
     <g class="rb-head">
       <g class="rb-antenna">
@@ -49,7 +47,7 @@
       </g>
       <rect class="rb-ear" x="5" y="24" width="6" height="12" rx="3"/>
       <rect class="rb-ear" x="53" y="24" width="6" height="12" rx="3"/>
-      <rect class="rb-skull" x="9" y="12" width="46" height="36" rx="15" fill="url(#${id}h)"/>
+      <rect class="rb-skull rb-fill" x="9" y="12" width="46" height="36" rx="15"/>
       <rect class="rb-face" x="15" y="19" width="34" height="23" rx="10"/>
       <g class="rb-eyes">
         <g class="rb-eye" style="--ex:25px">
