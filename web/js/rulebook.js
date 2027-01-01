@@ -305,7 +305,7 @@
       "Decide on its merits; booking the loss can also cut tax on other gains.", "stocks"),
     R("PRF-10", "Performance", "performance", "high", "The portfolio is below what you invested",
       [["gainPct", "<", 0]],
-      "Your portfolio is worth {gainPct}% less than you invested.",
+      "Your portfolio is at {gainPct}% against what you invested.",
       "An overall loss means the current mix is not working for you, or the money went in at a market peak.",
       "Review the plan before adding more money."),
     R("PRF-11", "Performance", "performance", "medium", "Several holdings below cost",
