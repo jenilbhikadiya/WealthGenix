@@ -82,7 +82,7 @@ class Mfc(BaseHTTPRequestHandler):
             cls.tokens += 1
             return self.out(200, {"access_token": f"t{cls.tokens}", "expires_in": 600})
         if self.headers["Authorization"] != f"Bearer t{cls.tokens}" or self.headers["ClientId"] != env["XRAY_MFC_CLIENT_ID"]:
-            return self.out(401, {"error": "invalid_token"})
+            return self.out(401, {"response": json.dumps({"reqId": "1", "errors": [{"code": "401", "message": "Access Denied !!!"}]})})
         c, j = m.client(), json.loads(raw)
         if not m.verify(j["request"], j["signature"], c.public):
             return self.out(400, {"errors": [{"code": "SIG", "message": "bad signature"}]})
@@ -102,7 +102,7 @@ class Mfc(BaseHTTPRequestHandler):
             a = DOCUMENT
         if cls.mode == "unsigned":
             return self.out(200, a)
-        body = m.encrypt(json.dumps(a), c.key, c.iv)
+        body = m.encrypt(json.dumps({"response": json.dumps(a)}), c.key, c.iv)
         sig = m.sign(body, c.private, c.kid)
         if cls.mode == "tampered":
             body = m.encrypt(json.dumps({**a, "extra": 1}), c.key, c.iv)

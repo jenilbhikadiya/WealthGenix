@@ -25,7 +25,7 @@ await up(["tests/mock_llm.py", String(llm), "ok"], {}, `http://127.0.0.1:${llm}/
 const env = { XRAY_LLM_BASE_URL: `http://127.0.0.1:${llm}/v1`, XRAY_LLM_MODEL: "mock", XRAY_LIVE_DATA: "0", XRAY_TOP_WARM: "0", XRAY_CHAT_LOG: "0", XRAY_STT_URL: "", XRAY_TTS_URL: "" };
 await up(["tests/mock_mfc.py", String(mfc), tmp], {}, `http://127.0.0.1:${mfc}/`);
 // nj: test login and a stand-in MF Central. user: nothing set up, as on a new server.
-const withMfc = { XRAY_DEMO_MOBILE: "9876543210", XRAY_DEMO_OTP: "1234", XRAY_MFC_BASE_URL: `http://127.0.0.1:${mfc}`, XRAY_MFC_CLIENT_ID: "test-client", XRAY_MFC_CLIENT_SECRET: "test:secret+/=",
+const withMfc = { XRAY_MFC_ENV: "uat", XRAY_DEMO_MOBILE: "9876543210", XRAY_DEMO_OTP: "1234", XRAY_MFC_BASE_URL: `http://127.0.0.1:${mfc}`, XRAY_MFC_CLIENT_ID: "test-client", XRAY_MFC_CLIENT_SECRET: "test:secret+/=",
   XRAY_MFC_USERNAME: "test user", XRAY_MFC_PASSWORD: "p&ss=word", XRAY_MFC_ENCRYPTION_KEY: "test-key", XRAY_MFC_AES_IV: "0123456789abcdef",
   XRAY_MFC_PRIVATE_KEY_FILE: path.join(tmp, "private.njl"), XRAY_MFC_PUBLIC_KEY_FILE: path.join(tmp, "public.njl") };
 for (const [port, flavor] of [[nj, "nj"], [user, "user"]])

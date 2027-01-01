@@ -31,7 +31,7 @@ async function check(name, fn) {
   const llm = spawn("python3", ["tests/mock_llm.py", String(lp), "ok"], { cwd: WEB, stdio: "ignore",
     env: { ...process.env, MOCK_REPLY_JSON: JSON.stringify({ en: "A short answer.", hi: "छोटा जवाब।", gu: "ટૂંકો જવાબ." }) } });
   const srv = spawn("python3", ["server.py", "--port", String(port)], { cwd: WEB, stdio: "ignore",
-    env: { ...process.env, XRAY_LLM_BASE_URL: `http://127.0.0.1:${lp}/v1`, XRAY_LLM_MODEL: "mock", XRAY_SEARCH_PROVIDER: "", XRAY_TOP_WARM: "0", XRAY_LIVE_DATA: "0", XRAY_CHAT_LOG: "0", XRAY_STT_URL: "", XRAY_TTS_URL: "" } });
+    env: { ...process.env, XRAY_LLM_BASE_URL: `http://127.0.0.1:${lp}/v1`, XRAY_LLM_MODEL: "mock", XRAY_SEARCH_PROVIDER: "", XRAY_TOP_WARM: "0", XRAY_MFC_ENV: "off", XRAY_LIVE_DATA: "0", XRAY_CHAT_LOG: "0", XRAY_STT_URL: "", XRAY_TTS_URL: "" } });
   await up(`http://127.0.0.1:${port}/api/health`);
   const browser = await chromium.launch();
   const sent = [];

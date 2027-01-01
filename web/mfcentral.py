@@ -12,13 +12,14 @@ Every API body is {"request": AES(json), "signature": detached RS256 JWS}, and e
 answer is {"response": ..., "signature": ...}: the signature is checked first, then
 the answer is decrypted. A 401 fetches a new token and retries once.
 
-Secrets come only from the environment / .env (XRAY_MFC_*) or keys/<env>.env, and the two key files;
-nothing is stored in the repo. PAN, mobile, OTP and holdings are never logged.
+Secrets come from mfc.lock (encrypted; the server asks for its password at start), or from
+the environment / .env (XRAY_MFC_*) or keys/<env>.env with the two key files. PAN, mobile, OTP and holdings are never logged.
 Without the settings the site simply has no MF Central option: there is no mock.
 
 Needs the `cryptography` package (pip install -r requirements.txt).
 
     python3 mfcentral.py check    # settings, keys, encryption round trip, and a real token
+    python3 mfcentral.py lock     # puts the keys folder into mfc.lock, encrypted with a password
     python3 mfcentral.py try      # one real fetch in the terminal; prints field names, never values
 """
 import base64
@@ -38,10 +39,11 @@ from datetime import date, datetime
 from pathlib import Path
 
 try:
-    from cryptography.exceptions import InvalidSignature
+    from cryptography.exceptions import InvalidSignature, InvalidTag
     from cryptography.hazmat.primitives import hashes, padding, serialization
     from cryptography.hazmat.primitives.asymmetric import padding as rsa_padding, rsa
     from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     HAVE_CRYPTO = True
 except ImportError:
     HAVE_CRYPTO = False
@@ -64,8 +66,77 @@ class MfcError(Exception):
         self.status, self.message, self.detail = status, message, detail
 
 
+LOCK = ROOT / "mfc.lock"
+_unlocked = {}  # settings from mfc.lock, in memory only
+
+
 def _env(name, default=""):
-    return os.environ.get(name, default).strip()
+    return os.environ.get(name, "").strip() or _unlocked.get(name, default)
+
+
+# ---------------------------------------------------------------- the locked settings file
+def _lock_key(password, salt, n):
+    return hashlib.scrypt(password.strip().encode(), salt=salt, n=n, r=8, p=1, maxmem=256 * 1024 * 1024, dklen=32)
+
+
+def lock(settings, password):
+    """All settings and keys as one encrypted text: scrypt (slow to guess) + AES-256-GCM."""
+    salt, nonce, n = secrets.token_bytes(16), secrets.token_bytes(12), 2 ** 17
+    sealed = AESGCM(_lock_key(password, salt, n)).encrypt(nonce, json.dumps(settings).encode(), b"mfc.lock v1")
+    return json.dumps({"v": 1, "kdf": "scrypt", "n": n, "salt": salt.hex(), "nonce": nonce.hex(),
+                       "data": base64.b64encode(sealed).decode()}, indent=1) + "\n"
+
+
+def unlock(text, password):
+    """The settings, or None when the password is wrong or the file was changed."""
+    j = json.loads(text)
+    if j["n"] != 2 ** 17:
+        raise ValueError("mfc.lock has an unknown format")
+    key = _lock_key(password, bytes.fromhex(j["salt"]), j["n"])
+    try:
+        return json.loads(AESGCM(key).decrypt(bytes.fromhex(j["nonce"]), base64.b64decode(j["data"]), b"mfc.lock v1"))
+    except InvalidTag:
+        return None
+
+
+def open_lock(path=LOCK, ask=None):
+    """Ask for the password of mfc.lock when the server starts. Skipped when MF Central is
+    off or already set up. For a start with nobody at the keyboard the password comes from
+    XRAY_MFC_LOCK_PASSWORD; without it the site runs without MF Central."""
+    if configured() or _env("XRAY_MFC_ENV").lower() == "off" or not path.is_file() or not HAVE_CRYPTO:
+        return
+    given = os.environ.pop("XRAY_MFC_LOCK_PASSWORD", "")
+    if ask is None:
+        if not given and not sys.stdin.isatty():
+            return print("MF Central is locked: start the server in a terminal, or set XRAY_MFC_LOCK_PASSWORD")
+        from getpass import getpass
+        ask = getpass
+    for left in (2, 1, 0):
+        password = given or ask("Password for the MF Central keys (Enter = start without MF Central): ")
+        if not password.strip():
+            return
+        found = unlock(path.read_text(encoding="utf-8"), password)
+        if found is not None:
+            _unlocked.clear()
+            _unlocked.update(found.get(_env("XRAY_MFC_ENV", "uat").lower(), {}))
+            return
+        if given:
+            break
+        print(f"Wrong password. {left} tries left" if left else "Wrong password.")
+    sys.exit("The MF Central keys stay locked, so the server was not started.")
+
+
+def lock_keys_folder():
+    """keys/uat.env and keys/prod.env with their key files -> {"uat": {...}, "prod": {...}}"""
+    out = {}
+    for name in HOSTS:
+        f = ROOT / "keys" / f"{name}.env"
+        if f.is_file():
+            s = dict(line.strip().split("=", 1) for line in f.read_text(encoding="utf-8").splitlines() if line.startswith("XRAY_MFC_"))
+            for k in ("XRAY_MFC_PRIVATE_KEY_FILE", "XRAY_MFC_PUBLIC_KEY_FILE"):
+                s[k] = (ROOT / s[k]).read_text(encoding="utf-8").strip()  # the key itself
+            out[name] = s
+    return out
 
 
 def load_settings(path=None):
@@ -125,21 +196,15 @@ def unb64(text):
     return base64.b64decode(s + "=" * (-len(s) % 4), validate=True)
 
 
-def aes_key(secret, rule="sha256"):
-    """The reference says only "derived from the SHA-256 hash". sha256 = all 32 bytes
-    (AES-256); sha256-16 = its first 16 bytes (AES-128); sha256-hex32 = the first 32
-    characters of the hash written in hex."""
-    digest = hashlib.sha256(secret.encode()).digest()
-    try:
-        return {"sha256": digest, "sha256-16": digest[:16], "sha256-hex32": digest.hex()[:32].encode()}[rule]
-    except KeyError:
-        raise ValueError("XRAY_MFC_AES_KEY_RULE must be sha256, sha256-16 or sha256-hex32") from None
+def aes_key(secret):
+    """The first 32 characters of the SHA-256 hash written in hex (confirmed with MF Central UAT)."""
+    return hashlib.sha256(secret.encode()).hexdigest()[:32].encode()
 
 
 def encrypt(text, key, iv):
     pad = padding.PKCS7(128).padder()
     enc = Cipher(algorithms.AES(key), modes.CBC(iv)).encryptor()
-    return base64.b64encode(enc.update(pad.update(text.encode()) + pad.finalize()) + enc.finalize()).decode()
+    return base64.urlsafe_b64encode(enc.update(pad.update(text.encode()) + pad.finalize()) + enc.finalize()).decode()
 
 
 def decrypt(text, key, iv):
@@ -149,9 +214,11 @@ def decrypt(text, key, iv):
 
 
 def load_key(path, private):
-    """(key, kid) from a JWKS file like NJ's .njl files, one JWK, or a PEM file."""
-    p = Path(path)
-    raw = (p if p.is_absolute() else ROOT / p).read_text(encoding="utf-8").strip()
+    """(key, kid) from a JWKS file like NJ's .njl files, one JWK, or a PEM file (or that text itself)."""
+    raw = path.strip()
+    if not raw.startswith(("{", "-----")):
+        p = Path(path)
+        raw = (p if p.is_absolute() else ROOT / p).read_text(encoding="utf-8").strip()
     if raw.startswith("-----"):
         data = raw.encode()
         return (serialization.load_pem_private_key(data, None) if private else serialization.load_pem_public_key(data)), None
@@ -165,9 +232,9 @@ def load_key(path, private):
 
 
 def sign(payload, key, kid=None):
-    """Detached JWS (RFC 7515, appendix F): header..signature over the encrypted text."""
-    head = b64u(json.dumps({"alg": "RS256", **({"kid": kid} if kid else {})}, separators=(",", ":")).encode())
-    sig = key.sign(f"{head}.{b64u(payload.encode())}".encode(), rsa_padding.PKCS1v15(), hashes.SHA256())
+    """Detached JWS over the encrypted text as it is, not base64 encoded again (RFC 7797, "b64": false)."""
+    head = b64u(json.dumps({"alg": "RS256", **({"kid": kid} if kid else {}), "b64": False}, separators=(",", ":")).encode())
+    sig = key.sign(f"{head}.{payload}".encode(), rsa_padding.PKCS1v15(), hashes.SHA256())
     return f"{head}..{b64u(sig)}"
 
 
@@ -175,12 +242,10 @@ def verify(payload, jws, key):
     """True only for a valid RS256 signature of exactly this payload."""
     try:
         head, middle, sig = jws.strip().split(".")
-        if json.loads(unb64(head)).get("alg") != "RS256":  # never let the answer choose "none" or HMAC
+        h = json.loads(unb64(head))
+        if h.get("alg") != "RS256" or h.get("b64") is not False or middle:  # never let the answer choose "none" or HMAC
             return False
-        body = b64u(payload.encode())
-        if middle and middle != body:
-            return False
-        key.verify(unb64(sig), f"{head}.{body}".encode(), rsa_padding.PKCS1v15(), hashes.SHA256())
+        key.verify(unb64(sig), f"{head}.{payload}".encode(), rsa_padding.PKCS1v15(), hashes.SHA256())
         return True
     except (InvalidSignature, ValueError, AttributeError, binascii.Error):
         return False
@@ -199,7 +264,7 @@ class Client:
         if host.scheme != "https" and host.hostname not in ("127.0.0.1", "localhost"):
             raise ValueError("XRAY_MFC_ENV must be uat or prod (XRAY_MFC_BASE_URL needs https)")
         self.client_id = _env("XRAY_MFC_CLIENT_ID")
-        self.key = aes_key(_env("XRAY_MFC_ENCRYPTION_KEY"), _env("XRAY_MFC_AES_KEY_RULE", "sha256"))
+        self.key = aes_key(_env("XRAY_MFC_ENCRYPTION_KEY"))
         self.iv = _env("XRAY_MFC_AES_IV").encode()
         if len(self.iv) != 16:
             raise ValueError("XRAY_MFC_AES_IV must be 16 characters")
@@ -257,22 +322,33 @@ class Client:
             j = None
         if not isinstance(j, dict):
             raise MfcError(502, "MF Central is not responding right now. Please try again in a few minutes.", f"{api}: HTTP {status}, not JSON")
-        if isinstance(j.get("response"), str):
+        signed = "signature" in j
+        if not signed and str(j.get("response", "")).startswith("{"):  # access errors come as plain text
+            j = _inner(j)
+        elif isinstance(j.get("response"), str):
             if not verify(j["response"], j.get("signature"), self.public):
                 raise MfcError(502, "MF Central's answer could not be verified, so it was not used.", f"{api}: bad response signature")
             try:
-                j = json.loads(decrypt(j["response"], self.key, self.iv))
+                j = _inner(json.loads(decrypt(j["response"], self.key, self.iv)))
             except ValueError:
-                raise MfcError(502, "MF Central's answer could not be read.", f"{api}: cannot decrypt (key rule or IV?)") from None
+                raise MfcError(502, "MF Central's answer could not be read.", f"{api}: cannot decrypt") from None
             if not isinstance(j, dict):
                 j = {"data": j}
-        elif status < 400 and not _problem(j):  # holdings are only ever taken from a signed answer
+        if not signed and status < 400 and not _problem(j):  # holdings are only ever taken from a signed answer
             raise MfcError(502, "MF Central's answer could not be verified, so it was not used.", f"{api}: HTTP {status}, unsigned answer")
         problem = _problem(j)
         if status in (401, 403, 429) or status >= 500:  # our access, not something the investor typed
             raise MfcError(502, "MF Central is not available right now. Please try again later.", f"{api}: HTTP {status} {scrub(problem)}")
         if status >= 400 or problem:  # refused: the caller knows what it means for the investor
             raise MfcError(422, "", f"{api}: HTTP {status} {scrub(problem)}")
+        return j
+
+
+def _inner(j):
+    """Some answers hold the real one once more, as JSON text in "response"."""
+    try:
+        return json.loads(j["response"]) if isinstance(j, dict) and isinstance(j.get("response"), str) else j
+    except ValueError:
         return j
 
 
@@ -488,8 +564,16 @@ def main(argv):
                 k, v = line.split("=", 1)
                 os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
     load_settings()
+    if argv[:1] == ["lock"]:
+        found = lock_keys_folder()
+        password = getpass("New password (long and random, the file may be public): ") if found else ""
+        if len(password.strip()) < 20 or password != getpass("Again: "):
+            return print("Nothing locked: needs keys/uat.env or keys/prod.env, and the same password twice, 20 characters or more") or 1
+        LOCK.write_text(lock(found, password), encoding="utf-8")
+        return print(f"ok  {LOCK.name} holds {', '.join(found)}; now delete the keys folder") or 0
     if argv[:1] not in (["check"], ["try"]):
-        return print("Usage: python3 mfcentral.py check | try") or 2
+        return print("Usage: python3 mfcentral.py check | try | lock") or 2
+    open_lock()
     if missing():
         return print("Missing: " + ", ".join(missing())) or 1
     try:
