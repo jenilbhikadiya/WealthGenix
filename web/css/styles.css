@@ -2261,3 +2261,4 @@ body:has(#history:not([hidden])) .nav-cta { display: none; }
   .toast { display: none !important; }
   #report, #report * { transition: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+@media (max-width: 359px) { .gauge { overflow: hidden; } } /* the corners of the rotated dial stuck out */
