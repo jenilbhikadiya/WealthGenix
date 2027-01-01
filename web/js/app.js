@@ -951,7 +951,7 @@
     const arc = $("#gArc");
     arc.style.transition = "none"; arc.style.strokeDashoffset = 395.8; arc.getBoundingClientRect();
     arc.style.transition = "";
-    const gColor = a.score >= 80 ? "var(--ok)" : a.score >= 65 ? "var(--primary-2)" : a.score >= 45 ? "var(--warn)" : "var(--bad)";
+    const gColor = a.score >= 80 ? "var(--ok)" : a.score >= 65 ? "var(--v2)" : a.score >= 45 ? "var(--warn)" : "var(--bad)";
     $("#gradeVal").textContent = a.grade; $("#gradeVal").style.color = gColor;
 
     // KPIs
@@ -983,7 +983,7 @@
     Rules.render(a.rules);
 
     // portfolio mix by asset type
-    const MIXC = { mf: "var(--primary)", stock: "var(--primary-2)", ipo: "#a78bfa", bond: "var(--accent)", fd: "#fb7185", gold: "#facc15" };
+    const MIXC = { mf: "var(--v1)", stock: "var(--v2)", ipo: "var(--v5)", bond: "var(--v3)", fd: "var(--v4)", gold: "var(--v6)" };
     $("#mixCard").hidden = a.mix.length < 2;
     $("#mixBar").innerHTML = a.mix.map(m => `<i style="--w:${m.share}%;background:${MIXC[m.kind]}" title="${esc(m.label)} ${m.share}%"></i>`).join("");
     $("#mixLegend").innerHTML = a.mix.map(m => `<span><i style="background:${MIXC[m.kind]}"></i><b>${esc(m.label)}</b> ${m.share}% · ₹${fmt(m.value)}${m.njValue ? ` <em class="nj-tag">${Math.round(m.njValue / m.value * 100)}% NJ</em>` : ""}</span>`).join("");
@@ -1055,8 +1055,8 @@
   // example figures). The AI's plain-language note sits under each chart.
   const CHECK_ICON = { cost: "ci-cost", overlap: "ci-overlap", performance: "ci-perf", allocation: "ci-alloc", goal: "ci-goal", fixedIncome: "ci-fixed", concentration: "ci-conc", tax: "ci-tax" };
   const SEV_LABEL = { high: "High impact", medium: "Worth fixing", low: "Minor", good: "Healthy" };
-  // Calm chart palette (css "Chart palette": --v1..--v6, validated light and
-  // dark). Colour follows the entity, never its rank.
+  // Calm chart palette (css "Chart palette": --v1..--v6, validated on
+  // white). Colour follows the entity, never its rank.
   const CLASS_COLOR = { Equity: "var(--v2)", Debt: "var(--v1)", Hybrid: "var(--v4)", Commodities: "var(--v3)", Other: "var(--v-muted)" };
   const pct1 = v => `${Math.round(v * 10) / 10}%`;
 
@@ -1464,9 +1464,9 @@
     const b = CFG.business, calls = b.xrays * b.callRate, clients = calls * b.clientRate, aum = clients * b.avgAumMoved;
     const rows = [
       ["Scans completed", b.xrays.toLocaleString("en-IN"), "", 100, "var(--primary)"],
-      ["Partner calls booked", Math.round(calls).toLocaleString("en-IN"), f("f.calls", { n: Math.round(b.callRate * 100) }), 78, "var(--primary-2)"],
-      ["New NJ clients", Math.round(clients).toLocaleString("en-IN"), f("f.clients", { n: Math.round(b.clientRate * 100) }), 58, "#a78bfa"],
-      ["AUM moved to NJ", "₹" + fmt(aum), f("f.per", { v: fmt(b.avgAumMoved) }), 42, "var(--accent)"],
+      ["Partner calls booked", Math.round(calls).toLocaleString("en-IN"), f("f.calls", { n: Math.round(b.callRate * 100) }), 78, "var(--v2)"],
+      ["New NJ clients", Math.round(clients).toLocaleString("en-IN"), f("f.clients", { n: Math.round(b.clientRate * 100) }), 58, "var(--v3)"],
+      ["AUM moved to NJ", "₹" + fmt(aum), f("f.per", { v: fmt(b.avgAumMoved) }), 42, "var(--v4)"],
     ];
     $("#funnel").innerHTML = rows.map((r, i) => `<div class="f-row"><div class="f-bar" data-w="${r[3]}" style="--d:${i * .15}s;background:${r[4]}">${t(r[0])}</div><b>${r[1]}<small>${r[2]}</small></b></div>`).join("");
     $("#funnelNote").textContent = f("f.note", { x: b.xrays.toLocaleString("en-IN"), c: Math.round(b.callRate * 100), k: Math.round(b.clientRate * 100), v: fmt(b.avgAumMoved) });
@@ -1641,16 +1641,12 @@
     if (!USER) initBusiness();
     initReportScreen(); initSaved();
     $("#pdfBtn").onclick = () => window.print();
-    // A PDF is always the light theme, with the headline written out in full.
-    let screenTheme = null;
+    // A PDF has the headline written out in full.
     addEventListener("beforeprint", () => {
       const head = $("#aiHeadline"); if (head._finish) head._finish();
       $("#aiSummary").style.opacity = 1;
       $$("#charts .c-body").forEach(animateChart); // also the charts they haven't scrolled to yet
-      if (screenTheme === null) screenTheme = document.documentElement.getAttribute("data-theme");
-      document.documentElement.setAttribute("data-theme", "light");
     });
-    addEventListener("afterprint", () => { if (screenTheme !== null) document.documentElement.setAttribute("data-theme", screenTheme); screenTheme = null; });
     initShare(); initReportNav();
     marketReady = Promise.all([window.XRayData.load().catch(() => {}), aiReady]);
     // The login must work from the first second: it used to wait for the live data,
