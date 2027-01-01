@@ -872,6 +872,7 @@
     ["Wealth Health Score", "वेल्थ हेल्थ स्कोर", "વેલ્થ હેલ્થ સ્કોર"],
     ["Call slot", "कॉल का समय", "કૉલનો સમય"],
     ["Talking points", "बातचीत के मुद्दे", "વાતચીતના મુદ્દા"],
+    ["Enter the current value of at least one holding", "कम से कम एक निवेश की मौजूदा कीमत भरें", "ઓછામાં ઓછા એક રોકાણની હાલની કિંમત ભરો"],
     ["Add at least one holding", "कम से कम एक निवेश जोड़ें", "ઓછામાં ઓછું એક રોકાણ ઉમેરો"],
     ["Something went wrong. Please try again.", "कुछ गड़बड़ हो गई। कृपया फिर कोशिश करें।", "કંઈક ખોટું થયું. કૃપા કરીને ફરી પ્રયાસ કરો."],
     ["Rewriting your report in the new language…", "आपकी रिपोर्ट नई भाषा में लिख रहे हैं…", "તમારો રિપોર્ટ નવી ભાષામાં લખીએ છીએ…"],
@@ -1094,14 +1095,14 @@
         cost: extra > 0 ? W.iCost(fmt(extra), fmt(cd.extraOver10y)) : W.iCostOk(cd.weightedTER),
         overlap: od.pairs.length ? W.iOverlap(od.pairs[0].a, od.pairs[0].b, od.pairs[0].pct, od.pairs[0].common.slice(0, 3).join(", ")) : W.iOverlapOk(),
         performance: trailing.length ? W.iPerf(trailing[0].fund, trailing[0].cagr3, trailing[0].kind && trailing[0].kind !== "mf", trailing[0].benchmark, trailing[0].benchmarkCagr3, fmt(c.performance.data.missedGain))
-          : W.iPerfOk(winners[0] && winners[0].fund, winners[0] && winners[0].cagr3),
+          : !perf.length ? W.perfNone : W.iPerfOk(winners[0] && winners[0].fund, winners[0] && winners[0].cagr3),
         allocation: al.verdict === "too_aggressive" ? W.iAllocAggr(al.equity, a.investor.goal.years, goal) : al.verdict === "too_conservative" ? W.iAllocCons(a.investor.goal.years) : W.iAllocOk(al.equity, al.debt),
         goal: gd.progress >= 100 ? W.iGoalOk(fmt(gd.projected), fmt(a.investor.goal.amount)) : W.iGoalShort(fmt(gd.projected), fmt(a.investor.goal.amount), gd.progress, fmt(gd.extraSipNeeded)),
       };
       const facts = {
         cost: extra > 0 ? W.fCost(fmt(extra), fmt(cd.extraOver10y)) : W.fCostOk(cd.weightedTER),
         overlap: od.pairs.length ? W.fOverlap(new Set(od.pairs.flatMap(p => [p.a, p.b])).size, new Set(a.holdings.filter(h => h.kind === "mf").map(h => h.id)).size, od.pairs[0].pct) : W.fOverlapOk(),
-        performance: trailing.length ? W.fPerf(trailing.length, trailing[0].fund, trailing[0].cagr3, trailing[0].benchmark, trailing[0].benchmarkCagr3) : W.fPerfOk(),
+        performance: trailing.length ? W.fPerf(trailing.length, trailing[0].fund, trailing[0].cagr3, trailing[0].benchmark, trailing[0].benchmarkCagr3) : !perf.length ? W.perfNone : W.fPerfOk(),
         allocation: al.verdict === "too_aggressive" ? W.fAllocAggr(al.equity, a.investor.goal.years, al.recommendedEquity) : al.verdict === "too_conservative" ? W.fAllocCons(al.equity, a.investor.goal.years, al.recommendedEquity) : W.fAllocOk(al.equity, a.investor.goal.years),
         goal: gd.progress >= 100 ? W.fGoalOk(gd.progress, goal) : W.fGoalShort(gd.progress, goal, fmt(gd.extraSipNeeded)),
       };
@@ -1194,6 +1195,7 @@
     fOverlap: (k, n, p) => `आपके ${n} में से ${k} फंड लगभग एक जैसे शेयर रखते हैं (${p}% तक ओवरलैप)।`,
     fOverlapOk: () => "आपके फंड अलग-अलग शेयर रखते हैं, यानी असली विविधता है।",
     fPerf: (k, f, r, bm, br) => `${k} निवेश बेंचमार्क से पीछे है (सबसे कमज़ोर: ${f}, ${r}% बनाम ${bm} ${br}%)।`,
+    perfNone: "आपके किसी निवेश का अभी इतना रिटर्न इतिहास नहीं है कि बेंचमार्क से तुलना हो सके।",
     fPerfOk: () => "हर फंड अपने बेंचमार्क के बराबर या आगे है।",
     fAllocAggr: (e, y, r) => `आप ${e}% इक्विटी में हैं, पर लक्ष्य ${y} साल दूर है (सुझाव: ${r}% तक)।`,
     fAllocCons: (e, y, r) => `${y} साल दूर लक्ष्य के लिए आप सिर्फ़ ${e}% इक्विटी में हैं (सुझाव: करीब ${r}%)।`,
@@ -1287,6 +1289,7 @@
     fOverlap: (k, n, p) => `તમારા ${n}માંથી ${k} ફંડ લગભગ એક જ શેર રાખે છે (${p}% સુધી ઓવરલેપ).`,
     fOverlapOk: () => "તમારા ફંડ અલગ-અલગ શેર રાખે છે, એટલે સાચું વૈવિધ્ય છે.",
     fPerf: (k, f, r, bm, br) => `${k} રોકાણ બેન્ચમાર્કથી પાછળ છે (સૌથી નબળું: ${f}, ${r}% સામે ${bm} ${br}%).`,
+    perfNone: "તમારા કોઈ રોકાણનો હજી એટલો વળતર ઇતિહાસ નથી કે બેન્ચમાર્ક સાથે સરખામણી થઈ શકે.",
     fPerfOk: () => "દરેક ફંડ તેના બેન્ચમાર્કની બરાબર કે આગળ છે.",
     fAllocAggr: (e, y, r) => `તમે ${e}% ઇક્વિટીમાં છો, પણ લક્ષ્ય ${y} વર્ષ દૂર છે (સૂચન: ${r}% સુધી).`,
     fAllocCons: (e, y, r) => `${y} વર્ષ દૂરના લક્ષ્ય માટે તમે માત્ર ${e}% ઇક્વિટીમાં છો (સૂચન: આશરે ${r}%).`,

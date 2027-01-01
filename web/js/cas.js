@@ -127,7 +127,7 @@
       if (!f) {
         const category = guessCategory(h.raw), own = h.years >= 1 && h.invested ? (Math.pow(h.value / h.invested, 1 / h.years) - 1) * 100 : 0;
         f = { id: "cas-" + h.isin, name: h.raw, amc: h.raw.split(" ")[0] + " MF", nj: /^nj\b/i.test(h.raw), category, type: TYPE(category),
-          equity: EQ[category] ?? .96, ter: CFG.categoryTER[category] ?? 1, terKnown: false, cagr3: Math.round(own * 10) / 10, cagr5: null,
+          equity: EQ[category] ?? .96, ter: CFG.categoryTER[category] ?? 1, terKnown: false, cagr3: Math.round(own * 10) / 10, noRecord: !(h.years >= 1 && h.invested && h.costKnown !== false), cagr5: null,
           risk: "", top: [], fromCas: true };
         if (!CFG.funds.some(x => x.id === f.id)) CFG.funds.push(f);
       }

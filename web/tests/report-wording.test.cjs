@@ -8,7 +8,7 @@ function load(lang) {
     localStorage: { getItem: k => store[k] ?? null, setItem(k, v) { store[k] = v; } },
     document: { addEventListener() {}, documentElement: { setAttribute() {} }, body: {}, querySelector: () => null, querySelectorAll: () => [] }, NodeFilter: {} };
   w.window = w; vm.createContext(w);
-  for (const f of ["config", "i18n-core", "i18n", "engine", "ai"]) vm.runInContext(fs.readFileSync(path.join(web, "js", f + ".js"), "utf8"), w, { filename: f });
+  for (const f of ["config", "i18n-core", "i18n", "engine", "rulebook", "rules", "ai"]) vm.runInContext(fs.readFileSync(path.join(web, "js", f + ".js"), "utf8"), w, { filename: f });
   return w;
 }
 let bad = 0;
@@ -35,5 +35,13 @@ for (const lang of ["en", "hi", "gu"]) {
   ({ a, r } = run([mf("zenith-value", 300000), mf("apex-blue", 200000), { kind: "fd", name: "SBI FD", rating: "Bank", rate: 6, maturity: 2, invested: 100000, value: 110000, years: 1 }]));
   ok(`${lang}: nothing undefined, null or NaN in the text`, !/undefined|null|NaN/.test(JSON.stringify(r)), JSON.stringify(r).match(/.{40}(undefined|null|NaN).{10}/)?.[0]);
   ok(`${lang}: no NJ scheme is pushed`, !/NJ (ELSS|Flexi|Balanced|Arbitrage|Overnight)/.test(JSON.stringify(r.actions)));
+
+  // Odd but real input: a new fund, an unknown purchase cost, an empty goal.
+  w.XRAY_CONFIG.funds.push({ id: "t-new", name: "New Fund", amc: "T", nj: false, category: "Flexi Cap", type: "equity", equity: .97, ter: 1, cagr1: null, cagr3: 0, cagr5: null, noRecord: true, top: [] });
+  ({ a, r } = run([mf("t-new", 500000), { kind: "stock", name: "Infosys", invested: 200000, value: 200000, years: 1, costKnown: false }]));
+  const rules = JSON.stringify(w.XRayRules.evaluate(a, w.XRAY_CONFIG).fired || w.XRayRules.evaluate(a, w.XRAY_CONFIG));
+  ok(`${lang}: a holding with no track record is not called a laggard`, a.checks.find(c => c.key === "performance").metric === 0 && a.checks.find(c => c.key === "performance").penalty === 0 && !/only 0%|returned 0%/.test(rules));
+  a = w.XRayEngine.analyse({ ...base, goal: { name: "", amount: 0, years: 0 }, sip: 0, holdings: [mf("zenith-value", 12345)] }, w.XRAY_CONFIG); r = w.I18N.writer(a, lang);
+  ok(`${lang}: an empty goal still gives a real score`, a.score > 0 && !/undefined|null|NaN|Infinity/.test(JSON.stringify(r)), `score ${a.score}`);
 }
 process.exit(bad ? 1 : 0);

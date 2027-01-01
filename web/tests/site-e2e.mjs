@@ -57,10 +57,14 @@ for (const phone of [false, true]) for (const lang of phone ? ["hi"] : ["en", "g
   await p.keyboard.press("Escape"); await login(p);
   await p.waitForSelector("#mfcSkip", { state: "visible" }); await p.click("#mfcSkip");
   await t.fits("home");
-  await p.click("[data-tab=manual]"); await p.fill("#manualForm [name=name]", "Asha Mehta"); await p.click("#manualForm [type=submit]"); await scanned(p);
+  await p.click("[data-tab=manual]"); await p.fill("#manualForm [name=name]", "Asha Mehta");
+  await p.locator(".h-row [name=invested]").first().fill("245678"); await p.locator(".h-row [name=value]").first().fill("301234.55"); await p.fill("#manualForm [name=sip]", "7350"); // any amount is fine
+  await p.click("#manualForm [type=submit]"); await scanned(p);
   await t.fits("report");
   t("the crash test is there", (await p.locator(".crash-row").count()) === 3);
   t("nothing undefined, null or NaN on the page", !/undefined|\bnull\b|NaN/.test(await p.evaluate(() => document.querySelector("#report").innerText)));
+  const print = await p.evaluate(() => { dispatchEvent(new Event("beforeprint")); const r = { theme: document.documentElement.getAttribute("data-theme"), bars: [...document.querySelectorAll("#charts .fill")].every(e => e.style.width), text: !document.querySelector("#aiHeadline")._finish }; dispatchEvent(new Event("afterprint")); return { ...r, back: document.documentElement.getAttribute("data-theme") }; });
+  t("the PDF is light and complete, then the theme comes back", print.theme === "light" && print.bars && print.text && print.back === (phone ? "dark" : "light"), JSON.stringify(print));
   await p.click('#repNav [data-to="needs"]'); await p.waitForFunction(() => { const y = scrollY, same = y === window._y; window._y = y; return same && y > 100; }, null, { polling: 400 });
   const top = await p.evaluate(() => document.querySelector("#needs").getBoundingClientRect().top);
   t("a shortcut goes to its section", top > 0 && top < 300, `top ${top}`);

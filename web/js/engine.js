@@ -73,7 +73,7 @@
       return f ? { ...h, kind, f: { ...f, nj: f.nj || !!h.viaNJ, assetClass: KIND_LABEL.mf } } : null;
     }
     const yrs = h.years || 1;
-    const own = yrs >= 1 ? cagr(h.invested, h.value, yrs) : (h.value / h.invested - 1) * 100;
+    const own = yrs >= 1 ? cagr(h.invested, h.value, yrs) : (h.invested ? (h.value / h.invested - 1) * 100 : 0);
     const base = { id: `${kind}:${h.name}`, name: h.name || KIND_LABEL[kind], amc: h.issuer || "", nj: !!h.viaNJ,
       assetClass: KIND_LABEL[kind], ter: 0, noCost: true, top: [], risk: "", entered: true };
     if (kind === "stock" || kind === "ipo")
@@ -97,6 +97,8 @@
     const holdings = input.holdings.map(h => normalise(h, cfg)).filter(h => h && h.value > 0);
     const mfs = holdings.filter(h => h.kind === "mf");
     const ref = cfg.referenceRates || { inflation: 4.5, taxSlab: 30, dicgcLimit: 500000 };
+    const goal = { ...input.goal, name: (input.goal && input.goal.name) || "Goal", years: Math.max(1, +(input.goal && input.goal.years) || 1), amount: Math.max(1, +(input.goal && input.goal.amount) || 1) };
+    input = { ...input, goal };
     const slab = input.taxSlab != null ? +input.taxSlab : ref.taxSlab;
 
     const totalValue = holdings.reduce((s, h) => s + h.value, 0);
@@ -135,7 +137,10 @@
     const overlapPenalty = clamp(pairs.reduce((s, p) => s + (p.pct - 40) / 15, 0), 0, 15);
 
     // ---------------------------------------------------------- Performance
-    const perf = holdings.filter(h => ["mf", "stock", "ipo"].includes(h.kind)).map(h => {
+    // Only holdings with a return to compare: not a scheme with under 3 years of
+    // history, nor a share whose purchase cost the statement doesn't give.
+    const comparable = h => (h.kind === "mf" ? !h.f.noRecord : ["stock", "ipo"].includes(h.kind) && h.invested > 0 && h.costKnown !== false);
+    const perf = holdings.filter(comparable).map(h => {
       const bm = cfg.benchmarks[h.f.type] || cfg.benchmarks.equity;
       const gap = round(h.f.cagr3 - bm.cagr3, 1);
       const verdict = gap >= 1 ? "beating" : gap > -1.5 ? "in_line" : "trailing";
@@ -229,6 +234,7 @@
         metric: trailing.length, metricLabel: trailing.some(t => t.kind && t.kind !== "mf") ? "holdings trailing benchmark" : "funds trailing benchmark",
         fact: trailing.length
           ? `${trailing.length} ${trailing.some(t => t.kind && t.kind !== "mf") ? "holding" : "fund"}${trailing.length > 1 ? "s have" : " has"} trailed the benchmark${trailing.every(t => !t.kind || t.kind === "mf") ? " over 3 years" : ""} (worst: ${worst(trailing).fund} at ${worst(trailing).cagr3}% vs ${worst(trailing).benchmark} ${worst(trailing).benchmarkCagr3}%).`
+          : !perf.length ? "None of your holdings has a return to compare with a benchmark yet."
           : `Every fund is keeping pace with or beating its benchmark over 3 years.`,
         data: { funds: perf, missedGain } },
       { key: "allocation", max: 20, title: "Allocation", severity: sev(allocPenalty), penalty: round(allocPenalty, 1),
