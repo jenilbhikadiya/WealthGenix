@@ -110,16 +110,26 @@ class MfCentral(unittest.TestCase):
             self.mock.mode = mode
             self.assertIn("could not be verified", self.fails(502, self.start).message)
 
+    def test_an_unsigned_answer_hidden_in_text_is_refused(self):
+        raw = json.dumps({"response": json.dumps(mock_mfc.DOCUMENT)}).encode()
+        self.fails(502, m.client()._open, "getcasdocument", 200, raw)
+
+    def test_no_access_is_not_blamed_on_the_investor(self):
+        raw = json.dumps({"response": json.dumps({"errors": [{"code": "401", "message": "Access Denied !!!"}]})}).encode()
+        e = self.fails(502, m.client()._open, "x", 401, raw)
+        self.assertIn("not available", e.message)
+        self.assertIn("Access Denied", e.detail)
+
     def test_signature_rules(self):
         c = m.client()
         jws = m.sign("abc", c.private, "k")
         self.assertTrue(m.verify("abc", jws, c.public))
-        none = m.b64u(b'{"alg":"none"}') + "..."
+        none = m.b64u(b'{"alg":"none","b64":false}') + "..."
         for payload, sig in (("abd", jws), ("abc", none), ("abc", None), ("abc", "x"), ("abc", jws[:-6] + "AAAAAA")):
             self.assertFalse(m.verify(payload, sig, c.public))
 
     def test_the_server(self):
-        p, port = start_server({"XRAY_SMS_URL": "", "XRAY_DEMO_MOBILE": "", "XRAY_RATE_OTP": "0"})
+        p, port = start_server({"XRAY_MFC_ENV": "uat", "XRAY_SMS_URL": "", "XRAY_DEMO_MOBILE": "", "XRAY_RATE_OTP": "0"})
         try:
             self.assertIn(b'id="mfcForm"', ask(port, "GET", "/")[2])
             self.assertIn(b"XRAY_LOGIN = false", ask(port, "GET", "/js/flavor.js")[2])
@@ -127,7 +137,7 @@ class MfCentral(unittest.TestCase):
             self.assertEqual(status, 200, raw)
             status, _, raw = ask(port, "POST", "/api/mfc/verify", {"id": json.loads(raw)["id"], "otp": mock_mfc.OTP})
             self.assertEqual((status, len(json.loads(raw)["holdings"])), (200, 2))
-            for f in ("mfcentral.py", "requirements.txt", "keys/private.njl"):
+            for f in ("mfcentral.py", "mfc.lock", "requirements.txt", "keys/private.njl"):
                 self.assertEqual(ask(port, "GET", "/" + f)[0], 404)
         finally:
             p.terminate(); p.wait()
@@ -137,6 +147,46 @@ class MfCentral(unittest.TestCase):
             self.assertEqual(m.main(["check"]), 0)
         for name, value in mock_mfc.SETTINGS.items():
             self.assertNotIn(value, out.getvalue(), name)
+
+
+@unittest.skipIf(mock_mfc is None, "needs the cryptography package")
+class Lock(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.path, self.old = Path(self.tmp.name) / "mfc.lock", dict(os.environ)
+        for k in m.REQUIRED + ("XRAY_MFC_ENV",):
+            os.environ.pop(k, None)
+        self.values = {k: f"value of {k}" for k in m.REQUIRED}
+        self.text = m.lock({"uat": self.values, "prod": {}}, "a long test password")
+        self.path.write_text(self.text)
+
+    def tearDown(self):
+        m._unlocked.clear()
+        os.environ.clear(); os.environ.update(self.old)
+        self.tmp.cleanup()
+
+    def test_opens_with_the_password_only(self):
+        self.assertNotIn("value of", self.text)
+        self.assertIsNone(m.unlock(self.text, "a long test passwore"))
+        j = json.loads(self.text); j["data"] = "AAAA" + j["data"][4:]
+        self.assertIsNone(m.unlock(json.dumps(j), "a long test password"))
+        answers = iter(["wrong", "a long test password"])
+        with contextlib.redirect_stdout(io.StringIO()):
+            m.open_lock(self.path, lambda _: next(answers))
+        self.assertEqual(m._env("XRAY_MFC_USERNAME"), "value of XRAY_MFC_USERNAME")
+        self.assertNotIn("XRAY_MFC_USERNAME", os.environ)
+
+    def test_three_wrong_passwords_or_enter(self):
+        with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit):
+            m.open_lock(self.path, lambda _: "wrong")
+        m.open_lock(self.path, lambda _: "")
+        self.assertFalse(m.configured())
+
+    def test_unattended_start(self):
+        os.environ["XRAY_MFC_LOCK_PASSWORD"] = "a long test password"
+        m.open_lock(self.path)
+        self.assertTrue(m.configured())
+        self.assertNotIn("XRAY_MFC_LOCK_PASSWORD", os.environ)
 
 
 class NotSetUp(unittest.TestCase):

@@ -62,7 +62,7 @@ async function check(name, fn) {
   const [lp, vp, sp, sp2] = await Promise.all([freePort(), freePort(), freePort(), freePort()]);
   run(["tests/mock_llm.py", String(lp), "ok"], { MOCK_REPLY_JSON: JSON.stringify(REPLIES) });
   run(["tests/mock_voice.py", String(vp)], { MOCK_LOG: voiceLog, MOCK_STT_FILE: sttFile });
-  const common = { XRAY_LLM_BASE_URL: `http://127.0.0.1:${lp}/v1`, XRAY_LLM_MODEL: "mock", XRAY_TOP_WARM: "0", XRAY_LIVE_DATA: "0", XRAY_CHAT_LOG: "0", XRAY_SEARCH_PROVIDER: "" };
+  const common = { XRAY_LLM_BASE_URL: `http://127.0.0.1:${lp}/v1`, XRAY_LLM_MODEL: "mock", XRAY_TOP_WARM: "0", XRAY_MFC_ENV: "off", XRAY_LIVE_DATA: "0", XRAY_CHAT_LOG: "0", XRAY_SEARCH_PROVIDER: "" };
   run(["server.py", "--port", String(sp)], { ...common, XRAY_STT_URL: `http://127.0.0.1:${vp}/v1`, XRAY_TTS_URL: `http://127.0.0.1:${vp}/v1`, XRAY_TTS_VOICE_HI: "hi-voice" });
   run(["server.py", "--port", String(sp2)], { ...common, XRAY_STT_URL: "", XRAY_TTS_URL: "", XRAY_VOICE_BROWSER_CLOUD: "0" });
   await Promise.all([up(`http://127.0.0.1:${sp}/api/health`), up(`http://127.0.0.1:${sp2}/api/health`), up(`http://127.0.0.1:${vp}/`).catch(() => {})]);
