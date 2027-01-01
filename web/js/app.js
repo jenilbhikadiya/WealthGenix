@@ -332,7 +332,7 @@
         ${res.notes.includes("cost") ? `<p class="muted small">${t("Your depository statement does not show what you paid for some shares. Edit those in the form for an accurate gain.")}</p>` : ""}
         <p class="muted small">${t("Check these holdings, then confirm to see your scan.")}</p>
         <div class="form-actions"><button type="button" class="btn btn-ghost" id="casEdit">${t("Edit in the form")}</button><button type="button" class="btn btn-primary magnetic" id="casRun">${t("Confirm and see my scan")}</button></div>`;
-      const strip = h => { const { name, kind, fund, invested, value, years, viaNJ, rate, rating, maturity, issuer } = h; return kind === "mf" ? { fund, invested, value, years, viaNJ } : { kind, name, issuer, invested, value, years, viaNJ, rate, rating, maturity }; };
+      const strip = h => { const { name, kind, fund, invested, value, years, viaNJ, rate, rating, maturity, issuer } = h; return kind === "mf" ? { fund, invested, value, years, viaNJ } : { kind, name, issuer, invested, value, years, viaNJ, rate, rating, maturity, ...(h.costKnown === false ? { costKnown: false } : {}) }; };
       $("#casRun").onclick = () => run(formInput(res.holdings.map(strip), res.investor || undefined), { source: "upload" });
       $("#casEdit").onclick = () => {
         $("#holdingRows").innerHTML = ""; refreshFundSelects();
@@ -1461,11 +1461,24 @@
   // ---------------------------------------------------------- report screen
   // Once a scan has run, the page becomes the investor's report screen: the
   // landing sections step aside. "New scan" and the nav links bring them back.
-  function showReport(on) {
+  // Opening the report adds a history entry, so the phone's Back button returns to
+  // the home view instead of leaving the site. (E-Wealth opens on the report: no entry.)
+  function showReport(on, fromHistory) {
+    const was = document.body.classList.contains("report-mode"), mine = history.state && history.state.wg === "report";
+    if (!fromHistory && !EW) {
+      if (on && !was && !mine) history.pushState({ wg: "report" }, "");
+      else if (!on && was && mine) history.replaceState(null, "");
+    }
     document.body.classList.toggle("report-mode", on);
     $("#navReport").hidden = on || !current;
   }
   function initReportScreen() {
+    if (history.state && history.state.wg) history.replaceState(null, ""); // a reload starts on the home view
+    addEventListener("popstate", e => {
+      const want = !!(e.state && e.state.wg === "report"), on = document.body.classList.contains("report-mode");
+      if (on && !want) { showReport(false, true); requestAnimationFrame(() => $("#scan").scrollIntoView({ behavior: "auto" })); }
+      else if (!on && want && current) { showReport(true, true); scrollTo({ top: 0 }); }
+    });
     $("#againBtn").onclick = () => { showReport(false); requestAnimationFrame(() => $("#scan").scrollIntoView({ behavior: "auto" })); };
     document.addEventListener("click", e => {
       const a = e.target.closest('a[href^="#"]');

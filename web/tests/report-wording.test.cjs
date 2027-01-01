@@ -39,6 +39,7 @@ for (const lang of ["en", "hi", "gu"]) {
   // Odd but real input: a new fund, an unknown purchase cost, an empty goal.
   w.XRAY_CONFIG.funds.push({ id: "t-new", name: "New Fund", amc: "T", nj: false, category: "Flexi Cap", type: "equity", equity: .97, ter: 1, cagr1: null, cagr3: 0, cagr5: null, noRecord: true, top: [] });
   ({ a, r } = run([mf("t-new", 500000), { kind: "stock", name: "Infosys", invested: 200000, value: 200000, years: 1, costKnown: false }]));
+  ok(`${lang}: sentences start with a capital letter`, !/\. [a-z]/.test(r.summary), r.summary);
   const rules = JSON.stringify(w.XRayRules.evaluate(a, w.XRAY_CONFIG).fired || w.XRayRules.evaluate(a, w.XRAY_CONFIG));
   ok(`${lang}: a holding with no track record is not called a laggard`, a.checks.find(c => c.key === "performance").metric === 0 && a.checks.find(c => c.key === "performance").penalty === 0 && !/only 0%|returned 0%/.test(rules));
   a = w.XRayEngine.analyse({ ...base, goal: { name: "", amount: 0, years: 0 }, sip: 0, holdings: [mf("zenith-value", 12345)] }, w.XRAY_CONFIG); r = w.I18N.writer(a, lang);

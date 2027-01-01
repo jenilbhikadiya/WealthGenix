@@ -12,10 +12,15 @@ Standard library only. Results are cached in memory (default 6 hours).
 import json
 import os
 import re
+import threading
 import time
 import urllib.parse
 import urllib.request
+import zlib
+from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
+from pathlib import Path
 
 MF_API = os.environ.get("XRAY_MF_API", "https://api.mfapi.in").rstrip("/")
 TTL = float(os.environ.get("XRAY_DATA_TTL", str(6 * 3600)))
@@ -23,18 +28,69 @@ TIMEOUT = float(os.environ.get("XRAY_DATA_TIMEOUT", "15"))
 
 SOURCE_AMFI = {"name": "AMFI daily NAV (via mfapi.in)", "url": "https://www.amfiindia.com/net-asset-value"}
 
-_cache = {}
+# Feed answers by URL, newest use last: (time, compressed body). Compressed, and
+# capped, because one scheme's NAV history is about 1 MB once parsed.
+_cache = OrderedDict()
+CACHE_MAX = 400
+STALE_OK = 7 * 86400  # an older answer is better than making the visitor wait for the feed
+_cache_lock = threading.Lock()
+_busy = {}            # url -> lock, so many visitors asking at once make one request
 
 
-def _get(url):
-    hit = _cache.get(url)
-    if hit and time.time() - hit[0] < TTL:
-        return hit[1]
+def _fetch(url, keep=True):
     req = urllib.request.Request(url, headers={"User-Agent": "nj-wealth-xray/1.0"})
     with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-        data = json.loads(r.read())
-    _cache[url] = (time.time(), data)
+        raw = r.read()
+    data = json.loads(raw)
+    if keep:
+        with _cache_lock:
+            _cache[url] = (time.time(), zlib.compress(raw, 3))
+            _cache.move_to_end(url)
+            while len(_cache) > CACHE_MAX:
+                _cache.popitem(last=False)
     return data
+
+
+def _cached(url, max_age):
+    with _cache_lock:
+        hit = _cache.get(url)
+        if not hit or time.time() - hit[0] >= max_age:
+            return None
+        _cache.move_to_end(url)
+    return json.loads(zlib.decompress(hit[1]))
+
+
+def _get(url, keep=True):
+    """JSON from the feed, cached for TTL. After that the old answer is still
+    served, while a new one is fetched in the background."""
+    data = _cached(url, TTL)
+    if data is not None:
+        return data
+    if not keep:
+        return _fetch(url, keep=False)
+    with _cache_lock:
+        lock = _busy.setdefault(url, threading.Lock())
+    old = _cached(url, max(TTL, STALE_OK))
+    if old is not None:
+        if lock.acquire(blocking=False):
+            threading.Thread(target=_refresh, args=(url, lock), daemon=True).start()
+        return old
+    with lock:
+        try:
+            data = _cached(url, TTL)  # another visitor may have fetched it meanwhile
+            return data if data is not None else _fetch(url)
+        finally:
+            _busy.pop(url, None)
+
+
+def _refresh(url, lock):
+    try:
+        _fetch(url)
+    except Exception:
+        pass  # keep serving the old answer; the next visitor tries again
+    finally:
+        _busy.pop(url, None)
+        lock.release()
 
 
 def search(query, limit=12):
@@ -90,9 +146,11 @@ def category_of(sebi_category):
     return "Flexi Cap"
 
 
-def scheme(code):
-    """NAV, returns and metadata for one AMFI scheme code."""
-    raw = _get(f"{MF_API}/mf/{int(code)}")
+def scheme(code, keep=True):
+    """NAV, returns and metadata for one AMFI scheme code. keep=False leaves it
+    out of the cache (the ranking reads every scheme in India once a day)."""
+    url = f"{MF_API}/mf/{int(code)}"
+    raw = _get(url) if keep else _get(url, keep=False)
     meta = raw.get("meta", {})
     points, today = [], date.today()
     for p in raw.get("data", []):
@@ -177,16 +235,23 @@ def market(funds, benchmark_query=None):
     """Live data for a list of {id, code?|query?}. Errors are per fund, never fatal."""
     out = {"asOf": None, "funds": {}, "benchmark": None, "errors": {}}
     dates = []
-    for f in funds:
+
+    def one(f):
         try:
             code = f.get("code") or resolve(f["query"])
             if not code:
                 raise ValueError("not found")
-            s = scheme(code)
-            out["funds"][f["id"]] = s
-            dates.append(s["navDate"])
+            return f.get("id", "?"), scheme(code), None
         except Exception as e:  # network, parsing, not found
-            out["errors"][f.get("id", "?")] = str(e)
+            return f.get("id", "?"), None, str(e)
+
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        for fid, s, err in ex.map(one, funds):
+            if err is not None:
+                out["errors"][fid] = err
+                continue
+            out["funds"][fid] = s
+            dates.append(s["navDate"])
     if benchmark_query:
         try:
             s = scheme(resolve(benchmark_query))
@@ -260,6 +325,19 @@ def history(code, years=GROWTH_YEARS):
     return {"name": raw.get("meta", {}).get("scheme_name"), "navDate": last.isoformat(), "points": out}
 
 
+def warm_market():
+    """Fetch what every visitor's page asks for (NJ's schemes, the Nifty 50 and the
+    index lines) in the background, so the first visitor doesn't wait for the feed."""
+    def run():
+        try:
+            market([{"id": q, "query": q} for q in ("NJ Flexi Cap Fund", "NJ Balanced Advantage Fund", "NJ ELSS Tax Saver",
+                                                    "NJ Arbitrage Fund", "NJ Overnight Fund")], "UTI Nifty 50 Index Fund")
+            growth([])
+        except Exception:
+            pass  # the page asks again itself
+    threading.Thread(target=run, daemon=True).start()
+
+
 def growth(funds):
     """Index lines plus NAV histories for the given {id, code?|query?} holdings.
     Errors are per series, never fatal."""
@@ -300,9 +378,6 @@ def growth(funds):
 # scheme. The table is built in the background, cached in memory and on disk
 # (XRAY_TOP_CACHE, refreshed daily), so answers are instant once warm.
 # --------------------------------------------------------------------------
-import threading
-from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
 NAVALL_URL = os.environ.get("XRAY_NAVALL_URL", "https://portal.amfiindia.com/spages/NAVAll.txt")
 TOP_CACHE = Path(os.environ.get("XRAY_TOP_CACHE", str(Path(__file__).with_name(".cache") / "market-returns.json")))
@@ -418,7 +493,7 @@ def build_top(force=False):
 
         def one(r):
             try:
-                s = scheme(r["code"])
+                s = scheme(r["code"], keep=False)
                 if s.get("stale"):
                     return None
                 return {**r, "category": _short_cat(r["sebiCategory"]), "navDate": s["navDate"],

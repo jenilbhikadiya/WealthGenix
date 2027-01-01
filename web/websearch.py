@@ -273,6 +273,8 @@ def search(query: str) -> dict:
     except Exception as e:  # noqa: BLE001 - search is best effort
         return {"ok": False, "error": f"web search failed: {e}", "results": []}
     _cache[query] = (time.time(), out)
+    while len(_cache) > 500:  # oldest first, so a busy server stays small
+        _cache.pop(next(iter(_cache)), None)
     return out
 
 
