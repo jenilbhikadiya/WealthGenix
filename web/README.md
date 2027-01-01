@@ -157,7 +157,8 @@ setting is there the site does not show MF Central.
 
 ```bash
 pip install -r requirements.txt      # the cryptography package, used only for this
-# fill in the XRAY_MFC_* lines of .env (names and meaning in .env.example)
+# put the keys folder (uat.env, prod.env and the .njl files; git-ignored) here in web/,
+# or fill in the XRAY_MFC_* lines of .env (names and meaning in .env.example)
 python3 mfcentral.py check           # settings, keys, and a real token from MF Central
 python3 mfcentral.py try             # one real fetch with your own PAN and OTP; prints field names only
 ```

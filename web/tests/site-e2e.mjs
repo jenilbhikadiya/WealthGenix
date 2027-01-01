@@ -29,7 +29,7 @@ const withMfc = { XRAY_DEMO_MOBILE: "9876543210", XRAY_DEMO_OTP: "1234", XRAY_MF
   XRAY_MFC_USERNAME: "test user", XRAY_MFC_PASSWORD: "p&ss=word", XRAY_MFC_ENCRYPTION_KEY: "test-key", XRAY_MFC_AES_IV: "0123456789abcdef",
   XRAY_MFC_PRIVATE_KEY_FILE: path.join(tmp, "private.njl"), XRAY_MFC_PUBLIC_KEY_FILE: path.join(tmp, "public.njl") };
 for (const [port, flavor] of [[nj, "nj"], [user, "user"]])
-  await up(["server.py", "--port", String(port), "--flavor", flavor], { ...env, ...(flavor === "nj" ? withMfc : {}), XRAY_DB_FILE: path.join(tmp, flavor + ".db"), XRAY_LEADS_FILE: path.join(tmp, flavor + ".jsonl") }, `http://127.0.0.1:${port}/api/health`);
+  await up(["server.py", "--port", String(port), "--flavor", flavor], { ...env, ...(flavor === "nj" ? withMfc : { XRAY_MFC_ENV: "off", XRAY_DEMO_MOBILE: "", XRAY_SMS_URL: "" }), XRAY_DB_FILE: path.join(tmp, flavor + ".db"), XRAY_LEADS_FILE: path.join(tmp, flavor + ".jsonl") }, `http://127.0.0.1:${port}/api/health`);
 
 let failed = 0;
 const browser = await chromium.launch();
