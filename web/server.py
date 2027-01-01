@@ -1042,6 +1042,15 @@ def normalise_doc(ai):
     return {"message": _plain(ai.get("message")), "needs": as_list(ai.get("needs")), "upload": as_list(ai.get("upload"))}
 
 
+class SiteServer(ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 128  # default 5: a busy moment would refuse visitors
+
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):  # a closed tab is no error
+            super().handle_error(request, client_address)
+
+
 class Handler(SimpleHTTPRequestHandler):
     server_version, sys_version = "WealthGenix", ""
     timeout = 120  # a client that stops sending (or reading) can't hold a thread for ever
@@ -1859,6 +1868,4 @@ if __name__ == "__main__":
         marketdata.warm_market()
     if os.environ.get("XRAY_TOP_WARM", "1") != "0":
         marketdata.warm_top()  # ranks every Indian scheme in the background for "top funds" questions
-    ThreadingHTTPServer.daemon_threads = True
-    ThreadingHTTPServer.request_queue_size = 128  # default 5: a busy moment would refuse visitors
-    ThreadingHTTPServer((os.environ.get("XRAY_HOST", "0.0.0.0"), PORT), Handler).serve_forever()
+    SiteServer((os.environ.get("XRAY_HOST", "0.0.0.0"), PORT), Handler).serve_forever()
