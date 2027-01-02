@@ -144,7 +144,7 @@
       "Use diversified funds as the core and keep direct stocks as a smaller satellite."),
     R("CON-07", "Concentration", "concentration", "medium", "A few stocks carry a big weight",
       [["stockCount", ">=", 1], ["stockCount", "<=", 3], ["stockPct", ">=", 20]],
-      "{stockCount} directly held stock(s) make up {stockPct}% of your portfolio.",
+      "Directly held stocks ({stockCount}) make up {stockPct}% of your portfolio.",
       "With only a few companies, one company's bad year is your bad year.",
       "Spread this money across more companies, or through a diversified fund."),
     R("CON-08", "Concentration", "concentration", "high", "Large bet on sector or theme funds",
@@ -608,7 +608,7 @@
       [["amcCount", ">=", 5]],
       "Your funds are spread across {amcCount} fund houses.",
       "Many accounts and statements make it easy to lose track.",
-      "One consolidated view, reviewed with an NJ advisor, makes reviews easier."),
+      "One consolidated view, reviewed with an NJ partner, makes reviews easier."),
 
     // ------------------------------------------------------------ Data quality
     R("DAT-01", "Data", "general", "info", "Illustrative figures",
@@ -618,7 +618,7 @@
       "Run the scan with live data for exact figures."),
     R("DAT-02", "Data", "general", "low", "Outdated NAV",
       [["staleCount", ">=", 1]],
-      "{staleCount} fund(s) have a NAV older than 7 days.",
+      "{staleCount} fund(s) have a NAV older than 15 days.",
       "Their returns may be slightly out of date.",
       "Check again once fresh NAVs are available."),
     R("DAT-03", "Data", "cost", "info", "Expense ratio estimated",

@@ -39,20 +39,20 @@
     return "web";
   }
   function appLink() { return CFG.appLinks[platform()] || CFG.appLinks.web; }
-  // ---------------------------------------------------------- free NJ advisor
-  // Every feature ends with "Contact an NJ advisor for free": book a free call
+  // ---------------------------------------------------------- free NJ partner
+  // Every feature ends with "Contact an NJ partner for free": book a free call
   // or call the advisor now. Investing then happens through that advisor and
   // their app, so there are no direct invest buttons anywhere.
   function advisorContact() {
     const p = (current && current.partner) || (EW && EW.partner) || null;
     const line = CFG.advisorLine || {};
-    return { name: p ? p.name : t(line.name || "NJ advisor desk"), phone: realPhone(p && p.phone) || realPhone(line.phone) };
+    return { name: p ? p.name : t(line.name || "NJ partner desk"), phone: realPhone(p && p.phone) || realPhone(line.phone) };
   }
   // Placeholder numbers (+91 00000 00000 in config.js) are never offered to call:
   // the button only shows once a real number is filled in.
   function realPhone(ph) { const d = String(ph || "").replace(/\D/g, ""); return d.length >= 10 && d.length <= 13 && !/0{6}/.test(d) ? String(ph) : ""; }
-  // The partner for a report: the one in config.js for the investor's city, or the NJ advisor desk.
-  const DESK = { name: (CFG.advisorLine || {}).name || "NJ advisor desk", desk: true, phone: (CFG.advisorLine || {}).phone || "" };
+  // The partner for a report: the one in config.js for the investor's city, or the NJ partner desk.
+  const DESK = { name: (CFG.advisorLine || {}).name || "NJ partner desk", desk: true, phone: (CFG.advisorLine || {}).phone || "" };
   function partnerFor(city) {
     if (EW) return EW.partner;
     const list = CFG.partners;
@@ -64,16 +64,16 @@
     return m ? `+91 ${m[1]} ${m[2]}` : d;
   }
   const ADVISOR_SUB = {
-    findings: "An NJ advisor walks you through every finding and fixes them with you.",
-    needs: "An NJ advisor can set up the SIPs these family needs call for, invested through them and their app.",
-    switch: "Your NJ advisor compares these options with you, and you invest through them and their app.",
-    goal: "Your NJ advisor turns this plan into SIPs, invested through them and their app.",
+    findings: "An NJ partner walks you through every finding and fixes them with you.",
+    needs: "An NJ partner can set up the SIPs these family needs call for, invested through them and their app.",
+    switch: "Your NJ partner compares these options with you, and you invest through them and their app.",
+    goal: "Your NJ partner turns this plan into SIPs, invested through them and their app.",
   };
   function advisorBlock(kind) {
     const c = advisorContact(), lead = kind === "goal" ? "data-lead-goal" : "data-lead";
     return `<div class="advisor-cta glass" data-kind="${kind}">
       <span class="ac-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 16 0v5a2 2 0 0 1-2 2h-2v-6h4M4 13h4v6H6a2 2 0 0 1-2-2z"/></svg></span>
-      <div class="ac-text"><b>${t("Contact an NJ advisor for free and grow your portfolio")}</b><p>${t(ADVISOR_SUB[kind])}</p>${c.name ? `<small class="ac-name">${esc(c.name)}</small>` : ""}</div>
+      <div class="ac-text"><b>${t("Contact an NJ partner for free and grow your portfolio")}</b><p>${t(ADVISOR_SUB[kind])}</p>${c.name ? `<small class="ac-name">${esc(c.name)}</small>` : ""}</div>
       <div class="ac-btns">
         <button type="button" class="btn btn-primary btn-sm magnetic" ${lead}>${t("Book a free call")}</button>
         ${c.phone ? `<a class="btn btn-ghost btn-sm" href="tel:${esc(c.phone.replace(/\s/g, ""))}">📞 ${t("Call now")} · ${esc(phoneLabel(c.phone))}</a>` : ""}
@@ -128,11 +128,12 @@
     const row = document.createElement("div");
     row.className = "h-row";
     row.dataset.kind = kind;
+    if (h.costKnown === false) row.dataset.guess = h.invested; // the cost is not on the statement: stays unknown until it is typed in
     row.innerHTML = `<select name="kind" aria-label="Type">${Object.entries(KINDS).map(([k, l]) => `<option value="${k}" ${k === kind ? "selected" : ""}>${l}</option>`).join("")}</select>
       <span class="h-name"><select name="fund" aria-label="Fund">${fundOptions(h.fund)}</select><input name="name" placeholder="Name, e.g. HDFC Bank / SBI FD" value="${esc(h.name || "")}" /></span>
-      <input name="invested" type="number" min="1" step="any" value="${h.invested}" required aria-label="Invested" />
-      <input name="value" type="number" min="0" step="any" value="${h.value}" required aria-label="Current value" />
-      <input name="years" type="number" min="0.1" max="40" step="any" value="${h.years}" required aria-label="Years held" />
+      <label class="h-f"><span>Invested (₹)</span><input name="invested" type="number" min="1" step="any" value="${h.invested}" required aria-label="Invested" /></label>
+      <label class="h-f"><span>Current value (₹)</span><input name="value" type="number" min="0" step="any" value="${h.value}" required aria-label="Current value" /></label>
+      <label class="h-f"><span>Years held</span><input name="years" type="number" min="0.1" max="40" step="any" value="${h.years}" placeholder="${esc(t("if known"))}" aria-label="Years held" /></label>
       <button type="button" class="rm" aria-label="Remove">×</button>
       <div class="h-extra">
         <label class="x-rate">Rate %<input name="rate" type="number" min="0" max="30" step="any" value="${h.rate ?? 7}" /></label>
@@ -150,7 +151,8 @@
   }
   function readRow(r) {
     const kind = $("[name=kind]", r).value, num = n => +$(`[name=${n}]`, r).value;
-    const base = { invested: num("invested"), value: num("value"), years: num("years") };
+    const years = num("years"), base = { invested: num("invested"), value: num("value"), years: years || (kind === "mf" ? 3 : 1), ...(years ? {} : { yearsKnown: false }),
+      ...(r.dataset.guess && +r.dataset.guess === num("invested") ? { costKnown: false } : {}) };
     if (kind === "mf") return { fund: $("[name=fund]", r).value, viaNJ: $("[name=viaNJ]", r).checked, ...base };
     const name = $("[name=name]", r).value.trim() || KINDS[kind];
     const out = { kind, name, issuer: name.replace(/\s+(FD|bond|IPO)$/i, ""), viaNJ: $("[name=viaNJ]", r).checked, ...base };
@@ -208,17 +210,101 @@
   function formInput(holdings, nameOverride) {
     if (EW) return ewInput(holdings || $$(".h-row").map(readRow));
     const fd = new FormData($("#manualForm"));
-    // A statement upload doesn't check this form: an empty or out-of-range box counts as its starting value.
-    const num = k => { const i = $("#manualForm").elements[k], v = i.value === "" ? NaN : +i.value;
-      return v >= +(i.min || 0) && v <= +(i.max || Infinity) ? v : +i.defaultValue; };
+    const num = k => +fd.get(k) || 0; // the browser (or About, for a statement) has checked these
     const name = (nameOverride || fd.get("name") || t("Investor")).toString().trim();
     return {
       id: "manual", name, age: num("age"), city: fd.get("city"), avatar: initials(name),
       goal: { name: fd.get("goalName") || t("My goal"), amount: num("goalAmount"), years: num("goalYears") },
-      sip: +fd.get("sip"), taxSlab: +fd.get("taxSlab"), taxRegime: fd.get("taxRegime"), used80C: +fd.get("used80C"),
+      sip: +fd.get("sip"), taxSlab: +fd.get("taxSlab"), taxRegime: fd.get("taxRegime"), used80C: fd.get("taxRegime") === "old" ? +fd.get("used80C") : 0,
       holdings: holdings || $$(".h-row").map(readRow),
     };
   }
+
+  // ---------------------------------------------------------- rupee amounts in words
+  // "3000000" is easy to mistype by a zero: while a rupee box is being filled,
+  // a small label above it reads the amount back ("₹30 lakh").
+  function inWords(n) {
+    if (!(n >= 1000)) return "";
+    const s = (v, d) => String(+v.toFixed(d));
+    return n >= 1e7 ? f("inr.cr", { n: s(n / 1e7, 2) }) : n >= 1e5 ? f("inr.lakh", { n: s(n / 1e5, 2) }) : "₹" + Math.round(n).toLocaleString("en-IN");
+  }
+  function initRupees() {
+    const tip = document.createElement("div");
+    tip.className = "inr-tip"; tip.hidden = true; tip.setAttribute("aria-hidden", "true"); tip.dataset.noi18n = "";
+    let on = null;
+    const rupees = el => el && el.matches && el.matches('input[type=number]') && (["invested", "value"].includes(el.name) || /₹/.test((el.closest("label") || {}).textContent || ""));
+    const show = () => {
+      const w = on && inWords(+on.value);
+      tip.hidden = !w; if (!w) return;
+      tip.textContent = w;
+      const host = on.closest("dialog, .modal") || document.body, r = on.getBoundingClientRect(), fixed = host !== document.body;
+      if (tip.parentNode !== host) host.appendChild(tip);
+      tip.style.position = fixed ? "fixed" : "absolute";
+      tip.style.left = r.right - tip.offsetWidth + (fixed ? 0 : scrollX) + "px"; tip.style.top = r.top - tip.offsetHeight - 2 + (fixed ? 0 : scrollY) + "px"; // right end of the label line
+    };
+    document.addEventListener("focusin", e => { on = rupees(e.target) ? e.target : null; show(); });
+    document.addEventListener("focusout", () => { on = null; tip.hidden = true; });
+    document.addEventListener("input", e => { if (e.target === on) show(); });
+    addEventListener("resize", show);
+    document.addEventListener("scroll", e => { if (on && e.target !== document) show(); }, true); // a dialog scrolled under it
+  }
+
+  // ---------------------------------------------------------- about you
+  // A statement or MF Central says what someone owns, never their age, goal or
+  // tax slab. Ask before the scan instead of assuming, start from what they
+  // typed already or from their last saved scan, and keep the answers in the
+  // manual form, where formInput() reads them.
+  const About = (() => {
+    const KEYS = ["age", "sip", "goalName", "goalAmount", "goalYears", "taxSlab", "taxRegime", "used80C"];
+    let next = null, back = null, touched = false;
+    const box = () => $("#aboutModal"), form = () => $("#aboutForm"), manual = () => $("#manualForm");
+    const regime = el => { $("[data-old-regime]", el).hidden = el.elements.taxRegime.value !== "old"; };
+    const copy = (from, to) => { KEYS.forEach(k => { to.elements[k].value = from.elements[k].value; }); regime(to); };
+    // The answers of an earlier scan, in the form's own fields.
+    function fill(input) {
+      const g = input.goal || {}, m = manual().elements;
+      const set = (k, v) => { if (v != null && v !== "") m[k].value = v; };
+      set("age", input.age); set("sip", input.sip); set("goalName", g.name); set("goalAmount", g.amount); set("goalYears", g.years);
+      set("taxSlab", input.taxSlab); set("taxRegime", input.taxRegime); set("used80C", input.used80C); set("city", input.city);
+      regime(manual());
+    }
+    async function ask(found, then) {
+      if (EW) return then();
+      if (!touched && !manual().elements.age.value && ACC && ACC.active) {
+        const last = await ACC.last().catch(() => null);
+        if (last && last.input && last.input.goal) fill(last.input);
+      }
+      copy(manual(), form());
+      if (found.sip && !touched) form().elements.sip.value = Math.round(found.sip); // the SIPs in the statement
+      next = then; back = document.activeElement;
+      box().hidden = false; document.body.style.overflow = "hidden";
+      const first = KEYS.map(k => form().elements[k]).find(i => !i.value) || form().elements.age;
+      if (matchMedia("(pointer: fine)").matches) first.focus(); // no keyboard popping up on phones
+    }
+    function close() { if (box().hidden) return; box().hidden = true; document.body.style.overflow = ""; next = null; if (back && back.isConnected) back.focus({ preventScroll: true }); }
+    function init() {
+      const names = () => { $("#goalNames").innerHTML = Object.values(GOAL_NAMES).filter(n => n !== GOAL_NAMES.other).map(n => `<option value="${esc(t(n))}"></option>`).join(""); };
+      names(); addEventListener("xray:lang", names);
+      [form(), manual()].forEach(el => el.elements.taxRegime.addEventListener("change", () => regime(el)));
+      manual().addEventListener("input", e => { if (KEYS.includes(e.target.name)) touched = true; });
+      form().addEventListener("submit", e => {
+        e.preventDefault();
+        const go = next; copy(form(), manual()); touched = true; close();
+        if (go) go();
+      });
+      box().addEventListener("click", e => { if (e.target === box() || e.target.closest("[data-about-close]")) close(); });
+      addEventListener("keydown", e => {
+        if (box().hidden) return;
+        if (e.key === "Escape") close();
+        if (e.key === "Tab") { // stay inside the dialog
+          const els = $$("button, input, select", box()).filter(x => x.offsetParent), a = els[0], z = els[els.length - 1];
+          if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+          else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+        }
+      });
+    }
+    return { init, ask, fill };
+  })();
 
   // ---------------------------------------------------------- CAS upload (PDFs and .zip)
   function initCAS() {
@@ -324,13 +410,16 @@
           <small>${res.docs && res.docs.length > 1 ? esc(f("doc.used", { n: res.holdings.length, d: res.docs.filter(d => d.status === "ok").length, t: res.docs.length })) + " · " : ""}${esc(res.source || "CAS")}${res.asOf ? " · " + f("as.of", { d: L.date(res.asOf) }) : ""}${res.investor ? " · " + esc(res.investor) : ""}</small></div>
         <div class="cas-table">${res.holdings.map(h => `<div class="cas-r"><span class="nm">${esc(h.name)}${h.nj || h.viaNJ ? ` <em class="nj-tag">NJ</em>` : ""}</span><span class="k">${esc(t(KINDS[h.kind]))}</span><span>₹${fmt(h.invested)}</span><span>₹${fmt(h.value)}</span></div>`).join("")}</div>
         ${res.notes.includes("cost") ? `<p class="muted small">${t("Your depository statement does not show what you paid for some shares. Edit those in the form for an accurate gain.")}</p>` : ""}
+        ${res.holdings.some(h => h.yearsKnown === false && ["stock", "ipo", "mf"].includes(h.kind)) ? `<p class="muted small">${t("Your statement does not show when you bought some holdings, so their yearly return and tax are left out. Add the years in the form to include them.")}</p>` : ""}
         <p class="muted small">${t("Check these holdings, then confirm to see your scan.")}</p>
         <div class="form-actions"><button type="button" class="btn btn-ghost" id="casEdit">${t("Edit in the form")}</button><button type="button" class="btn btn-primary magnetic" id="casRun">${t("Confirm and see my scan")}</button></div>`;
-      const strip = h => { const { name, kind, fund, invested, value, years, viaNJ, rate, rating, maturity, issuer } = h; return kind === "mf" ? { fund, invested, value, years, viaNJ } : { kind, name, issuer, invested, value, years, viaNJ, rate, rating, maturity, ...(h.costKnown === false ? { costKnown: false } : {}) }; };
-      $("#casRun").onclick = () => run(formInput(res.holdings.map(strip), res.investor || undefined), { source: "upload" });
+      const strip = h => { const { name, kind, fund, invested, value, years, viaNJ, rate, rating, maturity, issuer } = h;
+        const unknown = { ...(h.costKnown === false ? { costKnown: false } : {}), ...(h.yearsKnown === false ? { yearsKnown: false } : {}) };
+        return kind === "mf" ? { fund, invested, value, years, viaNJ, ...unknown } : { kind, name, issuer, invested, value, years, viaNJ, rate, rating, maturity, ...unknown }; };
+      $("#casRun").onclick = () => About.ask({ sip: res.sip }, () => run(formInput(res.holdings.map(strip), res.investor || undefined), { source: "upload" }));
       $("#casEdit").onclick = () => {
         $("#holdingRows").innerHTML = ""; refreshFundSelects();
-        res.holdings.forEach(h => addRow(strip(h)));
+        res.holdings.forEach(h => addRow({ ...strip(h), ...(h.yearsKnown === false ? { years: "" } : {}) })); // what the statement leaves out is for them to fill in
         if (res.investor) $("#manualForm [name=name]").value = res.investor;
         $('.tab[data-tab="manual"]').click();
         toast(f("cas.loaded", { n: res.holdings.length }));
@@ -343,18 +432,17 @@
   // cost by then, the SIP needed and an asset mix by horizon and risk. Each
   // fund category then gets real schemes from the live AMFI ranking
   // (/api/funds/top), from any fund house except NJ's own, invested through
-  // an NJ advisor. With no live ranking no scheme is named.
+  // an NJ partner. With no live ranking no scheme is named.
   const GOAL_NAMES = { education: "Child's education", retirement: "Retirement", house: "Buying a home", car: "Buying a car", wedding: "Wedding", emergency: "Emergency fund", travel: "Travel", other: "Something else" };
   const Goal = (() => {
     let plan = null, ideas = {}, seq = 0;
     const isNJ = s => /\bNJ\b/i.test(`${s.amc || ""} ${s.name || ""}`);
-    const nifty50 = s => /nifty\s*50\b/i.test(s.name) && !/next|equal|value|momentum|quality|alpha|low vol|mid|small|200|500/i.test(s.name);
     async function top(cat, period) {
-      const r = await AI.timedFetch(`api/funds/top?period=${period}&n=${cat === "Index" ? 25 : 8}&category=${encodeURIComponent(cat)}`, {}, 8000);
+      const r = await AI.timedFetch(`api/funds/top?period=${period}&n=8&category=${encodeURIComponent(cat === "Index" ? "Nifty 50" : cat)}`, {}, 8000);
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json();
       if (j.state !== "ready") return null;
-      return (j.list || []).filter(s => s.ret != null && !isNJ(s) && (cat !== "Index" || nifty50(s)))
+      return (j.list || []).filter(s => s.ret != null && !isNJ(s))
         .slice(0, 2).map(s => ({ ...s, period, asOf: s.navDate || j.asOf }));
     }
     async function loadIdeas(p) {
@@ -377,7 +465,7 @@
     function fundList(m) {
       const list = ideas[m.category];
       if (list === undefined) return `<li class="muted">${t("Loading live AMFI ranking…")}</li>`;
-      if (!list) return `<li class="muted">${t("Live AMFI ranking is unavailable right now, so no scheme is named. An NJ advisor can show current options.")}</li>`;
+      if (!list) return `<li class="muted">${t("Live AMFI ranking is unavailable right now, so no scheme is named. An NJ partner can show current options.")}</li>`;
       if (!list.length) return `<li class="muted">${t("No scheme in this category has enough history yet.")}</li>`;
       return list.map(s => `<li><b>${esc(s.name)}</b><span>${s.amc ? esc(s.amc) + " · " : ""}${f("gp.ret", { n: s.ret.toFixed(1), p: s.period })}</span></li>`).join("");
     }
@@ -466,6 +554,9 @@
     const usedElsewhere = (rowKey, id) => needs.filter(n => n.id !== id).reduce((s, n) => s + (+(n.alloc || {})[rowKey] || 0), 0);
     function guessType(name) {
       const s = String(name || "").toLowerCase();
+      // The suggested goal names are offered in the visitor's language.
+      const own = Object.entries({ ...GOAL_NAMES, ...NEED_NAMES }).find(([, n]) => [n, ...(window.I18N.DICT[n] || [])].some(x => x && x.toLowerCase() === s.trim()));
+      if (own && NEED_NAMES[own[0]]) return own[0];
       return /retire/.test(s) ? "retirement" : /home|house|flat/.test(s) ? "house" : /educat|child|college|school/.test(s) ? "education"
         : /wedding|marriage/.test(s) ? "wedding" : /car\b/.test(s) ? "car" : /emergenc/.test(s) ? "emergency" : /wealth/.test(s) ? "wealth" : "other";
     }
@@ -483,7 +574,7 @@
     }
     function reset() {
       if (!current || !$("#needs")) return;
-      rows = E.holdingRows(current.input, CFG);
+      rows = E.holdingRows(current.input, CFG, current.analysis.holdings);
       key = "wg_needs:" + hash(JSON.stringify(rows.map(r => [r.name, Math.round(r.value)])) + "|" + (current.input.sip || 0));
       let saved = null; try { saved = JSON.parse(localStorage.getItem(key) || "null"); } catch (_) {}
       needs = Array.isArray(saved) ? saved : seed();
@@ -798,14 +889,12 @@
         const rows = await window.XRayCAS.resolve(res, { live: CFG.dataStatus.mode === "live" });
         if (my !== turn) return;
         at(2);
-        const input = formInput(rows.map(({ fund, invested, value, years, viaNJ }) => ({ fund, invested, value, years, viaNJ })),
+        const input = () => formInput(rows.map(({ fund, invested, value, years, viaNJ }) => ({ fund, invested, value, years, viaNJ })),
           $("#manualForm [name=name]").value.trim() || (ACC && ACC.user && ACC.user.name) || t("Your portfolio"));
-        const sip = $("#manualForm [name=sip]");
-        if (sip.value === sip.defaultValue) input.sip = res.sip; // their real SIPs of the last month, unless they typed one
         refreshFundSelects();
         timers.push(setTimeout(() => {
           at(3); box.classList.remove("fetching"); box.classList.add("done");
-          timers.push(setTimeout(() => { close(false); run({ ...input, id: "aa", avatar: "MF" }, { source: "aa" }); }, FAST ? 200 : 900));
+          timers.push(setTimeout(() => { close(false); About.ask({ sip: res.sip }, () => run({ ...input(), id: "aa", avatar: "MF" }, { source: "aa" })); }, FAST ? 200 : 900));
         }, FAST ? 50 : 400));
       } catch (err) {
         if (my !== turn) return;
@@ -879,7 +968,7 @@
       if (ACC && ACC.active) {
         const scan = current;
         ACC.save({ input, result: { analysis, ai, partner }, source: opts.source || "other", lang: L.lang })
-          .then(s => { if (s) { scan.savedId = s.id; scan.savedAt = s.createdAt; } });
+          .then(s => { if (!s) return; scan.savedId = s.id; scan.savedAt = s.createdAt; if (scan === current) window.XRayHoldings.since(scan); }); // only once saved, so a scan is never compared with itself
       }
       if (!USER) { bump("runs"); bump("aum", Math.round(analysis.totals.value * (1 - analysis.njShare / 100))); }
       showReport(true);
@@ -929,7 +1018,7 @@
     const db = $("#rData");
     db.className = "data-badge " + (d.mode === "live" ? "live" : "illus");
     db.innerHTML = d.mode === "live" ? `<i></i>${f("live.data", { d: L.date(d.asOf) })}` : `<i></i>${t("Illustrative data")}`;
-    db.title = d.mode === "live" ? `Returns computed from AMFI NAVs. Live: ${d.liveFunds.join(", ") || "benchmark only"}.` : "Demo figures from config.js";
+    db.title = d.mode === "live" ? t("Returns are worked out from AMFI NAVs.") : t("Sample figures, not live market data.");
     $("#sources").innerHTML = `<h4>${t("Data and sources")}</h4><ul>
       ${(d.sources || []).map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>${x.asOf ? ` <span class="tag-live">${esc(f("as.of", { d: L.date(x.asOf) }).toUpperCase())}</span>` : ""}</li>`).join("")}
       <li>${t("Returns are trailing 3-year annualised (CAGR) from NAV history.")} ${d.illustrativeFunds && d.illustrativeFunds.length ? f("src.illus", { list: esc(d.illustrativeFunds.join(", ")) }) : ""}</li>
@@ -952,7 +1041,7 @@
     arc.style.transition = "none"; arc.style.strokeDashoffset = 395.8; arc.getBoundingClientRect();
     arc.style.transition = "";
     const gColor = a.score >= 80 ? "var(--ok)" : a.score >= 65 ? "var(--v2)" : a.score >= 45 ? "var(--warn)" : "var(--bad)";
-    $("#gradeVal").textContent = a.grade; $("#gradeVal").style.color = gColor;
+    $("#gradeVal").textContent = a.grade; $("#gradeVal").style.color = a.score >= 45 && a.score < 80 ? "var(--ink)" : gColor; // the mid blues are too pale for small text
 
     // KPIs
     $("#kpis").innerHTML = [
@@ -970,13 +1059,15 @@
     } else {
       ban.innerHTML = `<div class="inner push"><span class="ico">💡</span><div><b>${!a.actions.length ? "Your portfolio is in good shape."
         : a.status !== "mixed" ? "There is a better way to grow this money."
-        : a.njUnderperformers.length || !ck0(a).some(p => !p.nj && p.verdict === "trailing") ? "Your portfolio is good. A few changes can make it better." : "Your NJ fund is working. The rest can do better."}</b><p>${esc(ai.nj_message)}</p></div><button type="button" class="btn btn-gold btn-sm magnetic" data-lead>${t("Contact an NJ advisor for free")}</button></div>`;
+        : a.njUnderperformers.length || !ck0(a).some(p => !p.nj && p.verdict === "trailing") ? "Your portfolio is good. A few changes can make it better." : "Your NJ fund is working. The rest can do better."}</b><p>${esc(ai.nj_message)}</p></div><button type="button" class="btn btn-gold btn-sm magnetic" data-lead>${t("Contact an NJ partner for free")}</button></div>`;
     }
 
-    // "Contact an NJ advisor for free" after each feature of the report
+    // "Contact an NJ partner for free" after each feature of the report
     $$("#report [data-advisor]").forEach(el => { el.innerHTML = advisorBlock(el.dataset.advisor); });
 
     // the scan, drawn as charts from this scan's own numbers
+    window.XRayHoldings.render(a);
+    window.XRayHoldings.since(current);
     renderCharts(a, ai, input);
 
     // rule checks: a short summary in the report; the full list opens in a popup (Rules)
@@ -992,14 +1083,14 @@
     // actions
     $("#actions").innerHTML = ai.actions.slice(0, 3).map((x, i) => `<li style="--d:${i * .15}s"><b>${esc(x.title)}</b><p>${esc(x.why)}</p></li>`).join("");
 
-    // Switch ideas: real schemes from any fund house (live AMFI data), to act on with an NJ advisor
+    // Switch ideas: real schemes from any fund house (live AMFI data), to act on with an NJ partner
     const end = L.lang === "hi" ? "।" : ".";
     const whyText = s => t(s.reason.replace(/\.$/, "")).replace(/[.।]$/, "") + end + (s.withCagr3 != null
       ? " " + f(s.asOf ? "sw.with.asof" : "sw.with", { n: s.withName, r: s.withCagr3, d: s.asOf ? L.date(s.asOf) : "" }) + (s.withTer != null ? f("sw.ter", { r: s.withTer }) : "") + end
       : s.note ? " " + (s.category ? f("sw.note", { c: t(s.category) }) : t(s.note)) : "");
     const sw = a.njSuggestions;
     $("#switchBlock").hidden = !sw.length;
-    $("#switchBlock .sub-h").textContent = t("Better options to discuss with an NJ advisor");
+    $("#switchBlock .sub-h").textContent = t("Better options to discuss with an NJ partner");
     $("#switchGrid").innerHTML = sw.map((s, i) => `<div class="switch">
         <div class="sw-head"><span class="kind-tag">${esc(t(KINDS[s.kind] || "Mutual fund"))}</span><span class="uplift">${esc(t(s.uplift || `+${s.upliftPct}% a year`))}</span></div>
         <div class="from-to">
@@ -1013,7 +1104,7 @@
     // partner card
     $("#partnerCard").innerHTML = `
       <span class="eyebrow"><span class="dot"></span> ${t(a.status === "nj_client" ? "Your NJ partner" : "Recommended NJ partner")}</span>
-      ${partner.desk ? `<div class="p-top"><span class="avatar">NJ</span><div><b>${esc(t(partner.name))}</b><small>${t("A registered NJ advisor near you calls you back")}</small></div></div>` : `<div class="p-top"><span class="avatar">${partner.name.split(" ").map(w => w[0]).join("")}</span><div><b>${esc(partner.name)}</b><small>${esc(partner.firm)} · ${esc(partner.city)} · ${esc(partner.arn)}</small></div></div>
+      ${partner.desk ? `<div class="p-top"><span class="avatar">NJ</span><div><b>${esc(t(partner.name))}</b><small>${t("A registered NJ partner near you calls you back")}</small></div></div>` : `<div class="p-top"><span class="avatar">${partner.name.split(" ").map(w => w[0]).join("")}</span><div><b>${esc(partner.name)}</b><small>${esc(partner.firm)} · ${esc(partner.city)} · ${esc(partner.arn)}</small></div></div>
       <div class="p-stats"><span><b>★ ${partner.rating}</b>rating</span><span><b>${partner.clients}+</b>families</span><span><b>${partner.years} yrs</b>experience</span></div>`}
       <p class="muted">${esc(ai.partner_pitch)}</p>
       <div class="p-btns">
@@ -1112,7 +1203,7 @@
     const raw = 100 - lostSum, limited = raw > 99.5 || raw < 4.5; // the engine keeps scores within 5..99
     const why = scored.slice().sort((x, y) => (y.penalty / y.max) - (x.penalty / x.max)).map(c => {
       const kept = Math.round((c.max - c.penalty) * 10) / 10, sev = c.severity || "good";
-      return `<li title="${esc(c.fact)}">
+      return `<li>
         <span class="w-nm">${esc(t(c.title))}</span>
         <span class="w-sev sev-${sev}">${t(SEV_LABEL[sev] || "Healthy")}</span>
         <span class="w-track" title="${esc(f("why.kept", { p: kept, m: c.max }))}"><span class="fill" data-w="${kept / c.max * 100}"></span></span>
@@ -1195,7 +1286,7 @@
     const gc = ck("goal"), g = gc.data;
     const gmax = Math.max(g.projected, g.goal.amount) * 1.05;
     pairs.push(chartCard({ key: "goal", check: gc, title: "Goal progress", sub: esc(g.goal.name ? t(g.goal.name) : ""), ai: note("goal"),
-      body: `<div class="goal-bar" data-p="${g.progress}"><i></i><span>0%</span></div>
+      body: `<div class="goal-bar${g.progress > 84 ? " full" : ""}" data-p="${g.progress}"><i></i><span>0%</span></div>
         <div class="bars mt">${hbar({ label: t("Projected at current SIP"), w: g.projected / gmax * 100, color: "var(--v1)", value: `₹${fmt(g.projected)}` })}
         ${hbar({ label: t("Your goal"), w: g.goal.amount / gmax * 100, color: "var(--v2)", value: `₹${fmt(g.goal.amount)}` })}</div>
         ${g.extraSipNeeded > 0 ? `<p class="c-cap">${f("goal.cap", { v: fmt(g.extraSipNeeded) })}</p>` : ""}` }));
@@ -1363,7 +1454,7 @@
       const goal = e.target.closest("[data-lead-goal]") && Goal.plan;
       if ((e.target.closest("[data-lead]") && current) || goal) {
         from = goal ? "goal" : "xray";
-        $("#leadTitle").textContent = f("lead.title", { n: t(goal ? goalPartner().name : current.partner.name) });
+        $("#leadTitle").textContent = (goal ? goalPartner() : current.partner).desk ? t("Fix this with an NJ partner") : f("lead.title", { n: t(goal ? goalPartner().name : current.partner.name) });
         $("#leadForm").hidden = false; $("#leadDone").hidden = true;
         fillSlots();
         const ph = $("#leadSubmit [name=phone]"); if (!ph.value && ACC && ACC.user && ACC.user.mobile) ph.value = ACC.user.mobile;
@@ -1503,14 +1594,50 @@
     if (initReportNav.fit) initReportNav.fit();
     $("#navReport").hidden = on || !current;
   }
+  // The home page comes back in full when the report closes, and parts of it
+  // settle a moment later: scroll again once they have.
+  function toScan(sel) {
+    const go = () => $(sel).scrollIntoView({ behavior: "instant", block: "start" });
+    requestAnimationFrame(go);
+    let moved = false; const stop = () => { moved = true; };
+    ["wheel", "touchstart", "keydown"].forEach(ev => addEventListener(ev, stop, { once: true, passive: true }));
+    setTimeout(() => { if (!moved && !document.body.classList.contains("report-mode")) go(); }, 250);
+  }
+  // Puts a scan's answers and holdings back in the form, to change and scan again.
+  async function editScan({ input, analysis }) {
+    // A fund of a saved scan may not be loaded in this visit: fetch its latest
+    // record, or else list it from the stored result.
+    const codes = input.holdings.map(h => /^amfi-(\d+)$/.exec(h.fund || "")).filter(m => m && !CFG.funds.some(x => x.id === m[0])).map(m => +m[1]), btn = $("#editBtn");
+    if (codes.length && window.XRayData) {
+      btn.disabled = true;
+      await Promise.race([Promise.allSettled(codes.map(c => window.XRayData.addScheme(c))), new Promise(ok => setTimeout(ok, 6000))]);
+      btn.disabled = false;
+      if (!document.body.classList.contains("report-mode")) return; // they left the report meanwhile
+    }
+    (analysis.holdings || []).filter(h => h.kind === "mf" && !CFG.funds.some(x => x.id === h.id)).forEach(h => {
+      const perf = (analysis.checks.find(c => c.key === "performance") || { data: { funds: [] } }).data.funds.find(p => p.id === h.id);
+      const cost = (analysis.checks.find(c => c.key === "cost") || { data: { rows: [] } }).data.rows.find(c => c.fund === h.name);
+      CFG.funds.push({ id: h.id, name: h.name, amc: h.amc, nj: /\bNJ\b/.test(h.amc || ""), category: h.category, type: !h.equity && /\b(gold|silver)\b/i.test(h.name) ? "gold" : h.equity >= .65 ? "equity" : h.equity > 0 ? "hybrid" : "debt", equity: h.equity,
+        ter: cost ? cost.ter : CFG.categoryTER[h.category] ?? 1, terKnown: false, cagr3: perf ? perf.cagr3 : 0, noRecord: !perf, cagr5: null, risk: "", top: [], fromCas: true, ...(/^amfi-\d+$/.test(h.id) ? { amfiCode: +h.id.slice(5) } : {}) });
+    });
+    $("#holdingRows").innerHTML = ""; refreshFundSelects();
+    input.holdings.forEach(h => addRow({ ...h, ...(h.yearsKnown === false ? { years: "" } : {}) }));
+    $("#manualForm [name=name]").value = input.name || "";
+    About.fill(input);
+    showReport(false);
+    $('.tab[data-tab="manual"]').click();
+    toScan("#manualForm");
+    toast(t("Change what is different, then scan again."));
+  }
   function initReportScreen() {
     if (history.state && history.state.wg) history.replaceState(null, ""); // a reload starts on the home view
     addEventListener("popstate", e => {
       const want = !!(e.state && e.state.wg === "report"), on = document.body.classList.contains("report-mode");
-      if (on && !want) { showReport(false, true); requestAnimationFrame(() => $("#scan").scrollIntoView({ behavior: "auto" })); }
+      if (on && !want) { showReport(false, true); toScan("#scan"); }
       else if (!on && want && current) { showReport(true, true); scrollTo({ top: 0 }); }
     });
-    $("#againBtn").onclick = () => { showReport(false); requestAnimationFrame(() => $("#scan").scrollIntoView({ behavior: "auto" })); };
+    $("#editBtn").onclick = () => { if (current) editScan(current); };
+    $("#againBtn").onclick = () => { showReport(false); toScan("#scan"); };
     document.addEventListener("click", e => {
       const a = e.target.closest('a[href^="#"]');
       if (!a) return;
@@ -1552,7 +1679,7 @@
   function initReportNav() {
     const body = document.body, nav = $("#repNav"), panel = $("#outline"), btn = $("#outlineBtn");
     const beside = matchMedia("(min-width: 1100px)");
-    const SECTIONS = [["repSummary", "Summary"], ["chartsHead", "Charts"], ["rulesCard", "Rule checks"], ["needs", "Family needs"], ["actionsHead", "Top 3 actions"], ["switchBlock", "Better options"], ["partnerCard", "Your advisor"]];
+    const SECTIONS = [["repSummary", "Summary"], ["holdCard", "Your holdings"], ["chartsHead", "Charts"], ["rulesCard", "Rule checks"], ["needs", "Family needs"], ["actionsHead", "Top 3 actions"], ["switchBlock", "Better options"], ["partnerCard", "Your partner"]];
     let items = [], tick = false, picked = null, closed = false;
     const isOpen = () => body.classList.contains("outline-open");
 
@@ -1680,6 +1807,10 @@
     $("#ewOutside").onclick = () => { showReport(false); const tab = $('.tab[data-tab="cas"]'); if (tab) tab.click(); $("#scan").scrollIntoView({ behavior: "smooth" }); };
     $("#ewAsk").onclick = () => window.ChatUI.open(window.Mascot.button);
     const nm = $("#manualForm [name=name]"); if (nm) nm.value = pr.name;
+    // Name, age and goal come from NJ: the form only takes the holdings bought elsewhere.
+    const grid = $("#manualForm .form-grid");
+    grid.style.display = "none"; $$("[required]", grid).forEach(i => { i.required = false; });
+    $("#editBtn").hidden = true; // it would put NJ's own holdings in that form
     // The scan section becomes "add what NJ can't see": statement upload first.
     $$("#scan .section-head h2").forEach(h2 => { h2.innerHTML = `${t("Add holdings from")} <span class="grad">${t("outside NJ")}</span>`; });
     const cas = $('.tab[data-tab="cas"]'); if (cas) cas.click();
@@ -1704,7 +1835,13 @@
     const aiReady = AI.health().catch(() => null);
     if (window.NJRoles) window.NJRoles.mountSwitcher();
     wireStoreLinks();
-    initLang(); initTabs(); initManual(); initCAS(); initMFC(); Goal.init(); Needs.init(); initChat(); initLead(); Rules.init();
+    initLang(); initTabs(); initManual(); initCAS(); initMFC(); Goal.init(); Needs.init(); initChat(); initLead(); Rules.init(); About.init(); initRupees();
+    // The registered name and tagline stay in English, as AMFI words them.
+    if (CFG.distributorName && CFG.njArn) $$(".mfd-line").forEach(p => { p.hidden = false; p.textContent = `${CFG.distributorName} · ${CFG.njArn} · AMFI-registered Mutual Fund Distributor`; });
+    const legal = [["privacy", "Privacy policy"], ["terms", "Terms of use"], ["grievance", "Complaints"]].filter(([k]) => /^(https:\/\/|mailto:|\/)/.test((CFG.legal || {})[k] || ""));
+    $("#footLegal").hidden = !legal.length;
+    $("#footLegal").innerHTML = legal.map(([k, l]) => `<a href="${esc(CFG.legal[k])}"${/^https/.test(CFG.legal[k]) ? ' target="_blank" rel="noopener"' : ""}>${l}</a>`).join("");
+    document.addEventListener("wg:deleted", () => toast(t("Your account and every saved scan are deleted."))); window.XRayHoldings.init();
     if (!USER) initBusiness();
     initReportScreen(); initSaved();
     $("#pdfBtn").onclick = () => window.print();
@@ -1713,6 +1850,9 @@
       const head = $("#aiHeadline"); if (head._finish) head._finish();
       $("#aiSummary").style.opacity = 1;
       $$("#charts .c-body").forEach(animateChart); // also the charts they haven't scrolled to yet
+      // Numbers still counting up must not be printed half way.
+      const say = (el, text) => { el._count = null; el.textContent = text; };
+      if (current) { say($("#scoreVal"), current.analysis.score); $$(".goal-bar").forEach(b => say($("span", b), b.dataset.p + "%")); }
     });
     initShare(); initReportNav();
     marketReady = Promise.all([window.XRayData.load().catch(() => {}), aiReady]);
@@ -1727,6 +1867,6 @@
     await marketReady;
     window.XRayData.loadPicks(); // best real scheme per category, for switch ideas (background)
     const ds = CFG.dataStatus;
-    if (ds.mode === "live") toast(f("live.loaded", { d: L.date(ds.asOf) }));
+    if (ds.mode === "live" && !USER) toast(f("live.loaded", { d: L.date(ds.asOf) }));
   });
 })();

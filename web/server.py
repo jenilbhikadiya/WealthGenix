@@ -94,6 +94,20 @@ FLAVORS = ("nj", "user")
 FLAVOR = os.environ.get("XRAY_FLAVOR", "nj").strip().lower()
 
 
+def share_tags(html: str, host: str, https: bool) -> str:
+    """The picture a shared link shows in WhatsApp and elsewhere. It needs the full
+    address, which only the running server knows."""
+    if not re.fullmatch(r"[A-Za-z0-9.-]{1,253}(:\d{1,5})?", host or ""):
+        return html
+    base = f"{'https' if https else 'http'}://{host}"
+    return html.replace("</title>", f"""</title>
+  <meta property="og:url" content="{base}/" />
+  <meta property="og:image" content="{base}/assets/brand/share.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />""", 1)
+
+
 def flavor_html(html: str, flavor: str, mfc: bool | None = None) -> str:
     """Keep only the markup for this flavor. NJ-only blocks are wrapped in
     <!-- nj-only --> ... <!-- /nj-only -->, real-user blocks in user-only.
@@ -151,7 +165,7 @@ GUARDRAILS = """
   live AUM data isn't available here and where to check it (AMFI's monthly data, each fund's factsheet). Never give an
   AUM figure from memory and never present a return ranking as a size ranking.
 - Never push NJ Mutual Fund's own schemes. NJ is the platform, not the product: suggest any scheme from any fund house
-  that the real data supports, and tell the investor to contact an NJ advisor for free to invest in it (or any scheme)
+  that the real data supports, and tell the investor to contact an NJ partner for free to invest in it (or any scheme)
   and check which one fits. Never tell them to open, download or buy in the NJ E-Wealth app. Do not tag schemes "(NJ)" or add NJ schemes to a list they did not earn a place in.
 - Never guarantee returns. You provide insights, not investment advice.
 - Cite only sources listed in analysis.data.sources, with their as-of date, or the LIVE WEB RESULTS the server adds.
@@ -165,7 +179,7 @@ XRAY_FORMAT = """Return ONLY a JSON object, no markdown fences, with exactly the
   "summary": "2 sentences on the overall picture",
   "insights": {"cost": "...", "overlap": "...", "performance": "...", "allocation": "...", "goal": "...", "fixedIncome": "only if that check is present", "concentration": "only if that check is present", "tax": "only if that check is present"},
   "actions": [{"title": "max 7 words", "why": "one sentence"}, {"title": "...", "why": "..."}, {"title": "...", "why": "..."}],
-  "nj_message": "1-2 sentences on getting this fixed with NJ, ending with \"Contact an NJ advisor for free and grow your portfolio.\" (investing then happens through the advisor and their app); never name or promote an NJ Mutual Fund scheme",
+  "nj_message": "1-2 sentences on getting this fixed with NJ, ending with \"Contact an NJ partner for free and grow your portfolio.\" (investing then happens through the partner and their app); never name or promote an NJ Mutual Fund scheme",
   "partner_pitch": "one sentence inviting a call with the NJ partner",
   "data_note": "one short sentence on data freshness and source, e.g. 'Returns from AMFI NAVs as of 2 Dec 2026.'"
 }
@@ -1641,6 +1655,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(502, {"error": str(e)})
         if path in ("/", "/index.html"):
             page = flavor_html((ROOT / "index.html").read_text(encoding="utf-8"), FLAVOR, mfcentral.configured())
+            page = share_tags(page, self.headers.get("Host", ""), self.headers.get("X-Forwarded-Proto", "").lower() == "https")
             self._page = page
             return self.send_text(page, "text/html")
         if path == "/js/flavor.js":

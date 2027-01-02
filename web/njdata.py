@@ -200,7 +200,7 @@ TOOLS = [
      "parameters": {"type": "object", "properties": {
          "client_id": {"type": "string"}, "status": {"type": "string", "enum": ["all", "processed", "bounced"]}}, "required": ["client_id"]}},
     {"name": "get_xray",
-     "description": "The client's WealthGenix scan: Wealth Health Score, the result of each check (cost, overlap, performance, allocation, goal, tax), the top issues from the rulebook and the suggested actions and switch ideas (any fund house, through an NJ advisor).",
+     "description": "The client's WealthGenix scan: Wealth Health Score, the result of each check (cost, overlap, performance, allocation, goal, tax), the top issues from the rulebook and the suggested actions and switch ideas (any fund house, through an NJ partner).",
      "parameters": {"type": "object", "properties": {"client_id": {"type": "string"}}, "required": ["client_id"]}},
     {"name": "get_goal_progress",
      "description": "Progress towards the client's goal at current SIPs: target, projected value, % reached, shortfall and extra SIP needed.",
@@ -805,5 +805,5 @@ def system_prompt(scope: dict, client_id: str | None, agent_text: str, role_text
             "\nDefault market: India. 'Top funds', tax rules, rates and products mean India unless the user names another country; "
             "if they name one (for example the US), answer for that country and say WealthGenix data covers Indian schemes only."
             "\nNever state a number that is not in a tool result or the live market data. If neither has it, say so."
-            "\nNJ is the platform, not the product: never push NJ Mutual Fund's own schemes. Any scheme can be bought through their NJ advisor; the call to action is 'Contact your NJ advisor', never 'open the E-Wealth app'."
+            "\nNJ is the platform, not the product: never push NJ Mutual Fund's own schemes. Any scheme can be bought through their NJ partner; the call to action is 'Contact your NJ partner', never 'open the E-Wealth app'."
             + CHAT_FORMAT + lang_note)
