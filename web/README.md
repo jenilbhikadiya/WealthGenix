@@ -27,9 +27,11 @@ around them. 50 test questions for a local model: `tests/chat-test-questions.md`
 ### Connect your hosted model
 
 ```bash
-cp .env.example .env         # then edit .env
-python3 server.py
+python3 server.py            # asks for the password of mfc.lock, which has NJ's AI server and key
+python3 mfcentral.py check   # tests them, and lists the models when the name is wrong
 ```
+
+To use another server or model, copy `.env.example` to `.env` and fill in:
 
 | Variable | Meaning |
 |---|---|
@@ -130,7 +132,7 @@ data stays on this server.
 2. Set `XRAY_SMS_URL` (and `XRAY_SMS_API_KEY`). The server POSTs
    `{"mobile": "91XXXXXXXXXX", "otp": "123456", "message": "..."}` with the key as a bearer token; any 2xx
    means accepted. Without it nobody can log in and no scan is saved. Leave `XRAY_DEMO_MOBILE` empty.
-3. Set `XRAY_LLM_BASE_URL`, `XRAY_LLM_API_KEY` and `XRAY_LLM_MODEL`. Without a model the chats say the AI server is not responding.
+3. The AI server and web search come from `mfc.lock`, once its password is given at start. To use others, set `XRAY_LLM_BASE_URL`, `XRAY_LLM_API_KEY` and `XRAY_LLM_MODEL`. Without a model the chats say the AI server is not responding.
 4. Set up MF Central (next section), or leave it out: the site then offers CAS upload and manual entry.
 5. Put HTTPS in front (nginx, Caddy, a load balancer) and pass `X-Forwarded-For` and `X-Forwarded-Proto`.
    The microphone and sharing need HTTPS, and the per-visitor limits need the visitor's address.
@@ -171,7 +173,7 @@ setting is there the site does not show MF Central.
 ```bash
 pip install -r requirements.txt      # the cryptography package, used only for this
 # the keys are in mfc.lock (encrypted): the server asks for its password at start
-python3 mfcentral.py check           # settings, keys, and a real token from MF Central; fetches nobody's data
+python3 mfcentral.py check           # AI server, web search, MF Central's keys and login; fetches nobody's data
 python3 mfcentral.py try             # one real fetch in the terminal; prints field names, never values
 python3 server.py                    # the whole flow on the site
 ```
@@ -179,8 +181,9 @@ python3 server.py                    # the whole flow on the site
 It always uses MF Central's production service; `XRAY_MFC_ENV=off` hides it. `mfc.lock` holds the production values and
 keys, encrypted with a password (scrypt, AES-256-GCM). Enter starts the site without MF Central; three wrong passwords
 stop it. A server that restarts by itself has nobody to type it: give that service `XRAY_MFC_LOCK_PASSWORD` in its own
-secret settings. To change a value, put `prod.env` and the `.njl` files in `keys/` (git-ignored), run
-`python3 mfcentral.py lock`, and delete `keys/`.
+secret settings. The same file holds the AI server (`XRAY_LLM_*`) and the web search key (`XRAY_SEARCH_*`); values in `.env` win over it.
+To change a value, put `prod.env` with the `.njl` files, or `site.env` for AI and search, in `keys/` (git-ignored), run
+`python3 mfcentral.py lock` with the same password, and delete `keys/`.
 
 On a public site set `XRAY_MFC_RETURN_URL` to its address (`https://...`). Without it the investor is sent back to
 whatever address their browser used.

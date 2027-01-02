@@ -89,7 +89,7 @@ for (const phone of [false, true]) for (const lang of phone ? ["hi"] : ["en", "g
   const print = await p.evaluate(() => { dispatchEvent(new Event("beforeprint")); const r = { bars: [...document.querySelectorAll("#charts .fill")].every(e => e.style.width), text: !document.querySelector("#aiHeadline")._finish }; dispatchEvent(new Event("afterprint")); return r; });
   t("the PDF is complete", print.bars && print.text, JSON.stringify(print));
   t("the outline is open beside the report, and closed on a phone", (await p.isVisible("#outline")) === !phone);
-  if (!phone) { await p.click("#outlineClose"); await p.waitForTimeout(500); t("closing it gives the full width", !(await p.isVisible("#outline"))); }
+  if (!phone) { await p.click("#outlineClose"); t("closing it gives the full width", await p.waitForSelector("#outline", { state: "hidden" }).then(() => true, () => false)); }
   await p.click("#outlineBtn"); await p.waitForTimeout(500);
   t("the outline lists every chart", (await p.locator("#repNav .ol-sub").count()) >= (await p.locator("#charts .chart-card").count()));
   await p.click('#repNav [data-to="needs"]'); await p.waitForFunction(() => { const y = scrollY, same = y === window._y; window._y = y; return same && y > 100; }, null, { polling: 400 });

@@ -111,7 +111,7 @@ class PromptOnTheWire(unittest.TestCase):
                                       env={**os.environ, "MOCK_LOG": cls.log}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)]
         env = {**os.environ, "XRAY_LLM_BASE_URL": f"http://127.0.0.1:{mp}/v1", "XRAY_TOP_WARM": "0", "XRAY_LIVE_DATA": "0"}
         env.pop("XRAY_SEARCH_PROVIDER", None)
-        cls.procs.append(subprocess.Popen([sys.executable, str(WEB / "server.py"), "--port", str(cls.sp)], cwd=WEB, env=env,
+        cls.procs.append(subprocess.Popen([sys.executable, str(WEB / "server.py"), "--port", str(cls.sp)], stdin=subprocess.DEVNULL, cwd=WEB, env=env,
                                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         for _ in range(50):
             try:

@@ -5,6 +5,7 @@ accepts it. For that: python3 mfcentral.py check, then try, on a server it allow
 """
 import base64
 import contextlib
+import http.server
 import io
 import json
 import os
@@ -192,7 +193,11 @@ class Lock(unittest.TestCase):
         for k in m.REQUIRED + ("XRAY_MFC_ENV",):
             os.environ.pop(k, None)
         self.values = {k: f"value of {k}" for k in m.REQUIRED}
-        self.text = m.lock({"prod": self.values}, "a long test password")
+        self.site = {"XRAY_LLM_BASE_URL": "https://ai.example/api", "XRAY_LLM_API_KEY": "k", "XRAY_LLM_MODEL": "a-model",
+                     "XRAY_SEARCH_PROVIDER": "tavily", "XRAY_SEARCH_API_KEY": "s"}
+        for k in self.site:
+            os.environ.pop(k, None)
+        self.text = m.lock({"prod": self.values, "site": self.site}, "a long test password")
         self.path.write_text(self.text)
 
     def tearDown(self):
@@ -216,6 +221,44 @@ class Lock(unittest.TestCase):
             m.open_lock(self.path, lambda _: "wrong")
         m.open_lock(self.path, lambda _: "")
         self.assertFalse(m.configured())
+
+    def test_the_ai_server_and_search_come_from_the_lock(self):
+        os.environ.update(XRAY_LLM_BASE_URL="https://your-qwen-host.example.com/v1", XRAY_LLM_MODEL="example", XRAY_MFC_ENV="off")
+        m.open_lock(self.path, lambda _: "a long test password")
+        self.assertEqual({k: os.environ.get(k) for k in self.site}, self.site)
+        m.open_lock(self.path, lambda _: self.fail("nothing left to unlock"))
+
+    def test_another_model_on_the_same_server(self):
+        os.environ.update(XRAY_LLM_BASE_URL="", XRAY_LLM_MODEL="other")
+        m.open_lock(self.path, lambda _: "a long test password")
+        self.assertEqual((os.environ["XRAY_LLM_BASE_URL"], os.environ["XRAY_LLM_MODEL"]), ("https://ai.example/api", "other"))
+
+    def test_check_names_the_models_when_ours_is_missing(self):
+        class Ai(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                raw = b'{"data": [{"id": "right-model"}]}'
+                self.send_response(200); self.send_header("Content-Length", str(len(raw))); self.end_headers(); self.wfile.write(raw)
+
+            def do_POST(self):
+                self.send_response(404); self.send_header("Content-Length", "0"); self.end_headers()
+
+            def log_message(self, *a):
+                pass
+        srv = http.server.HTTPServer(("127.0.0.1", 0), Ai)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        os.environ.update({**self.site, "XRAY_LLM_BASE_URL": f"http://127.0.0.1:{srv.server_port}"})
+        import websearch
+        with contextlib.redirect_stdout(io.StringIO()) as out, unittest.mock.patch.object(websearch, "PROVIDER", ""):
+            m.check_site()
+        srv.shutdown(); srv.server_close()
+        self.assertRegex(out.getvalue(), "FAILED  AI server: HTTP 404[^$]*right-model")
+
+    def test_own_settings_win_over_the_lock(self):
+        os.environ.update(XRAY_LLM_BASE_URL="http://mine/v1", XRAY_SEARCH_PROVIDER="searxng")
+        m.open_lock(self.path, lambda _: "a long test password")
+        self.assertEqual(os.environ["XRAY_LLM_BASE_URL"], "http://mine/v1")
+        self.assertNotIn("XRAY_LLM_API_KEY", os.environ)  # never another server's key
+        self.assertNotIn("XRAY_SEARCH_API_KEY", os.environ)
 
     def test_unattended_start(self):
         os.environ["XRAY_MFC_LOCK_PASSWORD"] = "a long test password"

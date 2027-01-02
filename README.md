@@ -19,10 +19,10 @@ Python 3 standard library only, nothing to install (only the MF Central connecti
 login and saved scans, so no other server is needed.
 
 - Login needs an SMS gateway (`XRAY_SMS_URL`). Without it the login is skipped and scans are not saved.
-- MF Central shows once its `XRAY_MFC_*` settings are filled in, see `web/README.md`.
+- MF Central, see `web/README.md`.
 - Real-users flavor (investor product only): `python3 server.py --flavor user`.
-- Without a `.env` the AI runs in an offline demo mode. To use a hosted model, set
-  `XRAY_LLM_BASE_URL`, `XRAY_LLM_API_KEY` and `XRAY_LLM_MODEL`.
+- The server asks for one password at start. It opens `web/mfc.lock`, which holds the keys of MF Central, the AI
+  server and web search. Enter starts without them.
 
 More details in [`web/README.md`](web/README.md). Before a public deploy, read its **Going live** section.
 

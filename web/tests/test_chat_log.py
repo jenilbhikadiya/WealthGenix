@@ -45,7 +45,7 @@ class EndToEnd(unittest.TestCase):
         env = {**os.environ, "XRAY_LLM_BASE_URL": f"http://127.0.0.1:{mp}/v1", "XRAY_TOP_WARM": "0", "XRAY_LIVE_DATA": "0",
                "XRAY_SEARCH_PROVIDER": "", "XRAY_CHAT_LOG": "1", "XRAY_TOP_CACHE": os.path.join(cls.tmp, "none.json"),
                "XRAY_NAVALL_URL": "http://127.0.0.1:9/none", "XRAY_MF_API": "http://127.0.0.1:9"}
-        cls.procs.append(subprocess.Popen([sys.executable, str(WEB / "server.py"), "--port", str(cls.sp)], cwd=WEB, env=env,
+        cls.procs.append(subprocess.Popen([sys.executable, str(WEB / "server.py"), "--port", str(cls.sp)], stdin=subprocess.DEVNULL, cwd=WEB, env=env,
                                           stdout=subprocess.DEVNULL, stderr=cls.err))
         for _ in range(50):
             try:
