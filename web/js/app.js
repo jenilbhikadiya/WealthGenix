@@ -46,7 +46,7 @@
   function advisorContact() {
     const p = (current && current.partner) || (EW && EW.partner) || null;
     const line = CFG.advisorLine || {};
-    return { name: p ? p.name : t(line.name || "NJ partner desk"), phone: realPhone(p && p.phone) || realPhone(line.phone) };
+    return { name: p ? p.name : t(line.name || "NJ partner desk"), phone: realPhone((p || line).phone) }; // never one person's name with another's number
   }
   // Placeholder numbers (+91 00000 00000 in config.js) are never offered to call:
   // the button only shows once a real number is filled in.
@@ -56,7 +56,7 @@
   function partnerFor(city) {
     if (EW) return EW.partner;
     const list = CFG.partners;
-    return list.find(p => p.city.toLowerCase() === String(city || "").trim().toLowerCase()) || list[0] || DESK;
+    return list.find(p => (p.city || "").toLowerCase() === (String(city || "").trim().toLowerCase() || "-")) || list[0] || DESK;
   }
   function phoneLabel(ph) {
     const d = String(ph || "").replace(/[^\d+]/g, "");
@@ -1126,8 +1126,8 @@
     // partner card
     $("#partnerCard").innerHTML = `
       <span class="eyebrow"><span class="dot"></span> ${t(a.status === "nj_client" ? "Your NJ partner" : "Recommended NJ partner")}</span>
-      ${partner.desk ? `<div class="p-top"><span class="avatar">NJ</span><div><b>${esc(t(partner.name))}</b><small>${t("A registered NJ partner near you calls you back")}</small></div></div>` : `<div class="p-top"><span class="avatar">${partner.name.split(" ").map(w => w[0]).join("")}</span><div><b>${esc(partner.name)}</b><small>${esc(partner.firm)} · ${esc(partner.city)} · ${esc(partner.arn)}</small></div></div>
-      <div class="p-stats"><span><b>★ ${partner.rating}</b>rating</span><span><b>${partner.clients}+</b>families</span><span><b>${partner.years} yrs</b>experience</span></div>`}
+      ${partner.desk ? `<div class="p-top"><span class="avatar">NJ</span><div><b>${esc(t(partner.name))}</b><small>${t("A registered NJ partner near you calls you back")}</small></div></div>` : `<div class="p-top"><span class="avatar">${partner.name.split(" ").map(w => w[0]).join("")}</span><div><b>${esc(partner.name)}</b><small>${[partner.firm, partner.city, partner.arn].filter(Boolean).map(esc).join(" · ") || [t("NJ partner"), phoneLabel(realPhone(partner.phone))].filter(Boolean).map(esc).join(" · ")}</small></div></div>
+      ${partner.rating && partner.clients && partner.years ? `<div class="p-stats"><span><b>★ ${partner.rating}</b>rating</span><span><b>${partner.clients}+</b>families</span><span><b>${partner.years} yrs</b>experience</span></div>` : ""}`}
       <p class="muted">${esc(ai.partner_pitch)}</p>
       <div class="p-btns">
         <button class="btn btn-primary magnetic" data-lead>Fix this with an NJ partner<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>

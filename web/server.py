@@ -69,6 +69,9 @@ API_KEY = os.environ.get("XRAY_LLM_API_KEY", "")
 MODEL = os.environ.get("XRAY_LLM_MODEL", "qwen")
 # What visitors see ("Powered by NJ AI"): never the raw model id from the endpoint.
 LABEL = os.environ.get("XRAY_LLM_LABEL", "").strip() or "NJ AI"
+# The model server's own error text can name the model or its address ("The model `x` does
+# not exist"), so the browser only ever gets this. The details are in the terminal log.
+AI_DOWN = {"error": "The AI server is not responding right now."}
 # For the developer's terminal only (chat logs): which model answered.
 MODEL_DESC = f"model {MODEL} @ {urllib.parse.urlparse(BASE_URL).netloc or BASE_URL}" if BASE_URL else "no model"
 AGENT_FILE = ROOT / os.environ.get("XRAY_AGENT_FILE", "agent/agent.md")
@@ -886,13 +889,21 @@ def _norm_sentence(x):
 # The visitor never sees which model runs underneath (jenil, 2026-12-16): a
 # model that names itself ("I am Qwen, made by Alibaba Cloud") or its id is
 # shown as LABEL instead. Applied to every line of the chat and the report.
-_MODEL_IDS = [re.escape(MODEL)] if len(MODEL) >= 4 and MODEL.lower() not in ("model", "default") else []
-MODEL_NAME = re.compile(r"(?i)\b(?:" + "|".join([r"qwen[\w\-]*(?:\.\d[\w\-]*)*"] + _MODEL_IDS) + r")")
+# "org/name:tag" is hidden as a whole and as "name".
+_MODEL_IDS = [re.escape(x) for x in dict.fromkeys((MODEL, MODEL.split("/")[-1].split(":")[0])) if len(x) >= 4 and x.lower() not in ("model", "default")]
+MODEL_NAME = re.compile(r"(?i)\b(?:" + "|".join([r"qwen[\w\-]*(?:\.\d[\w\-]*)*",
+    r"(?:meta-?)?llama[\s-]?\d[\w.\-]*", r"llama\b(?=\s*(?:,|\.|model|ai\b|$))", r"(?:gemma|mi[sx]tral|deepseek|chatgpt|gpt-?\d|gpt-oss|kimi|chatglm|glm-?\d|phi-\d|sarvam)(?:[\w.\-]*\w)?",
+    r"(?:gemini|claude)(?:[\s-]\d[\w.\-]*|\b)"] + _MODEL_IDS) + r")")
+# "I was trained by Google": a maker is hidden only where the sentence says who made the AI
+# (Google, Meta and Microsoft are also shares people ask about).
+MADE_BY = re.compile(r"(?i)\b((?:trained|developed|created|made|built|designed)\s+by)\s+(?:the\s+\w+\s+team\s+at\s+)?"
+                     r"(?:openai|google(?:\s+deepmind)?|meta(?:\s+ai)?|anthropic|microsoft|mistral(?:\s+ai)?|deepseek|moonshot(?:\s+ai)?|zhipu(?:\s+ai)?)\b")
 MODEL_MAKER = re.compile(r"(?i)\b(?:alibaba(?:\s+(?:cloud|group))?|tongyi(?:\s+qianwen)?)\b")
 
 
 def hide_model(line):
     """LABEL in place of the underlying model's name, id or maker."""
+    line = MADE_BY.sub(r"\1 NJ", line)
     if not MODEL_NAME.search(line) and not re.search(r"(?i)tongyi", line):
         return line
     return MODEL_MAKER.sub("NJ", MODEL_NAME.sub(LABEL, line))
@@ -1240,7 +1251,7 @@ class Handler(SimpleHTTPRequestHandler):
             return
         except Exception as e:
             self.log_message("AI stream error: %r", e)
-            return self.send_json(502, {"error": str(e)})
+            return self.send_json(502, AI_DOWN)
         self.send_response(200)
         self.send_header("Content-Type", "text/plain; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
@@ -1328,7 +1339,7 @@ class Handler(SimpleHTTPRequestHandler):
             return
         except Exception as e:
             log.finish(error=f"model call failed: {e!r}. The chat shows 'AI server not responding'")
-            return self.send_json(502, {"error": str(e)})
+            return self.send_json(502, AI_DOWN)
         text = clean_reply(reply or "", md=True)
         if not text:
             log.finish(error="the model's answer was empty after cleaning; the chat shows 'AI server not responding'")
@@ -1511,7 +1522,7 @@ class Handler(SimpleHTTPRequestHandler):
         def no_answer(why, status=503):
             # No built-in answer: the browser says the AI server is not responding.
             log.finish(error=f"{why}; no answer sent (the chat shows 'AI server not responding')")
-            return self.send_json(status, {"error": why})
+            return self.send_json(status, AI_DOWN)
 
         if not BASE_URL:
             return no_answer("No model configured. Set XRAY_LLM_BASE_URL in .env.")
@@ -1798,7 +1809,7 @@ class Handler(SimpleHTTPRequestHandler):
                 q = next((str(m.get("content") or "") for m in reversed(body.get("messages") or []) if isinstance(m, dict) and m.get("role") == "user"), "")
                 chatlog.ChatLog("General chat", q).finish(error="no model configured (XRAY_LLM_BASE_URL is empty in web/.env); "
                                                           "the chat shows 'AI server not responding'")
-            return self.send_json(503, {"error": "No model configured. Set XRAY_LLM_BASE_URL in .env."})
+            return self.send_json(503, AI_DOWN)
 
         analysis = compact(body.get("analysis"))
         try:
@@ -1878,7 +1889,7 @@ class Handler(SimpleHTTPRequestHandler):
             return
         except Exception as e:  # network error, bad JSON from the model, ...
             self.log_message("AI error: %r", e)
-            return self.send_json(502, {"error": str(e)})
+            return self.send_json(502, AI_DOWN)
 
         return self.send_json(404, {"error": "not found"})
 
