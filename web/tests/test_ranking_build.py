@@ -87,6 +87,17 @@ class Ranking(unittest.TestCase):
         out = m.top(3, 5, "Flexi Cap")
         self.assertEqual((out["state"], len(out["list"]), bool(self.warmed)), ("ready", 5, True))
 
+    def test_categories_do_not_leak(self):
+        cats = {"Open Ended Schemes(Equity Schemes - Large & Mid Cap Fund)": ["Large & Mid Cap"], "Equity Scheme - Mid Cap Fund": ["Mid Cap"],
+                "Exchange Traded Funds (ETFs) - Silver ETF": [], "Exchange Traded Funds (ETFs) - Equity ETF": ["Index"],
+                "Equity Scheme - Sectoral/ Thematic": ["Thematic"], "Income/Debt Oriented Schemes - Sectoral Fund": []}
+        for head, want in cats.items():
+            self.assertEqual([c for c in m.CATEGORY_KEYS if m._in_category({"sebiCategory": head, "name": "X"}, c)], want, head)
+        names = {"UTI Nifty 50 Index Fund": 1, "SBI NIFTY INDEX FUND": 1, "Nippon India Index Fund - Nifty 50 Plan": 1, "DSP Nifty 50 Equal Weight Index Fund": 0,
+                 "UTI Nifty Next 50 Index Fund": 0, "HDFC Nifty Midcap 150 Index Fund": 0, "360 ONE ELSS Tax Saver Nifty 50 Index Fund": 0, "ICICI Prudential Nifty Pharma Index Fund": 0}
+        for name, yes in names.items():
+            self.assertEqual(m._in_category({"sebiCategory": "Index Funds - Equity Funds", "name": name}, "Nifty 50"), bool(yes), name)
+
 
 if __name__ == "__main__":
     unittest.main()

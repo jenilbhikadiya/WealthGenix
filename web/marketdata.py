@@ -384,16 +384,21 @@ TOP_CACHE = Path(os.environ.get("XRAY_TOP_CACHE", str(Path(__file__).with_name("
 TOP_WORKERS = int(os.environ.get("XRAY_TOP_WORKERS", "8"))
 SOURCE_NAVALL = {"name": "AMFI NAVAll (all open-ended schemes)", "url": "https://www.amfiindia.com/net-asset-value/nav-download"}
 
-# Client category name -> words that must appear in AMFI's category header.
+# Client category name -> patterns, one of which must be in AMFI's category header.
+# "- mid cap" is not "Large & Mid Cap"; gold and silver ETFs are not index funds.
 CATEGORY_KEYS = {
-    "Large Cap": ["large cap fund"], "Mid Cap": ["mid cap fund"], "Small Cap": ["small cap fund"],
+    "Large Cap": ["large cap fund"], "Mid Cap": ["- mid cap fund"], "Small Cap": ["small cap fund"],
     "Flexi Cap": ["flexi cap"], "Multi Cap": ["multi cap"], "Large & Mid Cap": ["large & mid cap"],
     "Focused": ["focused fund"], "Value": ["value fund", "contra fund"], "ELSS": ["elss"],
-    "Thematic": ["sectoral", "thematic"], "Index": ["index fund", "etf"],
+    "Thematic": ["equity schemes? - (sectoral|thematic)"], "Index": ["index fund", "(equity|debt|other) +etf"], "Nifty 50": ["index fund"],
     "Balanced Advantage": ["balanced advantage", "dynamic asset allocation"], "Aggressive Hybrid": ["aggressive hybrid"],
     "Multi Asset": ["multi asset"], "Arbitrage": ["arbitrage"], "Corporate Bond": ["corporate bond"],
     "Gilt": ["gilt"], "Overnight": ["overnight"], "Liquid": ["liquid fund"],
 }
+# Index funds that track the Nifty 50 itself ("SBI Nifty Index Fund", "Nifty 50 Plan"), not
+# Nifty 50 Equal Weight or Next 50, and not the ELSS one with its 3-year lock-in. A return
+# ranking of all index funds is led by single sectors and countries, no core for a plan.
+NIFTY50_NAME = re.compile(r"^(?!.*elss).*\bnifty\s*(50\s*)?(index\b|plan\b|fund\b|$)", re.I)
 # Ranked when no category is asked for: active equity and hybrid funds.
 DEFAULT_GROUPS = ("equity scheme", "hybrid scheme")
 DEFAULT_SKIP = ("arbitrage", "conservative hybrid", "equity savings")
@@ -491,8 +496,10 @@ def isin_codes(isins):
 
 def _in_category(row, cat):
     c = row["sebiCategory"].lower()
+    if cat == "Nifty 50" and not NIFTY50_NAME.search(row["name"]):
+        return False
     if cat:
-        return any(k in c for k in CATEGORY_KEYS.get(cat, [cat.lower()]))
+        return any(re.search(k, c) for k in CATEGORY_KEYS.get(cat) or [re.escape(cat.lower())])
     return any(g in c for g in DEFAULT_GROUPS) and not any(s in c for s in DEFAULT_SKIP)
 
 

@@ -437,13 +437,12 @@
   const Goal = (() => {
     let plan = null, ideas = {}, seq = 0;
     const isNJ = s => /\bNJ\b/i.test(`${s.amc || ""} ${s.name || ""}`);
-    const nifty50 = s => /nifty\s*50\b/i.test(s.name) && !/next|equal|value|momentum|quality|alpha|low vol|mid|small|200|500/i.test(s.name);
     async function top(cat, period) {
-      const r = await AI.timedFetch(`api/funds/top?period=${period}&n=${cat === "Index" ? 25 : 8}&category=${encodeURIComponent(cat)}`, {}, 8000);
+      const r = await AI.timedFetch(`api/funds/top?period=${period}&n=8&category=${encodeURIComponent(cat === "Index" ? "Nifty 50" : cat)}`, {}, 8000);
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json();
       if (j.state !== "ready") return null;
-      return (j.list || []).filter(s => s.ret != null && !isNJ(s) && (cat !== "Index" || nifty50(s)))
+      return (j.list || []).filter(s => s.ret != null && !isNJ(s))
         .slice(0, 2).map(s => ({ ...s, period, asOf: s.navDate || j.asOf }));
     }
     async function loadIdeas(p) {

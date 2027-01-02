@@ -2329,3 +2329,5 @@ body:has(.modal:not([hidden])) .mascot { visibility: hidden; }
 }
 
 .noscript{position:relative;z-index:999;margin:0;padding:14px 20px;background:#212529;color:#fff;text-align:center}
+/* very small phones (320px): the long partner buttons wrap instead of pushing the card out */
+@media (max-width: 359px) { .partner, .app-card { padding: 20px; } .partner > *, .app-card > * { min-width: 0; max-width: 100%; } .partner .btn, .app-card .btn { white-space: normal; } }
