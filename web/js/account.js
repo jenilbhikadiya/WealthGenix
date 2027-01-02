@@ -90,6 +90,10 @@
     if (!s) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     requestAnimationFrame(() => s.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }));
+    // Unlocking the section and the saved scans above it move the page: land again if they did.
+    let moved = false; const stop = () => { moved = true; };
+    ["wheel", "touchstart", "keydown"].forEach(ev => addEventListener(ev, stop, { once: true, passive: true }));
+    setTimeout(() => { if (!moved && !document.body.classList.contains("report-mode") && Math.abs(s.getBoundingClientRect().top) > 60) s.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); }, 900);
   }
   /** Go to the scan section, asking for the login first when needed. */
   function goScan() {

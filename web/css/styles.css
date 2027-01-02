@@ -623,7 +623,8 @@ select option, select optgroup { background: var(--bg-2); color: var(--ink); }
 .ht-flag { display: inline-block; margin: 0 4px 4px 0; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--surface-2); color: var(--ink); white-space: nowrap; }
 .ht-flag.bad { background: rgba(var(--bad-rgb), .1); color: #b3141a; } .ht-flag.ok { background: rgba(var(--primary-rgb), .1); color: #0f5aa8; }
 #holdMore { margin-top: 12px; }
-.acct-menu button { font-family: var(--font-b); }
+#acctMenu button { font-family: var(--font-b); }
+#manualForm { scroll-margin-top: 90px; }
 .acct-del { color: var(--bad) !important; } .acct-del.confirm { border-color: var(--bad) !important; }
 @media (max-width: 760px) { /* one card per holding, sorted by value */
   .hold-card, .since-card { padding: 18px 16px; }
@@ -2314,4 +2315,5 @@ body:has(.modal:not([hidden])) .mascot { visibility: hidden; }
   #checks .ci { width: 36px; height: 36px; } #checks .ci svg { width: 19px; height: 19px; }
   #checks .check-card h3 { font-size: 16px; margin: 10px 0 4px; } #checks .check-card p { font-size: 13px; }
   .report-tools .btn { padding-inline: 12px; }
+  .tabs .tab { flex: 1 1 auto; white-space: normal; padding: 8px 6px; font-size: 13px; line-height: 1.2; }
 }

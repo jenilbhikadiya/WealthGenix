@@ -1592,13 +1592,30 @@
     if (initReportNav.fit) initReportNav.fit();
     $("#navReport").hidden = on || !current;
   }
+  // The home page comes back in full when the report closes, and parts of it
+  // settle a moment later: scroll again once they have.
+  function toScan(sel) {
+    const go = () => $(sel).scrollIntoView({ behavior: "instant", block: "start" });
+    requestAnimationFrame(go);
+    let moved = false; const stop = () => { moved = true; };
+    ["wheel", "touchstart", "keydown"].forEach(ev => addEventListener(ev, stop, { once: true, passive: true }));
+    setTimeout(() => { if (!moved && !document.body.classList.contains("report-mode")) go(); }, 250);
+  }
   // Puts a scan's answers and holdings back in the form, to change and scan again.
-  function editScan({ input, analysis }) {
-    // A fund of a saved scan may not be loaded in this visit: list it from the stored result.
+  async function editScan({ input, analysis }) {
+    // A fund of a saved scan may not be loaded in this visit: fetch its latest
+    // record, or else list it from the stored result.
+    const codes = input.holdings.map(h => /^amfi-(\d+)$/.exec(h.fund || "")).filter(m => m && !CFG.funds.some(x => x.id === m[0])).map(m => +m[1]), btn = $("#editBtn");
+    if (codes.length && window.XRayData) {
+      btn.disabled = true;
+      await Promise.race([Promise.allSettled(codes.map(c => window.XRayData.addScheme(c))), new Promise(ok => setTimeout(ok, 6000))]);
+      btn.disabled = false;
+      if (!document.body.classList.contains("report-mode")) return; // they left the report meanwhile
+    }
     (analysis.holdings || []).filter(h => h.kind === "mf" && !CFG.funds.some(x => x.id === h.id)).forEach(h => {
       const perf = (analysis.checks.find(c => c.key === "performance") || { data: { funds: [] } }).data.funds.find(p => p.id === h.id);
       const cost = (analysis.checks.find(c => c.key === "cost") || { data: { rows: [] } }).data.rows.find(c => c.fund === h.name);
-      CFG.funds.push({ id: h.id, name: h.name, amc: h.amc, nj: /\bNJ\b/.test(h.amc || ""), category: h.category, type: perf ? perf.type : h.equity >= .65 ? "equity" : h.equity > 0 ? "hybrid" : "debt", equity: h.equity,
+      CFG.funds.push({ id: h.id, name: h.name, amc: h.amc, nj: /\bNJ\b/.test(h.amc || ""), category: h.category, type: !h.equity && /\b(gold|silver)\b/i.test(h.name) ? "gold" : h.equity >= .65 ? "equity" : h.equity > 0 ? "hybrid" : "debt", equity: h.equity,
         ter: cost ? cost.ter : CFG.categoryTER[h.category] ?? 1, terKnown: false, cagr3: perf ? perf.cagr3 : 0, noRecord: !perf, cagr5: null, risk: "", top: [], fromCas: true, ...(/^amfi-\d+$/.test(h.id) ? { amfiCode: +h.id.slice(5) } : {}) });
     });
     $("#holdingRows").innerHTML = ""; refreshFundSelects();
@@ -1607,18 +1624,18 @@
     About.fill(input);
     showReport(false);
     $('.tab[data-tab="manual"]').click();
-    requestAnimationFrame(() => $("#scan").scrollIntoView({ behavior: "auto" }));
+    toScan("#manualForm");
     toast(t("Change what is different, then scan again."));
   }
   function initReportScreen() {
     if (history.state && history.state.wg) history.replaceState(null, ""); // a reload starts on the home view
     addEventListener("popstate", e => {
       const want = !!(e.state && e.state.wg === "report"), on = document.body.classList.contains("report-mode");
-      if (on && !want) { showReport(false, true); requestAnimationFrame(() => $("#scan").scrollIntoView({ behavior: "auto" })); }
+      if (on && !want) { showReport(false, true); toScan("#scan"); }
       else if (!on && want && current) { showReport(true, true); scrollTo({ top: 0 }); }
     });
     $("#editBtn").onclick = () => { if (current) editScan(current); };
-    $("#againBtn").onclick = () => { showReport(false); requestAnimationFrame(() => $("#scan").scrollIntoView({ behavior: "auto" })); };
+    $("#againBtn").onclick = () => { showReport(false); toScan("#scan"); };
     document.addEventListener("click", e => {
       const a = e.target.closest('a[href^="#"]');
       if (!a) return;
@@ -1788,6 +1805,10 @@
     $("#ewOutside").onclick = () => { showReport(false); const tab = $('.tab[data-tab="cas"]'); if (tab) tab.click(); $("#scan").scrollIntoView({ behavior: "smooth" }); };
     $("#ewAsk").onclick = () => window.ChatUI.open(window.Mascot.button);
     const nm = $("#manualForm [name=name]"); if (nm) nm.value = pr.name;
+    // Name, age and goal come from NJ: the form only takes the holdings bought elsewhere.
+    const grid = $("#manualForm .form-grid");
+    grid.style.display = "none"; $$("[required]", grid).forEach(i => { i.required = false; });
+    $("#editBtn").hidden = true; // it would put NJ's own holdings in that form
     // The scan section becomes "add what NJ can't see": statement upload first.
     $$("#scan .section-head h2").forEach(h2 => { h2.innerHTML = `${t("Add holdings from")} <span class="grad">${t("outside NJ")}</span>`; });
     const cas = $('.tab[data-tab="cas"]'); if (cas) cas.click();

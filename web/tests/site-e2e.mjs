@@ -152,6 +152,9 @@ jobs.push(["goal and chat", {}, async (p, t) => {
 }]);
 jobs.push(["E-Wealth", { query: "?role=ewealth" }, async (p, t) => {
   await scanned(p); await t.fits("report"); t("the report opens without a login", await p.isHidden("#login"));
+  await p.click("#againBtn"); await p.click("[data-tab=manual]"); await p.selectOption(".h-row [name=kind]", "fd"); await p.fill(".h-row [name=name]", "SBI FD");
+  await p.fill(".h-row [name=invested]", "100000"); await p.fill(".h-row [name=value]", "120000"); await p.click("#manualForm [type=submit]"); // no years: optional
+  await p.waitForFunction(() => document.body.classList.contains("report-mode") && /SBI FD/.test(document.querySelector("#holdTable").innerText), null, { timeout: 25000 }); t("an outside holding joins the NJ ones", (await p.locator("#holdTable tbody tr").count()) > 3);
 }]);
 for (const phone of [false, true]) jobs.push(["partner desk" + (phone ? " phone" : ""), { query: "?role=partner", phone }, async (p, t) => {
   await p.waitForSelector("#pdList > *"); t("clients are listed", (await p.locator("#pdList > *").count()) > 1); await t.fits("desk"); await t.shot("desk");
