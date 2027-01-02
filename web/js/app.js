@@ -1050,7 +1050,7 @@
       $$("#charts .c-body").forEach(el => io.observe(el));
     };
     animateIn();
-    if (initReportNav.mark) requestAnimationFrame(initReportNav.mark);
+    if (initReportNav.build) initReportNav.build(a);
     M.magnetic(rep); M.tilt(rep);
   }
 
@@ -1500,6 +1500,7 @@
       else if (!on && was && mine) history.replaceState(null, "");
     }
     document.body.classList.toggle("report-mode", on);
+    if (!on && initReportNav.close) initReportNav.close();
     $("#navReport").hidden = on || !current;
   }
   function initReportScreen() {
@@ -1543,27 +1544,84 @@
       window.open("https://wa.me/?text=" + encodeURIComponent(`${text} ${url}`), "_blank", "noopener");
     };
   }
-  // Shortcuts to the sections of the report; the one on screen is marked.
+  // Outline of the report, like the one beside a Google Doc. The report opens at
+  // full width; the button slides the outline in with every section, chart and
+  // action and its result. Tapping one scrolls to it, and the part on screen is
+  // marked. Wide screens keep it open beside the report; on smaller ones it is a
+  // drawer that closes after a tap.
   function initReportNav() {
-    const nav = $("#repNav"), links = $$("button", nav), target = b => document.getElementById(b.dataset.to);
-    links.forEach(b => { b.onclick = () => target(b).scrollIntoView({ behavior: M.reduced ? "auto" : "smooth", block: "start" }); });
-    let tick = false;
-    const mark = () => {
-      tick = false;
-      if (!document.body.classList.contains("report-mode")) return;
-      const shown = links.filter(b => { const el = target(b), ok = el && !el.hidden && el.offsetParent !== null; b.hidden = !ok; return ok; });
-      let on = shown[0];
-      shown.forEach(b => { if (target(b).getBoundingClientRect().top < innerHeight * .35) on = b; });
-      if (innerHeight + scrollY > document.documentElement.scrollHeight - 40) on = shown[shown.length - 1];
-      links.forEach(b => {
-        const is = b === on;
-        if (is && !b.classList.contains("on")) nav.scrollTo({ left: b.offsetLeft - 40, behavior: "smooth" });
-        b.classList.toggle("on", is);
-        if (is) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+    const body = document.body, nav = $("#repNav"), panel = $("#outline"), btn = $("#outlineBtn");
+    const beside = matchMedia("(min-width: 1100px)");
+    const SECTIONS = [["repSummary", "Summary"], ["chartsHead", "Charts"], ["rulesCard", "Rule checks"], ["needs", "Family needs"], ["actionsHead", "Top 3 actions"], ["switchBlock", "Better options"], ["partnerCard", "Your advisor"]];
+    let items = [], tick = false, picked = null;
+    const isOpen = () => body.classList.contains("outline-open");
+
+    function setOpen(on, { focus = true } = {}) {
+      if (on === isOpen()) return;
+      body.classList.toggle("outline-open", on);
+      panel.inert = !on;
+      btn.setAttribute("aria-expanded", String(on));
+      if (focus) (on ? $("button[aria-current]", nav) || $("#outlineClose") : btn).focus({ preventScroll: true });
+    }
+
+    // Rebuilt with every report, so names and results are always this scan's.
+    function build(a) {
+      const subs = {
+        chartsHead: $$("#charts .chart-card").map(el => ({ el, label: ($("h4 > span:last-child", el).firstChild || {}).textContent || "", note: ($(".sev", el) || {}).textContent || "", sev: (el.className.match(/sev-\w+/) || [""])[0] })),
+        actionsHead: $$("#actions > li").map(el => ({ el, label: ($("h4, b", el) || el).textContent })),
+      };
+      const notes = { repSummary: a.score + "/100", rulesCard: $("#rulesCounts b") ? String($$(".rc-chip:not(.sev-good):not(.sev-info) b", $("#rulesCounts")).reduce((n, b) => n + (+b.textContent || 0), 0)) : "" };
+      items = []; picked = null;
+      nav.innerHTML = "";
+      const add = (el, label, note, cls) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = cls;
+        b.innerHTML = `<span>${esc(label.trim())}</span>${note ? `<small>${esc(note)}</small>` : ""}`;
+        b.onclick = () => go(el);
+        nav.appendChild(b);
+        items.push({ b, el });
+        return b;
+      };
+      SECTIONS.forEach(([id, label]) => {
+        const el = document.getElementById(id);
+        if (!el || el.hidden) return;
+        add(el, t(label), notes[id], "ol-top").dataset.to = id;
+        (subs[id] || []).forEach(x => add(x.el, x.label, x.note, ("ol-sub " + (x.sev || "")).trim()));
       });
-    };
+      requestAnimationFrame(mark);
+    }
+
+    function go(el) {
+      picked = el;
+      if (!beside.matches) setOpen(false, { focus: false });
+      el.scrollIntoView({ behavior: M.reduced ? "auto" : "smooth", block: "start" });
+      el.classList.remove("ol-flash"); void el.offsetWidth; el.classList.add("ol-flash");
+    }
+
+    // The last item whose top has passed the upper part of the screen is the one being read.
+    function mark() {
+      tick = false;
+      if (!body.classList.contains("report-mode")) return;
+      const shown = items.filter(x => { const ok = x.el.offsetParent !== null; x.b.hidden = !ok; return ok; });
+      let on = shown[0];
+      shown.forEach(x => { if (x.el.getBoundingClientRect().top < 150) on = x; });
+      // Two charts can share a row, and the last parts can't reach the top: the tapped one wins there.
+      const p = shown.find(x => x.el === picked), top = x => x.el.getBoundingClientRect().top;
+      if (p && p !== on && (Math.abs(top(p) - top(on)) < 4 || (innerHeight + scrollY > document.documentElement.scrollHeight - 4 && top(p) > 0))) on = p;
+      items.forEach(x => {
+        if (x !== on) return x.b.removeAttribute("aria-current");
+        if (x.b.hasAttribute("aria-current")) return;
+        x.b.setAttribute("aria-current", "true");
+        $("#outlineNow").textContent = $("span", x.b).textContent;
+        nav.scrollTo({ top: x.b.offsetTop - nav.clientHeight / 2, behavior: M.reduced ? "auto" : "smooth" });
+      });
+    }
     addEventListener("scroll", () => { if (!tick) { tick = true; requestAnimationFrame(mark); } }, { passive: true });
-    initReportNav.mark = mark;
+    btn.onclick = () => setOpen(!isOpen());
+    $("#outlineClose").onclick = $("#outlineScrim").onclick = () => setOpen(false);
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && isOpen() && !$(".modal:not([hidden])") && !beside.matches) setOpen(false); });
+    initReportNav.build = build;
+    initReportNav.close = () => setOpen(false, { focus: false });
   }
 
   function toast(msg) {
