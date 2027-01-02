@@ -746,9 +746,15 @@ def llm_stream(messages, max_tokens=300, up=None, think=None):
                 if text:
                     yield text
 
+    def plain():
+        objects = aiserver.ObjectText()
+        for text in deltas():
+            yield objects.feed(text)
+        yield objects.feed("", last=True)
+
     def without_think():
         buf, thinking, started = "", False, False
-        for text in deltas():
+        for text in plain():
             buf += text
             while buf:
                 if thinking:
@@ -973,11 +979,15 @@ def hide_model(line):
 
 
 def clean_line(line, md=False):
-    """One line of the model's answer, tidied for display.
+    """One line of the model's answer, tidied for display. Raw objects of the AI
+    server (aiserver.ObjectText should have read them) are cut, never shown.
     md=False: markdown to plain text (report fields).
     md=True: the chat's small markdown subset is kept so the browser (js/md.js)
     can show lists, tables and bold: bullets become "- ", headings become a
     "### " line, italics, inline code and stray markup are dropped."""
+    raw = aiserver.OBJECT_TRACE.search(line)
+    if raw:
+        line = line[:raw.start()]
     head = re.match(r"^\s{0,3}#{1,6}\s*(.*?)\s*#*\s*$", line)
     if head and line.lstrip().startswith("#"):
         line = ("### " if md and head.group(1) else "") + head.group(1)        # headings

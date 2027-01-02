@@ -6,6 +6,7 @@ a model that answers. read() turns any answer into the usual JSON: plain JSON, o
 empty reply) becomes BadAnswer, which says what came back instead of a JSON error.
 Standard library only.
 """
+import ast
 import json
 import re
 import urllib.error
@@ -19,6 +20,105 @@ MAX = 30 * 1024 * 1024
 
 class BadAnswer(RuntimeError):
     pass
+
+
+# NJ's AI server writes its own Python objects as the answer when the model wants a tool (seen 2027-01-02):
+#   ChatCompletionChunk(id='chatcmpl-..', choices=[Choice(delta=ChoiceDelta(content=None, tool_calls=[
+#   ChoiceDeltaToolCall(index=0, id='..', function=ChoiceDeltaToolCallFunction(arguments='', name='sip_calculator'), ..
+# one object per streamed piece, glued together. ObjectText reads the text and the tool calls back out of them.
+OBJECT = re.compile(r"(?:ChatCompletion\w*|ChoiceDelta\w*|\bChoice)\((?=[a-z_]+=|\))")
+OBJECT_START = re.compile(r"(?:C\w*|Cho\w*\([a-z_]*|ChatC\w*\([a-z_]*)$")  # may become one with the next piece
+OBJECT_TOKEN = re.compile(r"""(?:(\w+)=)?('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|\d+\b|['"])|(\w*)\(|\)""")
+# Nothing with one of these may be shown, whatever shape it comes in.
+OBJECT_TRACE = re.compile(r"(?:ChatCompletion|ChoiceDelta)\w*|\bchatcmpl-|\bchat\.completion\b")
+
+
+class ObjectText:
+    """Text with such objects in it -> the plain text, piece by piece; .calls() are the tool calls.
+    The objects are only read, never evaluated (literal_eval sees single quoted strings)."""
+
+    def __init__(self):
+        self.buf, self.found = "", []
+
+    def _object(self, text, at):
+        """(end or None when it is cut off, its text, its tool-call pieces) of the object at `at`."""
+        open_, said, pieces = [], "", []
+        for m in OBJECT_TOKEN.finditer(text, at):
+            key, value, name = m.groups()
+            if value in ("'", '"'):
+                break  # a string without its end
+            if name is not None:
+                open_.append(name)
+                if name.endswith("ToolCall"):
+                    pieces.append({})
+            elif value is None:
+                open_.pop()
+                if not open_:
+                    return m.end(), said, pieces
+            elif key:
+                try:
+                    value = ast.literal_eval(value)
+                except (ValueError, SyntaxError):
+                    continue
+                if key == "content" and open_[-1] in ("ChoiceDelta", "ChatCompletionMessage"):
+                    said += str(value)
+                elif pieces and any("ToolCall" in x for x in open_) and key in ("index", "id", "name", "arguments"):
+                    pieces[-1][key] = value
+        return None, said, pieces
+
+    def _take(self, pieces):
+        for p in pieces:
+            i, id_ = p.get("index"), p.get("id") or ""
+            call = next((c for c in reversed(self.found) if c["index"] == i), None)
+            if call is None or i is None or (id_ and call["id"] and id_ != call["id"]):
+                call = {"index": i, "id": id_, "name": "", "arguments": ""}
+                self.found.append(call)
+            call["id"] = call["id"] or id_
+            for k in ("name", "arguments"):
+                call[k] += str(p.get(k) or "")
+
+    def feed(self, text, last=False):
+        self.buf += text
+        out = ""
+        while True:
+            m = OBJECT.search(self.buf)
+            if not m:
+                hold = None if last else OBJECT_START.search(self.buf)
+                cut = hold.start() if hold else len(self.buf)
+                out, self.buf = out + self.buf[:cut], self.buf[cut:]
+                return out
+            end, said, pieces = self._object(self.buf, m.start())
+            if end is None and not last:
+                out, self.buf = out + self.buf[:m.start()], self.buf[m.start():]
+                return out
+            self._take(pieces)
+            out += self.buf[:m.start()] + said
+            self.buf = self.buf[end:] if end else ""
+
+    def calls(self):
+        """The complete calls, as the API gives them; one cut off in its arguments is left out."""
+        out = []
+        for c in self.found:
+            try:
+                ok = isinstance(json.loads(c["arguments"] or "{}"), dict)
+            except ValueError:
+                ok = False
+            if c["name"] and ok:
+                out.append({"id": c["id"] or f"call_object_{len(out)}", "type": "function",
+                            "function": {"name": c["name"], "arguments": c["arguments"] or "{}"}})
+        return out
+
+
+def _plain(d):
+    """An answer with such objects in its text, as it should have been."""
+    for c in d.get("choices") or []:
+        msg = c.get("message") if isinstance(c, dict) else None
+        if isinstance(msg, dict) and isinstance(msg.get("content"), str) and OBJECT.search(msg["content"]):
+            read_ = ObjectText()
+            msg["content"] = read_.feed(msg["content"], last=True).strip()
+            if read_.calls() and not msg.get("tool_calls"):
+                msg["tool_calls"] = read_.calls()
+    return d
 
 
 def _start(raw):
@@ -79,7 +179,7 @@ def read(r, url=""):
     except ValueError:
         d = _from_stream(raw.decode("utf-8", "replace"))
     if isinstance(d, dict):
-        return d
+        return _plain(d)
     final = r.geturl() if hasattr(r, "geturl") else ""
     raise BadAnswer(explain(url or final, getattr(r, "status", "?"), ctype, raw, final))
 
