@@ -15,7 +15,7 @@ answer is {"response": ..., "signature": ...}: the signature is checked first, t
 the answer is decrypted. A 401 fetches a new token and retries once.
 
 Secrets come from mfc.lock (encrypted; the server asks for its password at start), or from
-the environment / .env (XRAY_MFC_*) or keys/prod.env with the two key files. PAN, mobile, QR code and holdings are never logged.
+the environment / .env (XRAY_MFC_*) or keys/uat.env with the two key files. PAN, mobile, QR code and holdings are never logged.
 Without the settings the site simply has no MF Central option: there is no mock.
 
 Needs the `cryptography` package (pip install -r requirements.txt).
@@ -52,8 +52,12 @@ except ImportError:
     HAVE_CRYPTO = False
 
 ROOT = Path(__file__).resolve().parent
-HOST = "https://services.mfcentral.com"
-PAGE = "https://mfc-cas.mfcentral.com"  # where the investor approves
+# MF Central's test service only, for now (jenil, 2027-01-02): a wrong login on production could
+# lock NJ's account. Production is services.mfcentral.com and mfc-cas.mfcentral.com with its own
+# login, keys and mfc.lock values; change these three lines together with the lock.
+ENV = "uat"
+HOST = "https://uatservices.mfcentral.com"
+PAGE = "https://mfc-cas-uat.mfcentral.com"  # where the investor approves
 REQUIRED = ("XRAY_MFC_CLIENT_ID", "XRAY_MFC_CLIENT_SECRET", "XRAY_MFC_USERNAME", "XRAY_MFC_PASSWORD",
             "XRAY_MFC_ENCRYPTION_KEY", "XRAY_MFC_AES_IV", "XRAY_MFC_URL_KEY", "XRAY_MFC_PRIVATE_KEY_FILE", "XRAY_MFC_PUBLIC_KEY_FILE")
 SESSION_TTL = 1800    # seconds to approve on MF Central and bring the QR code back
@@ -137,7 +141,7 @@ def open_lock(path=LOCK, ask=None):
         found = unlock(path.read_text(encoding="utf-8"), password)
         if found is not None:
             _unlocked.clear()
-            _unlocked.update(found.get("prod", {}))
+            _unlocked.update(found.get(ENV, {}))
             for g in groups:
                 example = bool(os.environ.get(g[0], "").strip())  # a copied .env.example: none of it is real
                 if found.get("site", {}).get(g[0]):
@@ -155,12 +159,12 @@ def _read_env(f):
 
 
 def lock_keys_folder():
-    """keys/prod.env with its key files -> {"prod": {...}}, keys/site.env (AI, search) -> {"site": {...}}"""
-    out, prod, site = {}, ROOT / "keys" / "prod.env", ROOT / "keys" / "site.env"
-    if prod.is_file():
-        out["prod"] = _read_env(prod)
+    """keys/uat.env with its key files -> {"uat": {...}}, keys/site.env (AI, search) -> {"site": {...}}"""
+    out, mfc, site = {}, ROOT / "keys" / f"{ENV}.env", ROOT / "keys" / "site.env"
+    if mfc.is_file():
+        out[ENV] = _read_env(mfc)
         for k in ("XRAY_MFC_PRIVATE_KEY_FILE", "XRAY_MFC_PUBLIC_KEY_FILE"):
-            out["prod"][k] = (ROOT / out["prod"][k]).read_text(encoding="utf-8").strip()  # the key itself
+            out[ENV][k] = (ROOT / out[ENV][k]).read_text(encoding="utf-8").strip()  # the key itself
     if site.is_file():
         out["site"] = _read_env(site)
     return out
@@ -168,8 +172,8 @@ def lock_keys_folder():
 
 def load_settings(path=None):
     """Fill the XRAY_MFC_ values that are not set (or empty) from
-    keys/prod.env. The keys folder is git-ignored and never served."""
-    path = Path(path or ROOT / "keys" / "prod.env")
+    keys/uat.env. The keys folder is git-ignored and never served."""
+    path = Path(path or ROOT / "keys" / f"{ENV}.env")
     if not path.is_file():
         return
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -206,7 +210,7 @@ def describe():
         client()
     except Exception as e:  # noqa: BLE001 - say what is wrong with the settings at start-up
         return f"settings are not usable: {e}"
-    return f"live at {base_url()}"
+    return f"{'test server' if base_url() == HOST else 'live'} at {base_url()}"
 
 
 def scrub(text):
@@ -315,7 +319,7 @@ class Client:
         self.public, _ = load_key(_env("XRAY_MFC_PUBLIC_KEY_FILE"), False)
         self.timeout = float(_env("XRAY_MFC_TIMEOUT", "90"))
         self.opener = urllib.request.build_opener(_NoRedirect)
-        self.lock, self._token, self._until = threading.Lock(), None, 0.0
+        self.lock, self._token, self._until, self._refused = threading.Lock(), None, 0.0, ""
 
     def _post(self, path, data, headers):
         req = urllib.request.Request(self.base + path, data=data, method="POST", headers={"Accept": "application/json", **headers})
@@ -333,6 +337,8 @@ class Client:
         with self.lock:
             if self._token and self._token != old and time.monotonic() < self._until:
                 return self._token
+            if self._refused:  # asking again with the same wrong login could lock NJ's account
+                raise MfcError(502, "MF Central is not available right now. Please try again later.", "login refused before, not tried again until a restart")
             basic = base64.b64encode(f"{self.client_id}:{_env('XRAY_MFC_CLIENT_SECRET')}".encode()).decode()
             form = urllib.parse.urlencode({"grant_type": "password", "username": _env("XRAY_MFC_USERNAME"), "password": _env("XRAY_MFC_PASSWORD")})
             status, raw = self._post("/oauth/token", form.encode(),
@@ -341,7 +347,13 @@ class Client:
                 j = json.loads(raw)
                 token, life = str(j["access_token"]), float(j.get("expires_in") or 300)
             except (ValueError, KeyError, TypeError):
-                raise MfcError(502, "MF Central is not available right now. Please try again later.", f"token: HTTP {status}, no access_token") from None
+                try:
+                    why = scrub(_problem(json.loads(raw)))
+                except (ValueError, AttributeError):
+                    why = ""
+                if status in (400, 401, 403):
+                    self._refused = why or str(status)
+                raise MfcError(502, "MF Central is not available right now. Please try again later.", f"token: HTTP {status} {why or 'no access_token'}") from None
             self._token, self._until = token, time.monotonic() + max(30.0, life - 60)
             return token
 
@@ -638,22 +650,8 @@ def check_site():
     if _unset("XRAY_LLM_BASE_URL"):
         print("--  AI server: not set up")
     else:
-        head = {"Authorization": "Bearer " + os.environ.get("XRAY_LLM_API_KEY", ""), "Content-Type": "application/json"}
-
-        def ask(path, body=None):
-            req = urllib.request.Request(base + path, json.dumps(body).encode() if body else None, head)
-            with urllib.request.urlopen(req, timeout=60) as r:
-                return json.loads(r.read(MAX_ANSWER))
-        names = []
-        try:
-            names = [str(m.get("id")) for m in ask("/models").get("data") or [] if isinstance(m, dict)]
-            a = ask("/chat/completions", {"model": model, "messages": [{"role": "user", "content": "Reply with OK"}]})
-            print("ok  the AI server answers" if a.get("choices") else f"FAILED  AI server: no answer, fields {_fields(a)}")
-        except (OSError, ValueError, AttributeError) as e:
-            why = f"HTTP {e.code} {scrub(e.read(300).decode('utf-8', 'replace'))}" if isinstance(e, urllib.error.HTTPError) else repr(e)
-            print(f"FAILED  AI server: {why}")
-        if names and model not in names:
-            print(f"        it has no model {model!r}. Put one of these in .env as XRAY_LLM_MODEL: {', '.join(names[:30])}")
+        import aiserver
+        print("\n".join(aiserver.report(aiserver.connect(base, os.environ.get("XRAY_LLM_API_KEY", ""), model))))
     if not websearch.configured():
         return print("--  web search: not set up")
     r = websearch.search("RBI repo rate India")
@@ -673,7 +671,7 @@ def main(argv):
         found = lock_keys_folder()
         password = getpass("Password (long and random, the file may be public; the present one keeps the other values): ") if found else ""
         if len(password.strip()) < 20 or password != getpass("Again: "):
-            return print("Nothing locked: needs keys/prod.env or keys/site.env, and the same password twice, 20 characters or more") or 1
+            return print("Nothing locked: needs keys/uat.env or keys/site.env, and the same password twice, 20 characters or more") or 1
         if LOCK.is_file():
             found = {**(unlock(LOCK.read_text(encoding="utf-8"), password) or {}), **found}
         LOCK.write_text(lock(found, password), encoding="utf-8")
@@ -709,6 +707,9 @@ def main(argv):
         print(f"ok  {len(out['holdings'])} holdings read")
         return 0
     except MfcError as e:
+        if e.detail.startswith("token: HTTP 4"):
+            return print(f"FAILED  MF Central refused NJ's login [{e.detail}]. Don't repeat this: put the right XRAY_MFC_CLIENT_SECRET, "
+                         "XRAY_MFC_USERNAME and XRAY_MFC_PASSWORD in .env first") or 1
         return print(f"FAILED  {e.message} [{e.detail}]") or 1
     except (OSError, ValueError, KeyError) as e:
         return print(f"FAILED  settings: {type(e).__name__}: {e}") or 1

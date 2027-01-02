@@ -140,6 +140,19 @@ class MfCentral(unittest.TestCase):
         self.start()
         self.assertEqual(self.mock.calls[-3:], ["newCasRequest", "token", "newCasRequest"])
 
+    def test_a_refused_login_is_not_repeated(self):
+        with unittest.mock.patch.dict(os.environ, {"XRAY_MFC_PASSWORD": "wrong"}):
+            c = m.Client()
+            calls = []
+
+            def refuse(path, *_):
+                calls.append(path)
+                return 401, b'{"error": "invalid_grant", "error_description": "Bad credentials"}'
+            c._post = refuse
+            self.assertIn("Bad credentials", self.fails(502, c.token).detail)
+            self.assertIn("not tried again", self.fails(502, c.token).detail)
+        self.assertEqual(calls, ["/oauth/token"])
+
     def test_unsigned_or_changed_answers_are_refused(self):
         for mode in ("unsigned", "tampered"):
             self.mock.mode = mode
@@ -164,7 +177,7 @@ class MfCentral(unittest.TestCase):
             self.assertFalse(m.verify(payload, sig, c.public))
 
     def test_the_server(self):
-        p, port = start_server({"XRAY_MFC_ENV": "prod", "XRAY_SMS_URL": "", "XRAY_DEMO_MOBILE": "", "XRAY_RATE_OTP": "0"})
+        p, port = start_server({"XRAY_MFC_ENV": "on", "XRAY_SMS_URL": "", "XRAY_DEMO_MOBILE": "", "XRAY_RATE_OTP": "0"})
         try:
             self.assertIn(b'id="mfcForm"', ask(port, "GET", "/")[2])
             self.assertIn(b"XRAY_LOGIN = false", ask(port, "GET", "/js/flavor.js")[2])
@@ -197,7 +210,7 @@ class Lock(unittest.TestCase):
                      "XRAY_SEARCH_PROVIDER": "tavily", "XRAY_SEARCH_API_KEY": "s"}
         for k in self.site:
             os.environ.pop(k, None)
-        self.text = m.lock({"prod": self.values, "site": self.site}, "a long test password")
+        self.text = m.lock({m.ENV: self.values, "site": self.site}, "a long test password")
         self.path.write_text(self.text)
 
     def tearDown(self):
@@ -251,7 +264,7 @@ class Lock(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as out, unittest.mock.patch.object(websearch, "PROVIDER", ""):
             m.check_site()
         srv.shutdown(); srv.server_close()
-        self.assertRegex(out.getvalue(), "FAILED  AI server: HTTP 404[^$]*right-model")
+        self.assertRegex(out.getvalue(), "(?s)FAILED  AI server.*HTTP 404.*right-model")
 
     def test_own_settings_win_over_the_lock(self):
         os.environ.update(XRAY_LLM_BASE_URL="http://mine/v1", XRAY_SEARCH_PROVIDER="searxng")
@@ -268,12 +281,16 @@ class Lock(unittest.TestCase):
 
 
 class NotSetUp(unittest.TestCase):
+    def test_never_the_production_service(self):
+        with unittest.mock.patch.dict(os.environ, {"XRAY_MFC_ENV": "prod", "XRAY_MFC_BASE_URL": "", "XRAY_MFC_PAGE_URL": ""}):
+            self.assertEqual((m.base_url(), m.page_base()), ("https://uatservices.mfcentral.com", "https://mfc-cas-uat.mfcentral.com"))
+
     def test_settings_file_fills_only_empty_values(self):
         old = dict(os.environ)
         try:
             os.environ.update(XRAY_MFC_USERNAME="mine", XRAY_MFC_PASSWORD="")
             with tempfile.TemporaryDirectory() as d:
-                f = Path(d) / "prod.env"
+                f = Path(d) / "uat.env"
                 f.write_text("# note\nXRAY_MFC_USERNAME=file\nXRAY_MFC_PASSWORD=a=b\nPORT=1\n")
                 m.load_settings(f)
             self.assertEqual((os.environ["XRAY_MFC_USERNAME"], os.environ["XRAY_MFC_PASSWORD"]), ("mine", "a=b"))
