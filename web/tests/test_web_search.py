@@ -101,7 +101,7 @@ class Live(unittest.TestCase):
                                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         env = {**os.environ, "XRAY_LLM_BASE_URL": f"http://127.0.0.1:{mp}/v1", "XRAY_TOP_WARM": "0", "XRAY_LIVE_DATA": "0", "XRAY_SEARCH_TTL": "0",
                "XRAY_SEARCH_PROVIDER": "searxng" if web else "", "XRAY_SEARCH_URL": f"http://127.0.0.1:{cls.search_port}" if web else ""}
-        cls.procs.append(subprocess.Popen([sys.executable, str(WEB / "server.py"), "--port", str(sp)], cwd=WEB, env=env,
+        cls.procs.append(subprocess.Popen([sys.executable, str(WEB / "server.py"), "--port", str(sp)], stdin=subprocess.DEVNULL, cwd=WEB, env=env,
                                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         for _ in range(50):
             try:
