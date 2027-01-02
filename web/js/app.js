@@ -805,8 +805,9 @@
   })();
 
   // ---------------------------------------------------------- MF Central (live)
-  // Consent with PAN and mobile -> MF Central texts an OTP -> the server fetches the
-  // holdings (mfcentral.py) -> the usual scan. The popup is only in the page when the
+  // Consent with PAN and mobile -> the investor approves on MF Central's own page (a new
+  // tab) and gets a QR code -> uploaded here, or in the tab MF Central sends back to
+  // (/?mfc=id) -> the server fetches the holdings (mfcentral.py) -> the usual scan. The popup is only in the page when the
   // server has MF Central set up. Saved scans keep the old source id "aa".
   function initMFC() {
     const box = $("#mfc");
@@ -828,7 +829,7 @@
     function close(skipped) {
       turn++; busy = false; id = null;
       timers.forEach(clearTimeout); timers = [];
-      $("#mfcPan").value = $("#mfcOtp").value = ""; // never kept in the page
+      $("#mfcPan").value = ""; $("#mfcOpen").removeAttribute("href"); pick(null); // never kept in the page
       box.hidden = true;
       document.body.classList.remove("mfc-open");
       if (skipped) toast(t("You can connect MF Central any time from Scan your portfolio."));
@@ -847,13 +848,22 @@
     $("#aaBtn").onclick = open;
     $("#mfcSkip").onclick = skip;
     $("#mfcX").onclick = skip;
-    box.addEventListener("click", e => { if (e.target === box) skip(); });
+    box.addEventListener("click", e => { if (e.target === box && $("#mfcQrForm").hidden) skip(); }); // not by a stray click while they are on MF Central
     document.addEventListener("keydown", e => { if (e.key === "Escape" && isOpen()) skip(); });
-    const details = () => { step("consent"); focus("#mfcPan"); };
-    $("#mfcGo").onclick = () => {
-      if (!$("#mfcPhone").value) $("#mfcPhone").value = (ACC && ACC.user && ACC.user.mobile) || "";
-      details();
+    const pick = f => {
+      if (!f) $("#mfcQr").value = "";
+      $("#mfcFile").classList.toggle("has", !!f);
+      $("#mfcQrName").textContent = f ? f.name : t("Choose the QR code");
     };
+    $("#mfcQr").onchange = () => { error(""); pick($("#mfcQr").files[0]); };
+    function qrStep(url) { // without url: back from MF Central, already approved
+      const a = $("#mfcOpen");
+      if (url) a.href = url; else a.removeAttribute("href");
+      a.closest("li").hidden = !url;
+      pick(null); step("qr"); focus(url ? "#mfcOpen" : "#mfcQr");
+    }
+    const details = () => { step("consent"); if (!$("#mfcPhone").value) $("#mfcPhone").value = (ACC && ACC.user && ACC.user.mobile) || ""; focus("#mfcPan"); };
+    $("#mfcGo").onclick = details;
     $("#mfcBack").onclick = () => { step("intro"); focus("#mfcGo"); };
     $("#mfcAgain").onclick = details;
     $("#mfcForm").onsubmit = async e => {
@@ -867,22 +877,27 @@
       try {
         const r = await post("start", { pan, mobile, consent: true }, 90000);
         if (my !== turn) return;
-        id = r.id; $("#mfcOtp").value = "";
-        $("#mfcSentTo").textContent = f("otp.sent", { m: r.sentTo });
-        step("otp"); focus("#mfcOtp");
+        id = r.id; $("#mfcPan").value = "";
+        qrStep(r.url);
       } catch (err) { if (my === turn) error(err.message); }
       finally { if (my === turn) busy = false; $("#mfcYes").disabled = false; }
     };
-    $("#mfcOtpForm").onsubmit = async e => {
+    const readQr = file => new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(String(fr.result).split(",")[1] || ""); fr.onerror = () => rej(new Error("Something went wrong. Please try again."));
+      fr.readAsDataURL(file);
+    });
+    $("#mfcQrForm").onsubmit = async e => {
       e.preventDefault();
       if (busy) return;
-      const otp = $("#mfcOtp").value.replace(/\D/g, "");
-      if (otp.length < 4) { error("Enter the full OTP"); return $("#mfcOtp").focus(); }
+      const file = $("#mfcQr").files[0];
+      if (!file) { error("Upload the QR code you got from MF Central."); return $("#mfcQr").focus(); }
+      if (file.size > 4 * 1024 * 1024) return error("This file is too large. Upload the QR code you got from MF Central.");
       const my = turn, items = $$("#mfcProgress li", box);
       const at = n => items.forEach((li, i) => { li.className = i < n ? "ok" : i === n ? "on" : ""; });
       busy = true; step("fetch"); box.classList.add("fetching"); at(0);
       try {
-        const res = await post("verify", { id, otp }, 300000);
+        const res = await post("verify", { id, qr: await readQr(file) }, 300000);
         if (my !== turn) return;
         at(1);
         await Promise.race([marketReady, wait(6000)]);
@@ -900,10 +915,17 @@
         if (my !== turn) return;
         console.warn("[WealthGenix] MF Central", err.status || err.name);
         box.classList.remove("fetching"); busy = false;
-        step("otp"); error(err.status || /server/.test(err.message) ? err.message : "Something went wrong. Please try again.");
-        focus("#mfcOtp"); $("#mfcOtp").select();
+        step("qr"); error(err.status || /server/.test(err.message) ? err.message : "Something went wrong. Please try again.");
+        focus("#mfcQr");
       }
     };
+    const back = (params.get("mfc") || "").match(/^[\w-]{20,}/); // MF Central may add its own values after it
+    if (back) {
+      const u = new URL(location.href); u.search = "";
+      for (const k of ["lang", "theme", "api", "role"]) if (params.has(k)) u.searchParams.set(k, params.get(k));
+      history.replaceState(history.state, "", u); // the id works once; not kept in the address
+      open(); id = back[0]; qrStep();
+    }
   }
 
   // ---------------------------------------------------------- scanning

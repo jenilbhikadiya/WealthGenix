@@ -279,7 +279,7 @@
             <div class="aa-node"><span>CAMS, KFintech</span></div><i></i>
             <div class="aa-node primary"><span>Scan</span></div>
           </div>
-          <p>Fetch every mutual fund you hold, across all fund houses and folios, through MF Central, the platform run jointly by CAMS and KFintech. You approve with an OTP, access is read-only, and nothing can be bought or sold with it.</p>
+          <p>Fetch every mutual fund you hold, across all fund houses and folios, through MF Central, the platform run jointly by CAMS and KFintech. You approve on its own page, access is read-only, and nothing can be bought or sold with it.</p>
           <button class="btn btn-primary btn-lg magnetic" id="aaBtn" type="button">Connect MF Central</button>
         </div>
       </div>
@@ -602,7 +602,7 @@
       </div>
       <ol class="consent-flow">
         <li class="glass reveal" style="--d:0s"><span>1</span><h3>You ask</h3><p>Nothing is fetched until you start a scan.</p></li>
-        <li class="glass reveal" style="--d:.1s"><span>2</span><h3>You approve</h3><!-- mfc-only --><p>MF Central sends an OTP to the mobile linked to your funds and shows what is shared. You approve or reject.</p><!-- /mfc-only --><!-- no-mfc --><p>You choose what to upload or type in, and check every holding before the scan runs.</p><!-- /no-mfc --></li>
+        <li class="glass reveal" style="--d:.1s"><span>2</span><h3>You approve</h3><!-- mfc-only --><p>You approve on MF Central's own page and bring back its QR code. Without it nothing is fetched.</p><!-- /mfc-only --><!-- no-mfc --><p>You choose what to upload or type in, and check every holding before the scan runs.</p><!-- /no-mfc --></li>
         <li class="glass reveal" style="--d:.2s"><span>3</span><!-- mfc-only --><h3>Read-only fetch</h3><p>Encrypted, read-only data. Nobody can buy, sell or redeem with it.</p><!-- /mfc-only --><!-- no-mfc --><h3>Read-only by design</h3><p>Your statement is read inside your browser. Nobody can buy, sell or redeem with it.</p><!-- /no-mfc --></li>
         <li class="glass reveal" style="--d:.3s"><span>4</span><h3>Analysed at NJ</h3><p>The rules engine and NJ's own AI model run on NJ servers in India.</p></li>
         <li class="glass reveal" style="--d:.4s"><span>5</span><h3>You stay in control</h3><p>Delete a saved scan any time. Every scan is deleted after 30 days.</p></li>
@@ -720,13 +720,13 @@
       </div>
 
       <div class="mfc-step" data-step="intro">
-        <span class="mfc-eyebrow">About one minute</span>
+        <span class="mfc-eyebrow">About two minutes</span>
         <h3 id="mfcTitle">Connect MF Central</h3>
         <p class="mfc-sub">Bring in every mutual fund you hold, across all fund houses, apps and folios, and get your free scan straight away.</p>
         <ul class="mfc-perks">
           <li style="--i:0"><span class="mfc-ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span><span><b>All your funds in one place</b><small>CAMS and KFintech folios, fetched together</small></span></li>
           <li style="--i:1"><span class="mfc-ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span><b>Read-only, with your consent</b><small>You approve it. Nothing can be bought, sold or redeemed.</small></span></li>
-          <li style="--i:2"><span class="mfc-ic"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M9 15l2 2 4-4"/></svg></span><span><b>No statements or PDF passwords</b><small>No CAS to download or upload</small></span></li>
+          <li style="--i:2"><span class="mfc-ic"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M9 15l2 2 4-4"/></svg></span><span><b>No statements or PDF passwords</b><small>Just one QR code from MF Central</small></span></li>
         </ul>
         <div class="mfc-btns"><button class="btn btn-ghost" id="mfcSkip" type="button">Skip for now</button><button class="btn btn-primary btn-lg" id="mfcGo" type="button">Connect MF Central</button></div>
       </div>
@@ -746,14 +746,18 @@
           <label>PAN<input id="mfcPan" maxlength="10" autocapitalize="characters" spellcheck="false" placeholder="ABCDE1234F" data-noi18n aria-describedby="mfcError" /></label>
           <label>Mobile registered with your funds<input id="mfcPhone" type="tel" inputmode="numeric" maxlength="14" aria-describedby="mfcError" /></label>
         </div>
-        <div class="mfc-btns"><button class="btn btn-ghost" id="mfcBack" type="button">Back</button><button class="btn btn-primary btn-lg" id="mfcYes" type="submit">Approve &amp; get OTP</button></div>
+        <div class="mfc-btns"><button class="btn btn-ghost" id="mfcBack" type="button">Back</button><button class="btn btn-primary btn-lg" id="mfcYes" type="submit">Approve and continue</button></div>
       </form>
 
-      <form class="mfc-step" data-step="otp" id="mfcOtpForm" autocomplete="off" novalidate hidden>
-        <span class="mfc-eyebrow">Sent by MF Central</span>
-        <h3>Enter the OTP</h3>
-        <p class="mfc-sub" id="mfcSentTo"></p>
-        <input class="mfc-otp" id="mfcOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" aria-label="OTP" aria-describedby="mfcError" />
+      <form class="mfc-step" data-step="qr" id="mfcQrForm" novalidate hidden>
+        <span class="mfc-eyebrow">Your approval</span>
+        <h3>Approve on MF Central</h3>
+        <ol class="mfc-how">
+          <li><span>Open MF Central and approve sharing your funds.</span><a class="btn btn-primary" id="mfcOpen" target="_blank" rel="noopener">Open MF Central</a></li>
+          <li><span>Save the QR code it shows you, as a file or a screenshot.</span></li>
+          <li><span>Upload the QR code here.</span>
+            <label class="mfc-file" id="mfcFile"><input id="mfcQr" type="file" accept="image/*,application/pdf" aria-describedby="mfcError" /><b id="mfcQrName">Choose the QR code</b><small>Image or PDF</small></label></li>
+        </ol>
         <div class="mfc-btns"><button class="btn btn-ghost" id="mfcAgain" type="button">Change details</button><button class="btn btn-primary btn-lg" id="mfcVerify" type="submit">Fetch my funds</button></div>
       </form>
 
