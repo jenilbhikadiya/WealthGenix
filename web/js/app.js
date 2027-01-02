@@ -1500,7 +1500,7 @@
       else if (!on && was && mine) history.replaceState(null, "");
     }
     document.body.classList.toggle("report-mode", on);
-    if (!on && initReportNav.close) initReportNav.close();
+    if (initReportNav.fit) initReportNav.fit();
     $("#navReport").hidden = on || !current;
   }
   function initReportScreen() {
@@ -1544,16 +1544,16 @@
       window.open("https://wa.me/?text=" + encodeURIComponent(`${text} ${url}`), "_blank", "noopener");
     };
   }
-  // Outline of the report, like the one beside a Google Doc. The report opens at
-  // full width; the button slides the outline in with every section, chart and
-  // action and its result. Tapping one scrolls to it, and the part on screen is
-  // marked. Wide screens keep it open beside the report; on smaller ones it is a
-  // drawer that closes after a tap.
+  // Outline of the report, like the one beside a Google Doc. It lists
+  // every section, chart and action with its result. Tapping one scrolls to it,
+  // and the part on screen is marked. Wide screens open the report with the
+  // outline beside it, until the visitor closes it; on smaller ones, where it
+  // would cover the report, it is a drawer that closes after a tap.
   function initReportNav() {
     const body = document.body, nav = $("#repNav"), panel = $("#outline"), btn = $("#outlineBtn");
     const beside = matchMedia("(min-width: 1100px)");
     const SECTIONS = [["repSummary", "Summary"], ["chartsHead", "Charts"], ["rulesCard", "Rule checks"], ["needs", "Family needs"], ["actionsHead", "Top 3 actions"], ["switchBlock", "Better options"], ["partnerCard", "Your advisor"]];
-    let items = [], tick = false, picked = null;
+    let items = [], tick = false, picked = null, closed = false;
     const isOpen = () => body.classList.contains("outline-open");
 
     function setOpen(on, { focus = true } = {}) {
@@ -1617,11 +1617,13 @@
       });
     }
     addEventListener("scroll", () => { if (!tick) { tick = true; requestAnimationFrame(mark); } }, { passive: true });
-    btn.onclick = () => setOpen(!isOpen());
-    $("#outlineClose").onclick = $("#outlineScrim").onclick = () => setOpen(false);
+    btn.onclick = () => { closed = false; setOpen(true); };
+    $("#outlineClose").onclick = $("#outlineScrim").onclick = () => { closed = beside.matches; setOpen(false); };
+    const fit = () => setOpen(body.classList.contains("report-mode") && beside.matches && !closed, { focus: false });
+    beside.addEventListener("change", fit);
     document.addEventListener("keydown", e => { if (e.key === "Escape" && isOpen() && !$(".modal:not([hidden])") && !beside.matches) setOpen(false); });
     initReportNav.build = build;
-    initReportNav.close = () => setOpen(false, { focus: false });
+    initReportNav.fit = fit;
   }
 
   function toast(msg) {
