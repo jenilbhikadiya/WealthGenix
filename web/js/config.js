@@ -99,9 +99,9 @@ window.XRAY_CONFIG = {
 
   // Free NJ partner line shown on every "Contact an NJ partner for free"
   // section and under chat replies when no named partner is assigned yet.
-  // TODO: replace with NJ's real advisor helpline number. While it is a row of
-  // zeros the site shows no "Call now" button.
-  advisorLine: { name: "NJ partner desk", phone: "+910000000000" },
+  // For now one person takes every call (jenil, 2 Jan 2027). With a row of zeros
+  // as the number the site shows no "Call now" button.
+  advisorLine: { name: "Jenil Bhikadiya", phone: "+918238425832" },
 
   // Links in the footer. An empty one is not shown. India's data protection law
   // (DPDP Act) expects a privacy notice and a contact for complaints, so fill
@@ -111,7 +111,9 @@ window.XRAY_CONFIG = {
   // NJ partners shown on the report, by the investor's city. Empty = every report
   // shows the NJ partner desk. One entry per partner:
   //   { name, firm, city, arn: "ARN-...", rating, clients, years, phone: "+91...", whatsapp: "91..." }
-  partners: [],
+  // Only name and phone are needed; what is left out is not shown. The first one
+  // also gets the investors of every city that has no partner here.
+  partners: [{ name: "Jenil Bhikadiya", phone: "+918238425832", whatsapp: "918238425832" }],
 
   // Category median expense ratios (%), used by the cost check.
   categoryTER: {

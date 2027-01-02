@@ -98,7 +98,7 @@ for (const phone of [false, true]) for (const lang of phone ? ["hi"] : ["en", "g
   t("the outline stays beside the report, and closes on a phone", (await p.isVisible("#outline")) === !phone);
   t("the shortcut is marked", (await p.getAttribute('#repNav [data-to="needs"]', "aria-current")) === "true");
   await t.shot("needs");
-  t("no call or WhatsApp button for a placeholder number", (await p.locator('#report a[href^="tel:"], #report a[href*="wa.me"]').count()) === 0);
+  t("every call and WhatsApp button has the number in config.js", await p.evaluate(() => { const l = [...document.querySelectorAll('#report a[href^="tel:"], #report a[href*="wa.me"]')], n = window.XRAY_CONFIG.advisorLine.phone.slice(-10), real = !/0{6}/.test(n); return real ? l.length > 1 && l.every(a => a.href.includes(n)) : !l.length; }));
   await p.evaluate(() => document.querySelector("#njBanner [data-lead]").click());
   t("the contact consent is not ticked for them", !(await p.isChecked("#leadSubmit [type=checkbox]")));
   t("the mobile is filled in from the login", (await p.inputValue("#leadSubmit [name=phone]")) === "9876543210");
@@ -177,7 +177,7 @@ jobs.push(["real visitors", { port: user, query: "?demo=1&api=http://127.0.0.1:9
   await p.fill("#manualForm [name=name]", "Asha"); await p.click("#manualForm [type=submit]"); await p.waitForTimeout(400);
   t("a fund row left empty stops the scan", !(await p.evaluate(() => document.body.classList.contains("report-mode"))));
   await p.selectOption(".h-row [name=kind]", "fd"); await p.fill(".h-row [name=name]", "SBI FD"); await p.fill(".h-row [name=invested]", "100000"); await p.fill(".h-row [name=value]", "120000"); await p.fill(".h-row [name=years]", "3"); await about(p, "#manualForm"); await p.click("#manualForm [type=submit]"); await scanned(p);
-  t("no made-up partner", /partner desk/i.test(await p.innerText("#partnerCard")) && !/Priya|★/.test(await p.innerText("#partnerCard")));
+  t("no made-up partner", /Jenil Bhikadiya/.test(await p.innerText("#partnerCard")) && !/Priya|★|undefined/.test(await p.innerText("#partnerCard")));
   await t.fits("report"); await t.shot("report");
 }]);
 if (process.env.ONLY) jobs = jobs.filter(j => j[0].includes(process.env.ONLY)); // ONLY="scan en" runs one part

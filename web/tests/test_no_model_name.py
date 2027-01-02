@@ -69,6 +69,13 @@ class Scrubbing(unittest.TestCase):
                 self.assertIn(server.LABEL, out)
         self.assertEqual(server.clean_reply("I am Qwen3."), "I am NJ AI.")
 
+    def test_other_models_too_and_shares_stay(self):
+        for raw in ("I am Llama 3.3, trained by Meta.", "I'm ChatGPT, developed by OpenAI.", "I am gpt-oss-120b.", "As Gemma-3-27b I can help.",
+                    "I am DeepSeek-V3, created by DeepSeek.", "I am Claude, made by Anthropic.", "I am Gemini, built by Google."):
+            self.assertNotRegex(server.clean_reply(raw, md=True), r"(?i)llama|gpt|openai|gemma|deepseek|claude|anthropic|gemini|google|\bmeta\b", raw)
+        for keep in ("Google and Meta shares rose.", "Pharma funds made by far the most.", "Phillips Carbon is a stock."):
+            self.assertEqual(server.clean_reply(keep, md=True), keep)
+
     def test_other_text_is_untouched(self):
         for keep in ("Alibaba shares fell 3% today.", "A SIP is a monthly investment.", "Costs are 1.2% vs 0.5%."):
             self.assertEqual(server.clean_reply(keep), keep)
@@ -134,6 +141,47 @@ class EndToEnd(unittest.TestCase):
             self.assertNotRegex(text, LEAK, f"{path} {code}: {text[:200]}")
         code, text = self.call("/api/chat", q)
         self.assertIn("NJ AI", json.loads(text)["reply"])
+
+    def test_the_model_servers_own_error_stays_in_the_terminal(self):
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        import threading
+
+        class Refuses(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                body = b'{"error": {"message": "The model `secret-model-9b` at http://10.1.2.3:8000 does not exist"}}'
+                self.send_response(422)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            do_GET = do_POST
+
+            def log_message(self, *a):
+                pass
+        bad = HTTPServer(("127.0.0.1", 0), Refuses)
+        threading.Thread(target=bad.serve_forever, daemon=True).start()
+        port = free_port()
+        env = {**os.environ, "XRAY_LLM_BASE_URL": f"http://127.0.0.1:{bad.server_port}/v1", "XRAY_LLM_MODEL": "secret-model-9b", "XRAY_TOP_WARM": "0", "XRAY_LIVE_DATA": "0"}
+        p = subprocess.Popen([sys.executable, str(WEB / "server.py"), "--port", str(port)], cwd=WEB, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        old, type(self).sp = self.sp, port
+        try:
+            for _ in range(50):
+                try:
+                    self.call("/api/health")
+                    break
+                except OSError:
+                    time.sleep(0.1)
+            q = {"messages": [{"role": "user", "content": "What is a SIP?"}]}
+            for path, body in (("/api/chat", q), ("/api/chat", {**q, "stream": True}), ("/api/xray", {"analysis": {"investor": {"name": "Riya"}}}),
+                               ("/api/nj/ask", {"role": "partner", "token": "demo-partner-priya", **q}),
+                               ("/api/nj/ask", {"role": "ewealth", "token": "demo-ewealth-meera", **q}), ("/api/health", None)):
+                text = self.call(path, body)[1]
+                self.assertNotRegex(text, r"secret|10\.1\.2\.3|127\.0\.0\.1|XRAY_", path)
+        finally:
+            type(self).sp = old
+            p.terminate()
+            p.wait()
+            bad.shutdown()
 
 
 if __name__ == "__main__":
