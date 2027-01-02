@@ -101,6 +101,7 @@ separate backend later without changing the page:
 | `POST /api/v1/auth/otp` `{mobile}` | sends the OTP by SMS (403 without a gateway, except for the test login) |
 | `POST /api/v1/auth/verify` `{mobile, otp}` | `{token, expiresAt, user}`; 5 wrong tries, OTP valid 5 minutes |
 | `GET /api/v1/auth/me`, `POST /api/v1/auth/logout` | Bearer token |
+| `DELETE /api/v1/auth/me` | deletes the account, its sessions and every saved scan ("Delete my account" in the menu; refused for the shared test login) |
 | `GET /api/v1/scans` | the user's saved scans, newest first |
 | `POST /api/v1/scans/match` `{input}` | the saved scan of this exact portfolio, or `null` |
 | `POST /api/v1/scans` `{input, result, source, lang}` | save (same portfolio = same row, updated) |
@@ -135,7 +136,13 @@ data stays on this server.
    The microphone and sharing need HTTPS, and the per-visitor limits need the visitor's address.
 6. In `js/config.js` fill in `advisorLine.phone` and the real `partners`. While the number is all zeros no call or
    WhatsApp button is shown, and while there are no partners reports show "NJ partner desk".
-7. Collect the call bookings from `leads.jsonl` (`XRAY_LEADS_FILE`), and back up `data/`.
+   Fill in `legal.privacy`, `legal.terms` and `legal.grievance` (links or `mailto:`): the footer shows the ones that
+   are set. Confirm `distributorName` and `njArn`: the footer and the report show them with the line AMFI asks for,
+   "AMFI-registered Mutual Fund Distributor".
+7. Start the server a while before opening the site: the first fund ranking of a day reads about 1,300 schemes and
+   can take 10 minutes or more. Until it is ready, yesterday's ranking is used (`.cache/` must be writable). If most
+   schemes can't be read, no ranking is shown instead of a partial one.
+8. Collect the call bookings from `leads.jsonl` (`XRAY_LEADS_FILE`), and back up `data/`.
 
 What the server does by itself (`webguard.py`): serves only the site's own files (an allowlist, so `.env`, the
 database, the leads and the source are never reachable), sends security headers, compresses text files, limits
