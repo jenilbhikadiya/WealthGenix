@@ -539,10 +539,13 @@
       status: gap <= 0 ? "ontrack" : (!current && !sip) || projected < target * 0.25 ? "improve" : "required" };
   }
   // The scanned holdings as rows the investor can map to needs (key = index in input.holdings).
-  function holdingRows(input, cfg) {
+  // stored: the scan's own holdings. A saved scan can hold a fund that is not loaded
+  // in this visit; it is listed from there instead of going missing.
+  function holdingRows(input, cfg, stored = []) {
     cfg = cfg || root.XRAY_CONFIG;
     return (input.holdings || []).map((h, key) => {
-      const x = normalise(h, cfg);
+      const x = normalise(h, cfg), s = !x && stored.find(r => r.id === h.fund);
+      if (s && h.value > 0) return { key, name: s.name, category: s.category || "", owner: h.owner || "", value: +h.value };
       return x && x.value > 0 ? { key, name: x.f.name, category: x.f.category || x.f.assetClass || "", owner: h.owner || "", value: x.value } : null;
     }).filter(Boolean);
   }

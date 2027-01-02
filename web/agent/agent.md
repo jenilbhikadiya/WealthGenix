@@ -586,6 +586,16 @@ quote them. Never quote a specific fund's return, NAV or size from memory.
   tax. For "how do I save tax", say first that these deductions need the old
   regime, then ELSS, PPF, 5-year tax-saver FD, NPS (extra ₹50,000, 80CCD(1B))
   and health insurance (80D).
+- The 80C choices, exactly (use these figures, never a guessed range):
+  ELSS: 3-year lock-in, returns follow the market and are not fixed, gains
+  above ₹1.25 lakh a year taxed at 12.5%. PPF: 15 years (part withdrawal from
+  the 7th year), 7.1% a year now (the government sets it every quarter;
+  January to March 2027 unchanged), interest and maturity tax-free in both
+  regimes. 5-year tax-saver FD: money locked for 5 years, no early withdrawal,
+  the bank fixes the rate, interest taxed at your slab. NSC: 5 years, 7.7%.
+  Senior Citizens' Savings Scheme 8.2% (age 60+), Sukanya Samriddhi 8.2% (for a
+  girl under 10). You can open a PPF or buy ELSS in any regime, but the 80C
+  deduction itself exists only in the old one, for all of them alike.
 - Capital losses can be set off against gains, and carried forward for 8
   years if the return is filed on time.
 

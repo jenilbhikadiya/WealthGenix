@@ -555,6 +555,9 @@
     const usedElsewhere = (rowKey, id) => needs.filter(n => n.id !== id).reduce((s, n) => s + (+(n.alloc || {})[rowKey] || 0), 0);
     function guessType(name) {
       const s = String(name || "").toLowerCase();
+      // The suggested goal names are offered in the visitor's language.
+      const own = Object.entries({ ...GOAL_NAMES, ...NEED_NAMES }).find(([, n]) => [n, ...(window.I18N.DICT[n] || [])].some(x => x && x.toLowerCase() === s.trim()));
+      if (own && NEED_NAMES[own[0]]) return own[0];
       return /retire/.test(s) ? "retirement" : /home|house|flat/.test(s) ? "house" : /educat|child|college|school/.test(s) ? "education"
         : /wedding|marriage/.test(s) ? "wedding" : /car\b/.test(s) ? "car" : /emergenc/.test(s) ? "emergency" : /wealth/.test(s) ? "wealth" : "other";
     }
@@ -572,7 +575,7 @@
     }
     function reset() {
       if (!current || !$("#needs")) return;
-      rows = E.holdingRows(current.input, CFG);
+      rows = E.holdingRows(current.input, CFG, current.analysis.holdings);
       key = "wg_needs:" + hash(JSON.stringify(rows.map(r => [r.name, Math.round(r.value)])) + "|" + (current.input.sip || 0));
       let saved = null; try { saved = JSON.parse(localStorage.getItem(key) || "null"); } catch (_) {}
       needs = Array.isArray(saved) ? saved : seed();
@@ -1452,7 +1455,7 @@
       const goal = e.target.closest("[data-lead-goal]") && Goal.plan;
       if ((e.target.closest("[data-lead]") && current) || goal) {
         from = goal ? "goal" : "xray";
-        $("#leadTitle").textContent = f("lead.title", { n: t(goal ? goalPartner().name : current.partner.name) });
+        $("#leadTitle").textContent = (goal ? goalPartner() : current.partner).desk ? t("Fix this with an NJ partner") : f("lead.title", { n: t(goal ? goalPartner().name : current.partner.name) });
         $("#leadForm").hidden = false; $("#leadDone").hidden = true;
         fillSlots();
         const ph = $("#leadSubmit [name=phone]"); if (!ph.value && ACC && ACC.user && ACC.user.mobile) ph.value = ACC.user.mobile;
@@ -1848,6 +1851,9 @@
       const head = $("#aiHeadline"); if (head._finish) head._finish();
       $("#aiSummary").style.opacity = 1;
       $$("#charts .c-body").forEach(animateChart); // also the charts they haven't scrolled to yet
+      // Numbers still counting up must not be printed half way.
+      const say = (el, text) => { el._count = null; el.textContent = text; };
+      if (current) { say($("#scoreVal"), current.analysis.score); $$(".goal-bar").forEach(b => say($("span", b), b.dataset.p + "%")); }
     });
     initShare(); initReportNav();
     marketReady = Promise.all([window.XRayData.load().catch(() => {}), aiReady]);

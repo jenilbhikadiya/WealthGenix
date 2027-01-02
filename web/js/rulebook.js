@@ -618,7 +618,7 @@
       "Run the scan with live data for exact figures."),
     R("DAT-02", "Data", "general", "low", "Outdated NAV",
       [["staleCount", ">=", 1]],
-      "{staleCount} fund(s) have a NAV older than 7 days.",
+      "{staleCount} fund(s) have a NAV older than 15 days.",
       "Their returns may be slightly out of date.",
       "Check again once fresh NAVs are available."),
     R("DAT-03", "Data", "cost", "info", "Expense ratio estimated",

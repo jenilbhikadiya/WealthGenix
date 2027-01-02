@@ -99,8 +99,9 @@
   // ---------------------------------------------------------- utilities
   function countUp(el, to, { dur = 1600, prefix = "", suffix = "", format = v => Math.round(v).toLocaleString("en-IN") } = {}) {
     if (reduced) { el.textContent = prefix + format(to) + suffix; return; }
-    const t0 = performance.now(), from = 0;
+    const t0 = performance.now(), from = 0, run = el._count = {}; // a newer count, or the printer, takes over
     (function step(t) {
+      if (el._count !== run) return;
       const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 4);
       el.textContent = prefix + format(from + (to - from) * e) + suffix;
       if (k < 1) requestAnimationFrame(step);

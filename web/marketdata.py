@@ -184,7 +184,7 @@ def scheme(code, keep=True):
         "nj": "nj" in (meta.get("fund_house") or "").lower().split(),
         "nav": last_v,
         "navDate": last_d.isoformat(),
-        "stale": age > 7,
+        "stale": age > BEHIND_DAYS,  # a week alone is normal around holidays
         "cagr1": cagr(1),
         "cagr3": cagr(3),
         "cagr5": cagr(5),
@@ -398,7 +398,13 @@ CATEGORY_KEYS = {
 DEFAULT_GROUPS = ("equity scheme", "hybrid scheme")
 DEFAULT_SKIP = ("arbitrage", "conservative hybrid", "equity savings")
 
-CACHE_VERSION = 2  # 2: rows carry calendar-year (cy) and financial-year (fy) returns
+CACHE_VERSION = 3  # 2: rows carry calendar-year (cy) and financial-year (fy) returns; 3: see BEHIND_DAYS
+# A scheme is left out of the ranking when its last NAV is this many days older
+# than the newest one in the feed (merged or closed). It is compared with the
+# feed, not with today: over long holidays, or when the feed lags, every equity
+# fund is more than a week old, and the ranking used to come out empty.
+BEHIND_DAYS = 15
+MIN_SHARE = 0.6  # with fewer schemes than this read, "the top fund in India" would be a guess
 _top = {"rows": [], "asOf": None, "built": None, "state": "idle", "done": 0, "total": 0, "error": None}
 _top_lock = threading.Lock()
 
@@ -407,6 +413,20 @@ def _get_text(url):
     req = urllib.request.Request(url, headers={"User-Agent": "nj-wealth-xray/1.0"})
     with urllib.request.urlopen(req, timeout=max(TIMEOUT, 30)) as r:
         return r.read().decode("utf-8", "replace")
+
+
+def _twice(read):
+    """One more try after a dropped connection; a few, further apart, when the
+    feed says we ask too fast (HTTP 429)."""
+    for wait in (1, 4, 10):
+        try:
+            return read()
+        except OSError as e:  # includes URLError, HTTPError and timeouts
+            busy = getattr(e, "code", None) == 429
+            time.sleep(wait if busy else 1)
+            if not busy:
+                break
+    return read()
 
 
 def parse_navall(text):
@@ -483,10 +503,12 @@ def _short_cat(sebi):
     return re.sub(r"\s*fund$", "", inner, flags=re.I).strip()
 
 
-def _load_disk():
+def _load_disk(any_day=False):
+    """Today's saved ranking; with any_day also an older one, to answer from while
+    (or when) today's can't be built."""
     try:
         d = json.loads(TOP_CACHE.read_text(encoding="utf-8"))
-        if (d.get("built") == date.today().isoformat() and d.get("rows") and (d.get("asOf") or "") <= date.today().isoformat()
+        if ((any_day or d.get("built") == date.today().isoformat()) and d.get("rows") and (d.get("asOf") or "") <= date.today().isoformat()
                 and d.get("v") == CACHE_VERSION):  # an older cache has no calendar-year returns: rebuild it
             return d  # (a cache built before the future-date fix is rebuilt)
     except Exception:
@@ -506,19 +528,24 @@ def build_top(force=False):
                 return
         _top.update(state="building", done=0, error=None)
     try:
-        catalog = parse_navall(_get_text(NAVALL_URL))
+        failed = []
+        catalog = parse_navall(_twice(lambda: _get_text(NAVALL_URL)))
         wanted = [r for r in catalog if any(_in_category(r, c) for c in [None, *CATEGORY_KEYS])]
         _top["total"] = len(wanted)
 
         def one(r):
             try:
-                s = scheme(r["code"], keep=False)
-                if s.get("stale"):
-                    return None
+                s = _twice(lambda: scheme(r["code"], keep=False))
                 return {**r, "category": _short_cat(r["sebiCategory"]), "navDate": s["navDate"],
                         "cagr1": s["cagr1"], "cagr3": s["cagr3"], "cagr5": s["cagr5"],
                         "cy": s.get("cy") or {}, "fy": s.get("fy") or {}}
+            except json.JSONDecodeError:  # an error page instead of data
+                failed.append(r["code"])
+                return None
+            except ValueError:  # no usable NAV history: a brand new scheme
+                return None
             except Exception:
+                failed.append(r["code"])
                 return None
             finally:
                 _top["done"] += 1
@@ -527,6 +554,10 @@ def build_top(force=False):
             rows = [x for x in ex.map(one, wanted) if x]
         if not rows:
             raise RuntimeError("no scheme returns could be read")
+        if len(failed) > (1 - MIN_SHARE) * len(wanted):
+            raise RuntimeError(f"only {len(wanted) - len(failed)} of {len(wanted)} schemes could be read")
+        last = (date.fromisoformat(max(r["navDate"] for r in rows)) - timedelta(days=BEHIND_DAYS)).isoformat()
+        rows = [r for r in rows if r["navDate"] >= last]
         out = {"rows": rows, "asOf": max(r["navDate"] for r in rows), "built": date.today().isoformat(), "v": CACHE_VERSION}
         _top.update(out, state="ready")
         try:
@@ -543,7 +574,7 @@ def warm_top():
     last attempt failed less than 5 minutes ago)."""
     if _top["state"] == "building" or (_top["state"] == "ready" and _top.get("built") == date.today().isoformat()):
         return
-    if _top["state"] == "error" and time.time() - _top.get("failedAt", 0) < 300:
+    if time.time() - _top.get("failedAt", 0) < 300:
         return
     threading.Thread(target=build_top, daemon=True).start()
 
@@ -568,10 +599,13 @@ def top(period=3, n=10, category=None, year=None, fy=False, order="best"):
     period = period if period in (1, 3, 5) else 3
     n = max(1, min(int(n or 10), 25))
     if _top["state"] != "ready":
-        disk = _load_disk()
-        if disk:
+        disk = _load_disk() or (_load_disk(any_day=True) if not _top["rows"] else None)
+        if disk and disk["built"] == date.today().isoformat():
             _top.update(disk, state="ready")
-        else:
+        elif disk:
+            _top.update(rows=disk["rows"], asOf=disk["asOf"], built=disk["built"])  # an earlier day's, until today's is ready
+            warm_top()
+        elif not _top["rows"]:
             warm_top()
             return {"state": _top["state"], "done": _top["done"], "total": _top["total"], "error": _top["error"]}
     if _top.get("built") != date.today().isoformat():
@@ -595,6 +629,8 @@ def top(period=3, n=10, category=None, year=None, fy=False, order="best"):
         get = lambda r: r.get(key)  # noqa: E731
     pool = [r for r in _top["rows"] if _in_category(r, category) and get(r) is not None]
     pool.sort(key=get, reverse=order != "worst")
+    if pool and not year:
+        out["asOf"] = max(r["navDate"] for r in pool)  # liquid funds have a NAV on holidays too, equity funds don't
     out.update(total=len(pool), list=[
         {"code": r["code"], "name": r["name"], "amc": r["amc"], "category": r["category"], "ret": get(r),
          "cagr1": r.get("cagr1"), "cagr3": r.get("cagr3"), "cagr5": r.get("cagr5"), "navDate": r.get("navDate")} for r in pool[:n]])
