@@ -89,10 +89,11 @@
   function loadPicks() {
     if (OFFLINE) return Promise.resolve(CFG.marketPicks);
     if (picksPromise) return picksPromise;
-    const cats = Object.keys(CFG.categoryTER);
+    // Sector and theme funds are no swap for one another (pharma for IT), so none is named.
+    const cats = Object.keys(CFG.categoryTER).filter(c => c !== "Thematic");
     picksPromise = Promise.all(cats.map(async cat => {
       try {
-        const r = await get(`api/funds/top?period=3&n=1&category=${encodeURIComponent(cat)}`, {}, 8000);
+        const r = await get(`api/funds/top?period=3&n=1&category=${encodeURIComponent(cat === "Index" ? "Nifty 50" : cat)}`, {}, 8000);
         if (!r.ok) return;
         const j = await r.json();
         const s = j.state === "ready" && j.list && j.list[0];

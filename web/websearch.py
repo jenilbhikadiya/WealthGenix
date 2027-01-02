@@ -340,7 +340,7 @@ NO_LIVE_AUM = ("\nNO LIVE AUM DATA: this question asks for fund sizes (AUM) and 
                "first sentence. Do NOT list schemes or fund houses as the largest, and give no AUM figures from memory: they "
                "change every month. Then, as a short '- ' list, say where to check: AMFI's monthly AUM data (amfiindia.com), "
                "each scheme's latest factsheet, and that the user can ask here for the top funds by 1, 3 or 5-year return. "
-               "End with: contact an NJ advisor for free to compare any scheme's size, cost and returns.")
+               "End with: contact an NJ partner for free to compare any scheme's size, cost and returns.")
 
 
 def domain(url: str) -> str:

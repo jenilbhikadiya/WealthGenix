@@ -90,6 +90,10 @@
     if (!s) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     requestAnimationFrame(() => s.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }));
+    // Unlocking the section and the saved scans above it move the page: land again if they did.
+    let moved = false; const stop = () => { moved = true; };
+    ["wheel", "touchstart", "keydown"].forEach(ev => addEventListener(ev, stop, { once: true, passive: true }));
+    setTimeout(() => { if (!moved && !document.body.classList.contains("report-mode") && Math.abs(s.getBoundingClientRect().top) > 60) s.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); }, 900);
   }
   /** Go to the scan section, asking for the login first when needed. */
   function goScan() {
@@ -223,6 +227,23 @@
     btn.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute("aria-expanded", String(!menu.hidden)); };
     document.addEventListener("click", e => { if (!menu.hidden && !e.target.closest("#acctWrap")) { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); } });
     $("#acctScans").onclick = () => { menu.hidden = true; showHistory(); };
+    const del = $("#acctDelete");
+    del.onclick = async () => { // two taps, like deleting one scan
+      if (!del.classList.contains("confirm")) {
+        del.classList.add("confirm"); del.textContent = t("Delete account and all scans?");
+        setTimeout(() => { del.classList.remove("confirm"); del.textContent = t("Delete my account"); }, 5000);
+        return;
+      }
+      del.disabled = true;
+      try {
+        await api("/auth/me", { method: "DELETE", timeout: 10000 });
+        menu.hidden = true; signedOut();
+        try { Object.keys(localStorage).filter(k => /^wg_needs|^xray_needs/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (_) {}
+        document.dispatchEvent(new CustomEvent("wg:logout"));
+        document.dispatchEvent(new CustomEvent("wg:deleted"));
+      } catch (e) { del.textContent = t(e.status === 0 ? "Can't reach the WealthGenix server right now." : e.message); }
+      finally { del.disabled = false; }
+    };
     $("#acctLogout").onclick = async () => {
       menu.hidden = true;
       try { await api("/auth/logout", { method: "POST", timeout: 4000 }); } catch (_) {}
@@ -278,6 +299,10 @@
       $("#historyRetry").onclick = refresh;
     }
   }
+  function trend(s) { // points up or down since the same person's scan before this one
+    const p = older(s.title, s.id, s.createdAt), d = p && s.score != null && p.score != null ? s.score - p.score : 0;
+    return d ? `<span class="si-trend ${d > 0 ? "up" : "down"}">${esc(f(d > 0 ? "scan.up" : "scan.down", { n: Math.abs(d) }))}</span>` : "";
+  }
   function draw() {
     const list = $("#historyList");
     if (!scans.length) {
@@ -290,7 +315,7 @@
         <span>
           <span class="si-src">${esc(t(SOURCES[s.source] || SOURCES.other))}</span>
           <h3>${esc(s.title || t("My portfolio"))}</h3>
-          <span class="si-meta"><span>₹${fmtINR(s.value)}</span><span>${esc(f("n.holdings", { n: s.holdings || 0 }))}</span><span>${esc(when(s.createdAt))}</span></span>
+          <span class="si-meta">${trend(s)}<span>₹${fmtINR(s.value)}</span><span>${esc(f("n.holdings", { n: s.holdings || 0 }))}</span><span>${esc(when(s.createdAt))}</span></span>
         </span>
         <button type="button" class="si-del" data-del="${esc(s.id)}" aria-label="${esc(t("Delete this scan"))}" title="${esc(t("Delete this scan"))}">×</button>
       </div>`).join("");
@@ -333,6 +358,20 @@
       return s;
     } catch (e) { console.warn("[WealthGenix] scan not saved", e); return null; }
   }
+  /** The newest saved scan with its input, or null. */
+  async function last() {
+    if (!active) return null;
+    if (!scans.length) try { scans = (await api("/scans", { timeout: 4000 })).scans || []; } catch (_) { return null; }
+    return scans.length ? load(scans[0].id) : null;
+  }
+  /** The full scan of the same person just before this one, or null. */
+  const older = (title, id, at) => scans.find(s => s.id !== id && (s.title || "") === (title || "") && (!at || s.createdAt < at));
+  async function previous(title, id, at) {
+    if (!active) return null;
+    if (!scans.length) scans = (await api("/scans", { timeout: 4000 })).scans || [];
+    const s = older(title, id, at);
+    return s ? load(s.id) : null;
+  }
   async function load(id) { return api("/scans/" + encodeURIComponent(id), { timeout: 10000 }); }
 
   async function boot() {
@@ -359,7 +398,7 @@
   }
 
   root.WGAccount = {
-    boot, goScan, ready: () => ready, match, save, load, refresh, showHistory,
+    boot, goScan, ready: () => ready, match, save, load, last, previous, refresh, showHistory,
     get active() { return active; }, get base() { return BASE; }, get user() { return session && session.user; },
     set onOpen(fn) { onOpen = fn; },
   };

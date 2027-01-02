@@ -213,7 +213,7 @@ To add a rule, add one line to `web/js/rulebook.js`, run this script and `node b
 | ID | Severity | Rule | Fires when | Finding | Why it matters | Next step | Fires for |
 |---|---|---|---|---|---|---|---|
 | DAT-01 | info | Illustrative figures | `illustrative == true` | Some figures in this scan are illustrative, not live market data. | Treat the numbers as an example of what the scan finds. | Run the scan with live data for exact figures. | Riya, Arjun, Meera, Vikram |
-| DAT-02 | low | Outdated NAV | `staleCount >= 1` | {staleCount} fund(s) have a NAV older than 7 days. | Their returns may be slightly out of date. | Check again once fresh NAVs are available. |  |
+| DAT-02 | low | Outdated NAV | `staleCount >= 1` | {staleCount} fund(s) have a NAV older than 15 days. | Their returns may be slightly out of date. | Check again once fresh NAVs are available. |  |
 | DAT-03 | info | Expense ratio estimated | for each item in `funds`: `terKnown == false` | We used the category median expense ratio for {name}. | The fund's actual cost may be higher or lower. | Check the latest factsheet for the exact figure. |  |
 | DAT-04 | info | Holdings not known | for each item in `funds`: `hasTop == false` and `equity >= 0.65` | We do not have {name}'s top holdings, so overlap may be understated. | Overlap is measured from each fund's published top-10 holdings. | Check its factsheet for the stocks it holds. |  |
 

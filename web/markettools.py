@@ -22,6 +22,7 @@ import marketdata
 CATEGORIES = list(marketdata.CATEGORY_KEYS)
 # Loose words -> category (checked in order, longest first).
 CAT_WORDS = [
+    (r"nifty\s*-?\s*(50\s*)?(index\s*)?(mutual\s*)?(funds?|schemes?)\b", "Nifty 50"),
     (r"large\s*(&|and)\s*mid\s*-?\s*cap", "Large & Mid Cap"), (r"large\s*-?\s*cap|bluechip|blue chip", "Large Cap"),
     (r"mid\s*-?\s*cap", "Mid Cap"), (r"small\s*-?\s*cap", "Small Cap"), (r"flexi\s*-?\s*cap", "Flexi Cap"),
     (r"multi\s*-?\s*cap", "Multi Cap"), (r"multi\s*-?\s*asset", "Multi Asset"), (r"\bfocused\b", "Focused"),

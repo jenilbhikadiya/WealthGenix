@@ -11,9 +11,8 @@
   <meta property="og:description" content="One score out of 100 and the top 3 fixes for your mutual funds, stocks, bonds, FDs and gold." />
   <meta property="og:site_name" content="NJ WealthGenix" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Noto+Sans+Gujarati:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" href="assets/fonts/red-hat-display-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="css/fonts.css" />
   <link rel="stylesheet" href="css/styles.css" />
   <script src="js/flavor.js"></script>
   <script src="js/roles.js"></script>
@@ -29,6 +28,7 @@
   <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png" />
 </head>
 <body>
+  <noscript><p class="noscript">WealthGenix needs JavaScript. Please turn it on in your browser settings and load this page again.</p></noscript>
   <div class="progress-bar" id="scrollProgress"></div>
 
   <!-- ============================== NAV ============================== -->
@@ -64,6 +64,7 @@
           <span class="acct-mobile" id="acctMobile" data-noi18n></span>
           <button type="button" id="acctScans">My scans</button>
           <button type="button" id="acctLogout">Log out</button>
+          <button type="button" class="acct-del" id="acctDelete">Delete my account</button>
         </div>
       </div>
       <!-- nj-only --><span class="ai-pill" id="aiPill"><i></i><span>Checking AI…</span></span><!-- /nj-only -->
@@ -187,7 +188,7 @@
         <article class="step reveal" style="--d:0s"><span class="step-n">01</span><h3>Connect</h3><!-- mfc-only --><p>Link your mutual funds through MF Central with your consent, or type them in.</p><!-- /mfc-only --><!-- no-mfc --><p>Upload your CAS statement, read inside your browser, or type your holdings in.</p><!-- /no-mfc --></article>
         <article class="step reveal" style="--d:.12s"><span class="step-n">02</span><h3>Scan</h3><p>Our rules engine checks cost, overlap, returns, allocation and goal gap.</p></article>
         <article class="step reveal" style="--d:.24s"><span class="step-n">03</span><h3>Understand</h3><p>NJ's on-prem AI explains every finding in plain language, with a score out of 100.</p></article>
-        <article class="step reveal" style="--d:.36s"><span class="step-n">04</span><h3>Fix</h3><p>Act on the top 3 fixes with an NJ advisor, who helps you invest in the right schemes.</p></article>
+        <article class="step reveal" style="--d:.36s"><span class="step-n">04</span><h3>Fix</h3><p>Act on the top 3 fixes with an NJ partner, who helps you invest in the right schemes.</p></article>
       </div>
     </section>
 
@@ -228,16 +229,17 @@
         <form class="manual glass" id="manualForm" autocomplete="off">
           <div class="form-grid">
             <label>Your name<input name="name" required value="" placeholder="Your name" /></label>
-            <label>Age<input name="age" type="number" min="18" max="90" required value="32" /></label>
+            <label>Age<input name="age" type="number" min="18" max="90" required placeholder="e.g. 32" /></label>
             <label>City<input name="city" value="" placeholder="e.g. Surat" /></label>
-            <label>Monthly SIP (₹)<input name="sip" type="number" min="0" step="any" value="20000" /></label>
-            <label>Goal<input name="goalName" value="Child's education" /></label>
-            <label>Goal amount (₹)<input name="goalAmount" type="number" required min="10000" step="any" value="3000000" /></label>
-            <label>Years to goal<input name="goalYears" type="number" required min="1" max="40" value="8" /></label>
+            <label>Monthly SIP (₹)<input name="sip" type="number" min="0" step="any" placeholder="0 if none" /></label>
+            <label>Goal<input name="goalName" maxlength="60" list="goalNames" required placeholder="e.g. Child's education" /></label>
+            <label>Goal amount (₹)<input name="goalAmount" type="number" required min="10000" step="any" placeholder="e.g. 3000000" /></label>
+            <label>Years to goal<input name="goalYears" type="number" required min="1" max="40" step="any" placeholder="e.g. 8" /></label>
             <label>Tax slab (%)<select name="taxSlab"><option>0</option><option>5</option><option>10</option><option>20</option><option selected>30</option></select></label>
             <label>Tax regime<select name="taxRegime"><option value="new" selected>New regime</option><option value="old">Old regime</option></select></label>
-            <label>80C already used (₹)<input name="used80C" type="number" min="0" max="150000" step="any" value="50000" /></label>
+            <label data-old-regime hidden>80C already used (₹)<input name="used80C" type="number" min="0" max="150000" step="any" placeholder="0 if none" /></label>
           </div>
+          <datalist id="goalNames"></datalist>
           <div class="live-search" id="liveSearch">
             <label>Add any real fund (live AMFI data)<input id="fundSearch" placeholder="Type a scheme name, e.g. Parag Parikh Flexi Cap" autocomplete="off" /></label>
             <ul class="ls-results" id="fundResults" hidden></ul>
@@ -333,6 +335,7 @@
           
           <button class="btn btn-ghost btn-sm" id="pdfBtn"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>PDF</button>
           <button class="btn btn-ghost btn-sm" id="shareBtn" title="Shares your score only, never your holdings"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4M8.6 13.4l6.8 4"/></svg>Share score</button>
+          <button class="btn btn-ghost btn-sm" id="editBtn" title="Change amounts or add holdings, then scan again">Update and rescan</button>
           <button class="btn btn-ghost btn-sm" id="againBtn">New scan</button>
         </div>
       </div>
@@ -369,6 +372,7 @@
         </div>
       </div>
 
+      <div class="glass since-card" id="sinceCard" data-noi18n hidden></div>
       <div class="nj-banner" id="njBanner"></div>
 
 
@@ -377,6 +381,15 @@
         <div class="mix-bar" id="mixBar"></div>
         <div class="mix-legend" id="mixLegend"></div>
       </div>
+
+      <section class="glass hold-card" id="holdCard" aria-labelledby="holdTitle" hidden>
+        <div class="rules-head">
+          <div><h3 class="rules-h" id="holdTitle">Your holdings</h3><small id="holdSub" data-noi18n></small></div>
+          <button type="button" class="btn btn-ghost btn-sm" id="holdCsv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download CSV</button>
+        </div>
+        <div class="hold-table" id="holdTable" data-noi18n></div>
+        <button type="button" class="link-btn" id="holdMore" data-noi18n hidden></button>
+      </section>
 
       <div class="charts-head" id="chartsHead">
         <h3 class="sub-h">Your scan in charts</h3>
@@ -461,7 +474,7 @@
         <details class="needs-notes">
           <summary>Important notes and disclosures</summary>
           <p><b>Methodology.</b> Target = cost today grown by the inflation you set, up to the target date. Retirement target = the money needed at retirement to pay your monthly expenses, rising with inflation, until your life expectancy, from a kitty earning the return you set. Emergency fund = monthly expenses × months of cover, kept liquid with no growth assumed. Life cover need = yearly expenses × years to cover + loans + money for life goals, less your existing cover and the investments mapped to it. Projected value = the mapped investments and monthly SIP growing at the expected return. Extra SIP or lump sum = what closes the gap by the target date at the same return.</p>
-          <p><b>Disclaimer.</b> These are illustrations from the numbers you entered and the investments in this scan, not advice or guaranteed returns. Mutual fund investments are subject to market risks; read all scheme related documents carefully. Talk to a registered NJ advisor before you invest.</p>
+          <p><b>Disclaimer.</b> These are illustrations from the numbers you entered and the investments in this scan, not advice or guaranteed returns. Mutual fund investments are subject to market risks; read all scheme related documents carefully. Talk to a registered NJ partner before you invest.</p>
         </details>
       </section>
 
@@ -471,7 +484,7 @@
       <ol class="actions" id="actions"></ol>
 
       <div id="switchBlock">
-        <h3 class="sub-h">Better options to discuss with an NJ advisor</h3>
+        <h3 class="sub-h">Better options to discuss with an NJ partner</h3>
         <div class="switch-grid" id="switchGrid"></div>
       </div>
       <div class="advisor-slot" data-advisor="switch"></div>
@@ -481,9 +494,9 @@
         <div class="app-card glass">
           <div class="phone"><div class="phone-notch"></div><div class="phone-screen"><div class="ps-logo">NJ Wealth</div><div class="ps-line w80"></div><div class="ps-line w60"></div><div class="ps-chart"><svg viewBox="0 0 100 40"><path d="M0 34 L15 28 L30 30 L45 20 L60 22 L75 12 L100 6"/></svg></div><div class="ps-btn">Invest</div></div></div>
           <div>
-            <h3>Invest with an NJ advisor</h3>
+            <h3>Invest with an NJ partner</h3>
             <p class="muted">Your partner helps you start a SIP, switch funds and keep everything on track.</p>
-            <div class="store-btns"><button type="button" class="btn btn-primary magnetic" data-lead>Contact an NJ advisor for free</button></div>
+            <div class="store-btns"><button type="button" class="btn btn-primary magnetic" data-lead>Contact an NJ partner for free</button></div>
           </div>
         </div>
       </div>
@@ -504,6 +517,7 @@
       <div class="sources glass" id="sources"></div>
 
       <p class="disclaimer">Insights, not advice. This scan is an automated, educational analysis based on the information you provided and illustrative data. It is not investment advice or a recommendation to buy or sell any security. Mutual fund investments are subject to market risks; read all scheme-related documents carefully. Past performance is not indicative of future returns. Specific recommendations are provided only by an AMFI-registered NJ partner (mutual fund distributor).</p>
+      <p class="disclaimer mfd-line" data-noi18n hidden></p>
     </section>
 
     <!-- nj-only -->
@@ -522,7 +536,7 @@
           <ul>
             <li>Leads with the money leaks: fees, overlap, funds trailing the Nifty 50</li>
             <li>Puts a better option next to each weak holding, from any fund house: a stronger scheme by live AMFI data, AAA bonds or FDs, IPOs</li>
-            <li><b>Contact an NJ advisor for free</b> button on every idea</li>
+            <li><b>Contact an NJ partner for free</b> button on every idea</li>
             <li>One-tap free call with a named NJ partner</li>
           </ul>
           <div class="lane-out"><small>Outcome for NJ</small><b>New client + new AUM</b></div>
@@ -533,7 +547,7 @@
           <ul>
             <li>Credits the NJ funds that are working</li>
             <li>Shows what the rest of the portfolio is costing</li>
-            <li>Suggests better schemes from any fund house, to act on with an NJ advisor</li>
+            <li>Suggests better schemes from any fund house, to act on with an NJ partner</li>
             <li>Partner gets the exact switch list before the call</li>
           </ul>
           <div class="lane-out"><small>Outcome for NJ</small><b>AUM moved to NJ</b></div>
@@ -614,12 +628,12 @@
         <h2>Questions before you <span class="grad">scan</span></h2>
       </div>
       <div class="faq-list reveal">
-        <details class="glass"><summary>Is the scan really free?</summary><p>Yes. The scan, the report and the call with an NJ advisor are free, and you don't have to invest anything.</p></details>
+        <details class="glass"><summary>Is the scan really free?</summary><p>Yes. The scan, the report and the call with an NJ partner are free, and you don't have to invest anything.</p></details>
         <details class="glass"><summary>What do I need for a scan?</summary><p>Your Consolidated Account Statement (CAS) from CAMS, KFintech, NSDL or CDSL, or just the names and amounts of what you hold. FDs, bonds, stocks and gold can be typed in.</p></details>
         <details class="glass"><summary>Is my statement uploaded anywhere?</summary><p>No. The PDF is read inside your browser. Only the holdings go to NJ's server, to write your report and save your scan.</p></details>
         <details class="glass"><summary>How is my score worked out?</summary><p>You start at 100. Points come off for high costs, overlapping funds, weak returns, a mix that doesn't suit your goal, and a goal you are not on track for. The report shows the points kept in each check.</p></details>
         <details class="glass"><summary>How long is my data kept?</summary><p>30 days. After that your saved scans are deleted. You can delete a scan yourself at any time from your previous scans.</p></details>
-        <details class="glass"><summary>Will WealthGenix tell me what to buy or sell?</summary><p>No. The scan is educational. Specific recommendations come only from an AMFI-registered NJ advisor, after talking to you.</p></details>
+        <details class="glass"><summary>Will WealthGenix tell me what to buy or sell?</summary><p>No. The scan is educational. Specific recommendations come only from an AMFI-registered NJ partner, after talking to you.</p></details>
       </div>
     </section>
   </main>
@@ -648,6 +662,8 @@
       </div>
     </div>
     <div class="foot-bottom">
+      <p class="foot-legal" id="footLegal" hidden></p>
+      <p class="mfd-line" data-noi18n hidden></p>
       <p>Insights, not advice. Figures marked Illustrative are sample data, not live market data.</p>
       <p class="muted">Mutual fund investments are subject to market risks, read all scheme related documents carefully.</p>
     </div>
@@ -756,6 +772,28 @@
   <!-- /mfc-only -->
 
   <!-- ============================== LEAD MODAL ============================== -->
+  <!-- A statement says what you own, not your age or your goal: asked here before the scan. Filled and read by app.js (About). -->
+  <div class="modal" id="aboutModal" hidden>
+    <div class="modal-card glass about-card" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+      <button class="modal-x" data-about-close type="button" aria-label="Close">×</button>
+      <h3 id="aboutTitle">Two things your statement doesn't say</h3>
+      <p class="muted" id="aboutSub">Your age and your goal decide how much risk suits you, so the score needs them.</p>
+      <form id="aboutForm" autocomplete="off">
+        <div class="about-grid">
+          <label>Age<input name="age" type="number" min="18" max="90" required placeholder="e.g. 32" /></label>
+          <label>Monthly SIP (₹)<input name="sip" type="number" min="0" step="any" placeholder="0 if none" /></label>
+          <label class="wide">Goal<input name="goalName" maxlength="60" list="goalNames" required placeholder="e.g. Child's education" /></label>
+          <label>Goal amount (₹)<input name="goalAmount" type="number" required min="10000" step="any" placeholder="e.g. 3000000" /></label>
+          <label>Years to goal<input name="goalYears" type="number" required min="1" max="40" step="any" placeholder="e.g. 8" /></label>
+          <label>Tax slab (%)<select name="taxSlab"><option>0</option><option>5</option><option>10</option><option>20</option><option selected>30</option></select></label>
+          <label>Tax regime<select name="taxRegime"><option value="new" selected>New regime</option><option value="old">Old regime</option></select></label>
+          <label class="wide" data-old-regime hidden>80C already used (₹)<input name="used80C" type="number" min="0" max="150000" step="any" placeholder="0 if none" /></label>
+        </div>
+        <button class="btn btn-primary btn-lg" type="submit">See my scan</button>
+      </form>
+    </div>
+  </div>
+
   <div class="modal" id="leadModal" hidden>
     <div class="modal-card glass" role="dialog" aria-modal="true" aria-labelledby="leadTitle">
       <button class="modal-x" data-close aria-label="Close">×</button>
@@ -820,6 +858,7 @@
   <script src="js/rulebook-hi.js"></script>
   <script src="js/rulebook-gu.js"></script>
   <script src="js/rules.js"></script>
+  <script src="js/holdings.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/data.js"></script>
   <script src="js/growth.js"></script>

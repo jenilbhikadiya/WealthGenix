@@ -300,6 +300,14 @@ class Store:
             raise ApiError(401, "Session expired. Log in again")
         return {"id": r["id"], "mobile": r["mobile"], "masked": mask(r["mobile"]), "name": r["name"]}
 
+    def forget(self, user):
+        """Delete the user with every session and saved scan (ON DELETE CASCADE)."""
+        if user["mobile"] == self.demo_mobile:  # the test login is shared: clear nothing other testers use
+            raise ApiError(403, "The test login can't be deleted")
+        with self.db() as c:
+            c.execute("DELETE FROM app_user WHERE id = ?", (user["id"],))
+        return {"ok": True}
+
     def logout(self, authorization):
         token = self._token(authorization)
         with self.db() as c:
@@ -420,6 +428,8 @@ class Store:
                     return 200, self.verify(body.get("mobile"), body.get("otp"))
                 if method == "GET" and op == "me":
                     return 200, {"user": self.require(authorization)}
+                if method == "DELETE" and op == "me":
+                    return 200, self.forget(self.require(authorization))
                 if method == "POST" and op == "logout":
                     return 200, self.logout(authorization)
                 return 404, {"error": "not found"}

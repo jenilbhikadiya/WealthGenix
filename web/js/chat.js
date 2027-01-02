@@ -326,7 +326,7 @@
       }
       R().setState("happy");
       if (root.XRayVoice) root.XRayVoice.answered("general", cur.raw.trim()); // asked by voice: read it out
-      // A reply that suggests an NJ advisor gets direct actions: call the
+      // A reply that suggests an NJ partner gets direct actions: call the
       // advisor now (their number) or book a free call.
       const adv = root.NJAdvisor && root.NJAdvisor.contact();
       if (adv && /\b(advis[oe]r|partner)s?\b|सलाहकार|पार्टनर|સલાહકાર|પાર્ટનર/i.test(cur.m.textContent)) {

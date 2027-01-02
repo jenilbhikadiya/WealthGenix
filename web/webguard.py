@@ -101,7 +101,7 @@ def security_headers(html=None, backend="", https=False):
         connect = " ".join(filter(None, ["'self'", backend]))
         out["Content-Security-Policy"] = "; ".join([
             "default-src 'self'", "script-src 'self' " + " ".join(inline_hashes(html)),
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src 'self' data: https://fonts.gstatic.com",
+            "style-src 'self' 'unsafe-inline'", "font-src 'self' data:",
             "img-src 'self' data: blob:", "media-src 'self' data: blob:", "worker-src 'self' blob:", "connect-src " + connect,
             "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors " + frames])
     return out
