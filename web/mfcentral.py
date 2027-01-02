@@ -670,10 +670,10 @@ def main(argv):
     if argv[:1] == ["lock"]:
         found = lock_keys_folder()
         password = getpass("Password (long and random, the file may be public; the present one keeps the other values): ") if found else ""
-        if len(password.strip()) < 20 or password != getpass("Again: "):
-            return print("Nothing locked: needs keys/uat.env or keys/site.env, and the same password twice, 20 characters or more") or 1
-        if LOCK.is_file():
-            found = {**(unlock(LOCK.read_text(encoding="utf-8"), password) or {}), **found}
+        old = unlock(LOCK.read_text(encoding="utf-8"), password) if password.strip() and LOCK.is_file() else None
+        if (old is None and len(password.strip()) < 20) or password != getpass("Again: "):
+            return print("Nothing locked: needs keys/uat.env or keys/site.env, and the same password twice: the present one, or a new one of 20 characters or more") or 1
+        found = {**(old or {}), **found}
         LOCK.write_text(lock(found, password), encoding="utf-8")
         return print(f"ok  {LOCK.name} holds {', '.join(found)}; now delete the keys folder") or 0
     if argv[:1] not in (["check"], ["try"]):
