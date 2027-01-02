@@ -1,0 +1,15 @@
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preload" href="assets/fonts/red-hat-display-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="css/fonts.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="js/flavor.js"></script>
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search), l = q.get("lang");
+      try { l = l || localStorage.getItem("xray_lang"); } catch (e) {}
+      if (l === "hi" || l === "gu") document.documentElement.setAttribute("lang", l);
+    })();
+  </script>
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/brand/ewealth-icon.png" />
+  <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png" />

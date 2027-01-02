@@ -1,0 +1,29 @@
+  <div class="modal" id="leadModal" hidden>
+    <div class="modal-card glass" role="dialog" aria-modal="true" aria-labelledby="leadTitle">
+      <button class="modal-x" data-close aria-label="Close">×</button>
+      <div class="lead-step" id="leadForm">
+        <span class="eyebrow">Free 15-minute call</span>
+        <h3 id="leadTitle" data-noi18n>Fix this with your NJ partner</h3>
+        <p class="muted">Your scan findings are shared with the partner so the call starts where the report ends.</p>
+        <form id="leadSubmit">
+          <label>Name<input name="name" required maxlength="80" autocomplete="name" /></label>
+          <label>Mobile<input name="phone" required inputmode="numeric" type="tel" autocomplete="tel-national" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="10-digit mobile" /></label>
+          <label>Best time<select name="slot"><option>Today, 6–8 PM</option><option>Tomorrow, 10 AM–12 PM</option><option>Tomorrow, 4–6 PM</option><option>This weekend</option></select></label>
+          <label class="check"><input type="checkbox" required /> I agree to be contacted by an NJ partner about my scan.</label>
+          <button class="btn btn-primary btn-lg magnetic">Book my call</button>
+        </form>
+      </div>
+      <div class="lead-step" id="leadDone" hidden>
+        <div class="done-check"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg></div>
+        <h3>Call booked</h3>
+        <p class="muted" id="leadDoneText"></p>
+        <!-- nj-only -->
+        <div class="partner-app">
+          <div class="pa-head"><span>NJ Partner app</span><em>New lead · just now</em></div>
+          <div class="pa-body" id="leadCard"></div>
+        </div>
+        <!-- /nj-only -->
+        <button class="btn btn-ghost" data-close>Back to my report</button>
+      </div>
+    </div>
+  </div>

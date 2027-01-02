@@ -1,0 +1,16 @@
+      <div class="panel" data-panel="cas">
+        <div class="cas glass">
+          <label class="drop" id="casDrop">
+            <input type="file" id="casFile" accept="application/pdf,.pdf,application/zip,application/x-zip-compressed,.zip" multiple />
+            <svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3"/></svg>
+            <b id="casDropText">Drop your statement PDFs or a .zip here, or click to choose</b>
+            <small>Consolidated Account Statement from CAMS, KFintech, NSDL or CDSL. Add several PDFs or one .zip.</small>
+          </label>
+          <div class="cas-row">
+            <input id="casPass" type="password" autocomplete="off" placeholder="PDF password (usually your PAN in capitals)" />
+            <button class="btn btn-primary magnetic" id="casRead" type="button">Read statement</button>
+          </div>
+          <p class="cas-privacy"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>Read inside your browser. The PDF is never uploaded.</p>
+          <div class="cas-result" id="casResult" hidden></div>
+        </div>
+      </div>

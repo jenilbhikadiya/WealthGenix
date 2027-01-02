@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en" data-role="general">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>NJ WealthGenix: free AI portfolio health check</title>
+  <meta name="description" content="A free AI health check for your whole portfolio: mutual funds, stocks, IPOs, bonds, FDs and gold." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="NJ WealthGenix: free AI portfolio health check" />
+  <meta property="og:description" content="One score out of 100 and the top 3 fixes for your mutual funds, stocks, bonds, FDs and gold." />
+  <meta property="og:site_name" content="NJ WealthGenix" />
+  <!-- include head -->
+  <link rel="stylesheet" href="css/general.css" />
+</head>
+<body>
+  <noscript><p class="noscript">WealthGenix needs JavaScript. Please turn it on in your browser settings and load this page again.</p></noscript>
+  <div class="progress-bar" id="scrollProgress"></div>
+
+  <!-- ============================== NAV ============================== -->
+  <header class="nav" id="nav">
+    <!-- include logo -->
+    <nav class="nav-links">
+      <a href="#report" id="navReport" hidden>My scan</a>
+      <a href="#how">How it works</a>
+      <a href="#checks">What we check</a>
+      <!-- nj-only --><a href="#for-nj">For NJ</a><!-- /nj-only -->
+      <a href="#trust">Trust</a>
+    </nav>
+    <div class="nav-right">
+      <!-- include lang-menu -->
+      <div class="acct-wrap" id="acctWrap" hidden>
+        <button class="acct-btn" id="acctBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Your account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
+        <div class="lang-menu glass acct-menu" id="acctMenu" hidden>
+          <small>Logged in</small>
+          <b id="acctName" data-noi18n></b>
+          <span class="acct-mobile" id="acctMobile" data-noi18n></span>
+          <button type="button" id="acctScans">My scans</button>
+          <button type="button" id="acctLogout">Log out</button>
+          <button type="button" class="acct-del" id="acctDelete">Delete my account</button>
+        </div>
+      </div>
+      <!-- nj-only --><span class="ai-pill" id="aiPill"><i></i><span>Checking AI…</span></span><!-- /nj-only -->
+      <a class="btn btn-primary btn-sm magnetic nav-cta" href="#scan" id="navCta">Scan your portfolio</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ============================== SAVED SCANS (after login, js/account.js) ============================== -->
+    <section class="section history" id="history" hidden>
+      <div class="history-head">
+        <div>
+          <span class="eyebrow">Your previous scans</span>
+          <h2>Pick up where you <span class="grad">left off</span></h2>
+          <p class="history-sub">Opening a saved scan shows its report straight away. Nothing is scanned again, and the AI is not asked again. Scans are kept for 30 days.</p>
+        </div>
+        <a href="#scan" class="btn btn-primary magnetic" id="historyNew">Scan a new portfolio</a>
+      </div>
+      <div class="history-list" id="historyList" aria-live="polite"></div>
+    </section>
+
+    <!-- ============================== HERO ============================== -->
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow reveal"><span class="dot"></span> Free AI portfolio health check</span>
+        <h1 class="hero-title" data-split data-i18n-html="hero.title">Clear the path to your <span class="grad">goals.</span></h1>
+        <p class="hero-sub reveal" style="--d:.5s">Bring everything you hold, anywhere: mutual funds, stocks and IPOs, bonds, FDs and gold. In 30 seconds our AI shows what stands between you and your goals: high costs, risky bets, money losing to inflation, laggards behind the Nifty 50, and how far you still have to go. Then it lays out your next steps.</p>
+        <div class="hero-cta reveal" style="--d:.65s">
+          <a href="#scan" class="btn btn-primary btn-lg magnetic"><span>Scan my portfolio</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+        <ul class="hero-trust reveal" style="--d:.8s">
+          <li><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z"/></svg>Consent-first</li>
+          <li><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>On-prem AI</li>
+          <li><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>Just your mobile OTP</li>
+        </ul>
+        <dl class="hero-stats reveal" style="--d:.95s">
+          <div><dt><span data-count="30">30</span><small>sec</small></dt><dd>to your first scan</dd></div>
+          <div><dt><span data-count="8">8</span></dt><dd>health checks</dd></div>
+          <div><dt><span data-count="129">129</span></dt><dd>portfolio rules</dd></div>
+          <div><dt><span data-count="3">3</span></dt><dd>languages</dd></div>
+        </dl>
+      </div>
+
+      <div class="hero-visual reveal" style="--d:.3s">
+        <div class="xray-card tilt" id="heroCard">
+          <div class="xc-head">
+            <div><small>Example portfolio</small><b>₹15.29 L</b></div>
+            <div class="xc-score"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="25"/><circle class="arc" cx="30" cy="30" r="25"/></svg><span id="heroScore">54</span></div>
+          </div>
+          <ul class="xc-rows">
+            <li><span class="fund">Apex Bluechip Fund</span><span class="bar"><i style="--w:78%"></i></span><em class="tag t-warn">Overlap 90%</em></li>
+            <li><span class="fund">Horizon Large Cap</span><span class="bar"><i style="--w:64%"></i></span><em class="tag t-warn">Overlap 90%</em></li>
+            <li><span class="fund">Summit Top 100</span><span class="bar"><i style="--w:55%"></i></span><em class="tag t-bad">Costly</em></li>
+            <li><span class="fund">Zenith Value Fund</span><span class="bar"><i style="--w:20%"></i></span><em class="tag t-bad">2.1% vs 12%</em></li>
+            <li><span class="fund">Pinnacle Small Cap</span><span class="bar"><i style="--w:92%"></i></span><em class="tag t-ok">Healthy</em></li>
+          </ul>
+          <div class="xc-foot"><span class="spark"></span> AI found <b>3 quick fixes</b> worth ₹13,845 a year</div>
+          <div class="scanline"></div>
+        </div>
+        <div class="float-chip c1"><b>-₹2.4 L</b><small>fee drag over 10 yrs</small></div>
+        <div class="float-chip c2"><b>64%</b><small>of goal at current SIP</small></div>
+        <div class="float-chip c3"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg><small>Fix with an NJ partner</small></div>
+      </div>
+    </section>
+
+    <!-- ============================== MARQUEE ============================== -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>Mutual funds</span><i>✦</i><span>Stocks &amp; IPOs</span><i>✦</i><span>Bonds</span><i>✦</i><span>Fixed deposits</span><i>✦</i><span>Gold</span><i>✦</i><span>Lower costs</span><i>✦</i><span>Returns vs Nifty 50</span><i>✦</i><span>Goal gap</span><i>✦</i><span>Wealth Health Score</span><i>✦</i>
+        <span>Mutual funds</span><i>✦</i><span>Stocks &amp; IPOs</span><i>✦</i><span>Bonds</span><i>✦</i><span>Fixed deposits</span><i>✦</i><span>Gold</span><i>✦</i><span>Lower costs</span><i>✦</i><span>Returns vs Nifty 50</span><i>✦</i><span>Goal gap</span><i>✦</i><span>Wealth Health Score</span><i>✦</i>
+      </div>
+    </div>
+
+    <!-- ============================== WHY (NJ-style value props) ============================== -->
+    <section class="section why" id="why">
+      <div class="why-grid">
+        <article class="why-card reveal" style="--d:0s"><span class="why-ic"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg></span><div><h3>Simple</h3><p>One score out of 100 and the top 3 fixes. No jargon, no spreadsheets.</p></div></article>
+        <article class="why-card reveal" style="--d:.1s"><span class="why-ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><div><h3>100% online</h3><!-- mfc-only --><p>Upload a CAS, connect MF Central, or type your holdings in.</p><!-- /mfc-only --><!-- no-mfc --><p>Upload a CAS statement or type your holdings in.</p><!-- /no-mfc --></div></article>
+        <article class="why-card reveal" style="--d:.2s"><span class="why-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span><div><h3>A dedicated NJ partner</h3><p>When you want help, a registered NJ partner picks up exactly where your report ends.</p></div></article>
+      </div>
+    </section>
+
+    <!-- ============================== HOW ============================== -->
+    <section class="section" id="how">
+      <div class="section-head reveal">
+        <span class="eyebrow">How it works</span>
+        <h2>From scattered funds to a clear plan in <span class="grad">four steps</span></h2>
+      </div>
+      <div class="steps">
+        <svg class="steps-line" viewBox="0 0 1000 4" preserveAspectRatio="none"><path d="M0 2H1000"/></svg>
+        <article class="step reveal" style="--d:0s"><span class="step-n">01</span><h3>Connect</h3><!-- mfc-only --><p>Link your mutual funds through MF Central with your consent, or type them in.</p><!-- /mfc-only --><!-- no-mfc --><p>Upload your CAS statement, read inside your browser, or type your holdings in.</p><!-- /no-mfc --></article>
+        <article class="step reveal" style="--d:.12s"><span class="step-n">02</span><h3>Scan</h3><p>Our rules engine checks cost, overlap, returns, allocation and goal gap.</p></article>
+        <article class="step reveal" style="--d:.24s"><span class="step-n">03</span><h3>Understand</h3><p>NJ's on-prem AI explains every finding in plain language, with a score out of 100.</p></article>
+        <article class="step reveal" style="--d:.36s"><span class="step-n">04</span><h3>Fix</h3><p>Act on the top 3 fixes with an NJ partner, who helps you invest in the right schemes.</p></article>
+      </div>
+    </section>
+
+    <!-- ============================== CHECKS ============================== -->
+    <section class="section" id="checks">
+      <div class="section-head reveal">
+        <span class="eyebrow">What the scan checks</span>
+        <h2>Every asset. Eight checks. <span class="grad">One honest score.</span></h2>
+      </div>
+      <div class="check-grid">
+        <article class="check-card tilt reveal" style="--d:0s"><div class="ci ci-cost"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9h6M9 12h6M12 12l-3 5"/></svg></div><h3>Cost</h3><p>Each fund's expense ratio, charted against its category median.</p></article>
+        <article class="check-card tilt reveal" style="--d:.08s"><div class="ci ci-overlap"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg></div><h3>Overlap</h3><p>A heatmap of how many top stocks your funds share.</p></article>
+        <article class="check-card tilt reveal" style="--d:.16s"><div class="ci ci-perf"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></div><h3>Performance</h3><p>Every holding's yearly return, side by side with the Nifty 50.</p></article>
+        <article class="check-card tilt reveal" style="--d:.24s"><div class="ci ci-alloc"><svg viewBox="0 0 24 24"><path d="M12 3v9h9A9 9 0 1112 3z"/><path d="M15 3.5A9 9 0 0120.5 9H15z"/></svg></div><h3>Allocation</h3><p>Your funds by asset class and category, and your equity share against what your goal needs.</p></article>
+        <article class="check-card tilt reveal" style="--d:.32s"><div class="ci ci-goal"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg></div><h3>Goal gap</h3><p>Where your current SIPs take you, measured against your goal.</p></article>
+        <article class="check-card tilt reveal" style="--d:.4s"><div class="ci ci-fixed"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg></div><h3>Fixed income</h3><p>FD and bond returns after tax, charted against inflation.</p></article>
+        <article class="check-card tilt reveal" style="--d:.48s"><div class="ci ci-conc"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><h3>Stocks &amp; IPOs</h3><p>How much of your money sits in any one stock or IPO.</p></article>
+        <article class="check-card tilt reveal" style="--d:.56s"><div class="ci ci-tax"><svg viewBox="0 0 24 24"><path d="M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21z"/><path d="M10 8h4M10 12h4M9.5 16l5-5"/></svg></div><h3>Tax scan</h3><p>The tax you could save this year, source by source.</p></article>
+      </div>
+    </section>
+
+    <!-- ============================== SCAN ============================== -->
+    <section class="section scan" id="scan">
+      <div class="section-head reveal">
+        <span class="eyebrow">Scan your portfolio</span>
+        <h2>Bring your portfolio, or <span class="grad">plan a goal</span></h2>
+      </div>
+
+      <div class="tabs reveal" role="tablist">
+        <!-- mfc-only --><button class="tab active" data-tab="aa" role="tab">MF Central</button><!-- /mfc-only -->
+        <button class="tab" data-tab="manual" role="tab">Enter my holdings</button>
+        <button class="tab" data-tab="cas" role="tab">Upload CAS</button>
+        <button class="tab" data-tab="goal" role="tab">Goal-based investing</button>
+        <span class="tab-ink"></span>
+      </div>
+
+      <!-- include panel-manual -->
+
+      <!-- include panel-cas -->
+
+      <!-- mfc-only -->
+      <div class="panel active" data-panel="aa">
+        <div class="aa glass">
+          <div class="aa-flow">
+            <div class="aa-node"><span>You</span></div><i></i>
+            <div class="aa-node accent"><span>MF Central</span></div><i></i>
+            <div class="aa-node"><span>CAMS, KFintech</span></div><i></i>
+            <div class="aa-node primary"><span>Scan</span></div>
+          </div>
+          <p>Fetch every mutual fund you hold, across all fund houses and folios, through MF Central, the platform run jointly by CAMS and KFintech. You approve on its own page, access is read-only, and nothing can be bought or sold with it.</p>
+          <button class="btn btn-primary btn-lg magnetic" id="aaBtn" type="button">Connect MF Central</button>
+        </div>
+      </div>
+      <!-- /mfc-only -->
+
+      <!-- include panel-goal -->
+    </section>
+
+    <!-- include report -->
+
+    <!-- nj-only -->
+    <!-- ============================== FOR NJ (business, transparent) ============================== -->
+    <section class="section" id="for-nj">
+      <div class="section-head reveal">
+        <span class="eyebrow">For NJ leadership</span>
+        <h2>Built to convert. <span class="grad">Openly.</span></h2>
+        <p class="lead-p">Every investor gets a genuine health check first. Then the scan does one job for NJ: it turns what it finds into a reason to invest with NJ. Here is exactly how each investor is handled.</p>
+      </div>
+
+      <div class="lanes">
+        <article class="lane glass reveal" style="--d:0s">
+          <span class="lane-tag t-acq">Acquire</span>
+          <h3>Not an NJ client</h3>
+          <ul>
+            <li>Leads with the money leaks: fees, overlap, funds trailing the Nifty 50</li>
+            <li>Puts a better option next to each weak holding, from any fund house: a stronger scheme by live AMFI data, AAA bonds or FDs, IPOs</li>
+            <li><b>Contact an NJ partner for free</b> button on every idea</li>
+            <li>One-tap free call with a named NJ partner</li>
+          </ul>
+          <div class="lane-out"><small>Outcome for NJ</small><b>New client + new AUM</b></div>
+        </article>
+        <article class="lane glass reveal" style="--d:.1s">
+          <span class="lane-tag t-con">Consolidate</span>
+          <h3>Partly with NJ</h3>
+          <ul>
+            <li>Credits the NJ funds that are working</li>
+            <li>Shows what the rest of the portfolio is costing</li>
+            <li>Suggests better schemes from any fund house, to act on with an NJ partner</li>
+            <li>Partner gets the exact switch list before the call</li>
+          </ul>
+          <div class="lane-out"><small>Outcome for NJ</small><b>AUM moved to NJ</b></div>
+        </article>
+        <article class="lane glass reveal" style="--d:.2s">
+          <span class="lane-tag t-ret">Retain &amp; grow</span>
+          <h3>Existing NJ client</h3>
+          <ul>
+            <li>Positive report: "Your money is with NJ"</li>
+            <li>Flags any NJ fund that slips, before a competitor does</li>
+            <li>Nudges a SIP step-up and an annual partner review</li>
+            <li>Reinforces the decision to stay</li>
+          </ul>
+          <div class="lane-out"><small>Outcome for NJ</small><b>Retention + higher SIPs</b></div>
+        </article>
+      </div>
+
+      <div class="biz-grid">
+        <div class="glass funnel-card reveal">
+          <h3>The funnel we measure</h3>
+          <div class="funnel" id="funnel"></div>
+          <p class="muted small" id="funnelNote"></p>
+        </div>
+        <div class="glass guard-card reveal" style="--d:.1s">
+          <h3>Where we draw the line</h3>
+          <ul class="guards">
+            <li><b>Numbers come from rules, not AI.</b> The model only explains them, so it cannot inflate a finding.</li>
+            <li><b>No guaranteed returns.</b> Every comparison is labelled past performance.</li>
+            <li><b>Insights, not advice.</b> Specific recommendations come only from an AMFI-registered NJ partner.</li>
+            <li><b>Consent first.</b> Data arrives through MF Central, a statement upload or manual entry, and stays on NJ's own servers.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="live-strip glass reveal">
+        <span class="eyebrow"><span class="dot"></span> Counted in this browser</span>
+        <div><b id="liveRuns">0</b><small>Scans run</small></div>
+        <div><b id="liveLeads">0</b><small>partner calls booked</small></div>
+        <div><b id="liveAum">₹0</b><small>AUM opportunity found</small></div>
+        <button class="btn btn-ghost btn-sm" id="liveReset">Reset</button>
+      </div>
+    </section>
+
+    <!-- /nj-only -->
+
+    <!-- include trust -->
+
+    <!-- include faq -->
+  </main>
+
+  <footer class="footer">
+    <div class="foot-inner">
+      <div class="foot-brand">
+        <!-- include logo-footer -->
+        <p class="muted">A free AI health check for everything you hold: mutual funds, stocks, IPOs, bonds, FDs and gold.</p>
+      </div>
+      <nav class="foot-links foot-col" aria-label="Scan">
+        <b>Scan</b>
+        <a href="#how">How it works</a>
+        <a href="#checks">What we check</a>
+        <a href="#faq">Common questions</a>
+      </nav>
+      <nav class="foot-links foot-col" aria-label="Trust">
+        <b>Trust</b>
+        <a href="#trust">Your data, your consent</a>
+        <a href="#trust">On-prem AI</a>
+        <a href="#trust">Insights, not advice</a>
+      </nav>
+      <div class="foot-col foot-reg">
+        <b>Investor note</b>
+        <p class="muted">Insights here are educational. Specific recommendations come only from an AMFI-registered NJ partner.</p>
+      </div>
+    </div>
+    <!-- include foot-bottom -->
+  </footer>
+
+  <!-- include scan-overlay -->
+
+  <!-- ============================== LOGIN (mobile OTP, js/account.js) ============================== -->
+  <div class="login-screen" id="login" hidden>
+    <div class="login-card glass" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+      <button class="modal-x" id="loginClose" type="button" aria-label="Close">×</button>
+      <img class="logo-banner login-logo" src="assets/brand/ewealth-logo.png" alt="NJ E-Wealth Mutual Fund Account" width="174" height="60" />
+      <form id="loginMobileForm" class="login-step" novalidate>
+        <h3 id="loginTitle">Log in with your mobile</h3>
+        <p class="login-sub">We'll send a one-time password (OTP). Your saved scans open right after you log in.</p>
+        <label class="login-field"><span class="cc" data-noi18n><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/></svg>+91</span><span class="lf-box"><input id="loginMobile" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="14" placeholder=" " pattern="\s*[6-9](\s*\d){9}\s*" aria-label="Mobile number" required /><span class="lf-label">10-digit mobile number</span><svg class="lf-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><i class="lf-line" aria-hidden="true"></i></label>
+        <button class="btn btn-primary btn-lg" type="submit" id="loginSend">Send OTP</button>
+      </form>
+      <form id="loginOtpForm" class="login-step" novalidate hidden>
+        <h3>Enter the OTP</h3>
+        <p class="login-sub" id="loginSentTo"></p>
+        <div class="otp-boxes" id="otpBoxes"></div>
+        <button class="btn btn-primary btn-lg" type="submit" id="loginVerify">Verify and continue</button>
+        <div class="login-links"><button type="button" class="link-btn" id="loginChange">Change number</button><button type="button" class="link-btn" id="loginResend">Resend OTP</button></div>
+      </form>
+      <p class="login-error" id="loginError" role="alert" hidden></p>
+      <div class="login-offline" id="loginOffline" hidden>
+        <p>Can't reach the WealthGenix server right now.</p>
+        <div class="login-links"><button type="button" class="link-btn" id="loginRetry">Try again</button><button type="button" class="link-btn" id="loginSkip">Continue without saving scans</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== CONNECT MF CENTRAL (after login) ============================== -->
+  <!-- mfc-only -->
+  <div class="mfc" id="mfc" hidden>
+    <div class="mfc-card" role="dialog" aria-modal="true" aria-labelledby="mfcTitle">
+      <button class="modal-x" id="mfcX" type="button" aria-label="Skip for now">×</button>
+      <div class="mfc-art" aria-hidden="true">
+        <span class="mfc-ring r1"></span><span class="mfc-ring r2"></span><span class="mfc-ring r3"></span>
+        <span class="mfc-chip c1" data-noi18n>CAMS</span><span class="mfc-chip c2" data-noi18n>KFintech</span><span class="mfc-chip c3" data-noi18n>40+ AMCs</span>
+        <span class="mfc-dot d1"></span><span class="mfc-dot d2"></span><span class="mfc-dot d3"></span>
+        <span class="mfc-core"><img src="assets/brand/ewealth-icon.png" alt="" width="56" height="56" /></span>
+        <svg class="mfc-done" viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>
+      </div>
+
+      <div class="mfc-step" data-step="intro">
+        <span class="mfc-eyebrow">About two minutes</span>
+        <h3 id="mfcTitle">Connect MF Central</h3>
+        <p class="mfc-sub">Bring in every mutual fund you hold, across all fund houses, apps and folios, and get your free scan straight away.</p>
+        <ul class="mfc-perks">
+          <li style="--i:0"><span class="mfc-ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span><span><b>All your funds in one place</b><small>CAMS and KFintech folios, fetched together</small></span></li>
+          <li style="--i:1"><span class="mfc-ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span><b>Read-only, with your consent</b><small>You approve it. Nothing can be bought, sold or redeemed.</small></span></li>
+          <li style="--i:2"><span class="mfc-ic"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M9 15l2 2 4-4"/></svg></span><span><b>No statements or PDF passwords</b><small>Just one QR code from MF Central</small></span></li>
+        </ul>
+        <div class="mfc-btns"><button class="btn btn-ghost" id="mfcSkip" type="button">Skip for now</button><button class="btn btn-primary btn-lg" id="mfcGo" type="button">Connect MF Central</button></div>
+      </div>
+
+      <form class="mfc-step" data-step="consent" id="mfcForm" autocomplete="off" novalidate hidden>
+        <span class="mfc-eyebrow">Consent request</span>
+        <h3>Share your mutual funds?</h3>
+        <dl class="mfc-consent">
+          <div><dt>Requested by</dt><dd>NJ WealthGenix (NJ IndiaInvest)</dd></div>
+          <div><dt>Fetched from</dt><dd>MF Central (CAMS + KFintech)</dd></div>
+          <div><dt>Data</dt><dd>Mutual fund holdings across all fund houses</dd></div>
+          <div><dt>Access</dt><dd>Read-only, one time</dd></div>
+          <div><dt>Purpose</dt><dd>One-time portfolio health check</dd></div>
+          <div><dt>Stored at</dt><dd>NJ servers in India, deleted after 30 days</dd></div>
+        </dl>
+        <div class="mfc-fields">
+          <label>PAN<input id="mfcPan" maxlength="10" autocapitalize="characters" spellcheck="false" placeholder="ABCDE1234F" data-noi18n aria-describedby="mfcError" /></label>
+          <label>Mobile registered with your funds<input id="mfcPhone" type="tel" inputmode="numeric" maxlength="14" aria-describedby="mfcError" /></label>
+        </div>
+        <div class="mfc-btns"><button class="btn btn-ghost" id="mfcBack" type="button">Back</button><button class="btn btn-primary btn-lg" id="mfcYes" type="submit">Approve and continue</button></div>
+      </form>
+
+      <form class="mfc-step" data-step="qr" id="mfcQrForm" novalidate hidden>
+        <span class="mfc-eyebrow">Your approval</span>
+        <h3>Approve on MF Central</h3>
+        <ol class="mfc-how">
+          <li><span>Open MF Central and approve sharing your funds.</span><a class="btn btn-primary" id="mfcOpen" target="_blank" rel="noopener">Open MF Central</a></li>
+          <li><span>Save the QR code it shows you, as a file or a screenshot.</span></li>
+          <li><span>Upload the QR code here.</span>
+            <label class="mfc-file" id="mfcFile"><input id="mfcQr" type="file" accept="image/*,application/pdf" aria-describedby="mfcError" /><b id="mfcQrName">Choose the QR code</b><small>Image or PDF</small></label></li>
+        </ol>
+        <div class="mfc-btns"><button class="btn btn-ghost" id="mfcAgain" type="button">Change details</button><button class="btn btn-primary btn-lg" id="mfcVerify" type="submit">Fetch my funds</button></div>
+      </form>
+
+      <div class="mfc-step" data-step="fetch" hidden>
+        <h3>Fetching your mutual funds</h3>
+        <ol class="mfc-progress" id="mfcProgress">
+          <li>Getting your folios from MF Central</li>
+          <li>Matching your funds with AMFI data</li>
+          <li>Getting your scan ready</li>
+        </ol>
+      </div>
+
+      <p class="mfc-error" id="mfcError" role="alert" hidden></p>
+    </div>
+  </div>
+  <!-- /mfc-only -->
+
+  <!-- include about-modal -->
+
+  <!-- include lead-modal -->
+
+  <!-- include rules-modal -->
+
+  <div class="toast" id="toast"></div>
+
+  <!-- include chat-sheet -->
+
+  <!-- Shared by every app (shared/js) -->
+  <script src="js/config.js"></script>
+  <script src="js/i18n-core.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/rulebook.js"></script>
+  <script src="js/rulebook-hi.js"></script>
+  <script src="js/rulebook-gu.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/holdings.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/growth.js"></script>
+  <script src="js/motion.js"></script>
+  <script src="js/zip.js"></script>
+  <script src="js/cas.js"></script>
+  <script src="js/mascot.js"></script>
+  <script src="js/md.js"></script>
+  <script src="js/chatcharts.js"></script>
+  <script src="js/charlimit.js"></script>
+  <script src="js/voice.js"></script>
+  <script src="js/chat.js"></script>
+  <script src="js/page.js"></script>
+  <script src="js/account.js"></script><!-- general/js: scan.js saves scans with it -->
+  <script src="js/scan.js"></script>
+  <!-- This app (general/js) -->
+  <script src="js/mfcentral.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

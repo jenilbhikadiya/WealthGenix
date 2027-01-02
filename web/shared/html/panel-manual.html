@@ -1,0 +1,27 @@
+      <div class="panel" data-panel="manual">
+        <form class="manual glass" id="manualForm" autocomplete="off">
+          <div class="form-grid">
+            <label>Your name<input name="name" required value="" placeholder="Your name" /></label>
+            <label>Age<input name="age" type="number" min="18" max="90" required placeholder="e.g. 32" /></label>
+            <label>City<input name="city" value="" placeholder="e.g. Surat" /></label>
+            <label>Monthly SIP (₹)<input name="sip" type="number" min="0" step="any" placeholder="0 if none" /></label>
+            <label>Goal<input name="goalName" maxlength="60" list="goalNames" required placeholder="e.g. Child's education" /></label>
+            <label>Goal amount (₹)<input name="goalAmount" type="number" required min="10000" step="any" placeholder="e.g. 3000000" /></label>
+            <label>Years to goal<input name="goalYears" type="number" required min="1" max="40" step="any" placeholder="e.g. 8" /></label>
+            <label>Tax slab (%)<select name="taxSlab"><option>0</option><option>5</option><option>10</option><option>20</option><option selected>30</option></select></label>
+            <label>Tax regime<select name="taxRegime"><option value="new" selected>New regime</option><option value="old">Old regime</option></select></label>
+            <label data-old-regime hidden>80C already used (₹)<input name="used80C" type="number" min="0" max="150000" step="any" placeholder="0 if none" /></label>
+          </div>
+          <datalist id="goalNames"></datalist>
+          <div class="live-search" id="liveSearch">
+            <label>Add any real fund (live AMFI data)<input id="fundSearch" placeholder="Type a scheme name, e.g. Parag Parikh Flexi Cap" autocomplete="off" /></label>
+            <ul class="ls-results" id="fundResults" hidden></ul>
+          </div>
+          <div class="holdings-head"><span>Type</span><span>Fund / name</span><span>Invested (₹)</span><span>Current value (₹)</span><span>Years held</span><span></span></div>
+          <div id="holdingRows"></div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-ghost" id="addRow">+ Add holding</button>
+            <button type="submit" class="btn btn-primary magnetic">Scan portfolio</button>
+          </div>
+        </form>
+      </div>

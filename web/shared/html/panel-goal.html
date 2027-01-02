@@ -1,0 +1,30 @@
+      <div class="panel" data-panel="goal">
+        <div class="goalplan glass">
+          <p class="gp-intro">Tell us about one goal. We work out what it will cost by then, how much to invest each month, and an asset mix and fund categories that suit the time you have.</p>
+          <form class="form-grid" id="goalForm" autocomplete="off">
+            <label>Goal<select name="type" id="gpType">
+              <option value="education">Child's education</option>
+              <option value="retirement">Retirement</option>
+              <option value="house">Buying a home</option>
+              <option value="car">Buying a car</option>
+              <option value="wedding">Wedding</option>
+              <option value="emergency">Emergency fund</option>
+              <option value="travel">Travel</option>
+              <option value="other">Something else</option>
+            </select></label>
+            <label>Cost today (₹)<input name="cost" type="number" min="10000" step="any" value="2500000" required /></label>
+            <label>Years to goal<input name="years" type="number" min="1" max="40" value="10" required /></label>
+            <label>Inflation for this goal (% a year)<input name="inflation" type="number" min="0" max="15" step="any" value="10" /></label>
+            <label>Already saved for it (₹)<input name="saved" type="number" min="0" step="any" value="300000" /></label>
+            <label>Monthly SIP you can invest (₹)<input name="sip" type="number" min="0" step="any" value="15000" /></label>
+            <label>Yearly SIP step-up (%)<input name="stepup" type="number" min="0" max="25" step="1" value="10" /></label>
+            <label>Risk appetite<select name="risk">
+              <option value="low">Low: I can't bear big falls</option>
+              <option value="moderate" selected>Moderate: some ups and downs are fine</option>
+              <option value="high">High: I can sit through big falls</option>
+            </select></label>
+            <div class="form-actions"><button type="submit" class="btn btn-primary magnetic">Show my goal plan</button></div>
+          </form>
+          <div class="gp-result" id="goalResult" hidden></div>
+        </div>
+      </div>
