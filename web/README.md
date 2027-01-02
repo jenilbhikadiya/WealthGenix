@@ -37,7 +37,7 @@ To use another server or model, copy `.env.example` to `.env` and fill in:
 |---|---|
 | `XRAY_LLM_BASE_URL` | OpenAI-compatible base URL, e.g. `https://host/v1` (vLLM, Ollama, LM Studio, TGI…) |
 | `XRAY_LLM_API_KEY` | API key (sent as `Authorization: Bearer …`) |
-| `XRAY_LLM_MODEL` | Model name, e.g. `Qwen2.5-72B-Instruct` |
+| `XRAY_LLM_MODEL` | Model name as the server lists it, e.g. `Qwen2.5-72B-Instruct`, or `auto`: the server finds the API address (`/api`, `/v1`, ...) and the first chat model that answers, Qwen first, and prints both at start |
 | `XRAY_LLM_LABEL` | Name visitors see in "Powered by ..." (default `NJ AI`); the model id is never shown |
 | `XRAY_AGENT_FILE` | Agent / system prompt file (default `agent/agent.md`) |
 | `XRAY_LLM_TIMEOUT` | Seconds of silence from the model before the server gives up (default `60`) |
@@ -178,21 +178,25 @@ python3 mfcentral.py try             # one real fetch in the terminal; prints fi
 python3 server.py                    # the whole flow on the site
 ```
 
-It always uses MF Central's production service; `XRAY_MFC_ENV=off` hides it. `mfc.lock` holds the production values and
+**It uses MF Central's test server only, for now**, so a wrong login cannot lock NJ's production account. It knows only
+the test investors MF Central has registered there, not real ones: set `XRAY_MFC_ENV=off` on a public site. To go to
+production later, change `ENV`, `HOST` and `PAGE` in `mfcentral.py` and lock the production values (the key files are in
+this file's git history up to PR 81, under the same password). `mfc.lock` holds the test values and
 keys, encrypted with a password (scrypt, AES-256-GCM). Enter starts the site without MF Central; three wrong passwords
 stop it. A server that restarts by itself has nobody to type it: give that service `XRAY_MFC_LOCK_PASSWORD` in its own
 secret settings. The same file holds the AI server (`XRAY_LLM_*`) and the web search key (`XRAY_SEARCH_*`); values in `.env` win over it.
-To change a value, put `prod.env` with the `.njl` files, or `site.env` for AI and search, in `keys/` (git-ignored), run
+To change a value, put `uat.env` with the `.njl` files, or `site.env` for AI and search, in `keys/` (git-ignored), run
 `python3 mfcentral.py lock` with the same password, and delete `keys/`.
 
 On a public site set `XRAY_MFC_RETURN_URL` to its address (`https://...`). Without it the investor is sent back to
 whatever address their browser used.
 
-**Not proven yet** (2027-01-02): no production call and no complete fetch has been made. MF Central's test service
-accepted our login, encryption, signature and both request formats on that day. Open until the first real fetch:
+**Checked on 2027-01-02:** the test server accepts our login, encryption, signature and both request formats. Production
+refused the login in NJ's PDFs (HTTP 401), so it needs its own client secret, username and password from NJ. A refused
+login is not repeated until the server restarts.
 
-- whether the production login and keys in `mfc.lock` are the current ones, and whether MF Central only answers NJ's own
-  server addresses (`check` shows both);
+**Open until the first full fetch** with a PAN and mobile registered on the test server:
+
 - whether MF Central sends investors back to an address other than NJ's own site. If not, they upload the QR code in the
   first tab;
 - the layout of the holdings. The field names come from NJ's code, which has no sample answer. If they differ, the site

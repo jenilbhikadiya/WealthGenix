@@ -57,6 +57,7 @@ mfcentral.load_settings()
 if __name__ == "__main__" and not {"-h", "--help"} & set(sys.argv):
     mfcentral.open_lock()  # asks for the password; also before the modules below read their settings
 import agentprompt  # noqa: E402
+import aiserver  # noqa: E402
 import chatlog  # noqa: E402
 import ctxbudget  # noqa: E402
 import marketdata  # noqa: E402
@@ -68,14 +69,18 @@ import websearch  # noqa: E402
 
 BASE_URL = os.environ.get("XRAY_LLM_BASE_URL", "").rstrip("/")
 API_KEY = os.environ.get("XRAY_LLM_API_KEY", "")
-MODEL = os.environ.get("XRAY_LLM_MODEL", "qwen")
+MODEL = os.environ.get("XRAY_LLM_MODEL", "").strip() or "qwen"  # auto = the first chat model that answers
 # What visitors see ("Powered by NJ AI"): never the raw model id from the endpoint.
 LABEL = os.environ.get("XRAY_LLM_LABEL", "").strip() or "NJ AI"
 # The model server's own error text can name the model or its address ("The model `x` does
 # not exist"), so the browser only ever gets this. The details are in the terminal log.
 AI_DOWN = {"error": "The AI server is not responding right now."}
 # For the developer's terminal only (chat logs): which model answered.
-MODEL_DESC = f"model {MODEL} @ {urllib.parse.urlparse(BASE_URL).netloc or BASE_URL}" if BASE_URL else "no model"
+def model_desc():
+    return f"model {MODEL} @ {urllib.parse.urlparse(BASE_URL).netloc or BASE_URL}" if BASE_URL else "no model"
+
+
+MODEL_DESC = model_desc()
 AGENT_FILE = ROOT / os.environ.get("XRAY_AGENT_FILE", "agent/agent.md")
 TIMEOUT = float(os.environ.get("XRAY_LLM_TIMEOUT", "60"))  # seconds of silence from the model before giving up
 TEMPERATURE = float(os.environ.get("XRAY_LLM_TEMPERATURE", "0.4"))
@@ -563,11 +568,34 @@ def tag_last_user(history, scope):
     return out
 
 
+_connected = [-1e9, threading.Lock()]
+
+
+def connect_ai():
+    """With XRAY_LLM_MODEL=auto: find the address and a model that answers (aiserver.py)."""
+    global BASE_URL, MODEL, MODEL_DESC, MODEL_NAME
+    with _connected[1]:
+        if MODEL.lower() not in aiserver.AUTO:
+            return
+        if time.monotonic() - _connected[0] < 30:
+            return
+        c = aiserver.connect(BASE_URL, API_KEY, MODEL)
+        _connected[0] = time.monotonic()
+        sys.stderr.write("".join(f"[x-ray] {line}\n" for line in aiserver.report(c)))
+        if c["works"]:
+            BASE_URL, MODEL = c["base"], c["model"]
+            MODEL_DESC, MODEL_NAME = model_desc(), model_name_re()
+
+
 def post_model(body, up, stream=False):
     """POST one /chat/completions request and return the open response.
     Adds the no-thinking switch, and drops it again (once, for good) if the
     endpoint rejects unknown fields."""
     global _extras_ok
+    if MODEL.lower() in aiserver.AUTO:
+        connect_ai()  # the AI server was down when this server started
+        if MODEL.lower() in aiserver.AUTO:
+            raise RuntimeError("no model on the AI server answers, see the lines above; next try in half a minute")
     body = dict(body)
     think = body.pop("_think", None)
     think = THINKING if think is None else bool(think)
@@ -577,7 +605,7 @@ def post_model(body, up, stream=False):
     sent, fitted = ctxbudget.fit(body, BASE_URL, API_KEY)
     log = chatlog.of(up)
     log.model("context: " + ctxbudget.describe(fitted))
-    full = {"model": MODEL, "temperature": TEMPERATURE, **sent}
+    full = {"model": MODEL, "temperature": TEMPERATURE, "stream": False, **sent}
     if _extras_ok and (not think or THINKING_MODE == "auto"):
         full["chat_template_kwargs"] = {"enable_thinking": think}
     req = urllib.request.Request(
@@ -639,7 +667,7 @@ def llm(messages, max_tokens=900, json_mode=False, up=None, think=None):
         body["response_format"] = {"type": "json_object"}
     try:
         with post_model(body, up) as r:
-            data = json.loads(r.read())
+            data = aiserver.read(r)
     except urllib.error.HTTPError as e:
         # Some servers reject response_format; retry once without it.
         if json_mode and e.code in (400, 422) and not up.cancelled:
@@ -653,7 +681,7 @@ def llm(messages, max_tokens=900, json_mode=False, up=None, think=None):
         sys.stderr.write(f"[x-ray] model returned no answer text (finish_reason={finish}); retrying once\n")
         chatlog.of(up).model(f"empty answer (finish_reason={finish}), asked once more without thinking")
         with post_model({**body, "max_tokens": max_tokens * 2, "_think": False}, up) as r:
-            text = message_text(json.loads(r.read()))
+            text = message_text(aiserver.read(r))
     if not text:
         raise RuntimeError("the model returned an empty answer")
     chatlog.of(up).model(f"answered without tools in {time.time() - t0:.1f} s ({'thinking on' if think else 'no thinking'}, "
@@ -672,7 +700,7 @@ def llm_stream(messages, max_tokens=300, up=None, think=None):
         with resp:
             ctype = resp.headers.get("Content-Type", "")
             if "event-stream" not in ctype:  # server ignored stream=true
-                yield message_text(json.loads(resp.read()))
+                yield message_text(aiserver.read(resp))
                 return
             for raw in resp:
                 line = raw.decode("utf-8", "replace").strip()
@@ -723,7 +751,7 @@ def llm_stream(messages, max_tokens=300, up=None, think=None):
 def llm_raw(body, up=None):
     """One OpenAI-compatible /chat/completions call; returns the parsed JSON."""
     with post_model(body, up or Upstream()) as r:
-        return json.loads(r.read())
+        return aiserver.read(r)
 
 
 # <tool_call>{...}</tool_call> is Qwen's call format. A small model also echoes a
@@ -892,10 +920,14 @@ def _norm_sentence(x):
 # model that names itself ("I am Qwen, made by Alibaba Cloud") or its id is
 # shown as LABEL instead. Applied to every line of the chat and the report.
 # "org/name:tag" is hidden as a whole and as "name".
-_MODEL_IDS = [re.escape(x) for x in dict.fromkeys((MODEL, MODEL.split("/")[-1].split(":")[0])) if len(x) >= 4 and x.lower() not in ("model", "default")]
-MODEL_NAME = re.compile(r"(?i)\b(?:" + "|".join([r"qwen[\w\-]*(?:\.\d[\w\-]*)*",
+def model_name_re():
+    own = [re.escape(x) for x in dict.fromkeys((MODEL, MODEL.split("/")[-1].split(":")[0])) if len(x) >= 4 and x.lower() not in ("model", "default", "auto")]
+    return re.compile(r"(?i)\b(?:" + "|".join([r"qwen[\w\-]*(?:\.\d[\w\-]*)*",
     r"(?:meta-?)?llama[\s-]?\d[\w.\-]*", r"llama\b(?=\s*(?:,|\.|model|ai\b|$))", r"(?:gemma|mi[sx]tral|deepseek|chatgpt|gpt-?\d|gpt-oss|kimi|chatglm|glm-?\d|phi-\d|sarvam)(?:[\w.\-]*\w)?",
-    r"(?:gemini|claude)(?:[\s-]\d[\w.\-]*|\b)"] + _MODEL_IDS) + r")")
+    r"(?:gemini|claude)(?:[\s-]\d[\w.\-]*|\b)"] + own) + r")")
+
+
+MODEL_NAME = model_name_re()
 # "I was trained by Google": a maker is hidden only where the sentence says who made the AI
 # (Google, Meta and Microsoft are also shares people ask about).
 MADE_BY = re.compile(r"(?i)\b((?:trained|developed|created|made|built|designed)\s+by)\s+(?:the\s+\w+\s+team\s+at\s+)?"
@@ -1921,6 +1953,8 @@ if __name__ == "__main__":
     PORT = args.port or PORT
     if FLAVOR not in FLAVORS:
         sys.exit(f"XRAY_FLAVOR must be one of {', '.join(FLAVORS)}, got {FLAVOR!r}")
+    if BASE_URL and MODEL.lower() in aiserver.AUTO:
+        connect_ai()
     print(f"NJ WealthGenix on http://localhost:{PORT}")
     print(f"  flavor: {FLAVOR} ({'NJ presentation' if FLAVOR == 'nj' else 'real users'})")
     print(f"  model : {MODEL + ' @ ' + BASE_URL + ' (shown as ' + LABEL + ')' if BASE_URL else 'not configured (chats say the AI server is not responding; reports use the offline writer)'}")
