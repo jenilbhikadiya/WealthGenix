@@ -297,13 +297,13 @@
       const costly = extra > 0 ? `Your funds carry ₹${fmt(extra)} a year in excess fees` : "Your fund costs are in line with similar funds";
       headline = `${first}, your portfolio scores ${a.score}/100${!a.actions.length ? ", with nothing big to fix." : njLags || !others ? `. ${a.actions.length === 1 ? "One fix" : `${Math.min(3, a.actions.length)} fixes`} would make it stronger.` : ". Your NJ fund is pulling its weight; the rest is leaking value."}`;
       summary = `${a.njShare}% of your money is with NJ${njLags ? "" : " and it is doing well"}. ${costly}${trailing.length ? ` and ${trailing.length} ${trailing.length === 1 ? "holding trails" : "holdings trail"} the benchmark` : ""}.`;
-      nj_message = `Bring the rest under one roof: an NJ advisor can help you invest in any scheme and pick better options for the funds that are leaking value. Contact an NJ advisor for free and grow your portfolio.`;
+      nj_message = `Bring the rest under one roof: an NJ partner can help you invest in any scheme and pick better options for the funds that are leaking value. Contact an NJ partner for free and grow your portfolio.`;
     } else {
       const leaks = Math.min(3, a.actions.length), extra = c.cost.data.extraPerYear;
       headline = `${first}, your portfolio scores ${a.score}/100, ${leaks ? `and we found ${leaks} money leak${leaks > 1 ? "s" : ""}.` : "with nothing big to fix."}`;
       summary = `You hold ${a.totals.funds} ${a.mix && a.mix.length > 1 ? "investments" : "funds"} worth ₹${fmt(a.totals.value)}. ${trailing.length ? `${trailing.length} ${trailing.length === 1 ? "trails" : "trail"} the ${trailing[0].benchmark}, ` : ""}${c.overlap.data.pairs.length ? "several own the same stocks, " : ""}${c.fixedIncome && c.fixedIncome.severity !== "good" ? "some FDs or bonds earn less than inflation after tax or carry credit risk, " : ""}${c.concentration && c.concentration.severity !== "good" ? "a few stock or IPO bets carry too much weight, " : ""}${extra > 0 ? `and you pay about ₹${fmt(extra)} a year more than you need to.` : "and your fund costs are in line with similar funds."}`.replace(/\. and /, ". ").replace(/\. ([a-z])/, (m, x) => ". " + x.toUpperCase());
-      nj_message = leaks ? `An NJ advisor can fix this in one conversation and help you invest in any scheme, from any fund house. Contact an NJ advisor for free and grow your portfolio.`
-        : `Keep it that way: an NJ advisor can review it once a year and help you invest more, in any scheme from any fund house.`;
+      nj_message = leaks ? `An NJ partner can fix this in one conversation and help you invest in any scheme, from any fund house. Contact an NJ partner for free and grow your portfolio.`
+        : `Keep it that way: an NJ partner can review it once a year and help you invest more, in any scheme from any fund house.`;
     }
 
     const insights = {
@@ -354,7 +354,7 @@
     while (actions.length < 3) {
       const pad = [
         { title: "Step up your SIP by 10% each year", why: "A yearly step-up keeps the plan ahead of inflation and salary growth." },
-        { title: a.status === "non_nj" ? "Review once a year with an NJ advisor" : "Review once a year with your NJ partner", why: "A short annual review keeps your mix matched to your goal." },
+        { title: a.status === "non_nj" ? "Review once a year with an NJ partner" : "Review once a year with your NJ partner", why: "A short annual review keeps your mix matched to your goal." },
         { title: "Keep 6 months of expenses aside", why: "Money you can reach at once means a surprise never forces you to sell at a bad time." },
       ][actions.length];
       actions.push(pad);
@@ -374,7 +374,7 @@
   // "Top / best schemes" questions. Answered ONLY from the live AMFI ranking of
   // every Indian scheme (rankAnswer); never from the demo/sample schemes in
   // config.js, and no NJ scheme is added or tagged. Any AMC's scheme may be
-  // named; buying is pointed to an NJ advisor (NJ is the platform).
+  // named; buying is pointed to an NJ partner (NJ is the platform).
   const CATS = ["Large Cap", "Mid Cap", "Small Cap", "Flexi Cap", "Value", "ELSS", "Thematic", "Index", "Balanced Advantage", "Arbitrage", "Corporate Bond", "Overnight", "Liquid"];
   // The calendar year (or financial year) a question asks about, mirrors
   // markettools.parse_year: "in year 2022" -> {year: 2022}; "FY 2022-23" and

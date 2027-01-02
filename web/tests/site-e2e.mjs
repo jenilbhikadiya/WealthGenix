@@ -169,7 +169,7 @@ jobs.push(["real visitors", { port: user, query: "?demo=1&api=http://127.0.0.1:9
   await p.fill("#manualForm [name=name]", "Asha"); await p.click("#manualForm [type=submit]"); await p.waitForTimeout(400);
   t("a fund row left empty stops the scan", !(await p.evaluate(() => document.body.classList.contains("report-mode"))));
   await p.selectOption(".h-row [name=kind]", "fd"); await p.fill(".h-row [name=name]", "SBI FD"); await p.fill(".h-row [name=invested]", "100000"); await p.fill(".h-row [name=value]", "120000"); await p.fill(".h-row [name=years]", "3"); await about(p, "#manualForm"); await p.click("#manualForm [type=submit]"); await scanned(p);
-  t("no made-up partner", /advisor desk/i.test(await p.innerText("#partnerCard")) && !/Priya|★/.test(await p.innerText("#partnerCard")));
+  t("no made-up partner", /partner desk/i.test(await p.innerText("#partnerCard")) && !/Priya|★/.test(await p.innerText("#partnerCard")));
   await t.fits("report"); await t.shot("report");
 }]);
 if (process.env.ONLY) jobs = jobs.filter(j => j[0].includes(process.env.ONLY)); // ONLY="scan en" runs one part

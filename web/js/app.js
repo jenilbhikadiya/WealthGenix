@@ -39,20 +39,20 @@
     return "web";
   }
   function appLink() { return CFG.appLinks[platform()] || CFG.appLinks.web; }
-  // ---------------------------------------------------------- free NJ advisor
-  // Every feature ends with "Contact an NJ advisor for free": book a free call
+  // ---------------------------------------------------------- free NJ partner
+  // Every feature ends with "Contact an NJ partner for free": book a free call
   // or call the advisor now. Investing then happens through that advisor and
   // their app, so there are no direct invest buttons anywhere.
   function advisorContact() {
     const p = (current && current.partner) || (EW && EW.partner) || null;
     const line = CFG.advisorLine || {};
-    return { name: p ? p.name : t(line.name || "NJ advisor desk"), phone: realPhone(p && p.phone) || realPhone(line.phone) };
+    return { name: p ? p.name : t(line.name || "NJ partner desk"), phone: realPhone(p && p.phone) || realPhone(line.phone) };
   }
   // Placeholder numbers (+91 00000 00000 in config.js) are never offered to call:
   // the button only shows once a real number is filled in.
   function realPhone(ph) { const d = String(ph || "").replace(/\D/g, ""); return d.length >= 10 && d.length <= 13 && !/0{6}/.test(d) ? String(ph) : ""; }
-  // The partner for a report: the one in config.js for the investor's city, or the NJ advisor desk.
-  const DESK = { name: (CFG.advisorLine || {}).name || "NJ advisor desk", desk: true, phone: (CFG.advisorLine || {}).phone || "" };
+  // The partner for a report: the one in config.js for the investor's city, or the NJ partner desk.
+  const DESK = { name: (CFG.advisorLine || {}).name || "NJ partner desk", desk: true, phone: (CFG.advisorLine || {}).phone || "" };
   function partnerFor(city) {
     if (EW) return EW.partner;
     const list = CFG.partners;
@@ -64,16 +64,16 @@
     return m ? `+91 ${m[1]} ${m[2]}` : d;
   }
   const ADVISOR_SUB = {
-    findings: "An NJ advisor walks you through every finding and fixes them with you.",
-    needs: "An NJ advisor can set up the SIPs these family needs call for, invested through them and their app.",
-    switch: "Your NJ advisor compares these options with you, and you invest through them and their app.",
-    goal: "Your NJ advisor turns this plan into SIPs, invested through them and their app.",
+    findings: "An NJ partner walks you through every finding and fixes them with you.",
+    needs: "An NJ partner can set up the SIPs these family needs call for, invested through them and their app.",
+    switch: "Your NJ partner compares these options with you, and you invest through them and their app.",
+    goal: "Your NJ partner turns this plan into SIPs, invested through them and their app.",
   };
   function advisorBlock(kind) {
     const c = advisorContact(), lead = kind === "goal" ? "data-lead-goal" : "data-lead";
     return `<div class="advisor-cta glass" data-kind="${kind}">
       <span class="ac-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 16 0v5a2 2 0 0 1-2 2h-2v-6h4M4 13h4v6H6a2 2 0 0 1-2-2z"/></svg></span>
-      <div class="ac-text"><b>${t("Contact an NJ advisor for free and grow your portfolio")}</b><p>${t(ADVISOR_SUB[kind])}</p>${c.name ? `<small class="ac-name">${esc(c.name)}</small>` : ""}</div>
+      <div class="ac-text"><b>${t("Contact an NJ partner for free and grow your portfolio")}</b><p>${t(ADVISOR_SUB[kind])}</p>${c.name ? `<small class="ac-name">${esc(c.name)}</small>` : ""}</div>
       <div class="ac-btns">
         <button type="button" class="btn btn-primary btn-sm magnetic" ${lead}>${t("Book a free call")}</button>
         ${c.phone ? `<a class="btn btn-ghost btn-sm" href="tel:${esc(c.phone.replace(/\s/g, ""))}">📞 ${t("Call now")} · ${esc(phoneLabel(c.phone))}</a>` : ""}
@@ -432,7 +432,7 @@
   // cost by then, the SIP needed and an asset mix by horizon and risk. Each
   // fund category then gets real schemes from the live AMFI ranking
   // (/api/funds/top), from any fund house except NJ's own, invested through
-  // an NJ advisor. With no live ranking no scheme is named.
+  // an NJ partner. With no live ranking no scheme is named.
   const GOAL_NAMES = { education: "Child's education", retirement: "Retirement", house: "Buying a home", car: "Buying a car", wedding: "Wedding", emergency: "Emergency fund", travel: "Travel", other: "Something else" };
   const Goal = (() => {
     let plan = null, ideas = {}, seq = 0;
@@ -466,7 +466,7 @@
     function fundList(m) {
       const list = ideas[m.category];
       if (list === undefined) return `<li class="muted">${t("Loading live AMFI ranking…")}</li>`;
-      if (!list) return `<li class="muted">${t("Live AMFI ranking is unavailable right now, so no scheme is named. An NJ advisor can show current options.")}</li>`;
+      if (!list) return `<li class="muted">${t("Live AMFI ranking is unavailable right now, so no scheme is named. An NJ partner can show current options.")}</li>`;
       if (!list.length) return `<li class="muted">${t("No scheme in this category has enough history yet.")}</li>`;
       return list.map(s => `<li><b>${esc(s.name)}</b><span>${s.amc ? esc(s.amc) + " · " : ""}${f("gp.ret", { n: s.ret.toFixed(1), p: s.period })}</span></li>`).join("");
     }
@@ -1057,10 +1057,10 @@
     } else {
       ban.innerHTML = `<div class="inner push"><span class="ico">💡</span><div><b>${!a.actions.length ? "Your portfolio is in good shape."
         : a.status !== "mixed" ? "There is a better way to grow this money."
-        : a.njUnderperformers.length || !ck0(a).some(p => !p.nj && p.verdict === "trailing") ? "Your portfolio is good. A few changes can make it better." : "Your NJ fund is working. The rest can do better."}</b><p>${esc(ai.nj_message)}</p></div><button type="button" class="btn btn-gold btn-sm magnetic" data-lead>${t("Contact an NJ advisor for free")}</button></div>`;
+        : a.njUnderperformers.length || !ck0(a).some(p => !p.nj && p.verdict === "trailing") ? "Your portfolio is good. A few changes can make it better." : "Your NJ fund is working. The rest can do better."}</b><p>${esc(ai.nj_message)}</p></div><button type="button" class="btn btn-gold btn-sm magnetic" data-lead>${t("Contact an NJ partner for free")}</button></div>`;
     }
 
-    // "Contact an NJ advisor for free" after each feature of the report
+    // "Contact an NJ partner for free" after each feature of the report
     $$("#report [data-advisor]").forEach(el => { el.innerHTML = advisorBlock(el.dataset.advisor); });
 
     // the scan, drawn as charts from this scan's own numbers
@@ -1081,14 +1081,14 @@
     // actions
     $("#actions").innerHTML = ai.actions.slice(0, 3).map((x, i) => `<li style="--d:${i * .15}s"><b>${esc(x.title)}</b><p>${esc(x.why)}</p></li>`).join("");
 
-    // Switch ideas: real schemes from any fund house (live AMFI data), to act on with an NJ advisor
+    // Switch ideas: real schemes from any fund house (live AMFI data), to act on with an NJ partner
     const end = L.lang === "hi" ? "।" : ".";
     const whyText = s => t(s.reason.replace(/\.$/, "")).replace(/[.।]$/, "") + end + (s.withCagr3 != null
       ? " " + f(s.asOf ? "sw.with.asof" : "sw.with", { n: s.withName, r: s.withCagr3, d: s.asOf ? L.date(s.asOf) : "" }) + (s.withTer != null ? f("sw.ter", { r: s.withTer }) : "") + end
       : s.note ? " " + (s.category ? f("sw.note", { c: t(s.category) }) : t(s.note)) : "");
     const sw = a.njSuggestions;
     $("#switchBlock").hidden = !sw.length;
-    $("#switchBlock .sub-h").textContent = t("Better options to discuss with an NJ advisor");
+    $("#switchBlock .sub-h").textContent = t("Better options to discuss with an NJ partner");
     $("#switchGrid").innerHTML = sw.map((s, i) => `<div class="switch">
         <div class="sw-head"><span class="kind-tag">${esc(t(KINDS[s.kind] || "Mutual fund"))}</span><span class="uplift">${esc(t(s.uplift || `+${s.upliftPct}% a year`))}</span></div>
         <div class="from-to">
@@ -1102,7 +1102,7 @@
     // partner card
     $("#partnerCard").innerHTML = `
       <span class="eyebrow"><span class="dot"></span> ${t(a.status === "nj_client" ? "Your NJ partner" : "Recommended NJ partner")}</span>
-      ${partner.desk ? `<div class="p-top"><span class="avatar">NJ</span><div><b>${esc(t(partner.name))}</b><small>${t("A registered NJ advisor near you calls you back")}</small></div></div>` : `<div class="p-top"><span class="avatar">${partner.name.split(" ").map(w => w[0]).join("")}</span><div><b>${esc(partner.name)}</b><small>${esc(partner.firm)} · ${esc(partner.city)} · ${esc(partner.arn)}</small></div></div>
+      ${partner.desk ? `<div class="p-top"><span class="avatar">NJ</span><div><b>${esc(t(partner.name))}</b><small>${t("A registered NJ partner near you calls you back")}</small></div></div>` : `<div class="p-top"><span class="avatar">${partner.name.split(" ").map(w => w[0]).join("")}</span><div><b>${esc(partner.name)}</b><small>${esc(partner.firm)} · ${esc(partner.city)} · ${esc(partner.arn)}</small></div></div>
       <div class="p-stats"><span><b>★ ${partner.rating}</b>rating</span><span><b>${partner.clients}+</b>families</span><span><b>${partner.years} yrs</b>experience</span></div>`}
       <p class="muted">${esc(ai.partner_pitch)}</p>
       <div class="p-btns">
@@ -1677,7 +1677,7 @@
   function initReportNav() {
     const body = document.body, nav = $("#repNav"), panel = $("#outline"), btn = $("#outlineBtn");
     const beside = matchMedia("(min-width: 1100px)");
-    const SECTIONS = [["repSummary", "Summary"], ["holdCard", "Your holdings"], ["chartsHead", "Charts"], ["rulesCard", "Rule checks"], ["needs", "Family needs"], ["actionsHead", "Top 3 actions"], ["switchBlock", "Better options"], ["partnerCard", "Your advisor"]];
+    const SECTIONS = [["repSummary", "Summary"], ["holdCard", "Your holdings"], ["chartsHead", "Charts"], ["rulesCard", "Rule checks"], ["needs", "Family needs"], ["actionsHead", "Top 3 actions"], ["switchBlock", "Better options"], ["partnerCard", "Your partner"]];
     let items = [], tick = false, picked = null, closed = false;
     const isOpen = () => body.classList.contains("outline-open");
 

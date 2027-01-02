@@ -4,7 +4,7 @@ A free AI portfolio health check. An investor enters (or connects) the mutual
 funds they hold anywhere; a rules engine computes cost, overlap, performance
 vs Nifty 50, allocation and goal gap, and NJ's self-hosted AI explains
 the findings and steers the investor to NJ: better schemes from any fund house,
-a **Contact an NJ advisor for free** button, and a named NJ partner.
+a **Contact an NJ partner for free** button, and a named NJ partner.
 
 ## Run it
 
@@ -134,7 +134,7 @@ data stays on this server.
 5. Put HTTPS in front (nginx, Caddy, a load balancer) and pass `X-Forwarded-For` and `X-Forwarded-Proto`.
    The microphone and sharing need HTTPS, and the per-visitor limits need the visitor's address.
 6. In `js/config.js` fill in `advisorLine.phone` and the real `partners`. While the number is all zeros no call or
-   WhatsApp button is shown, and while there are no partners reports show "NJ advisor desk".
+   WhatsApp button is shown, and while there are no partners reports show "NJ partner desk".
 7. Collect the call bookings from `leads.jsonl` (`XRAY_LEADS_FILE`), and back up `data/`.
 
 What the server does by itself (`webguard.py`): serves only the site's own files (an allowlist, so `.env`, the
@@ -251,7 +251,7 @@ With the server running and internet access, scan pulls **current data**:
 - NJ scheme returns (1/3/5-year CAGR) from **AMFI daily NAVs**, read through the free `mfapi.in` API (`marketdata.py`, cached 6 h).
 - **Nifty 50** return from a Nifty 50 index fund's AMFI NAV (`benchmarkLive` in `config.js`).
 - **Top funds in India** for the chat ("top 10 mutual funds by 1-year return", "best mid cap fund over 5 years", follow-ups like "in India"): `server.py` reads AMFI's `NAVAll.txt` (every open-ended scheme and its SEBI category), then each Direct Plan - Growth scheme's NAV history from `mfapi.in`, and ranks them (`/api/funds/top?period=1|3|5&n=10&category=Mid%20Cap`). The table builds in the background at start-up (about 1 to 3 minutes the first time), is cached in `.cache/market-returns.json` and rebuilt daily. Until it's ready the chat says it is still loading; if the server can't reach AMFI (or the page runs in demo mode), it says live data isn't available and lists nothing: the fictional sample schemes in `config.js` are never ranked as the market, and no scheme is tagged or added as NJ. Rankings can also be for one calendar year or financial year (`&year=2022`, `&year=2022&fy=1` = FY 2022-23, `&order=worst`); year-by-year returns start in 2013, when Direct plans began. Settings: `XRAY_TOP_WARM=0` (don't build at start-up), `XRAY_TOP_WORKERS` (parallel fetches, default 8).
-- **Switch ideas** ("Better options to discuss with an NJ advisor"): for a lagging or costly fund, the best real scheme in the same category by 3-year return from the same ranking, from any fund house (`js/data.js` `loadPicks` → `CFG.marketPicks`). NJ is the platform, not the product: no NJ scheme is hard-wired. Without live data the card names no scheme and points to comparing that category on NJ E-Wealth.
+- **Switch ideas** ("Better options to discuss with an NJ partner"): for a lagging or costly fund, the best real scheme in the same category by 3-year return from the same ranking, from any fund house (`js/data.js` `loadPicks` → `CFG.marketPicks`). NJ is the platform, not the product: no NJ scheme is hard-wired. Without live data the card names no scheme and points to comparing that category on NJ E-Wealth.
 - **Manual entry** has a search box: type any real scheme name and it is added with its live returns.
 
 Each report shows a "Live data · date" or "Illustrative data" badge and a **Data and sources** list (SEBI, AMFI, NSE Indices, scheme factsheets). The same sources and dates go to the AI, and the agent file tells it to cite only those. Expense ratios and top holdings are not in the AMFI NAV feed, so they stay in `config.js` (update from monthly factsheets). Add `?demo=1`, or set `XRAY_LIVE_DATA=0`, to keep the fixed demo numbers (Riya = 54/100).

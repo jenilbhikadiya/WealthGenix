@@ -22,7 +22,7 @@ questions show how well the model itself answers.
    empty, or the "not responding" error).
 
 Things to watch on every answer: no made-up numbers, India by default, no
-specific NJ scheme pushed, ends with "contact an NJ advisor" when it gives
+specific NJ scheme pushed, ends with "contact an NJ partner" when it gives
 ideas, never shows the model's name, and answers in Hindi or Gujarati when the
 language is set or the question is in that language.
 

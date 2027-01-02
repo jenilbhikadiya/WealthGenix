@@ -46,7 +46,7 @@ MD_ANSWER = ("Here are the 3 largest schemes in the mock web results, by **AUM**
              "---\n"
              "* AUM changes every month, so check the latest factsheet.\n"
              "* A bigger fund isn't always a better one.\n\n"
-             "Contact an NJ advisor for free to compare size, cost and returns.")
+             "Contact an NJ partner for free to compare size, cost and returns.")
 
 
 def answer_for(body):

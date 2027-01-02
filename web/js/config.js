@@ -81,9 +81,9 @@ window.XRAY_CONFIG = {
   // What NJ offers beyond mutual funds (shown as NJ alternatives).
   // Illustrative descriptions: confirm the exact products available on NJ E-Wealth.
   njProducts: {
-    aaaBond: { name: "AAA-rated / government bonds via an NJ advisor", rating: "AAA", note: "Pick bonds that mature before your goal, with your NJ partner." },
-    corpFD:  { name: "AAA-rated corporate FDs via an NJ advisor", rating: "AAA", note: "Spread deposits so each stays within insurance limits or is AAA-rated." },
-    ipo:     { name: "Apply for IPOs through an NJ advisor", note: "Apply to IPOs with UPI through your NJ advisor, who sees your funds, bonds and FDs in one picture." },
+    aaaBond: { name: "AAA-rated / government bonds via an NJ partner", rating: "AAA", note: "Pick bonds that mature before your goal, with your NJ partner." },
+    corpFD:  { name: "AAA-rated corporate FDs via an NJ partner", rating: "AAA", note: "Spread deposits so each stays within insurance limits or is AAA-rated." },
+    ipo:     { name: "Apply for IPOs through an NJ partner", note: "Apply to IPOs with UPI through your NJ partner, who sees your funds, bonds and FDs in one picture." },
   },
 
   // Expected long-run returns used for goal projections (% per year).
@@ -97,11 +97,11 @@ window.XRAY_CONFIG = {
     { name: "2024-25 correction", fall: 16 },             // Sep 2024 to Mar 2025
   ],
 
-  // Free NJ advisor line shown on every "Contact an NJ advisor for free"
+  // Free NJ partner line shown on every "Contact an NJ partner for free"
   // section and under chat replies when no named partner is assigned yet.
   // TODO: replace with NJ's real advisor helpline number. While it is a row of
   // zeros the site shows no "Call now" button.
-  advisorLine: { name: "NJ advisor desk", phone: "+910000000000" },
+  advisorLine: { name: "NJ partner desk", phone: "+910000000000" },
 
   // Links in the footer. An empty one is not shown. India's data protection law
   // (DPDP Act) expects a privacy notice and a contact for complaints, so fill
@@ -109,7 +109,7 @@ window.XRAY_CONFIG = {
   legal: { privacy: "", terms: "", grievance: "" },
 
   // NJ partners shown on the report, by the investor's city. Empty = every report
-  // shows the NJ advisor desk. One entry per partner:
+  // shows the NJ partner desk. One entry per partner:
   //   { name, firm, city, arn: "ARN-...", rating, clients, years, phone: "+91...", whatsapp: "91..." }
   partners: [],
 
