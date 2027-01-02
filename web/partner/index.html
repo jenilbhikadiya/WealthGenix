@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-role="partner">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>NJ WealthGenix Partner Desk</title>
+  <meta name="description" content="Your clients, their portfolios and an AI copilot, for NJ partners." />
+  <!-- include head -->
+  <link rel="stylesheet" href="css/partner.css" />
+</head>
+<body>
+  <noscript><p class="noscript">WealthGenix needs JavaScript. Please turn it on in your browser settings and load this page again.</p></noscript>
+  <div class="progress-bar" id="scrollProgress"></div>
+
+  <header class="nav" id="nav">
+    <!-- include logo -->
+    <div class="nav-right">
+      <!-- include lang-menu -->
+      <!-- nj-only --><span class="ai-pill" id="aiPill"><i></i><span>Checking AI…</span></span><!-- /nj-only -->
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="section pd" id="partnerDesk" hidden>
+      <div class="pd-head">
+        <div class="pd-hello"><small class="pd-eyebrow">NJ Partner Desk · WealthGenix</small><h2 id="pdHello">Partner desk</h2><p class="pd-tag" id="pdTag"><span class="grad">Clear the path to every client's goals.</span></p><p class="muted" id="pdMeta"></p></div>
+        <span class="mock-tag" id="pdAsOf">Mock NJ data</span>
+      </div>
+      <div class="kpis pd-kpis" id="pdKpis"></div>
+      <div class="pd-grid">
+        <aside class="pd-list glass">
+          <div class="pd-list-head"><b>Clients</b><button type="button" class="pd-book" id="pdBook">Whole book</button></div>
+          <input id="pdSearch" type="search" placeholder="Search clients" aria-label="Search clients" autocomplete="off" />
+          <div class="pd-filters" id="pdFilters"></div>
+          <div class="pd-rows" id="pdList"></div>
+        </aside>
+        <div class="pd-client" id="pdClient"></div>
+      </div>
+      <div class="pd-chat glass" id="pdChat" role="dialog" aria-label="Partner Copilot">
+        <div class="chat-head"><span class="bot" id="pdChatBot" title="Partner Copilot"></span><div class="chat-title"><b>Partner Copilot</b><small id="pdChatWho">About your whole book</small></div>
+          <div class="pd-chat-tools"><button type="button" class="chat-icon" id="pdChatClear" aria-label="Clear chat" title="Clear chat"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+          <button type="button" class="chat-icon" id="pdChatClose" aria-label="Close copilot" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
+        <div class="chat-log" id="pdChatLog" role="log" aria-live="polite"></div>
+        <div class="chat-chips" id="pdChips"></div>
+        <form class="chat-input" id="pdChatForm"><input id="pdChatInput" placeholder="Ask about your clients…" aria-label="Ask the partner copilot" autocomplete="off" maxlength="500" /><button type="button" class="btn btn-ghost btn-sm" id="pdStop" hidden>Stop</button><button type="submit" class="btn btn-primary btn-sm">Ask</button></form>
+        <p class="pd-note">Answers come only from NJ records and data clients shared with consent. For you as a distributor: observations and talking points, not investment advice.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="foot-inner">
+      <div class="foot-brand">
+        <!-- include logo-footer -->
+        <p class="muted">A free AI health check for everything you hold: mutual funds, stocks, IPOs, bonds, FDs and gold.</p>
+      </div>
+      <div class="foot-col foot-reg">
+        <b>Investor note</b>
+        <p class="muted">Insights here are educational. Specific recommendations come only from an AMFI-registered NJ partner.</p>
+      </div>
+    </div>
+    <!-- include foot-bottom -->
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Shared by every app (shared/js) -->
+  <script src="js/config.js"></script>
+  <script src="js/i18n-core.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/motion.js"></script>
+  <script src="js/mascot.js"></script>
+  <script src="js/md.js"></script>
+  <script src="js/chatcharts.js"></script>
+  <script src="js/charlimit.js"></script>
+  <script src="js/voice.js"></script>
+  <script src="js/chat.js"></script>
+  <script src="js/page.js"></script>
+  <script src="js/nj-session.js"></script>
+  <!-- This app (partner/js) -->
+  <script src="js/desk.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
