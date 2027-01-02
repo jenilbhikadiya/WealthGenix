@@ -1016,7 +1016,7 @@
     const db = $("#rData");
     db.className = "data-badge " + (d.mode === "live" ? "live" : "illus");
     db.innerHTML = d.mode === "live" ? `<i></i>${f("live.data", { d: L.date(d.asOf) })}` : `<i></i>${t("Illustrative data")}`;
-    db.title = d.mode === "live" ? `Returns computed from AMFI NAVs. Live: ${d.liveFunds.join(", ") || "benchmark only"}.` : "Demo figures from config.js";
+    db.title = d.mode === "live" ? t("Returns are worked out from AMFI NAVs.") : t("Sample figures, not live market data.");
     $("#sources").innerHTML = `<h4>${t("Data and sources")}</h4><ul>
       ${(d.sources || []).map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>${x.asOf ? ` <span class="tag-live">${esc(f("as.of", { d: L.date(x.asOf) }).toUpperCase())}</span>` : ""}</li>`).join("")}
       <li>${t("Returns are trailing 3-year annualised (CAGR) from NAV history.")} ${d.illustrativeFunds && d.illustrativeFunds.length ? f("src.illus", { list: esc(d.illustrativeFunds.join(", ")) }) : ""}</li>
@@ -1201,7 +1201,7 @@
     const raw = 100 - lostSum, limited = raw > 99.5 || raw < 4.5; // the engine keeps scores within 5..99
     const why = scored.slice().sort((x, y) => (y.penalty / y.max) - (x.penalty / x.max)).map(c => {
       const kept = Math.round((c.max - c.penalty) * 10) / 10, sev = c.severity || "good";
-      return `<li title="${esc(c.fact)}">
+      return `<li>
         <span class="w-nm">${esc(t(c.title))}</span>
         <span class="w-sev sev-${sev}">${t(SEV_LABEL[sev] || "Healthy")}</span>
         <span class="w-track" title="${esc(f("why.kept", { p: kept, m: c.max }))}"><span class="fill" data-w="${kept / c.max * 100}"></span></span>

@@ -2317,3 +2317,4 @@ body:has(.modal:not([hidden])) .mascot { visibility: hidden; }
   .report-tools .btn { padding-inline: 12px; }
   .tabs .tab { flex: 1 1 auto; white-space: normal; padding: 8px 6px; font-size: 13px; line-height: 1.2; }
 }
+@media (max-width: 1240px) { .float-chip.c1 { right: -4px; } }
