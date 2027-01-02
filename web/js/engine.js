@@ -138,8 +138,8 @@
 
     // ---------------------------------------------------------- Performance
     // Only holdings with a return to compare: not a scheme with under 3 years of
-    // history, nor a share whose purchase cost the statement doesn't give.
-    const comparable = h => (h.kind === "mf" ? !h.f.noRecord : ["stock", "ipo"].includes(h.kind) && h.invested > 0 && h.costKnown !== false);
+    // history, nor a share whose purchase cost or date the statement doesn't give.
+    const comparable = h => (h.kind === "mf" ? !h.f.noRecord : ["stock", "ipo"].includes(h.kind) && h.invested > 0 && h.costKnown !== false && h.yearsKnown !== false);
     const perf = holdings.filter(comparable).map(h => {
       const bm = cfg.benchmarks[h.f.type] || cfg.benchmarks.equity;
       const gap = round(h.f.cagr3 - bm.cagr3, 1);
@@ -166,7 +166,7 @@
     const allocPenalty = allocVerdict === "ok" ? 0 : clamp(Math.abs(allocGap) * 16, 0, 20);
 
     // ---------------------------------------------------------- Goal gap
-    const expRate = equityShare * cfg.expectedReturn.equity + (1 - equityShare) * cfg.expectedReturn.debt;
+    const expRate = round(equityShare * cfg.expectedReturn.equity + (1 - equityShare) * cfg.expectedReturn.debt, 1); // the rate the report shows
     const projected = futureValue(totalValue, input.sip || 0, expRate, input.goal.years);
     const progress = projected / input.goal.amount;
     const shortfall = Math.max(0, input.goal.amount - projected);
@@ -314,7 +314,8 @@
     // ---------------------------------------------------------- Tax scan (informational, not scored)
     const T = cfg.tax || { ltcgRate: 12.5, stcgRate: 20, ltcgExemption: 125000, equityLongYears: 1, goldLongYears: 2, sec80C: 150000 };
     const regime = input.taxRegime === "old" ? "old" : "new";
-    const eqTaxed = holdings.filter(h => (h.kind === "mf" && (h.f.equity >= 0.65 || h.f.category === "Arbitrage")) || h.kind === "stock" || h.kind === "ipo");
+    const dated = h => h.costKnown !== false && h.yearsKnown !== false; // no cost or no date: the gain or its tax rate is unknown
+    const eqTaxed = holdings.filter(h => dated(h) && ((h.kind === "mf" && (h.f.equity >= 0.65 || h.f.category === "Arbitrage")) || h.kind === "stock" || h.kind === "ipo"));
     const gainRows = eqTaxed.map(h => ({ name: h.f.name, kind: h.kind, gain: h.value - h.invested, long: (h.years || 0) >= T.equityLongYears, value: h.value }));
     const ltcg = gainRows.filter(g => g.gain > 0 && g.long).reduce((s, g) => s + g.gain, 0);
     const stcg = gainRows.filter(g => g.gain > 0 && !g.long).reduce((s, g) => s + g.gain, 0);
@@ -386,7 +387,7 @@
         return { total: mfValue, funds: new Set(mfs.map(h => h.f.id)).size, byClass: group(mfAssetClass), byCategory: group(mfCategory) };
       })(),
       score, grade, checks, actions, njSuggestions, njUnderperformers,
-      holdings: holdings.map(h => ({ id: h.f.id, kind: h.kind, ...(h.owner ? { owner: h.owner } : {}), name: h.f.name, amc: h.f.amc, nj: h.f.nj, category: h.f.category, value: h.value, invested: h.invested, ...(h.years ? { years: h.years } : {}), equity: h.f.equity, ...(h.f.rating ? { rating: h.f.rating, rate: h.f.cagr3, maturity: h.f.maturity } : {}) })),
+      holdings: holdings.map(h => ({ id: h.f.id, kind: h.kind, ...(h.owner ? { owner: h.owner } : {}), name: h.f.name, amc: h.f.amc, nj: h.f.nj, category: h.f.category, value: h.value, invested: h.invested, ...(h.years ? { years: h.years } : {}), ...(h.costKnown === false ? { costKnown: false } : {}), ...(h.yearsKnown === false ? { yearsKnown: false } : {}), equity: h.f.equity, ...(h.f.rating ? { rating: h.f.rating, rate: h.f.cagr3, maturity: h.f.maturity } : {}) })),
       benchmarks: cfg.benchmarks,
       data: (() => {
         const ds = cfg.dataStatus || { mode: "illustrative", sources: cfg.referenceSources || [] };
@@ -415,12 +416,12 @@
   }
   // Monthly SIP rising by stepUp% each year, plus a lump sum, at rate% a year.
   function goalFV(lump, sip, rate, years, stepUp) {
-    const m = rate / 100 / 12; let v = lump, s = sip;
+    const m = rate / 100 / 12; let v = 0, s = sip; // money already invested grows by the yearly rate, as in futureValue()
     for (let i = 0; i < Math.round(years * 12); i++) {
       if (i && i % 12 === 0) s *= 1 + stepUp / 100;
       v = (v + s) * (1 + m);
     }
-    return v;
+    return lump * Math.pow(1 + rate / 100, Math.round(years * 12) / 12) + v;
   }
   function goalPlan(g, cfg) {
     const years = clamp(Math.round(+g.years || 1), 1, 40), risk = ["low", "moderate", "high"].includes(g.risk) ? g.risk : "moderate";

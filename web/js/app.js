@@ -128,11 +128,12 @@
     const row = document.createElement("div");
     row.className = "h-row";
     row.dataset.kind = kind;
+    if (h.costKnown === false) row.dataset.guess = h.invested; // the cost is not on the statement: stays unknown until it is typed in
     row.innerHTML = `<select name="kind" aria-label="Type">${Object.entries(KINDS).map(([k, l]) => `<option value="${k}" ${k === kind ? "selected" : ""}>${l}</option>`).join("")}</select>
       <span class="h-name"><select name="fund" aria-label="Fund">${fundOptions(h.fund)}</select><input name="name" placeholder="Name, e.g. HDFC Bank / SBI FD" value="${esc(h.name || "")}" /></span>
-      <input name="invested" type="number" min="1" step="any" value="${h.invested}" required aria-label="Invested" />
-      <input name="value" type="number" min="0" step="any" value="${h.value}" required aria-label="Current value" />
-      <input name="years" type="number" min="0.1" max="40" step="any" value="${h.years}" required aria-label="Years held" />
+      <label class="h-f"><span>Invested (₹)</span><input name="invested" type="number" min="1" step="any" value="${h.invested}" required aria-label="Invested" /></label>
+      <label class="h-f"><span>Current value (₹)</span><input name="value" type="number" min="0" step="any" value="${h.value}" required aria-label="Current value" /></label>
+      <label class="h-f"><span>Years held</span><input name="years" type="number" min="0.1" max="40" step="any" value="${h.years}" placeholder="${esc(t("if known"))}" aria-label="Years held" /></label>
       <button type="button" class="rm" aria-label="Remove">×</button>
       <div class="h-extra">
         <label class="x-rate">Rate %<input name="rate" type="number" min="0" max="30" step="any" value="${h.rate ?? 7}" /></label>
@@ -150,7 +151,8 @@
   }
   function readRow(r) {
     const kind = $("[name=kind]", r).value, num = n => +$(`[name=${n}]`, r).value;
-    const base = { invested: num("invested"), value: num("value"), years: num("years") };
+    const years = num("years"), base = { invested: num("invested"), value: num("value"), years: years || (kind === "mf" ? 3 : 1), ...(years ? {} : { yearsKnown: false }),
+      ...(r.dataset.guess && +r.dataset.guess === num("invested") ? { costKnown: false } : {}) };
     if (kind === "mf") return { fund: $("[name=fund]", r).value, viaNJ: $("[name=viaNJ]", r).checked, ...base };
     const name = $("[name=name]", r).value.trim() || KINDS[kind];
     const out = { kind, name, issuer: name.replace(/\s+(FD|bond|IPO)$/i, ""), viaNJ: $("[name=viaNJ]", r).checked, ...base };
@@ -208,17 +210,101 @@
   function formInput(holdings, nameOverride) {
     if (EW) return ewInput(holdings || $$(".h-row").map(readRow));
     const fd = new FormData($("#manualForm"));
-    // A statement upload doesn't check this form: an empty or out-of-range box counts as its starting value.
-    const num = k => { const i = $("#manualForm").elements[k], v = i.value === "" ? NaN : +i.value;
-      return v >= +(i.min || 0) && v <= +(i.max || Infinity) ? v : +i.defaultValue; };
+    const num = k => +fd.get(k) || 0; // the browser (or About, for a statement) has checked these
     const name = (nameOverride || fd.get("name") || t("Investor")).toString().trim();
     return {
       id: "manual", name, age: num("age"), city: fd.get("city"), avatar: initials(name),
       goal: { name: fd.get("goalName") || t("My goal"), amount: num("goalAmount"), years: num("goalYears") },
-      sip: +fd.get("sip"), taxSlab: +fd.get("taxSlab"), taxRegime: fd.get("taxRegime"), used80C: +fd.get("used80C"),
+      sip: +fd.get("sip"), taxSlab: +fd.get("taxSlab"), taxRegime: fd.get("taxRegime"), used80C: fd.get("taxRegime") === "old" ? +fd.get("used80C") : 0,
       holdings: holdings || $$(".h-row").map(readRow),
     };
   }
+
+  // ---------------------------------------------------------- rupee amounts in words
+  // "3000000" is easy to mistype by a zero: while a rupee box is being filled,
+  // a small label above it reads the amount back ("₹30 lakh").
+  function inWords(n) {
+    if (!(n >= 1000)) return "";
+    const s = (v, d) => String(+v.toFixed(d));
+    return n >= 1e7 ? f("inr.cr", { n: s(n / 1e7, 2) }) : n >= 1e5 ? f("inr.lakh", { n: s(n / 1e5, 2) }) : "₹" + Math.round(n).toLocaleString("en-IN");
+  }
+  function initRupees() {
+    const tip = document.createElement("div");
+    tip.className = "inr-tip"; tip.hidden = true; tip.setAttribute("aria-hidden", "true"); tip.dataset.noi18n = "";
+    let on = null;
+    const rupees = el => el && el.matches && el.matches('input[type=number]') && (["invested", "value"].includes(el.name) || /₹/.test((el.closest("label") || {}).textContent || ""));
+    const show = () => {
+      const w = on && inWords(+on.value);
+      tip.hidden = !w; if (!w) return;
+      tip.textContent = w;
+      const host = on.closest("dialog, .modal") || document.body, r = on.getBoundingClientRect(), fixed = host !== document.body;
+      if (tip.parentNode !== host) host.appendChild(tip);
+      tip.style.position = fixed ? "fixed" : "absolute";
+      tip.style.left = r.right - tip.offsetWidth + (fixed ? 0 : scrollX) + "px"; tip.style.top = r.top - tip.offsetHeight - 2 + (fixed ? 0 : scrollY) + "px"; // right end of the label line
+    };
+    document.addEventListener("focusin", e => { on = rupees(e.target) ? e.target : null; show(); });
+    document.addEventListener("focusout", () => { on = null; tip.hidden = true; });
+    document.addEventListener("input", e => { if (e.target === on) show(); });
+    addEventListener("resize", show);
+    document.addEventListener("scroll", e => { if (on && e.target !== document) show(); }, true); // a dialog scrolled under it
+  }
+
+  // ---------------------------------------------------------- about you
+  // A statement or MF Central says what someone owns, never their age, goal or
+  // tax slab. Ask before the scan instead of assuming, start from what they
+  // typed already or from their last saved scan, and keep the answers in the
+  // manual form, where formInput() reads them.
+  const About = (() => {
+    const KEYS = ["age", "sip", "goalName", "goalAmount", "goalYears", "taxSlab", "taxRegime", "used80C"];
+    let next = null, back = null, touched = false;
+    const box = () => $("#aboutModal"), form = () => $("#aboutForm"), manual = () => $("#manualForm");
+    const regime = el => { $("[data-old-regime]", el).hidden = el.elements.taxRegime.value !== "old"; };
+    const copy = (from, to) => { KEYS.forEach(k => { to.elements[k].value = from.elements[k].value; }); regime(to); };
+    // The answers of an earlier scan, in the form's own fields.
+    function fill(input) {
+      const g = input.goal || {}, m = manual().elements;
+      const set = (k, v) => { if (v != null && v !== "") m[k].value = v; };
+      set("age", input.age); set("sip", input.sip); set("goalName", g.name); set("goalAmount", g.amount); set("goalYears", g.years);
+      set("taxSlab", input.taxSlab); set("taxRegime", input.taxRegime); set("used80C", input.used80C); set("city", input.city);
+      regime(manual());
+    }
+    async function ask(found, then) {
+      if (EW) return then();
+      if (!touched && !manual().elements.age.value && ACC && ACC.active) {
+        const last = await ACC.last().catch(() => null);
+        if (last && last.input && last.input.goal) fill(last.input);
+      }
+      copy(manual(), form());
+      if (found.sip && !touched) form().elements.sip.value = Math.round(found.sip); // the SIPs in the statement
+      next = then; back = document.activeElement;
+      box().hidden = false; document.body.style.overflow = "hidden";
+      const first = KEYS.map(k => form().elements[k]).find(i => !i.value) || form().elements.age;
+      if (matchMedia("(pointer: fine)").matches) first.focus(); // no keyboard popping up on phones
+    }
+    function close() { if (box().hidden) return; box().hidden = true; document.body.style.overflow = ""; next = null; if (back && back.isConnected) back.focus({ preventScroll: true }); }
+    function init() {
+      const names = () => { $("#goalNames").innerHTML = Object.values(GOAL_NAMES).filter(n => n !== GOAL_NAMES.other).map(n => `<option value="${esc(t(n))}"></option>`).join(""); };
+      names(); addEventListener("xray:lang", names);
+      [form(), manual()].forEach(el => el.elements.taxRegime.addEventListener("change", () => regime(el)));
+      manual().addEventListener("input", e => { if (KEYS.includes(e.target.name)) touched = true; });
+      form().addEventListener("submit", e => {
+        e.preventDefault();
+        const go = next; copy(form(), manual()); touched = true; close();
+        if (go) go();
+      });
+      box().addEventListener("click", e => { if (e.target === box() || e.target.closest("[data-about-close]")) close(); });
+      addEventListener("keydown", e => {
+        if (box().hidden) return;
+        if (e.key === "Escape") close();
+        if (e.key === "Tab") { // stay inside the dialog
+          const els = $$("button, input, select", box()).filter(x => x.offsetParent), a = els[0], z = els[els.length - 1];
+          if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+          else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+        }
+      });
+    }
+    return { init, ask, fill };
+  })();
 
   // ---------------------------------------------------------- CAS upload (PDFs and .zip)
   function initCAS() {
@@ -324,13 +410,16 @@
           <small>${res.docs && res.docs.length > 1 ? esc(f("doc.used", { n: res.holdings.length, d: res.docs.filter(d => d.status === "ok").length, t: res.docs.length })) + " · " : ""}${esc(res.source || "CAS")}${res.asOf ? " · " + f("as.of", { d: L.date(res.asOf) }) : ""}${res.investor ? " · " + esc(res.investor) : ""}</small></div>
         <div class="cas-table">${res.holdings.map(h => `<div class="cas-r"><span class="nm">${esc(h.name)}${h.nj || h.viaNJ ? ` <em class="nj-tag">NJ</em>` : ""}</span><span class="k">${esc(t(KINDS[h.kind]))}</span><span>₹${fmt(h.invested)}</span><span>₹${fmt(h.value)}</span></div>`).join("")}</div>
         ${res.notes.includes("cost") ? `<p class="muted small">${t("Your depository statement does not show what you paid for some shares. Edit those in the form for an accurate gain.")}</p>` : ""}
+        ${res.holdings.some(h => h.yearsKnown === false && ["stock", "ipo", "mf"].includes(h.kind)) ? `<p class="muted small">${t("Your statement does not show when you bought some holdings, so their yearly return and tax are left out. Add the years in the form to include them.")}</p>` : ""}
         <p class="muted small">${t("Check these holdings, then confirm to see your scan.")}</p>
         <div class="form-actions"><button type="button" class="btn btn-ghost" id="casEdit">${t("Edit in the form")}</button><button type="button" class="btn btn-primary magnetic" id="casRun">${t("Confirm and see my scan")}</button></div>`;
-      const strip = h => { const { name, kind, fund, invested, value, years, viaNJ, rate, rating, maturity, issuer } = h; return kind === "mf" ? { fund, invested, value, years, viaNJ } : { kind, name, issuer, invested, value, years, viaNJ, rate, rating, maturity, ...(h.costKnown === false ? { costKnown: false } : {}) }; };
-      $("#casRun").onclick = () => run(formInput(res.holdings.map(strip), res.investor || undefined), { source: "upload" });
+      const strip = h => { const { name, kind, fund, invested, value, years, viaNJ, rate, rating, maturity, issuer } = h;
+        const unknown = { ...(h.costKnown === false ? { costKnown: false } : {}), ...(h.yearsKnown === false ? { yearsKnown: false } : {}) };
+        return kind === "mf" ? { fund, invested, value, years, viaNJ, ...unknown } : { kind, name, issuer, invested, value, years, viaNJ, rate, rating, maturity, ...unknown }; };
+      $("#casRun").onclick = () => About.ask({ sip: res.sip }, () => run(formInput(res.holdings.map(strip), res.investor || undefined), { source: "upload" }));
       $("#casEdit").onclick = () => {
         $("#holdingRows").innerHTML = ""; refreshFundSelects();
-        res.holdings.forEach(h => addRow(strip(h)));
+        res.holdings.forEach(h => addRow({ ...strip(h), ...(h.yearsKnown === false ? { years: "" } : {}) })); // what the statement leaves out is for them to fill in
         if (res.investor) $("#manualForm [name=name]").value = res.investor;
         $('.tab[data-tab="manual"]').click();
         toast(f("cas.loaded", { n: res.holdings.length }));
@@ -798,14 +887,12 @@
         const rows = await window.XRayCAS.resolve(res, { live: CFG.dataStatus.mode === "live" });
         if (my !== turn) return;
         at(2);
-        const input = formInput(rows.map(({ fund, invested, value, years, viaNJ }) => ({ fund, invested, value, years, viaNJ })),
+        const input = () => formInput(rows.map(({ fund, invested, value, years, viaNJ }) => ({ fund, invested, value, years, viaNJ })),
           $("#manualForm [name=name]").value.trim() || (ACC && ACC.user && ACC.user.name) || t("Your portfolio"));
-        const sip = $("#manualForm [name=sip]");
-        if (sip.value === sip.defaultValue) input.sip = res.sip; // their real SIPs of the last month, unless they typed one
         refreshFundSelects();
         timers.push(setTimeout(() => {
           at(3); box.classList.remove("fetching"); box.classList.add("done");
-          timers.push(setTimeout(() => { close(false); run({ ...input, id: "aa", avatar: "MF" }, { source: "aa" }); }, FAST ? 200 : 900));
+          timers.push(setTimeout(() => { close(false); About.ask({ sip: res.sip }, () => run({ ...input(), id: "aa", avatar: "MF" }, { source: "aa" })); }, FAST ? 200 : 900));
         }, FAST ? 50 : 400));
       } catch (err) {
         if (my !== turn) return;
@@ -879,7 +966,7 @@
       if (ACC && ACC.active) {
         const scan = current;
         ACC.save({ input, result: { analysis, ai, partner }, source: opts.source || "other", lang: L.lang })
-          .then(s => { if (s) { scan.savedId = s.id; scan.savedAt = s.createdAt; } });
+          .then(s => { if (!s) return; scan.savedId = s.id; scan.savedAt = s.createdAt; if (scan === current) window.XRayHoldings.since(scan); }); // only once saved, so a scan is never compared with itself
       }
       if (!USER) { bump("runs"); bump("aum", Math.round(analysis.totals.value * (1 - analysis.njShare / 100))); }
       showReport(true);
@@ -952,7 +1039,7 @@
     arc.style.transition = "none"; arc.style.strokeDashoffset = 395.8; arc.getBoundingClientRect();
     arc.style.transition = "";
     const gColor = a.score >= 80 ? "var(--ok)" : a.score >= 65 ? "var(--v2)" : a.score >= 45 ? "var(--warn)" : "var(--bad)";
-    $("#gradeVal").textContent = a.grade; $("#gradeVal").style.color = gColor;
+    $("#gradeVal").textContent = a.grade; $("#gradeVal").style.color = a.score >= 45 && a.score < 80 ? "var(--ink)" : gColor; // the mid blues are too pale for small text
 
     // KPIs
     $("#kpis").innerHTML = [
@@ -977,6 +1064,8 @@
     $$("#report [data-advisor]").forEach(el => { el.innerHTML = advisorBlock(el.dataset.advisor); });
 
     // the scan, drawn as charts from this scan's own numbers
+    window.XRayHoldings.render(a);
+    window.XRayHoldings.since(current);
     renderCharts(a, ai, input);
 
     // rule checks: a short summary in the report; the full list opens in a popup (Rules)
@@ -1195,7 +1284,7 @@
     const gc = ck("goal"), g = gc.data;
     const gmax = Math.max(g.projected, g.goal.amount) * 1.05;
     pairs.push(chartCard({ key: "goal", check: gc, title: "Goal progress", sub: esc(g.goal.name ? t(g.goal.name) : ""), ai: note("goal"),
-      body: `<div class="goal-bar" data-p="${g.progress}"><i></i><span>0%</span></div>
+      body: `<div class="goal-bar${g.progress > 84 ? " full" : ""}" data-p="${g.progress}"><i></i><span>0%</span></div>
         <div class="bars mt">${hbar({ label: t("Projected at current SIP"), w: g.projected / gmax * 100, color: "var(--v1)", value: `₹${fmt(g.projected)}` })}
         ${hbar({ label: t("Your goal"), w: g.goal.amount / gmax * 100, color: "var(--v2)", value: `₹${fmt(g.goal.amount)}` })}</div>
         ${g.extraSipNeeded > 0 ? `<p class="c-cap">${f("goal.cap", { v: fmt(g.extraSipNeeded) })}</p>` : ""}` }));
@@ -1503,6 +1592,24 @@
     if (initReportNav.fit) initReportNav.fit();
     $("#navReport").hidden = on || !current;
   }
+  // Puts a scan's answers and holdings back in the form, to change and scan again.
+  function editScan({ input, analysis }) {
+    // A fund of a saved scan may not be loaded in this visit: list it from the stored result.
+    (analysis.holdings || []).filter(h => h.kind === "mf" && !CFG.funds.some(x => x.id === h.id)).forEach(h => {
+      const perf = (analysis.checks.find(c => c.key === "performance") || { data: { funds: [] } }).data.funds.find(p => p.id === h.id);
+      const cost = (analysis.checks.find(c => c.key === "cost") || { data: { rows: [] } }).data.rows.find(c => c.fund === h.name);
+      CFG.funds.push({ id: h.id, name: h.name, amc: h.amc, nj: /\bNJ\b/.test(h.amc || ""), category: h.category, type: perf ? perf.type : h.equity >= .65 ? "equity" : h.equity > 0 ? "hybrid" : "debt", equity: h.equity,
+        ter: cost ? cost.ter : CFG.categoryTER[h.category] ?? 1, terKnown: false, cagr3: perf ? perf.cagr3 : 0, noRecord: !perf, cagr5: null, risk: "", top: [], fromCas: true, ...(/^amfi-\d+$/.test(h.id) ? { amfiCode: +h.id.slice(5) } : {}) });
+    });
+    $("#holdingRows").innerHTML = ""; refreshFundSelects();
+    input.holdings.forEach(h => addRow({ ...h, ...(h.yearsKnown === false ? { years: "" } : {}) }));
+    $("#manualForm [name=name]").value = input.name || "";
+    About.fill(input);
+    showReport(false);
+    $('.tab[data-tab="manual"]').click();
+    requestAnimationFrame(() => $("#scan").scrollIntoView({ behavior: "auto" }));
+    toast(t("Change what is different, then scan again."));
+  }
   function initReportScreen() {
     if (history.state && history.state.wg) history.replaceState(null, ""); // a reload starts on the home view
     addEventListener("popstate", e => {
@@ -1510,6 +1617,7 @@
       if (on && !want) { showReport(false, true); requestAnimationFrame(() => $("#scan").scrollIntoView({ behavior: "auto" })); }
       else if (!on && want && current) { showReport(true, true); scrollTo({ top: 0 }); }
     });
+    $("#editBtn").onclick = () => { if (current) editScan(current); };
     $("#againBtn").onclick = () => { showReport(false); requestAnimationFrame(() => $("#scan").scrollIntoView({ behavior: "auto" })); };
     document.addEventListener("click", e => {
       const a = e.target.closest('a[href^="#"]');
@@ -1552,7 +1660,7 @@
   function initReportNav() {
     const body = document.body, nav = $("#repNav"), panel = $("#outline"), btn = $("#outlineBtn");
     const beside = matchMedia("(min-width: 1100px)");
-    const SECTIONS = [["repSummary", "Summary"], ["chartsHead", "Charts"], ["rulesCard", "Rule checks"], ["needs", "Family needs"], ["actionsHead", "Top 3 actions"], ["switchBlock", "Better options"], ["partnerCard", "Your advisor"]];
+    const SECTIONS = [["repSummary", "Summary"], ["holdCard", "Your holdings"], ["chartsHead", "Charts"], ["rulesCard", "Rule checks"], ["needs", "Family needs"], ["actionsHead", "Top 3 actions"], ["switchBlock", "Better options"], ["partnerCard", "Your advisor"]];
     let items = [], tick = false, picked = null, closed = false;
     const isOpen = () => body.classList.contains("outline-open");
 
@@ -1704,7 +1812,11 @@
     const aiReady = AI.health().catch(() => null);
     if (window.NJRoles) window.NJRoles.mountSwitcher();
     wireStoreLinks();
-    initLang(); initTabs(); initManual(); initCAS(); initMFC(); Goal.init(); Needs.init(); initChat(); initLead(); Rules.init();
+    initLang(); initTabs(); initManual(); initCAS(); initMFC(); Goal.init(); Needs.init(); initChat(); initLead(); Rules.init(); About.init(); initRupees();
+    const legal = [["privacy", "Privacy policy"], ["terms", "Terms of use"], ["grievance", "Complaints"]].filter(([k]) => /^(https:\/\/|mailto:|\/)/.test((CFG.legal || {})[k] || ""));
+    $("#footLegal").hidden = !legal.length;
+    $("#footLegal").innerHTML = legal.map(([k, l]) => `<a href="${esc(CFG.legal[k])}"${/^https/.test(CFG.legal[k]) ? ' target="_blank" rel="noopener"' : ""}>${l}</a>`).join("");
+    document.addEventListener("wg:deleted", () => toast(t("Your account and every saved scan are deleted."))); window.XRayHoldings.init();
     if (!USER) initBusiness();
     initReportScreen(); initSaved();
     $("#pdfBtn").onclick = () => window.print();
@@ -1727,6 +1839,6 @@
     await marketReady;
     window.XRayData.loadPicks(); // best real scheme per category, for switch ideas (background)
     const ds = CFG.dataStatus;
-    if (ds.mode === "live") toast(f("live.loaded", { d: L.date(ds.asOf) }));
+    if (ds.mode === "live" && !USER) toast(f("live.loaded", { d: L.date(ds.asOf) }));
   });
 })();

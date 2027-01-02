@@ -55,17 +55,21 @@ async function login(p) {
 }
 const scanned = p => p.waitForFunction(() => document.body.classList.contains("report-mode") && +document.querySelector("#scoreVal").textContent > 0, null, { timeout: 25000 });
 
-const jobs = [];
+// What the form and the "about you" step ask for; nothing is filled in for the visitor any more.
+const about = async (p, form, { sip = "20000" } = {}) => { for (const [k, v] of Object.entries({ age: "34", sip, goalName: "Child's education", goalAmount: "3000000", goalYears: "9" })) await p.fill(`${form} [name=${k}]`, v); };
+let jobs = [];
 for (const phone of [false, true]) for (const lang of phone ? ["hi"] : ["en", "gu"]) jobs.push(["scan " + lang + (phone ? " phone" : ""), { query: `?lang=${lang}`, phone }, async (p, t) => {
   await p.click(".hero-cta a"); // right away: the login must not wait for live data
   t("the scan button opens the login at once", await p.isVisible("#loginMobile"));
   await p.keyboard.press("Escape"); await login(p);
   await p.waitForSelector("#mfcSkip", { state: "visible" }); await p.click("#mfcSkip");
   await t.fits("home");
-  await p.click("[data-tab=manual]"); await p.fill("#manualForm [name=name]", "Asha Mehta");
+  const sip = String(7350 + ["en", "hi", "gu"].indexOf(lang)), who = `Asha ${lang} Mehta`; await p.click("[data-tab=manual]"); await p.fill("#manualForm [name=name]", who); // the jobs share one login: a name and a SIP each
   t("the form starts empty, with no made-up funds", (await p.locator(".h-row").count()) === 1 && !(await p.inputValue(".h-row [name=invested]")) && !/Apex|Horizon|Zenith|Pinnacle/.test(await p.locator(".h-row [name=fund]").innerText()));
   await p.selectOption(".h-row [name=kind]", "stock"); await p.fill(".h-row [name=name]", "HDFC Bank"); await p.fill(".h-row [name=years]", "2");
   await p.locator(".h-row [name=invested]").first().fill("245678"); await p.locator(".h-row [name=value]").first().fill("301234.55"); await p.fill("#manualForm [name=sip]", "7350"); // any amount is fine
+  t("age and goal start empty", !(await p.inputValue("#manualForm [name=age]")) && !(await p.inputValue("#manualForm [name=goalAmount]")));
+  await about(p, "#manualForm", { sip }); await p.focus("#manualForm [name=goalAmount]"); t("the amount is read back in words", /₹30 /.test(await p.innerText(".inr-tip")));
   await p.click("#manualForm [type=submit]"); await scanned(p);
   const own = { en: /^[\x00-\u08ff\u2000-\u20ff→]*$/, hi: /[\u0900-\u097F]/, gu: /[\u0A80-\u0AFF]/ };
   const foreign = re => p.evaluate(re => [...document.querySelectorAll("#rulesTop b, #rulesTop span, #rulesList .rm-rule b, #rulesList .rm-rule p, #switchGrid .why")].map(x => x.textContent).filter(x => !new RegExp(re).test(x) || /[{}]|undefined|NaN/.test(x)), re.source);
@@ -78,6 +82,8 @@ for (const phone of [false, true]) for (const lang of phone ? ["hi"] : ["en", "g
   }
   await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await p.waitForFunction(() => scrollY === 0);
   await t.fits("report");
+  t("every holding is in the table, with its gain", (await p.locator("#holdTable tbody tr").count()) === 1 && /HDFC Bank/.test(await p.innerText("#holdTable")) && /22\.6%/.test(await p.innerText("#holdTable td.c-gain")));
+  t("nothing to compare a first scan with", await p.isHidden("#sinceCard"));
   t("the crash test is there", (await p.locator(".crash-row").count()) === 3);
   t("nothing undefined, null or NaN on the page", !/undefined|\bnull\b|NaN/.test(await p.evaluate(() => document.querySelector("#report").innerText)));
   const print = await p.evaluate(() => { dispatchEvent(new Event("beforeprint")); const r = { bars: [...document.querySelectorAll("#charts .fill")].every(e => e.style.width), text: !document.querySelector("#aiHeadline")._finish }; dispatchEvent(new Event("afterprint")); return r; });
@@ -107,6 +113,10 @@ for (const phone of [false, true]) for (const lang of phone ? ["hi"] : ["en", "g
   await p.evaluate(() => history.forward()); t("Forward opens the report again", await mode(true));
   await p.evaluate(() => document.querySelector("#againBtn").click()); t("New scan leaves the report", await mode(false));
   await p.reload(); await p.waitForSelector(".scan-item"); t("the scan is saved and still there after a reload", (await p.locator(".scan-item").count()) >= 1);
+  await p.locator(".scan-item", { hasText: who }).locator("h3").first().click(); await scanned(p); await p.click("#editBtn"); await p.waitForTimeout(400);
+  t("the form holds the last scan", (await p.inputValue(".h-row [name=name]")) === "HDFC Bank" && (await p.inputValue("#manualForm [name=goalYears]")) === "9" && (await p.inputValue("#manualForm [name=name]")) === who);
+  await p.fill(".h-row [name=value]", "401234"); await p.click("#manualForm [type=submit]"); await p.waitForTimeout(600); await scanned(p); await p.waitForSelector("#sinceCard", { state: "visible" });
+  t("the change since the last scan is shown", /\+₹(1 L|99,999)/.test(await p.innerText("#sinceCard")), await p.innerText("#sinceCard")); await t.fits("report again"); await t.shot("since");
 }]);
 for (const phone of [false, true]) jobs.push(["MF Central" + (phone ? " phone" : ""), { phone, query: phone ? "?lang=hi" : "" }, async (p, t) => {
   await login(p); await p.waitForSelector("#mfcGo", { state: "visible" }); await t.shot("intro"); await p.click("#mfcGo");
@@ -116,7 +126,7 @@ for (const phone of [false, true]) jobs.push(["MF Central" + (phone ? " phone" :
   t("an unknown mobile is explained", await p.isVisible("#mfcError") && await p.isVisible("#mfcPan")); await t.shot("consent");
   await p.fill("#mfcPhone", "98250 12345"); await p.click("#mfcYes"); await p.waitForSelector("#mfcOtp", { state: "visible" });
   await p.fill("#mfcOtp", "111111"); await p.click("#mfcVerify"); await p.waitForSelector("#mfcError", { state: "visible" }); await t.shot("wrong-otp");
-  await p.fill("#mfcOtp", "482913"); await p.click("#mfcVerify"); await scanned(p);
+  await p.fill("#mfcOtp", "482913"); await p.click("#mfcVerify"); await p.waitForSelector("#aboutModal", { state: "visible" }); await about(p, "#aboutForm"); await t.fits("about you"); await t.shot("about"); await p.click("#aboutForm [type=submit]"); await scanned(p);
   const text = await p.innerText("#report");
   t("the report shows the fetched funds", /Parag Parikh/.test(text) && /HDFC Flexi/.test(text) && !/Apex|Sold Fund/.test(text));
   t("the PAN is not kept in the browser", !(await p.evaluate(() => JSON.stringify(localStorage) + document.querySelector("#report").innerText)).includes("ABCDE1234F") && !(await p.inputValue("#mfcPan")));
@@ -128,7 +138,9 @@ jobs.push(["statement upload", {}, async (p, t) => {
   await p.fill("#casPass", "WRONG"); await p.click("#casRead"); await p.waitForSelector(".cas-err"); t("a wrong password is explained", true);
   await p.fill("#casPass", "ABCDE1234F"); await p.click("#casRead"); await p.waitForSelector("#casRun");
   t("the holdings are found", (await p.locator(".cas-r").count()) > 2);
-  await p.click("#casRun"); await scanned(p); t("the report opens", true);
+  await p.click("#casRun"); await p.waitForSelector("#aboutModal", { state: "visible" });
+  await p.fill("#aboutForm [name=age]", ""); await p.click("#aboutForm [type=submit]"); await p.waitForTimeout(300); t("no scan without an age and a goal", !(await p.evaluate(() => document.body.classList.contains("report-mode"))));
+  await about(p, "#aboutForm"); await p.click("#aboutForm [type=submit]"); await scanned(p); t("a share with no buy date has no made-up yearly return", !/28\.1% a year/.test(await p.innerText("#report"))); t("the report opens", true);
 }]);
 jobs.push(["goal and chat", {}, async (p, t) => {
   await login(p); await p.waitForSelector("#mfcSkip", { state: "visible" }); await p.click("#mfcSkip");
@@ -153,10 +165,11 @@ jobs.push(["real visitors", { port: user, query: "?demo=1&api=http://127.0.0.1:9
   t("no made-up funds to choose from", !/Apex|Horizon|Zenith|Pinnacle/.test(funds), funds);
   await p.fill("#manualForm [name=name]", "Asha"); await p.click("#manualForm [type=submit]"); await p.waitForTimeout(400);
   t("a fund row left empty stops the scan", !(await p.evaluate(() => document.body.classList.contains("report-mode"))));
-  await p.selectOption(".h-row [name=kind]", "fd"); await p.fill(".h-row [name=name]", "SBI FD"); await p.fill(".h-row [name=invested]", "100000"); await p.fill(".h-row [name=value]", "120000"); await p.fill(".h-row [name=years]", "3"); await p.click("#manualForm [type=submit]"); await scanned(p);
+  await p.selectOption(".h-row [name=kind]", "fd"); await p.fill(".h-row [name=name]", "SBI FD"); await p.fill(".h-row [name=invested]", "100000"); await p.fill(".h-row [name=value]", "120000"); await p.fill(".h-row [name=years]", "3"); await about(p, "#manualForm"); await p.click("#manualForm [type=submit]"); await scanned(p);
   t("no made-up partner", /advisor desk/i.test(await p.innerText("#partnerCard")) && !/Priya|★/.test(await p.innerText("#partnerCard")));
   await t.fits("report"); await t.shot("report");
 }]);
+if (process.env.ONLY) jobs = jobs.filter(j => j[0].includes(process.env.ONLY)); // ONLY="scan en" runs one part
 while (jobs.length) await Promise.all(jobs.splice(0, 4).map(j => visit(...j)));
 await browser.close();
 procs.forEach(p => p.kill());

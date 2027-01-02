@@ -153,6 +153,24 @@ class SmsLogin(unittest.TestCase):
         self.assertEqual(self.call("GET", "/api/v1/scans/" + sid, token=b)[0], 404)
         self.assertEqual(self.call("DELETE", "/api/v1/scans/" + sid, token=b)[0], 404)
 
+    def test_delete_account(self):
+        def login(mobile):
+            self.store.handle("POST", "/api/v1/auth/otp", {"mobile": mobile}, "")
+            otp = next(o for m, o in reversed(self.sent) if m == mobile)
+            return "Bearer " + self.store.handle("POST", "/api/v1/auth/verify", {"mobile": mobile, "otp": otp}, "")[1]["token"]
+        gone, stays = login("9825012345"), login("9825054321")
+        scan = {"input": {"name": "A", "holdings": [{"fund": "x", "value": 5}]}, "source": "other",
+                "result": {"analysis": {"score": 50, "grade": "Fair", "investor": {"name": "A"}, "totals": {"value": 5}}, "ai": {}}}
+        for who in (gone, stays):
+            self.assertEqual(self.store.handle("POST", "/api/v1/scans", scan, who)[0], 200)
+        self.assertEqual(self.store.handle("DELETE", "/api/v1/auth/me", {}, "")[0], 401)
+        self.assertEqual(self.store.handle("DELETE", "/api/v1/auth/me", {}, gone)[0], 200)
+        self.assertEqual(self.store.handle("GET", "/api/v1/auth/me", {}, gone)[0], 401)
+        with self.store.db() as c:  # nothing of theirs is left, and nobody else's is touched
+            left = [c.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in ("app_user", "app_session", "portfolio_scan")]
+        self.assertEqual(left, [1, 1, 1])
+        self.assertEqual(len(self.store.handle("GET", "/api/v1/scans", {}, stays)[1]["scans"]), 1)
+
     def test_sms_limits_and_failure(self):
         self.assertEqual(self.call("POST", "/api/v1/auth/otp", {"mobile": "9825012345"})[0], 200)
         self.assertEqual(self.call("POST", "/api/v1/auth/otp", {"mobile": "9825012345"})[0], 429)  # too soon

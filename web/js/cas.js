@@ -61,8 +61,16 @@
   const cleanName = n => n.replace(/\s*\((Non-)?Demat\)\s*/i, " ").split(/\s+-\s+/)[0].replace(/\s+/g, " ").trim();
   const yearsBetween = (a, b) => Math.max(0.1, Math.round(((b - a) / (365.25 * 864e5)) * 10) / 10);
 
+  // SIP instalments of the last 35 days before the statement date, in rupees: "05-Nov-2026 Purchase - Systematic 5,000.00 ...".
+  function sipOf(block, asOf) {
+    return block.split("\n").reduce((s, line) => {
+      const m = /^\s*(\d{2}-[A-Za-z]{3}-\d{4})\s+(.*?)\s([\d,]+\.\d{2,4})(?:\s|$)/.exec(line), d = m && date(m[1]);
+      return d && asOf - d >= 0 && asOf - d <= 35 * 864e5 && /\bsip\b|systematic/i.test(m[2]) && !/withdraw|transfer|reject|revers|bounce/i.test(m[2]) ? s + num(m[3]) : s;
+    }, 0);
+  }
+
   function parse(text) {
-    const out = { source: null, investor: "", pan: "", asOf: null, holdings: [], notes: [] };
+    const out = { source: null, investor: "", pan: "", asOf: null, holdings: [], notes: [], sip: 0 };
     const nameLine = /^(?:Name\s*:?\s*)?([A-Z][A-Z .]{3,40})$/m.exec(text.split(/PAN\s*:/i)[0].split("\n").slice(-4).join("\n"));
     if (nameLine) out.investor = nameLine[1].trim().replace(/\b\w+/g, w => w[0] + w.slice(1).toLowerCase());
     const pan = /PAN\s*:\s*([A-Z]{5}\d{4}[A-Z])/.exec(text); if (pan) out.pan = pan[1];
@@ -84,7 +92,8 @@
       const first = dates.length ? new Date(Math.min(...dates)) : null;
       const value = num(mv[2]), invested = cost ? num(cost[1]) : value;
       out.holdings.push({ kind: "mf", raw: cleanName(sc[1]), isin: sc[2], advisor: sc[3] || "", invested, value,
-        years: first ? yearsBetween(first, asOf) : 3, costKnown: !!cost });
+        years: first ? yearsBetween(first, asOf) : 3, ...(first ? {} : { yearsKnown: false }), costKnown: !!cost });
+      out.sip += sipOf(block, asOf);
     }
 
     // NSDL / CDSL depository CAS: "ISIN  NAME  QTY  PRICE  VALUE" rows.
@@ -99,7 +108,7 @@
       else if (/\bncd\b|bond|debenture/i.test(nm)) kind = "bond";
       const KEEP = /^(HDFC|ICICI|SBI|ITC|TCS|NTPC|ONGC|GAIL|LIC|HCL|IDFC|UPL|ABB|MRF|BHEL|SGB|NCD|ETF)$/;
       const pretty = nm.replace(/\b(LIMITED|LTD)\b\.?/i, "").replace(/\b\w+/g, w => KEEP.test(w) || w.length <= 3 ? w : w[0] + w.slice(1).toLowerCase()).trim();
-      const h = { kind, raw: pretty, isin, invested: c, value: v, years: 1, costKnown: !!cost };
+      const h = { kind, raw: pretty, isin, invested: c, value: v, years: 1, yearsKnown: false, costKnown: !!cost };
       if (kind === "bond") { const r = /(\d+(?:\.\d+)?)\s*%/.exec(nm); Object.assign(h, { rate: r ? +r[1] : 7.5, rating: "AAA", maturity: 3 }); }
       out.holdings.push(h);
     });
@@ -135,7 +144,7 @@
           risk: "", top: [], fromCas: true };
         if (!CFG.funds.some(x => x.id === f.id)) CFG.funds.push(f);
       }
-      res.push({ kind: "mf", fund: f.id, name: f.name, invested: h.invested, value: h.value, years: h.years, viaNJ, nj: f.nj || viaNJ });
+      res.push({ kind: "mf", fund: f.id, name: f.name, invested: h.invested, value: h.value, years: h.years, ...(h.yearsKnown === false ? { yearsKnown: false } : {}), viaNJ, nj: f.nj || viaNJ });
     }
     return res;
   }
@@ -206,7 +215,7 @@
       } else if (x === "pdf" || isPdf(f.data)) pdfs.push(f);
       else docs.push({ name: f.name, status: "format" });
     }
-    const all = { docs, holdings: [], investor: "", pan: "", asOf: null, sources: [], notes: [] };
+    const all = { docs, holdings: [], investor: "", pan: "", asOf: null, sources: [], notes: [], sip: 0 };
     const seen = new Set();
     for (const f of pdfs) {
       const d = { name: f.name, from: f.from };
@@ -223,6 +232,7 @@
       if (!p.holdings.length) { Object.assign(d, { status: "rejected" }, inspect(text)); continue; }
       Object.assign(d, { status: "ok", holdings: p.holdings.length, source: p.source });
       all.holdings.push(...fresh);
+      if (fresh.length) all.sip += p.sip;
       all.investor = all.investor || p.investor; all.pan = all.pan || p.pan;
       if (p.asOf && (!all.asOf || p.asOf > all.asOf)) all.asOf = p.asOf;
       if (p.source && !all.sources.includes(p.source)) all.sources.push(p.source);

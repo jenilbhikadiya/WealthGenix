@@ -54,7 +54,8 @@
     const e = I.TPL[key];
     if (!e) return key;
     const s = e[lang === "en" ? 0 : lang === "hi" ? 1 : 2] || e[0];
-    return s.replace(/\{(\w+)\}/g, (_, k) => (v[k] ?? ""));
+    const out = s.replace(/\{(\w+)\}/g, (_, k) => (v[k] ?? ""));
+    return lang === "en" ? out.replace(/(^|[^\d.,₹])1 (holding|point|fund|stock|client|finding|month|day|year|rule)s\b/g, (_, a, w) => `${a}1 ${w}`) : out; // "1 holding"
   }
 
   // Remember each node's English so switching back is exact.

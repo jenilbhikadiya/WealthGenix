@@ -98,6 +98,11 @@ window.XRAY_CONFIG = {
   // zeros the site shows no "Call now" button.
   advisorLine: { name: "NJ advisor desk", phone: "+910000000000" },
 
+  // Links in the footer. An empty one is not shown. India's data protection law
+  // (DPDP Act) expects a privacy notice and a contact for complaints, so fill
+  // these in before the site goes public. A mail address works too: "mailto:...".
+  legal: { privacy: "", terms: "", grievance: "" },
+
   // NJ partners shown on the report, by the investor's city. Empty = every report
   // shows the NJ advisor desk. One entry per partner:
   //   { name, firm, city, arn: "ARN-...", rating, clients, years, phone: "+91...", whatsapp: "91..." }

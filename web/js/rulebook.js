@@ -144,7 +144,7 @@
       "Use diversified funds as the core and keep direct stocks as a smaller satellite."),
     R("CON-07", "Concentration", "concentration", "medium", "A few stocks carry a big weight",
       [["stockCount", ">=", 1], ["stockCount", "<=", 3], ["stockPct", ">=", 20]],
-      "{stockCount} directly held stock(s) make up {stockPct}% of your portfolio.",
+      "Directly held stocks ({stockCount}) make up {stockPct}% of your portfolio.",
       "With only a few companies, one company's bad year is your bad year.",
       "Spread this money across more companies, or through a diversified fund."),
     R("CON-08", "Concentration", "concentration", "high", "Large bet on sector or theme funds",

@@ -64,6 +64,7 @@
           <span class="acct-mobile" id="acctMobile" data-noi18n></span>
           <button type="button" id="acctScans">My scans</button>
           <button type="button" id="acctLogout">Log out</button>
+          <button type="button" class="acct-del" id="acctDelete">Delete my account</button>
         </div>
       </div>
       <!-- nj-only --><span class="ai-pill" id="aiPill"><i></i><span>Checking AI…</span></span><!-- /nj-only -->
@@ -228,16 +229,17 @@
         <form class="manual glass" id="manualForm" autocomplete="off">
           <div class="form-grid">
             <label>Your name<input name="name" required value="" placeholder="Your name" /></label>
-            <label>Age<input name="age" type="number" min="18" max="90" required value="32" /></label>
+            <label>Age<input name="age" type="number" min="18" max="90" required placeholder="e.g. 32" /></label>
             <label>City<input name="city" value="" placeholder="e.g. Surat" /></label>
-            <label>Monthly SIP (₹)<input name="sip" type="number" min="0" step="any" value="20000" /></label>
-            <label>Goal<input name="goalName" value="Child's education" /></label>
-            <label>Goal amount (₹)<input name="goalAmount" type="number" required min="10000" step="any" value="3000000" /></label>
-            <label>Years to goal<input name="goalYears" type="number" required min="1" max="40" value="8" /></label>
+            <label>Monthly SIP (₹)<input name="sip" type="number" min="0" step="any" placeholder="0 if none" /></label>
+            <label>Goal<input name="goalName" maxlength="60" list="goalNames" required placeholder="e.g. Child's education" /></label>
+            <label>Goal amount (₹)<input name="goalAmount" type="number" required min="10000" step="any" placeholder="e.g. 3000000" /></label>
+            <label>Years to goal<input name="goalYears" type="number" required min="1" max="40" step="any" placeholder="e.g. 8" /></label>
             <label>Tax slab (%)<select name="taxSlab"><option>0</option><option>5</option><option>10</option><option>20</option><option selected>30</option></select></label>
             <label>Tax regime<select name="taxRegime"><option value="new" selected>New regime</option><option value="old">Old regime</option></select></label>
-            <label>80C already used (₹)<input name="used80C" type="number" min="0" max="150000" step="any" value="50000" /></label>
+            <label data-old-regime hidden>80C already used (₹)<input name="used80C" type="number" min="0" max="150000" step="any" placeholder="0 if none" /></label>
           </div>
+          <datalist id="goalNames"></datalist>
           <div class="live-search" id="liveSearch">
             <label>Add any real fund (live AMFI data)<input id="fundSearch" placeholder="Type a scheme name, e.g. Parag Parikh Flexi Cap" autocomplete="off" /></label>
             <ul class="ls-results" id="fundResults" hidden></ul>
@@ -333,6 +335,7 @@
           
           <button class="btn btn-ghost btn-sm" id="pdfBtn"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>PDF</button>
           <button class="btn btn-ghost btn-sm" id="shareBtn" title="Shares your score only, never your holdings"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4M8.6 13.4l6.8 4"/></svg>Share score</button>
+          <button class="btn btn-ghost btn-sm" id="editBtn" title="Change amounts or add holdings, then scan again">Update and rescan</button>
           <button class="btn btn-ghost btn-sm" id="againBtn">New scan</button>
         </div>
       </div>
@@ -369,6 +372,7 @@
         </div>
       </div>
 
+      <div class="glass since-card" id="sinceCard" data-noi18n hidden></div>
       <div class="nj-banner" id="njBanner"></div>
 
 
@@ -377,6 +381,15 @@
         <div class="mix-bar" id="mixBar"></div>
         <div class="mix-legend" id="mixLegend"></div>
       </div>
+
+      <section class="glass hold-card" id="holdCard" aria-labelledby="holdTitle" hidden>
+        <div class="rules-head">
+          <div><h3 class="rules-h" id="holdTitle">Your holdings</h3><small id="holdSub" data-noi18n></small></div>
+          <button type="button" class="btn btn-ghost btn-sm" id="holdCsv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download CSV</button>
+        </div>
+        <div class="hold-table" id="holdTable" data-noi18n></div>
+        <button type="button" class="link-btn" id="holdMore" data-noi18n hidden></button>
+      </section>
 
       <div class="charts-head" id="chartsHead">
         <h3 class="sub-h">Your scan in charts</h3>
@@ -648,6 +661,7 @@
       </div>
     </div>
     <div class="foot-bottom">
+      <p class="foot-legal" id="footLegal" hidden></p>
       <p>Insights, not advice. Figures marked Illustrative are sample data, not live market data.</p>
       <p class="muted">Mutual fund investments are subject to market risks, read all scheme related documents carefully.</p>
     </div>
@@ -756,6 +770,28 @@
   <!-- /mfc-only -->
 
   <!-- ============================== LEAD MODAL ============================== -->
+  <!-- A statement says what you own, not your age or your goal: asked here before the scan. Filled and read by app.js (About). -->
+  <div class="modal" id="aboutModal" hidden>
+    <div class="modal-card glass about-card" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+      <button class="modal-x" data-about-close type="button" aria-label="Close">×</button>
+      <h3 id="aboutTitle">Two things your statement doesn't say</h3>
+      <p class="muted" id="aboutSub">Your age and your goal decide how much risk suits you, so the score needs them.</p>
+      <form id="aboutForm" autocomplete="off">
+        <div class="about-grid">
+          <label>Age<input name="age" type="number" min="18" max="90" required placeholder="e.g. 32" /></label>
+          <label>Monthly SIP (₹)<input name="sip" type="number" min="0" step="any" placeholder="0 if none" /></label>
+          <label class="wide">Goal<input name="goalName" maxlength="60" list="goalNames" required placeholder="e.g. Child's education" /></label>
+          <label>Goal amount (₹)<input name="goalAmount" type="number" required min="10000" step="any" placeholder="e.g. 3000000" /></label>
+          <label>Years to goal<input name="goalYears" type="number" required min="1" max="40" step="any" placeholder="e.g. 8" /></label>
+          <label>Tax slab (%)<select name="taxSlab"><option>0</option><option>5</option><option>10</option><option>20</option><option selected>30</option></select></label>
+          <label>Tax regime<select name="taxRegime"><option value="new" selected>New regime</option><option value="old">Old regime</option></select></label>
+          <label class="wide" data-old-regime hidden>80C already used (₹)<input name="used80C" type="number" min="0" max="150000" step="any" placeholder="0 if none" /></label>
+        </div>
+        <button class="btn btn-primary btn-lg" type="submit">See my scan</button>
+      </form>
+    </div>
+  </div>
+
   <div class="modal" id="leadModal" hidden>
     <div class="modal-card glass" role="dialog" aria-modal="true" aria-labelledby="leadTitle">
       <button class="modal-x" data-close aria-label="Close">×</button>
@@ -820,6 +856,7 @@
   <script src="js/rulebook-hi.js"></script>
   <script src="js/rulebook-gu.js"></script>
   <script src="js/rules.js"></script>
+  <script src="js/holdings.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/data.js"></script>
   <script src="js/growth.js"></script>
