@@ -337,15 +337,15 @@
         </div>
       </div>
 
-      <nav class="rep-nav" id="repNav" aria-label="Report sections">
-        <button type="button" data-to="repSummary">Summary</button>
-        <button type="button" data-to="chartsHead">Charts</button>
-        <button type="button" data-to="rulesCard">Rule checks</button>
-        <button type="button" data-to="needs">Family needs</button>
-        <button type="button" data-to="actionsHead">Top 3 actions</button>
-        <button type="button" data-to="switchBlock">Better options</button>
-        <button type="button" data-to="partnerCard">Your advisor</button>
-      </nav>
+      <!-- Outline of the report, like a Google Doc's: open beside it on wide screens, filled by app.js (initReportNav) -->
+      <div class="outline-bar">
+        <button type="button" class="outline-btn" id="outlineBtn" aria-expanded="false" aria-controls="outline" aria-label="Show report contents" title="Show report contents"><svg viewBox="0 0 24 24"><path d="M4 6h.01M4 12h.01M4 18h.01M9 6h11M9 12h11M9 18h11"/></svg><span id="outlineNow" data-noi18n></span></button>
+      </div>
+      <div class="outline-scrim" id="outlineScrim"></div>
+      <aside class="outline" id="outline" aria-label="Report contents" inert>
+        <div class="outline-head"><b>Report contents</b><button type="button" class="outline-x" id="outlineClose" aria-label="Close report contents" title="Close report contents"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+        <nav id="repNav" aria-label="Report sections" data-noi18n></nav>
+      </aside>
 
       <div class="hero-report" id="repSummary">
         <div class="score-card glass">
