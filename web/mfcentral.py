@@ -20,7 +20,7 @@ Without the settings the site simply has no MF Central option: there is no mock.
 
 Needs the `cryptography` package (pip install -r requirements.txt).
 
-    python3 mfcentral.py check    # settings, keys, encryption round trip, and a real token
+    python3 mfcentral.py check    # AI server, web search, and MF Central's keys and a real token
     python3 mfcentral.py lock     # puts the keys folder into mfc.lock, encrypted with a password
     python3 mfcentral.py try      # one real fetch in the terminal; prints field names, never values
 """
@@ -106,42 +106,64 @@ def unlock(text, password):
         return None
 
 
+# The rest of the site's secrets in the same file, a group at a time: a group is used only
+# when its first setting is empty (or still the old example) in the environment and .env.
+GROUPS = (("XRAY_LLM_BASE_URL", "XRAY_LLM_API_KEY", "XRAY_LLM_MODEL"), ("XRAY_SEARCH_PROVIDER", "XRAY_SEARCH_API_KEY"))
+
+
+def _unset(name):
+    v = os.environ.get(name, "").strip()
+    return not v or "your-qwen-host.example.com" in v
+
+
 def open_lock(path=LOCK, ask=None):
-    """Ask for the password of mfc.lock when the server starts. Skipped when MF Central is
-    off or already set up. For a start with nobody at the keyboard the password comes from
-    XRAY_MFC_LOCK_PASSWORD; without it the site runs without MF Central."""
-    if configured() or _env("XRAY_MFC_ENV").lower() == "off" or not path.is_file() or not HAVE_CRYPTO:
+    """Ask for the password of mfc.lock when the server starts: MF Central, the AI server and
+    web search. Skipped when everything is already set up. For a start with nobody at the
+    keyboard the password comes from XRAY_MFC_LOCK_PASSWORD; without it the site runs without them."""
+    groups = [g for g in GROUPS if _unset(g[0])]
+    done = configured() or _env("XRAY_MFC_ENV").lower() == "off"
+    if (done and not groups) or not path.is_file() or not HAVE_CRYPTO:
         return
     given = os.environ.pop("XRAY_MFC_LOCK_PASSWORD", "")
     if ask is None:
         if not given and not sys.stdin.isatty():
-            return print("MF Central is locked: start the server in a terminal, or set XRAY_MFC_LOCK_PASSWORD")
+            return print("The keys in mfc.lock stay locked: start the server in a terminal, or set XRAY_MFC_LOCK_PASSWORD")
         from getpass import getpass
         ask = getpass
     for left in (2, 1, 0):
-        password = given or ask("Password for the MF Central keys (Enter = start without MF Central): ")
+        password = given or ask("Password for the locked keys (Enter = start without MF Central, AI and web search): ")
         if not password.strip():
             return
         found = unlock(path.read_text(encoding="utf-8"), password)
         if found is not None:
             _unlocked.clear()
             _unlocked.update(found.get("prod", {}))
+            for g in groups:
+                example = bool(os.environ.get(g[0], "").strip())  # a copied .env.example: none of it is real
+                if found.get("site", {}).get(g[0]):
+                    os.environ.update({k: found["site"][k] for k in g if k in found["site"]
+                                       and (example or not os.environ.get(k, "").strip())})
             return
         if given:
             break
         print(f"Wrong password. {left} tries left" if left else "Wrong password.")
-    sys.exit("The MF Central keys stay locked, so the server was not started.")
+    sys.exit("The keys stay locked, so the server was not started.")
+
+
+def _read_env(f):
+    return dict(line.strip().split("=", 1) for line in f.read_text(encoding="utf-8").splitlines() if line.startswith("XRAY_") and "=" in line)
 
 
 def lock_keys_folder():
-    """keys/prod.env with its key files -> {"prod": {...}}"""
-    f = ROOT / "keys" / "prod.env"
-    if not f.is_file():
-        return {}
-    s = dict(line.strip().split("=", 1) for line in f.read_text(encoding="utf-8").splitlines() if line.startswith("XRAY_MFC_"))
-    for k in ("XRAY_MFC_PRIVATE_KEY_FILE", "XRAY_MFC_PUBLIC_KEY_FILE"):
-        s[k] = (ROOT / s[k]).read_text(encoding="utf-8").strip()  # the key itself
-    return {"prod": s}
+    """keys/prod.env with its key files -> {"prod": {...}}, keys/site.env (AI, search) -> {"site": {...}}"""
+    out, prod, site = {}, ROOT / "keys" / "prod.env", ROOT / "keys" / "site.env"
+    if prod.is_file():
+        out["prod"] = _read_env(prod)
+        for k in ("XRAY_MFC_PRIVATE_KEY_FILE", "XRAY_MFC_PUBLIC_KEY_FILE"):
+            out["prod"][k] = (ROOT / out["prod"][k]).read_text(encoding="utf-8").strip()  # the key itself
+    if site.is_file():
+        out["site"] = _read_env(site)
+    return out
 
 
 def load_settings(path=None):
@@ -609,6 +631,35 @@ def _shape(j, depth=0):
         _shape(j[0], depth)
 
 
+def check_site():
+    """The AI server and web search, as the site uses them. Sends one fixed question to each."""
+    import websearch  # reads the settings that are open now
+    base, model = os.environ.get("XRAY_LLM_BASE_URL", "").rstrip("/"), os.environ.get("XRAY_LLM_MODEL", "")
+    if _unset("XRAY_LLM_BASE_URL"):
+        print("--  AI server: not set up")
+    else:
+        head = {"Authorization": "Bearer " + os.environ.get("XRAY_LLM_API_KEY", ""), "Content-Type": "application/json"}
+
+        def ask(path, body=None):
+            req = urllib.request.Request(base + path, json.dumps(body).encode() if body else None, head)
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.loads(r.read(MAX_ANSWER))
+        names = []
+        try:
+            names = [str(m.get("id")) for m in ask("/models").get("data") or [] if isinstance(m, dict)]
+            a = ask("/chat/completions", {"model": model, "messages": [{"role": "user", "content": "Reply with OK"}]})
+            print("ok  the AI server answers" if a.get("choices") else f"FAILED  AI server: no answer, fields {_fields(a)}")
+        except (OSError, ValueError, AttributeError) as e:
+            why = f"HTTP {e.code} {scrub(e.read(300).decode('utf-8', 'replace'))}" if isinstance(e, urllib.error.HTTPError) else repr(e)
+            print(f"FAILED  AI server: {why}")
+        if names and model not in names:
+            print(f"        it has no model {model!r}. Put one of these in .env as XRAY_LLM_MODEL: {', '.join(names[:30])}")
+    if not websearch.configured():
+        return print("--  web search: not set up")
+    r = websearch.search("RBI repo rate India")
+    print("ok  web search answers" if r["ok"] else "FAILED  " + r["error"])
+
+
 def main(argv):
     from getpass import getpass
     f = ROOT / ".env"
@@ -620,14 +671,18 @@ def main(argv):
     load_settings()
     if argv[:1] == ["lock"]:
         found = lock_keys_folder()
-        password = getpass("New password (long and random, the file may be public): ") if found else ""
+        password = getpass("Password (long and random, the file may be public; the present one keeps the other values): ") if found else ""
         if len(password.strip()) < 20 or password != getpass("Again: "):
-            return print("Nothing locked: needs keys/prod.env, and the same password twice, 20 characters or more") or 1
+            return print("Nothing locked: needs keys/prod.env or keys/site.env, and the same password twice, 20 characters or more") or 1
+        if LOCK.is_file():
+            found = {**(unlock(LOCK.read_text(encoding="utf-8"), password) or {}), **found}
         LOCK.write_text(lock(found, password), encoding="utf-8")
         return print(f"ok  {LOCK.name} holds {', '.join(found)}; now delete the keys folder") or 0
     if argv[:1] not in (["check"], ["try"]):
         return print("Usage: python3 mfcentral.py check | try | lock") or 2
     open_lock()
+    if argv[0] == "check":
+        check_site()
     if missing():
         return print("Missing: " + ", ".join(missing())) or 1
     try:
