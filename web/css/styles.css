@@ -2327,3 +2327,5 @@ body:has(.modal:not([hidden])) .mascot { visibility: hidden; }
   .hold-card, .partner, .actions li, .advisor-cta, .app-card, .disclaimer, .switch, #sources { break-inside: avoid-page; } .hold-card .rules-head, .charts-head, h2, h3 { break-after: avoid; }
   #needs button, #rulesOpen, .hist-x { display: none !important; }
 }
+
+.noscript{position:relative;z-index:999;margin:0;padding:14px 20px;background:#212529;color:#fff;text-align:center}

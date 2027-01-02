@@ -70,6 +70,12 @@ class Site(unittest.TestCase):
             for port in (self.port, self.user_port):
                 self.assertEqual(ask(port, "GET", "/" + f)[0], 200, f)
 
+    def test_shared_link_has_a_picture(self):
+        page = ask(self.user_port, "GET", "/", headers={"Host": "scan.example.in", "X-Forwarded-Proto": "https"})[2].decode()
+        self.assertIn('<meta property="og:image" content="https://scan.example.in/assets/brand/share.png" />', page)
+        self.assertEqual(ask(self.user_port, "GET", "/assets/brand/share.png")[0], 200)
+        self.assertNotIn("<x>", ask(self.user_port, "GET", "/", headers={"Host": 'a"><x>'})[2].decode())
+
     def test_demo_material_only_in_the_nj_flavor(self):
         self.assertEqual(ask(self.port, "GET", "/samples/sample-cas.pdf")[0], 200)
         self.assertEqual(ask(self.user_port, "GET", "/samples/sample-cas.pdf")[0], 404)

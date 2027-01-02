@@ -94,6 +94,20 @@ FLAVORS = ("nj", "user")
 FLAVOR = os.environ.get("XRAY_FLAVOR", "nj").strip().lower()
 
 
+def share_tags(html: str, host: str, https: bool) -> str:
+    """The picture a shared link shows in WhatsApp and elsewhere. It needs the full
+    address, which only the running server knows."""
+    if not re.fullmatch(r"[A-Za-z0-9.-]{1,253}(:\d{1,5})?", host or ""):
+        return html
+    base = f"{'https' if https else 'http'}://{host}"
+    return html.replace("</title>", f"""</title>
+  <meta property="og:url" content="{base}/" />
+  <meta property="og:image" content="{base}/assets/brand/share.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />""", 1)
+
+
 def flavor_html(html: str, flavor: str, mfc: bool | None = None) -> str:
     """Keep only the markup for this flavor. NJ-only blocks are wrapped in
     <!-- nj-only --> ... <!-- /nj-only -->, real-user blocks in user-only.
@@ -1639,6 +1653,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(502, {"error": str(e)})
         if path in ("/", "/index.html"):
             page = flavor_html((ROOT / "index.html").read_text(encoding="utf-8"), FLAVOR, mfcentral.configured())
+            page = share_tags(page, self.headers.get("Host", ""), self.headers.get("X-Forwarded-Proto", "").lower() == "https")
             self._page = page
             return self.send_text(page, "text/html")
         if path == "/js/flavor.js":
