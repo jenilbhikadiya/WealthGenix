@@ -72,6 +72,11 @@ window.XRAY_CONFIG = {
   // NJ IndiaInvest's AMFI registration number. Holdings in a CAS with this
   // ARN as the advisor are treated as "held through NJ". Verify the number.
   njArn: "ARN-0155",
+  // AMFI asks a distributor's website to show its registered name, ARN and the
+  // line "AMFI-registered Mutual Fund Distributor" together (AMFI Master Circular
+  // for MFDs, 1.3.6). Shown in the footer and under the report, with njArn.
+  // Empty = not shown.
+  distributorName: "NJ IndiaInvest Pvt. Ltd.",
 
   // What NJ offers beyond mutual funds (shown as NJ alternatives).
   // Illustrative descriptions: confirm the exact products available on NJ E-Wealth.

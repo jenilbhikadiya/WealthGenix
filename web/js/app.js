@@ -1834,6 +1834,8 @@
     if (window.NJRoles) window.NJRoles.mountSwitcher();
     wireStoreLinks();
     initLang(); initTabs(); initManual(); initCAS(); initMFC(); Goal.init(); Needs.init(); initChat(); initLead(); Rules.init(); About.init(); initRupees();
+    // The registered name and tagline stay in English, as AMFI words them.
+    if (CFG.distributorName && CFG.njArn) $$(".mfd-line").forEach(p => { p.hidden = false; p.textContent = `${CFG.distributorName} · ${CFG.njArn} · AMFI-registered Mutual Fund Distributor`; });
     const legal = [["privacy", "Privacy policy"], ["terms", "Terms of use"], ["grievance", "Complaints"]].filter(([k]) => /^(https:\/\/|mailto:|\/)/.test((CFG.legal || {})[k] || ""));
     $("#footLegal").hidden = !legal.length;
     $("#footLegal").innerHTML = legal.map(([k, l]) => `<a href="${esc(CFG.legal[k])}"${/^https/.test(CFG.legal[k]) ? ' target="_blank" rel="noopener"' : ""}>${l}</a>`).join("");
