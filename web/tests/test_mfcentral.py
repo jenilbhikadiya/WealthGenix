@@ -3,6 +3,7 @@
 Shows that our side follows NJ's reference; it cannot show that the real MF Central
 accepts it. For that: python3 mfcentral.py check, then try, on a server it allows.
 """
+import base64
 import contextlib
 import io
 import json
@@ -11,6 +12,8 @@ import sys
 import tempfile
 import threading
 import unittest
+import unittest.mock
+import urllib.parse
 from datetime import date
 from pathlib import Path
 
@@ -22,6 +25,8 @@ try:
     import mock_mfc
 except ImportError:
     mock_mfc = None
+b64 = lambda raw: base64.b64encode(raw).decode()  # noqa: E731
+QR = b64(mock_mfc.QR) if mock_mfc else ""
 from test_production import ask  # noqa: E402
 from test_voice import start_server  # noqa: E402
 
@@ -46,9 +51,10 @@ class MfCentral(unittest.TestCase):
         m._asked.clear(); m._pending.clear()
         self.mock = mock_mfc.Mfc
         self.mock.mode, self.mock.waits, self.mock.calls = "ok", 0, []
+        self.mock.refs.clear()
 
-    def start(self, pan="abcde 1234f", mobile="+91 98250-12345", consent=True):
-        return m.start(pan, mobile, consent)
+    def start(self, pan="abcde 1234f", mobile="+91 98250-12345", consent=True, origin="https://site.example"):
+        return m.start(pan, mobile, consent, origin)
 
     def fails(self, status, fn, *a, **k):
         with self.assertRaises(m.MfcError) as c:
@@ -58,12 +64,32 @@ class MfCentral(unittest.TestCase):
 
     def test_whole_flow(self):
         s = self.start()
-        self.assertEqual(s["sentTo"], "+91 ••••••2345")
-        out = m.finish(s["id"], "482 913", wait=0)
+        self.assertNotRegex(s["url"], "ABCDE1234F|9825012345")
+        out = m.finish(s["id"], QR, wait=0)
         self.assertEqual([(h["isin"], h["invested"], h["value"], h["years"], h["advisor"]) for h in out["holdings"]],
                          [(mock_mfc.A, 100000.0, 135000.0, 5.0, "ARN-0155"), (mock_mfc.B, 80000.0, 100000.0, 2.0, "")])
         self.assertEqual(out["asOf"], "2026-12-31")
-        self.fails(410, m.finish, s["id"], "482913")  # used up
+        self.fails(410, m.finish, s["id"], QR)  # used up
+
+    def test_the_address_of_mf_centrals_page(self):
+        s = self.start(origin="https://site.example")
+        u = urllib.parse.urlparse(s["url"])
+        self.assertEqual(u.path, "/api/auth/start")
+        self.assertRegex(u.query, r"^data=[0-9a-f]{32}%3A([0-9a-f]{32})+$")
+        q = mock_mfc.read_page(u.query)
+        self.assertEqual(sorted(q), ["clientRefNo", "email", "mobile", "otpRef", "pan", "pekrn", "redirectUrl", "reqId"])
+        self.assertEqual((q["pan"], q["mobile"], q["reqId"]), ("ABCDE1234F", "9825012345", 77))
+        self.assertEqual(q["redirectUrl"], "https://site.example/?mfc=" + s["id"])
+        self.assertNotEqual(self.start()["url"].split("%3A")[0], s["url"].split("%3A")[0])  # a new IV each time
+
+    def test_where_the_investor_comes_back(self):
+        for origin in (None, "", "null", "javascript:alert(1)"):
+            self.fails(502, self.start, origin=origin)
+        with unittest.mock.patch.dict(os.environ, {"XRAY_MFC_RETURN_URL": "https://nj.example/scan/"}):
+            self.assertEqual(m.return_url("https://other.example", "x"), "https://nj.example/scan/?mfc=x")
+
+    def test_dates_are_written_as_mf_central_reads_them(self):
+        self.assertEqual(m._mfc_day(date(2027, 1, 2)), "02-Jan-2027")
 
     def test_sip_is_the_last_month_only(self):
         self.assertEqual(m.holdings(mock_mfc.DOCUMENT, date(2027, 1, 1))["sip"], 5000)
@@ -75,35 +101,43 @@ class MfCentral(unittest.TestCase):
         self.fails(400, self.start, mobile="12345")
         self.assertEqual(self.mock.calls, [])
 
-    def test_unknown_investor_and_wrong_otp(self):
+    def test_unknown_investor_and_wrong_qr(self):
         e = self.fails(422, self.start, pan="ZZZZZ9999Z")
         self.assertEqual(e.message, m.NO_MATCH)
         self.assertNotRegex(e.detail, "ZZZZZ9999Z|9825012345")  # goes to the log
         s = self.start()
+        for bad in ("", None, "???", b64(b"<html>"), "data:image/png;base64,"):
+            self.assertIn("image or PDF", self.fails(400, m.finish, s["id"], bad).message)
+        self.fails(400, m.finish, s["id"], b64(b"%PDF" + b"0" * m.MAX_QR))
+        self.assertEqual(self.mock.calls.count("validateQRCode"), 0)
         for _ in range(m.MAX_TRIES):
-            self.assertEqual(self.fails(401, m.finish, s["id"], "000000", wait=0).message, m.WRONG_OTP)
-        self.fails(429, m.finish, s["id"], "482913")
+            self.assertEqual(self.fails(422, m.finish, s["id"], b64(b"%PDF other"), wait=0).message, m.WRONG_QR)
+        self.fails(429, m.finish, s["id"], QR)
 
     def test_limit_per_person(self):
         for _ in range(m.PER_HOUR):
             self.start()
         self.fails(429, self.start)
 
-    def test_a_late_document_and_a_retry_without_a_new_otp(self):
+    def test_holdings_that_are_not_ready_yet(self):
         s = self.start()
         self.mock.waits = 2
-        self.assertEqual(len(m.finish(s["id"], "482913", wait=0)["holdings"]), 2)
+        self.assertEqual(len(m.finish(s["id"], "data:image/png;base64," + QR, wait=0)["holdings"]), 2)
         s = self.start()
-        self.mock.waits = 3
-        self.fails(502, m.finish, s["id"], "482913", wait=0)
-        self.assertEqual(len(m.finish(s["id"], "", wait=0)["holdings"]), 2)
-        self.assertEqual(self.mock.calls.count("investorconsent"), 2)
+        self.mock.waits = 6
+        self.assertEqual(self.fails(503, m.finish, s["id"], QR, wait=0).message, m.STILL)
+        self.assertEqual(len(m.finish(s["id"], QR, wait=0)["holdings"]), 2)  # the same file later
+
+    def test_an_unknown_layout_logs_its_field_names(self):
+        self.mock.mode = "summary"
+        e = self.fails(502, m.finish, self.start()["id"], QR, wait=0)
+        self.assertIn("{data[{summary{total}}]}", e.detail)
 
     def test_an_expired_token_is_renewed_once(self):
         self.start()
         self.mock.tokens += 1  # the server forgot our token
         self.start()
-        self.assertEqual(self.mock.calls[-3:], ["submitcasdetailrequest", "token", "submitcasdetailrequest"])
+        self.assertEqual(self.mock.calls[-3:], ["newCasRequest", "token", "newCasRequest"])
 
     def test_unsigned_or_changed_answers_are_refused(self):
         for mode in ("unsigned", "tampered"):
@@ -112,7 +146,7 @@ class MfCentral(unittest.TestCase):
 
     def test_an_unsigned_answer_hidden_in_text_is_refused(self):
         raw = json.dumps({"response": json.dumps(mock_mfc.DOCUMENT)}).encode()
-        self.fails(502, m.client()._open, "getcasdocument", 200, raw)
+        self.fails(502, m.client()._open, "validateQRCode", 200, raw)
 
     def test_no_access_is_not_blamed_on_the_investor(self):
         raw = json.dumps({"response": json.dumps({"errors": [{"code": "401", "message": "Access Denied !!!"}]})}).encode()
@@ -129,13 +163,14 @@ class MfCentral(unittest.TestCase):
             self.assertFalse(m.verify(payload, sig, c.public))
 
     def test_the_server(self):
-        p, port = start_server({"XRAY_MFC_ENV": "uat", "XRAY_SMS_URL": "", "XRAY_DEMO_MOBILE": "", "XRAY_RATE_OTP": "0"})
+        p, port = start_server({"XRAY_MFC_ENV": "prod", "XRAY_SMS_URL": "", "XRAY_DEMO_MOBILE": "", "XRAY_RATE_OTP": "0"})
         try:
             self.assertIn(b'id="mfcForm"', ask(port, "GET", "/")[2])
             self.assertIn(b"XRAY_LOGIN = false", ask(port, "GET", "/js/flavor.js")[2])
-            status, _, raw = ask(port, "POST", "/api/mfc/start", {"pan": mock_mfc.PAN, "mobile": mock_mfc.MOBILE, "consent": True})
+            status, _, raw = ask(port, "POST", "/api/mfc/start", {"pan": mock_mfc.PAN, "mobile": mock_mfc.MOBILE, "consent": True},
+                                 {"Origin": f"http://127.0.0.1:{port}"})
             self.assertEqual(status, 200, raw)
-            status, _, raw = ask(port, "POST", "/api/mfc/verify", {"id": json.loads(raw)["id"], "otp": mock_mfc.OTP})
+            status, _, raw = ask(port, "POST", "/api/mfc/verify", {"id": json.loads(raw)["id"], "qr": QR})
             self.assertEqual((status, len(json.loads(raw)["holdings"])), (200, 2))
             for f in ("mfcentral.py", "mfc.lock", "requirements.txt", "keys/private.njl"):
                 self.assertEqual(ask(port, "GET", "/" + f)[0], 404)
@@ -157,7 +192,7 @@ class Lock(unittest.TestCase):
         for k in m.REQUIRED + ("XRAY_MFC_ENV",):
             os.environ.pop(k, None)
         self.values = {k: f"value of {k}" for k in m.REQUIRED}
-        self.text = m.lock({"uat": self.values, "prod": {}}, "a long test password")
+        self.text = m.lock({"prod": self.values}, "a long test password")
         self.path.write_text(self.text)
 
     def tearDown(self):
@@ -195,7 +230,7 @@ class NotSetUp(unittest.TestCase):
         try:
             os.environ.update(XRAY_MFC_USERNAME="mine", XRAY_MFC_PASSWORD="")
             with tempfile.TemporaryDirectory() as d:
-                f = Path(d) / "uat.env"
+                f = Path(d) / "prod.env"
                 f.write_text("# note\nXRAY_MFC_USERNAME=file\nXRAY_MFC_PASSWORD=a=b\nPORT=1\n")
                 m.load_settings(f)
             self.assertEqual((os.environ["XRAY_MFC_USERNAME"], os.environ["XRAY_MFC_PASSWORD"]), ("mine", "a=b"))
