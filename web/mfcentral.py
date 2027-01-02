@@ -1,19 +1,21 @@
-"""Live MF Central connection: an investor's own mutual fund holdings, with their OTP.
+"""Live MF Central connection: an investor's own mutual fund holdings, with their approval.
 
 Used by server.py (/api/mfc/start, /api/mfc/verify). The flow is the one of NJ's
 Java integration (ewaportfoliows):
 
-    1. token       POST {base}/oauth/token, Basic clientId:clientSecret, password grant
-    2. request     POST submitcasdetailrequest {pan, mobile, ...} -> MF Central texts an OTP
-    3. consent     POST investorconsent {..., enteredOtp}
-    4. document    POST getcasdocument -> summary + transactions of every folio
+    1. token     POST {base}/oauth/token, Basic clientId:clientSecret, password grant
+    2. request   POST newCasRequest {pan, mobile, redirectUrl, ...} -> {reqId, otpRef}
+    3. approval  the investor opens MF Central's own page (page_url), proves who they are
+                 there and gets a QR code file; MF Central sends them back to redirectUrl
+    4. holdings  POST validateQRCode {reqId, clientRefNo, qrCode: the file in base64}
+                 -> summary + transactions of every folio
 
 Every API body is {"request": AES(json), "signature": detached RS256 JWS}, and every
 answer is {"response": ..., "signature": ...}: the signature is checked first, then
 the answer is decrypted. A 401 fetches a new token and retries once.
 
 Secrets come from mfc.lock (encrypted; the server asks for its password at start), or from
-the environment / .env (XRAY_MFC_*) or keys/<env>.env with the two key files. PAN, mobile, OTP and holdings are never logged.
+the environment / .env (XRAY_MFC_*) or keys/prod.env with the two key files. PAN, mobile, QR code and holdings are never logged.
 Without the settings the site simply has no MF Central option: there is no mock.
 
 Needs the `cryptography` package (pip install -r requirements.txt).
@@ -35,6 +37,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from datetime import date, datetime
 from pathlib import Path
 
@@ -49,21 +52,25 @@ except ImportError:
     HAVE_CRYPTO = False
 
 ROOT = Path(__file__).resolve().parent
-HOSTS = {"uat": "https://uatservices.mfcentral.com", "prod": "https://services.mfcentral.com"}
+HOST = "https://services.mfcentral.com"
+PAGE = "https://mfc-cas.mfcentral.com"  # where the investor approves
 REQUIRED = ("XRAY_MFC_CLIENT_ID", "XRAY_MFC_CLIENT_SECRET", "XRAY_MFC_USERNAME", "XRAY_MFC_PASSWORD",
-            "XRAY_MFC_ENCRYPTION_KEY", "XRAY_MFC_AES_IV", "XRAY_MFC_PRIVATE_KEY_FILE", "XRAY_MFC_PUBLIC_KEY_FILE")
-SESSION_TTL = 600     # seconds to type the OTP
-MAX_TRIES = 5         # OTP attempts per request
-PER_HOUR = 5          # OTP requests per mobile and per PAN, per hour
+            "XRAY_MFC_ENCRYPTION_KEY", "XRAY_MFC_AES_IV", "XRAY_MFC_URL_KEY", "XRAY_MFC_PRIVATE_KEY_FILE", "XRAY_MFC_PUBLIC_KEY_FILE")
+SESSION_TTL = 1800    # seconds to approve on MF Central and bring the QR code back
+MAX_TRIES = 10        # QR codes per request
+PER_HOUR = 5          # requests per mobile and per PAN, per hour
+MAX_QR = 4 * 1024 * 1024
+QR_FILES = (b"\x89PNG", b"\xff\xd8\xff", b"%PDF", b"GIF8", b"RIFF", b"BM")  # PNG, JPEG, PDF, GIF, WebP, BMP
 MAX_ANSWER = 30 * 1024 * 1024
 PAN = re.compile(r"[A-Z]{5}\d{4}[A-Z]")
 
 
 class MfcError(Exception):
-    """message is safe to show to the visitor; detail goes to the server log."""
-    def __init__(self, status, message, detail=""):
+    """message is safe to show to the visitor; detail goes to the server log. problem is
+    MF Central's own error text, for the code only."""
+    def __init__(self, status, message, detail="", problem=""):
         super().__init__(message)
-        self.status, self.message, self.detail = status, message, detail
+        self.status, self.message, self.detail, self.problem = status, message, detail, problem
 
 
 LOCK = ROOT / "mfc.lock"
@@ -118,7 +125,7 @@ def open_lock(path=LOCK, ask=None):
         found = unlock(path.read_text(encoding="utf-8"), password)
         if found is not None:
             _unlocked.clear()
-            _unlocked.update(found.get(_env("XRAY_MFC_ENV", "uat").lower(), {}))
+            _unlocked.update(found.get("prod", {}))
             return
         if given:
             break
@@ -127,22 +134,20 @@ def open_lock(path=LOCK, ask=None):
 
 
 def lock_keys_folder():
-    """keys/uat.env and keys/prod.env with their key files -> {"uat": {...}, "prod": {...}}"""
-    out = {}
-    for name in HOSTS:
-        f = ROOT / "keys" / f"{name}.env"
-        if f.is_file():
-            s = dict(line.strip().split("=", 1) for line in f.read_text(encoding="utf-8").splitlines() if line.startswith("XRAY_MFC_"))
-            for k in ("XRAY_MFC_PRIVATE_KEY_FILE", "XRAY_MFC_PUBLIC_KEY_FILE"):
-                s[k] = (ROOT / s[k]).read_text(encoding="utf-8").strip()  # the key itself
-            out[name] = s
-    return out
+    """keys/prod.env with its key files -> {"prod": {...}}"""
+    f = ROOT / "keys" / "prod.env"
+    if not f.is_file():
+        return {}
+    s = dict(line.strip().split("=", 1) for line in f.read_text(encoding="utf-8").splitlines() if line.startswith("XRAY_MFC_"))
+    for k in ("XRAY_MFC_PRIVATE_KEY_FILE", "XRAY_MFC_PUBLIC_KEY_FILE"):
+        s[k] = (ROOT / s[k]).read_text(encoding="utf-8").strip()  # the key itself
+    return {"prod": s}
 
 
 def load_settings(path=None):
-    """Fill the XRAY_MFC_ values that are not set (or empty) from keys/uat.env or
-    keys/prod.env, chosen by XRAY_MFC_ENV. The keys folder is git-ignored and never served."""
-    path = Path(path or ROOT / "keys" / f"{_env('XRAY_MFC_ENV', 'uat').lower() or 'uat'}.env")
+    """Fill the XRAY_MFC_ values that are not set (or empty) from
+    keys/prod.env. The keys folder is git-ignored and never served."""
+    path = Path(path or ROOT / "keys" / "prod.env")
     if not path.is_file():
         return
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -164,7 +169,11 @@ def configured():
 
 
 def base_url():
-    return (_env("XRAY_MFC_BASE_URL") or HOSTS.get(_env("XRAY_MFC_ENV", "uat").lower(), "")).rstrip("/")
+    return _env("XRAY_MFC_BASE_URL", HOST).rstrip("/")
+
+
+def page_base():
+    return _env("XRAY_MFC_PAGE_URL", PAGE).rstrip("/")
 
 
 def describe():
@@ -197,7 +206,7 @@ def unb64(text):
 
 
 def aes_key(secret):
-    """The first 32 characters of the SHA-256 hash written in hex (confirmed with MF Central UAT)."""
+    """The first 32 characters of the SHA-256 hash written in hex (confirmed with MF Central's test service)."""
     return hashlib.sha256(secret.encode()).hexdigest()[:32].encode()
 
 
@@ -205,6 +214,15 @@ def encrypt(text, key, iv):
     pad = padding.PKCS7(128).padder()
     enc = Cipher(algorithms.AES(key), modes.CBC(iv)).encryptor()
     return base64.urlsafe_b64encode(enc.update(pad.update(text.encode()) + pad.finalize()) + enc.finalize()).decode()
+
+
+def page_url(values, key, base):
+    """MF Central's page for one request: the values in AES-256-CBC with the URL key as it
+    is and a new IV, written as hex(iv):hex(text). Nothing of it is readable in the address."""
+    iv, pad = secrets.token_bytes(16), padding.PKCS7(128).padder()
+    enc = Cipher(algorithms.AES(key), modes.CBC(iv)).encryptor()
+    text = pad.update(json.dumps(values, separators=(",", ":")).encode()) + pad.finalize()
+    return f"{base}/api/auth/start?data={iv.hex()}%3A{(enc.update(text) + enc.finalize()).hex()}"
 
 
 def decrypt(text, key, iv):
@@ -262,15 +280,18 @@ class Client:
         self.base = base_url()
         host = urllib.parse.urlparse(self.base)
         if host.scheme != "https" and host.hostname not in ("127.0.0.1", "localhost"):
-            raise ValueError("XRAY_MFC_ENV must be uat or prod (XRAY_MFC_BASE_URL needs https)")
+            raise ValueError("XRAY_MFC_BASE_URL needs https")
         self.client_id = _env("XRAY_MFC_CLIENT_ID")
         self.key = aes_key(_env("XRAY_MFC_ENCRYPTION_KEY"))
         self.iv = _env("XRAY_MFC_AES_IV").encode()
         if len(self.iv) != 16:
             raise ValueError("XRAY_MFC_AES_IV must be 16 characters")
+        self.url_key = _env("XRAY_MFC_URL_KEY").encode()
+        if len(self.url_key) != 32:
+            raise ValueError("XRAY_MFC_URL_KEY must be 32 characters")
         self.private, self.kid = load_key(_env("XRAY_MFC_PRIVATE_KEY_FILE"), True)
         self.public, _ = load_key(_env("XRAY_MFC_PUBLIC_KEY_FILE"), False)
-        self.timeout = float(_env("XRAY_MFC_TIMEOUT", "40"))
+        self.timeout = float(_env("XRAY_MFC_TIMEOUT", "90"))
         self.opener = urllib.request.build_opener(_NoRedirect)
         self.lock, self._token, self._until = threading.Lock(), None, 0.0
 
@@ -340,7 +361,7 @@ class Client:
         if status in (401, 403, 429) or status >= 500:  # our access, not something the investor typed
             raise MfcError(502, "MF Central is not available right now. Please try again later.", f"{api}: HTTP {status} {scrub(problem)}")
         if status >= 400 or problem:  # refused: the caller knows what it means for the investor
-            raise MfcError(422, "", f"{api}: HTTP {status} {scrub(problem)}")
+            raise MfcError(422, "", f"{api}: HTTP {status} {scrub(problem)}", problem)
         return j
 
 
@@ -449,8 +470,9 @@ def holdings(doc, today=None):
 
 # ---------------------------------------------------------------- the investor's request
 _pending, _asked, _lock = {}, {}, threading.Lock()
-NO_MATCH = "MF Central could not send an OTP for this PAN and mobile number. Use the mobile number registered with your mutual funds."
-WRONG_OTP = "MF Central did not accept this OTP. Check it and try again."
+NO_MATCH = "MF Central did not find this PAN and mobile number together. Use the mobile number registered with your mutual funds."
+WRONG_QR = "MF Central did not accept this QR code. Upload the file you got on its page for this request."
+STILL = "MF Central is still preparing your holdings. Please try again in a few minutes."
 
 
 def _allow(*keys):
@@ -460,13 +482,24 @@ def _allow(*keys):
             del _asked[k]
         recent = {k: [x for x in _asked.get(k, []) if x > t - 3600] for k in keys}
         if any(len(v) >= PER_HOUR for v in recent.values()):
-            raise MfcError(429, "Too many OTP requests. Try again in an hour")
+            raise MfcError(429, "Too many requests. Try again in an hour")
         for k, v in recent.items():
             _asked[k] = v + [t]
 
 
-def start(pan, mobile, consent, send=None):
-    """Ask MF Central to text an OTP to the investor."""
+def return_url(origin, sid):
+    """Where MF Central sends the investor back: our own page, which then asks for the QR
+    code. XRAY_MFC_RETURN_URL is the site's public address; without it, the address the
+    visitor's browser uses now."""
+    base = _env("XRAY_MFC_RETURN_URL") or str(origin or "")
+    u = urllib.parse.urlparse(base)
+    if u.scheme not in ("http", "https") or not u.hostname:
+        raise MfcError(502, "MF Central is not available right now. Please try again later.", "no return address: set XRAY_MFC_RETURN_URL")
+    return f"{u.scheme}://{u.netloc}{u.path.rstrip('/')}/?mfc={sid}"
+
+
+def start(pan, mobile, consent, origin, send=None):
+    """Open a request at MF Central; the answer has the address of its page for the investor."""
     pan = re.sub(r"\s", "", str(pan or "")).upper()
     mobile = re.sub(r"^(91|0)(?=\d{10}$)", "", re.sub(r"\D", "", str(mobile or "")))
     if not PAN.fullmatch(pan):
@@ -475,72 +508,93 @@ def start(pan, mobile, consent, send=None):
         raise MfcError(400, "Enter a valid 10-digit mobile number")
     if consent is not True:
         raise MfcError(400, "Your consent is needed first")
+    sid = secrets.token_urlsafe(24)
+    who = {"clientRefNo": str(uuid.uuid4()), "pan": pan, "pekrn": "", "reqId": "", "mobile": mobile, "email": "",
+           "redirectUrl": return_url(origin, sid)}
     _allow("m" + mobile, "p" + hashlib.sha256(pan.encode()).hexdigest())
-    ref = secrets.token_hex(10)
     try:
-        r = (send or client().call)("submitcasdetailrequest", {
-            "clientRefNo": ref, "pan": pan, "pekrn": "", "mobile": "+91" + mobile, "email": "",
-            "fromDate": _env("XRAY_MFC_FROM_DATE", "01-Jan-1990"), "toDate": date.today().strftime("%d-%b-%Y")})
+        r = (send or client().call)("newCasRequest", {
+            **who, "fromDate": _env("XRAY_MFC_FROM_DATE", "01-Apr-1980"), "toDate": _mfc_day(date.today())})
     except MfcError as e:
         raise MfcError(e.status, e.message or NO_MATCH, e.detail) from e
     if not r.get("reqId"):
-        raise MfcError(502, NO_MATCH, "submitcasdetailrequest: no reqId, fields " + ", ".join(sorted(r)))
-    sid, t = secrets.token_urlsafe(24), time.monotonic()
+        raise MfcError(502, "MF Central is not available right now. Please try again later.", "newCasRequest: no reqId, fields " + ", ".join(sorted(r)))
+    t = time.monotonic()
     with _lock:
-        for k in [k for k, v in _pending.items() if v["until"] < t]:
+        for k in [k for k, v in _pending.items() if v["until"] < t and not v["busy"]]:
             del _pending[k]
-        _pending[sid] = {"until": t + SESSION_TTL, "tries": 0, "approved": False, "busy": False,
-                         "ids": {"reqId": r["reqId"], "otpRef": r.get("otpRef", ""), "clientRefNo": r.get("clientRefNo") or ref,
-                                 "userSubjectReference": r.get("userSubjectReference", "")}}
-    return {"id": sid, "sentTo": "+91 ••••••" + mobile[-4:], "expiresInSeconds": SESSION_TTL}
+        _pending[sid] = {"until": t + SESSION_TTL, "tries": 0, "busy": False,
+                         "ids": {"clientRefNo": who["clientRefNo"], "reqId": r["reqId"]}}
+    url = page_url({**who, "reqId": r["reqId"], "otpRef": r.get("otpRef")}, client().url_key, page_base())
+    return {"id": sid, "url": url, "expiresInSeconds": SESSION_TTL}
 
 
-def finish(sid, otp, send=None, wait=2.0):
-    """Check the OTP with MF Central and fetch the holdings."""
-    otp = re.sub(r"\D", "", str(otp or ""))
+def _mfc_day(d):
+    """02-Jan-2027, whatever language the server runs in."""
+    return f"{d.day:02d}-{'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()[d.month - 1]}-{d.year}"
+
+
+def _qr(text):
+    """The uploaded QR file, in the base64 MF Central wants. It is passed on unread, as NJ does."""
+    try:
+        raw = unb64(str(text or "").rpartition(",")[2])  # a data: address is fine too
+    except ValueError:
+        raw = b""
+    if len(raw) > MAX_QR:
+        raise MfcError(400, "This file is too large. Upload the QR code you got from MF Central.")
+    if not raw.startswith(QR_FILES):
+        raise MfcError(400, "Upload the QR code as an image or PDF.")
+    return base64.b64encode(raw).decode()
+
+
+def finish(sid, qr, send=None, wait=5.0):
+    """Hand the QR code to MF Central and read the holdings it answers with."""
     send = send or client().call
     with _lock:
         s = _pending.get(str(sid or ""))
         if s is None or s["until"] < time.monotonic():
             _pending.pop(str(sid or ""), None)
-            raise MfcError(410, "OTP expired. Request a new one")
+            raise MfcError(410, "This MF Central request has expired. Start again.")
         if s["busy"]:
             raise MfcError(409, "Your funds are already being fetched")
-        if not s["approved"]:
-            if not 4 <= len(otp) <= 8:
-                raise MfcError(400, "Enter the full OTP")
-            if s["tries"] >= MAX_TRIES:
-                _pending.pop(sid, None)
-                raise MfcError(429, "Too many wrong attempts. Request a new OTP")
-            s["tries"] += 1
         s["busy"] = True
     try:
-        ids = s["ids"]
-        if not s["approved"]:
+        qr = _qr(qr)
+        if s["tries"] >= MAX_TRIES:
+            with _lock:
+                _pending.pop(sid, None)
+            raise MfcError(429, "Too many attempts. Start a new request.")
+        for turn in range(6):  # the holdings can take a moment to be ready
             try:
-                send("investorconsent", {**ids, "enteredOtp": otp})
+                doc = send("validateQRCode", {**s["ids"], "qrCode": qr})
+                break
             except MfcError as e:
-                raise MfcError(401 if e.status == 422 else e.status, e.message or WRONG_OTP, e.detail) from e
-            s["approved"] = True  # a failed download can be retried without a new OTP
-        for turn in range(3):  # the document can take a moment to be ready
-            try:
-                doc = send("getcasdocument", {"reqId": ids["reqId"], "clientRefNo": ids["clientRefNo"]})
-            except MfcError as e:
-                if e.message or turn == 2:
-                    raise MfcError(502, e.message or "MF Central could not prepare your holdings. Please try again.", e.detail) from e
-            else:
-                out = holdings(doc)
-                if out["holdings"]:
-                    break
-                if _rows(doc, "dtsummary") or turn == 2:
-                    raise MfcError(404, "MF Central has no current mutual fund holdings for this PAN and mobile number.",
-                                   "getcasdocument: no holdings, fields " + ", ".join(sorted(map(str, doc))))
+                if "process of generating" not in e.problem.lower():
+                    if e.status == 422:
+                        s["tries"] += 1
+                    raise MfcError(e.status, e.message or WRONG_QR, e.detail) from e
+                if turn == 5:
+                    raise MfcError(503, STILL, e.detail) from e
             time.sleep(wait)
+        out = holdings(doc)
+        if not out["holdings"]:
+            if not _rows(doc, "dtsummary"):  # e.g. a "summary" answer, whose layout nobody has shown us yet
+                raise MfcError(502, "MF Central's answer could not be read.", "validateQRCode: no dtSummary, fields " + _fields(doc))
+            raise MfcError(404, "MF Central has no current mutual fund holdings for this PAN and mobile number.", "validateQRCode: no current holdings")
         with _lock:
             _pending.pop(sid, None)
         return out
     finally:
         s["busy"] = False
+
+
+def _fields(j, depth=0):
+    """Field names only, never values, for the log."""
+    if isinstance(j, list):
+        return f"[{_fields(j[0], depth)}]" if j else "[]"
+    if isinstance(j, dict) and depth < 4:
+        return "{" + ", ".join(f"{k}{_fields(v, depth + 1)}" for k, v in sorted(j.items())) + "}"
+    return ""
 
 
 # ---------------------------------------------------------------- command line
@@ -568,7 +622,7 @@ def main(argv):
         found = lock_keys_folder()
         password = getpass("New password (long and random, the file may be public): ") if found else ""
         if len(password.strip()) < 20 or password != getpass("Again: "):
-            return print("Nothing locked: needs keys/uat.env or keys/prod.env, and the same password twice, 20 characters or more") or 1
+            return print("Nothing locked: needs keys/prod.env, and the same password twice, 20 characters or more") or 1
         LOCK.write_text(lock(found, password), encoding="utf-8")
         return print(f"ok  {LOCK.name} holds {', '.join(found)}; now delete the keys folder") or 0
     if argv[:1] not in (["check"], ["try"]):
@@ -593,8 +647,10 @@ def main(argv):
             print(f"ok  {api} answered with:")
             _shape(r, 2)
             return r
-        s = start(getpass("PAN (hidden): "), input("Mobile registered with the funds: "), True, shown)
-        out = finish(s["id"], getpass("OTP (hidden): "), shown)
+        s = start(getpass("PAN (hidden): "), input("Mobile registered with the funds: "), True, "http://localhost:8080", shown)
+        print("\nOpen this address in your browser, approve, and save the QR code:\n\n" + s["url"] + "\n")
+        qr = Path(input("The QR code file (type its path): ").strip().strip("'\"")).expanduser().read_bytes()
+        out = finish(s["id"], base64.b64encode(qr).decode(), shown)
         print(f"ok  {len(out['holdings'])} holdings read")
         return 0
     except MfcError as e:

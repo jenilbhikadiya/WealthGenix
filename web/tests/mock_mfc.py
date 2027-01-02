@@ -15,9 +15,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import mfcentral as m  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric import rsa  # noqa: E402
 
-PAN, MOBILE, OTP = "ABCDE1234F", "9825012345", "482913"
+PAN, MOBILE = "ABCDE1234F", "9825012345"
+QR = b"\x89PNG\r\n\x1a\n" + b"a stand-in QR code"
 SETTINGS = {"XRAY_MFC_CLIENT_ID": "test-client", "XRAY_MFC_CLIENT_SECRET": "test:secret+/=", "XRAY_MFC_USERNAME": "test user",
-            "XRAY_MFC_PASSWORD": "p&ss=word", "XRAY_MFC_ENCRYPTION_KEY": "test-key", "XRAY_MFC_AES_IV": "0123456789abcdef"}
+            "XRAY_MFC_PASSWORD": "p&ss=word", "XRAY_MFC_ENCRYPTION_KEY": "test-key", "XRAY_MFC_AES_IV": "0123456789abcdef",
+            "XRAY_MFC_URL_KEY": "test/url+key/of-32-characters-00"}
 
 
 def write_keys(folder):
@@ -55,8 +57,15 @@ DOCUMENT = {"reqId": 77, "pan": PAN, "data": [{
                       trx("22/1", B, "20-DEC-2026", 5000, 2, "SIP Purchase - Instalment 24")]}]}
 
 
+def read_page(query):
+    """The values inside ?data=, decrypted as NJ's Java code encrypts them."""
+    iv, text = urllib.parse.parse_qs(query)["data"][0].split(":")
+    key = os.environ["XRAY_MFC_URL_KEY"].encode()
+    return json.loads(m.decrypt(base64.b64encode(bytes.fromhex(text)).decode(), key, bytes.fromhex(iv)))
+
+
 class Mfc(BaseHTTPRequestHandler):
-    calls, waits, mode, tokens = [], 0, "ok", 0
+    calls, waits, mode, tokens, refs = [], 0, "ok", 0, {}
 
     def log_message(self, *a):
         pass
@@ -67,6 +76,20 @@ class Mfc(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
+
+    def do_GET(self):
+        """MF Central's page: reads the address as the real one must, then sends the investor back."""
+        u = urllib.parse.urlparse(self.path)
+        if u.path != "/api/auth/start":
+            return self.out(200, {})
+        q = read_page(u.query)
+        back = q["redirectUrl"] + "&reqId=" + str(q["reqId"])
+        html = f'<h1>MF Central (stand-in)</h1><a id="done" href="{back}">Approve</a>'.encode()
+        self.send_response(200 if (q["pan"], q["mobile"], q["otpRef"]) == (PAN, MOBILE, "o-1") else 400)
+        self.send_header("Content-Type", "text/html")
+        self.send_header("Content-Length", str(len(html)))
+        self.end_headers()
+        self.wfile.write(html)
 
     def do_POST(self):
         cls, env = type(self), os.environ
@@ -87,19 +110,19 @@ class Mfc(BaseHTTPRequestHandler):
         if not m.verify(j["request"], j["signature"], c.public):
             return self.out(400, {"errors": [{"code": "SIG", "message": "bad signature"}]})
         q = json.loads(m.decrypt(j["request"], c.key, c.iv))
-        if api == "submitcasdetailrequest":
-            if (q["pan"], q["mobile"]) != (PAN, "+91" + MOBILE):
-                return self.out(400, {"errors": [{"code": "404", "message": f"no folio for {q['pan']} {q['mobile']}"}]})
-            a = {"reqId": 77, "otpRef": "o-1", "userSubjectReference": "", "clientRefNo": q["clientRefNo"]}
-        elif api == "investorconsent":
-            if q["enteredOtp"] != OTP or q["reqId"] != 77 or q["otpRef"] != "o-1":
-                return self.out(400, {"errors": [{"code": "OTP", "message": "invalid otp"}]})
-            a = {"reqId": 77, "clientRefNo": q["clientRefNo"]}
-        elif api == "getcasdocument":
-            if cls.waits:
-                cls.waits -= 1
-                return self.out(400, {"errors": [{"code": "WAIT", "message": "not ready"}]})
-            a = DOCUMENT
+        if api == "newCasRequest":
+            if (q["pan"], q["mobile"]) != (PAN, MOBILE) or cls.refs.get(q["clientRefNo"]):
+                return self.out(422, {"errors": [{"code": "422", "message": f"Invalid PAN/PEKRN, Mobile/Email combination {q['pan']} {q['mobile']}"}]})
+            cls.refs[q["clientRefNo"]] = q["redirectUrl"]
+            a = {"reqId": 77, "otpRef": "o-1"}
+        elif api == "validateQRCode":
+            bad = q["reqId"] != 77 or q["clientRefNo"] not in cls.refs or base64.b64decode(q["qrCode"], validate=True) != QR
+            if bad or cls.waits:
+                cls.waits = max(0, cls.waits - 1)
+                a = {"reqId": "77", "errors": [{"code": "422", "message": "Failed to Validate QR code" if bad else
+                                                "We are in process of generating the CAS. Please visit after sometime."}]}
+            else:
+                a = {"data": [{"summary": {"total": 1}}]} if cls.mode == "summary" else DOCUMENT
         if cls.mode == "unsigned":
             return self.out(200, a)
         body = m.encrypt(json.dumps({"response": json.dumps(a)}), c.key, c.iv)
@@ -112,7 +135,7 @@ class Mfc(BaseHTTPRequestHandler):
 def serve(port, folder):
     os.environ.update(write_keys(folder))
     srv = ThreadingHTTPServer(("127.0.0.1", port), Mfc)
-    os.environ["XRAY_MFC_BASE_URL"] = f"http://127.0.0.1:{srv.server_port}"
+    os.environ["XRAY_MFC_BASE_URL"] = os.environ["XRAY_MFC_PAGE_URL"] = f"http://127.0.0.1:{srv.server_port}"
     return srv
 
 

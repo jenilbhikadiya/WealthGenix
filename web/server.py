@@ -1121,7 +1121,8 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def log_message(self, fmt, *args):
-        sys.stderr.write("[x-ray] " + (fmt % args) + "\n")
+        line = re.sub(r"([?&]mfc=)\S*", r"\1...", fmt % args)  # the way back from MF Central
+        sys.stderr.write("[x-ray] " + line + "\n")
 
     def send_json(self, code, payload):
         if isinstance(payload, dict) and isinstance(payload.get("error"), str):
@@ -1421,13 +1422,14 @@ class Handler(SimpleHTTPRequestHandler):
 
     # ------------------------------------------------------------ MF Central
     def mfc_api(self, path, body):
-        """Live holdings from MF Central with the investor's OTP (mfcentral.py)."""
+        """Live holdings from MF Central with the investor's approval (mfcentral.py)."""
         if not mfcentral.configured():
             return self.send_json(503, {"error": "MF Central is not available right now. Please try again later."})
         try:
             if path == "/api/mfc/start":
-                return self.send_json(200, mfcentral.start(body.get("pan"), body.get("mobile"), body.get("consent")))
-            out = mfcentral.finish(body.get("id"), body.get("otp"))
+                return self.send_json(200, mfcentral.start(body.get("pan"), body.get("mobile"), body.get("consent"),
+                                                            self.headers.get("Origin")))
+            out = mfcentral.finish(body.get("id"), body.get("qr"))
         except mfcentral.MfcError as e:
             if e.detail:
                 self.log_message("MF Central: %s", e.detail)

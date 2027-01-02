@@ -25,7 +25,7 @@ await up(["tests/mock_llm.py", String(llm), "ok"], {}, `http://127.0.0.1:${llm}/
 const env = { XRAY_LLM_BASE_URL: `http://127.0.0.1:${llm}/v1`, XRAY_LLM_MODEL: "mock", XRAY_LIVE_DATA: "0", XRAY_TOP_WARM: "0", XRAY_CHAT_LOG: "0", XRAY_STT_URL: "", XRAY_TTS_URL: "" };
 await up(["tests/mock_mfc.py", String(mfc), tmp], {}, `http://127.0.0.1:${mfc}/`);
 // nj: test login and a stand-in MF Central. user: nothing set up, as on a new server.
-const withMfc = { XRAY_MFC_ENV: "uat", XRAY_DEMO_MOBILE: "9876543210", XRAY_DEMO_OTP: "1234", XRAY_MFC_BASE_URL: `http://127.0.0.1:${mfc}`, XRAY_MFC_CLIENT_ID: "test-client", XRAY_MFC_CLIENT_SECRET: "test:secret+/=",
+const withMfc = { XRAY_MFC_ENV: "prod", XRAY_DEMO_MOBILE: "9876543210", XRAY_DEMO_OTP: "1234", XRAY_MFC_BASE_URL: `http://127.0.0.1:${mfc}`, XRAY_MFC_PAGE_URL: `http://127.0.0.1:${mfc}`, XRAY_MFC_URL_KEY: "test/url+key/of-32-characters-00", XRAY_MFC_CLIENT_ID: "test-client", XRAY_MFC_CLIENT_SECRET: "test:secret+/=",
   XRAY_MFC_USERNAME: "test user", XRAY_MFC_PASSWORD: "p&ss=word", XRAY_MFC_ENCRYPTION_KEY: "test-key", XRAY_MFC_AES_IV: "0123456789abcdef",
   XRAY_MFC_PRIVATE_KEY_FILE: path.join(tmp, "private.njl"), XRAY_MFC_PUBLIC_KEY_FILE: path.join(tmp, "public.njl") };
 for (const [port, flavor] of [[nj, "nj"], [user, "user"]])
@@ -124,9 +124,17 @@ for (const phone of [false, true]) jobs.push(["MF Central" + (phone ? " phone" :
   await p.fill("#mfcPan", "abcd"); await p.click("#mfcYes"); t("a wrong PAN is caught", await p.isVisible("#mfcError"));
   await p.fill("#mfcPan", "abcde1234f"); await p.click("#mfcYes"); await p.waitForFunction(() => !document.querySelector("#mfcYes").disabled);
   t("an unknown mobile is explained", await p.isVisible("#mfcError") && await p.isVisible("#mfcPan")); await t.shot("consent");
-  await p.fill("#mfcPhone", "98250 12345"); await p.click("#mfcYes"); await p.waitForSelector("#mfcOtp", { state: "visible" });
-  await p.fill("#mfcOtp", "111111"); await p.click("#mfcVerify"); await p.waitForSelector("#mfcError", { state: "visible" }); await t.shot("wrong-otp");
-  await p.fill("#mfcOtp", "482913"); await p.click("#mfcVerify"); await p.waitForSelector("#aboutModal", { state: "visible" }); await about(p, "#aboutForm"); await t.fits("about you"); await t.shot("about"); await p.click("#aboutForm [type=submit]"); await scanned(p);
+  await p.fill("#mfcPhone", "98250 12345"); await p.click("#mfcYes"); await p.waitForSelector("#mfcOpen", { state: "visible" }); await t.fits("the approval step"); await t.shot("approve");
+  const qr = (text, name = "qr.png") => ({ name, mimeType: "image/png", buffer: Buffer.from(text, "latin1") });
+  await p.click("#mfcVerify"); t("a missing QR code is caught", await p.isVisible("#mfcError"));
+  const [page] = await Promise.all([p.waitForEvent("popup"), p.click("#mfcOpen")]);
+  await page.waitForSelector("#done"); await page.click("#done"); await page.waitForSelector("#mfcQr", { state: "attached" });
+  t("MF Central's page sends them back to the QR step", await page.isVisible("#mfcQrForm") && !(await page.isVisible("#mfcOpen")) && !/mfc=|reqId/.test(page.url()), page.url());
+  if (phone) await page.close(); else p = page; // the QR code can be uploaded in either tab
+  await p.setInputFiles("#mfcQr", qr("\x89PNG wrong")); await t.shot("qr"); await p.click("#mfcVerify"); await p.waitForSelector("#mfcError", { state: "visible" });
+  t("a wrong QR code is explained", await p.isVisible("#mfcQrForm")); if (!phone) await p.screenshot({ path: path.join(SHOTS || tmp, "MF-Central-back.jpg"), type: "jpeg" });
+  await p.setInputFiles("#mfcQr", qr("\x89PNG\r\n\x1a\na stand-in QR code")); await p.click("#mfcVerify");
+  await p.waitForSelector("#aboutModal", { state: "visible" }); await about(p, "#aboutForm"); await t.fits("about you"); await t.shot("about"); await p.click("#aboutForm [type=submit]"); await scanned(p);
   const text = await p.innerText("#report");
   t("the report shows the fetched funds", /Parag Parikh/.test(text) && /HDFC Flexi/.test(text) && !/Apex|Sold Fund/.test(text));
   t("the PAN is not kept in the browser", !(await p.evaluate(() => JSON.stringify(localStorage) + document.querySelector("#report").innerText)).includes("ABCDE1234F") && !(await p.inputValue("#mfcPan")));

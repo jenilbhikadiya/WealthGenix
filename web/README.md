@@ -156,31 +156,44 @@ node tests/site-e2e.mjs                     # the whole site in a browser, both 
 
 ## MF Central
 
-`mfcentral.py` fetches an investor's real holdings: PAN and mobile, then the OTP MF Central texts them, then the
-scan. It follows NJ's Java integration (`ewaportfoliows`): password-grant token, AES-encrypted body, detached RS256
-signature, `submitcasdetailrequest` → `investorconsent` → `getcasdocument`. Answers with a missing or wrong signature
-are refused. PAN, mobile, OTP and holdings are not logged, and the PAN is not stored. There is no mock: until every
+`mfcentral.py` fetches an investor's real holdings with their approval, as NJ's Java integration (`ewaportfoliows`) does:
+
+1. The investor enters PAN and mobile. The server calls `newCasRequest` and builds the address of MF Central's own page.
+2. They open that page in a new tab, approve, and save the QR code it gives them. MF Central sends them back to
+   `/?mfc=<id>`, which opens the upload step; the first tab works too.
+3. They upload the QR code (image or PDF). The server passes the file on with `validateQRCode`, and the holdings come
+   back. Then the usual questions and the scan.
+
+Every call is AES encrypted and has a detached RS256 signature, and answers with a missing or wrong signature are
+refused. PAN, mobile, QR code and holdings are not logged, and the PAN is not stored. There is no mock: until every
 setting is there the site does not show MF Central.
 
 ```bash
 pip install -r requirements.txt      # the cryptography package, used only for this
 # the keys are in mfc.lock (encrypted): the server asks for its password at start
-python3 mfcentral.py check           # settings, keys, and a real token from MF Central
-python3 mfcentral.py try             # one real fetch with your own PAN and OTP; prints field names only
+python3 mfcentral.py check           # settings, keys, and a real token from MF Central; fetches nobody's data
+python3 mfcentral.py try             # one real fetch in the terminal; prints field names, never values
+python3 server.py                    # the whole flow on the site
 ```
 
-`mfc.lock` holds every UAT and production value and key, encrypted with a password (scrypt, AES-256-GCM). Enter
-starts the site without MF Central; three wrong passwords stop it. A server that restarts by itself has nobody to type
-it: give that service `XRAY_MFC_LOCK_PASSWORD` in its own secret settings. To change a value, put `uat.env` / `prod.env`
-and the `.njl` files in `keys/` (git-ignored), run `python3 mfcentral.py lock`, and delete `keys/`. `XRAY_MFC_ENV` picks
-`uat` (default), `prod` or `off`.
+It always uses MF Central's production service; `XRAY_MFC_ENV=off` hides it. `mfc.lock` holds the production values and
+keys, encrypted with a password (scrypt, AES-256-GCM). Enter starts the site without MF Central; three wrong passwords
+stop it. A server that restarts by itself has nobody to type it: give that service `XRAY_MFC_LOCK_PASSWORD` in its own
+secret settings. To change a value, put `prod.env` and the `.njl` files in `keys/` (git-ignored), run
+`python3 mfcentral.py lock`, and delete `keys/`.
 
-Checked against the real UAT service on 2027-01-01: the login, the AES key and mode, and the signature are right (MF
-Central reads our requests and we read its answers). **Not working yet:** NJ's UAT client (`njindiainvest`) has no
-access to `submitcasdetailrequest` and `getcasdocument` ("does not have access for this API"). It does have access to
-the newer `newCasRequest` → `validateQRCode` flow, which asks for PAN and mobile or email, and sends the investor to
-MF Central's own page. Building it needs that page's address format and the QR step from NJ or MF Central. Until then
-set `XRAY_MFC_ENV=off` on a public site.
+On a public site set `XRAY_MFC_RETURN_URL` to its address (`https://...`). Without it the investor is sent back to
+whatever address their browser used.
+
+**Not proven yet** (2027-01-02): no production call and no complete fetch has been made. MF Central's test service
+accepted our login, encryption, signature and both request formats on that day. Open until the first real fetch:
+
+- whether the production login and keys in `mfc.lock` are the current ones, and whether MF Central only answers NJ's own
+  server addresses (`check` shows both);
+- whether MF Central sends investors back to an address other than NJ's own site. If not, they upload the QR code in the
+  first tab;
+- the layout of the holdings. The field names come from NJ's code, which has no sample answer. If they differ, the site
+  says the answer could not be read and the server log lists the field names.
 
 `python3 -m unittest tests.test_mfcentral` runs the flow against a stand-in server (`tests/mock_mfc.py`).
 
