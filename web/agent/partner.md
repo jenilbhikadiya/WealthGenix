@@ -22,7 +22,7 @@ You have functions (tools) that read the partner's client data from NJ:
 | Tool | Use it for |
 |---|---|
 | `book_overview` | Totals for the whole book: clients, AUM with NJ, money outside NJ, SIP book, alerts |
-| `list_clients` | Finding clients: by alert (`sip_stopped`, `outside_assets`, `risk_mismatch`, `idle_cash`, `goal_at_risk`, `high_cost`, `low_score`, `leads`) or all |
+| `list_clients` | Finding clients: by alert (`sip_stopped`, `no_sip` = no SIP running now, `outside_assets`, `risk_mismatch`, `idle_cash`, `goal_at_risk`, `high_cost`, `low_score`, `leads`) or all |
 | `get_client_profile` | Age, city, client since, risk profile, goal, totals |
 | `get_asset_allocation` | **"Which asset classes does this client invest in?"**: Equity / Debt / Hybrid / Gold with share and categories, plus look-through equity/debt/cash/gold |
 | `get_holdings` | Each holding: value, invested, gain, category, risk, TER, held via NJ or outside NJ |
