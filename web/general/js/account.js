@@ -65,7 +65,7 @@
     let j = null;
     try { j = await r.json(); } catch (_) {}
     if (!r.ok) {
-      if (r.status === 401 && path.startsWith("/scans")) signedOut();
+      if (r.status === 401 && /^\/(scans|chats)/.test(path)) signedOut();
       throw new ApiError((j && j.error) || "Request failed", r.status);
     }
     return j;
@@ -237,7 +237,7 @@
       try {
         await api("/auth/me", { method: "DELETE", timeout: 10000 });
         menu.hidden = true; signedOut();
-        try { Object.keys(localStorage).filter(k => /^wg_needs|^xray_needs/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (_) {}
+        try { Object.keys(localStorage).filter(k => /^wg_needs|^xray_needs|^wg_chat_/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (_) {}
         document.dispatchEvent(new CustomEvent("wg:logout"));
         document.dispatchEvent(new CustomEvent("wg:deleted"));
       } catch (e) { del.textContent = t(e.status === 0 ? "Can't reach the WealthGenix server right now." : e.message); }
@@ -265,11 +265,13 @@
     $("#acctName").textContent = u.name || u.masked || "";
     $("#history").hidden = false;
     refresh();
+    document.dispatchEvent(new CustomEvent("wg:session", { detail: { on: true } })); // chat.js: chats are saved in the account now
     resolveReady(true);
   }
   function signedOut() {
     active = false;
     session = null; store.set(SESSION_KEY, null);
+    document.dispatchEvent(new CustomEvent("wg:session", { detail: { on: false } }));
     scans = [];
     if ($("#acctWrap")) $("#acctWrap").hidden = true;
     if ($("#history")) $("#history").hidden = true;
@@ -397,6 +399,9 @@
   }
 
   root.WGAccount = {
+    /** Logged in (also before boot() has checked the cached login with the server). */
+    get loggedIn() { return !!session && root.XRAY_LOGIN !== false; },
+    request: api, // chat.js: saved chats, /chats
     boot, goScan, ready: () => ready, match, save, load, last, previous, refresh, showHistory,
     get active() { return active; }, get base() { return BASE; }, get user() { return session && session.user; },
     set onOpen(fn) { onOpen = fn; },

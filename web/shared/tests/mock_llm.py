@@ -110,7 +110,7 @@ class H(BaseHTTPRequestHandler):
         self.send_response(200); self.send_header("Content-Length", "2"); self.end_headers(); self.wfile.write(b"{}")
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)))
-        LOG.write(json.dumps({"mode": MODE, "keys": sorted(body), "ctk": body.get("chat_template_kwargs"), "max_tokens": body.get("max_tokens"),
+        LOG.write(json.dumps({"mode": MODE, "earlier": [m.get("content") for m in body["messages"][:-1] if m.get("role") != "system"], "keys": sorted(body), "ctk": body.get("chat_template_kwargs"), "max_tokens": body.get("max_tokens"),
                               "tools": bool(body.get("tools")), "stream": body.get("stream"), "last": str(body["messages"][-1].get("content"))[-200:],
                               "system": next((m.get("content") for m in body["messages"] if m.get("role") == "system"), "")}) + "\n"); LOG.flush()
         time.sleep(DELAY)

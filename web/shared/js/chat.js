@@ -1,10 +1,10 @@
 /* ==========================================================================
    NJ WealthGenix — Ask WealthGenix chat
-   ChatService  conversation state for the session + streaming replies
-                (calls our own server, which holds the model key)
    ChatUI       the one chat panel (#chat). It sits in the report, and the
                 robot mascot opens it as a bottom sheet (85% height) that
                 scales out of the robot. Works before any scan has run.
+                Several chats can run in it side by side, each with its own
+                log, context and answer: chats.js keeps, lists and saves them.
    ========================================================================== */
 (function (root) {
   "use strict";
@@ -12,61 +12,14 @@
   const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const L = () => root.I18N, t = s => (L() ? L().t(s) : s), f = (k, v) => (L() ? L().f(k, v) : k);
 
-  // ---------------------------------------------------------- service
-  class ChatService {
-    constructor(ai) { this.ai = ai; this.history = []; this.analysis = null; this.pending = null; }
-    setAnalysis(a) { this.analysis = a || null; }
-    get busy() { return !!this.pending; }
-    clear() { this.abort(); this.history = []; }
-    // Drop the reply in progress without keeping any of it (Clear chat).
-    abort() { if (this.pending) this.pending.ctrl.abort(); this.pending = null; }
-    // Stop button: cancel the reply in progress. What had arrived so far is
-    // kept as the answer, so a follow-up question still has its context; if
-    // nothing had arrived, the unanswered question is dropped from the context.
-    stop() {
-      const p = this.pending;
-      if (!p) return "";
-      this.abort();
-      const partial = p.text.trim();
-      if (partial) this.history.push({ role: "assistant", content: partial });
-      else if (this.history.length && this.history[this.history.length - 1].role === "user") this.history.pop();
-      return partial;
-    }
-    // Adds the question to the history and streams the answer. A reply still
-    // in progress is stopped first, so a new question always goes through. On
-    // failure the question stays in the history so retry() can ask again.
-    async send(text, onToken) {
-      this.stop();
-      // A question that failed and was not retried is dropped from the context.
-      if (this.history.length && this.history[this.history.length - 1].role === "user") this.history.pop();
-      this.history.push({ role: "user", content: text });
-      return this.retry(onToken);
-    }
-    async retry(onToken) {
-      this.abort();
-      const p = this.pending = { ctrl: new AbortController(), text: "" };
-      const tok = piece => { if (this.pending === p) { p.text += piece; onToken(piece); } };
-      this.note = null; // "cut": the model stopped mid-answer
-      try {
-        const reply = await this.ai.chatStream(this.analysis, this.history.slice(-12), (root.XRayVoice && root.XRayVoice.askLang()) || (L() ? L().lang : "en"), tok,
-          { signal: p.ctrl.signal, onNote: n => { if (this.pending === p) this.note = n; } });
-        if (this.pending !== p) return null; // stopped, cleared or replaced meanwhile
-        this.history.push({ role: "assistant", content: reply });
-        return reply;
-      } catch (e) {
-        if (this.pending !== p) return null;
-        throw e;
-      } finally {
-        if (this.pending === p) this.pending = null;
-      }
-    }
-  }
-
   // ---------------------------------------------------------- UI
   const R = () => root.Mascot;
-  let svc, chat, home, sheet, panel, log, chips, input, sendBtn, sendLabel, banner, origin = null, opts = {};
-  let busy = false, seq = 0, live = null; // live: the reply on screen right now ({ wait, m })
-  let lastChart = null; // the last chart request, so "make it a pie" redraws it
+  let ai, C, analysis = null; // C: the chats of this panel (chats.js)
+  let chat, home, sheet, panel, chips, input, sendBtn, sendLabel, banner, origin = null, opts = {};
+  // A chat's run is the answer on its way: { ctrl, q, voice, wait, m, raw, shown, raf }.
+  const busy = () => !!(C && C.active && C.active.run);
+  const front = c => C.active === c; // the chat on screen: only it moves the robot and is read out
+  const mood = (c, s) => { if (front(c)) R().setState(s); };
 
   // Web sources at the end of an answer ("Sources (web, ...): site https://...")
   // become links. Built from text nodes, so the model's text is never parsed as HTML.
@@ -84,9 +37,9 @@
   const MD = () => root.XRayMarkdown;
   function show(node, text) { if (MD()) MD().render(node, text); else { node.textContent = text; linkify(node); } }
   function el(tag, cls, text) { const d = document.createElement(tag); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; }
-  function scrollEnd() { log.scrollTop = log.scrollHeight; }
-  function addMsg(who, text) { const d = el("div", "msg " + who, text); log.appendChild(d); scrollEnd(); return d; }
-  function addNote(text) { const d = el("div", "chat-note", text); log.appendChild(d); scrollEnd(); return d; }
+  function scrollEnd(log) { log.scrollTop = log.scrollHeight; }
+  function addMsg(log, who, text) { const d = el("div", "msg " + who, text); log.appendChild(d); scrollEnd(log); return d; }
+  function addNote(log, text) { const d = el("div", "chat-note", text); log.appendChild(d); scrollEnd(log); return d; }
 
   // ---------------------------------------------------------- thinking
   // While the model reads the prompt (the slow part on a small GPU), the chat
@@ -103,19 +56,19 @@
     cost: /\bcost|fee|expense|\bter\b|charges?|खर्च|लागत|ખર્ચ/i,
     overlap: /overlap|diversif|same stocks|ओवरलैप|डाइवर्स|ઓવરલેપ|ડાયવર્સ/i,
   };
-  function thinkingSteps(q) {
+  function thinkingSteps(q, lastChart) {
     const AI = root.XRayAI || {};
     const ew = !!(root.NJRoles && root.NJRoles.role === "ewealth");
     const CC = root.XRayCharts, cr = CC && CC.detect(q, { last: lastChart });
     if (cr) {
       const live = ["top", "index"].includes(cr.metric);
-      return ["Understanding your question…", live ? "Fetching live AMFI data…" : ew ? "Reading your holdings…" : svc.analysis ? "Reading your funds…" : "Looking up the facts…", "Drawing your chart…"];
+      return ["Understanding your question…", live ? "Fetching live AMFI data…" : ew ? "Reading your holdings…" : analysis ? "Reading your funds…" : "Looking up the facts…", "Drawing your chart…"];
     }
-    const mine = AI.isPersonal ? AI.isPersonal(q, svc.analysis) : /\bmy\b/i.test(q);
+    const mine = AI.isPersonal ? AI.isPersonal(q, analysis) : /\bmy\b/i.test(q);
     const steps = ["Understanding your question…"];
     if (ew && mine) steps.push("Opening your NJ account…", "Reading your holdings…");
-    else if (svc.analysis && mine) steps.push("Reading your funds…");
-    if (mine && (svc.analysis || ew)) {
+    else if (analysis && mine) steps.push("Reading your funds…");
+    if (mine && (analysis || ew)) {
       if (RX.tax.test(q)) steps.push("Checking tax rules…");
       else if (RX.fixed.test(q)) steps.push("Checking your FDs and bonds…");
       else if (RX.goal.test(q)) steps.push("Projecting your goal…");
@@ -148,7 +101,7 @@
   // The thinking card. Used by Ask WealthGenix (General and E-Wealth) and by
   // the Partner Copilot (target = its own log, steps = its own wording).
   function thinkingCard(q, target, stepList) {
-    const box = target || log;
+    const box = target;
     const d = el("div", "msg bot wait think");
     d.setAttribute("role", "status");
     d.setAttribute("aria-label", t("WealthGenix is thinking…"));
@@ -185,7 +138,7 @@
     };
     box.appendChild(d); keep(); requestAnimationFrame(keep); return d;
   }
-  const typing = q => thinkingCard(q);
+  const typing = (c, q) => thinkingCard(q, c.log, thinkingSteps(q, c.lastChart));
 
   function setChips(list) {
     chips.innerHTML = "";
@@ -200,54 +153,93 @@
     { label: t("Scan your portfolio"), action: "scan", cls: "chip-cta" },
   ];
 
-  function greet() {
-    if (svc.analysis) addMsg("bot", f("chat.hi", { n: svc.analysis.investor.name.split(" ")[0] }));
-    else addMsg("bot", f("gen.hi"));
+  function greet(c) {
+    if (analysis) addMsg(c.log, "bot", f("chat.hi", { n: analysis.investor.name.split(" ")[0] }));
+    else addMsg(c.log, "bot", f("gen.hi"));
+  }
+  // Which scan a question was asked about, so a chat says when that changes.
+  const scanOf = a => (a ? `${a.investor.name}|${Math.round(a.totals.value)}` : "");
+  function noteScan(c, scan, before) {
+    if (scan && before != null && scan !== before && c.noted !== scan) addNote(c.log, f("chat.loaded", { n: scan.slice(0, scan.lastIndexOf("|")) }));
+    c.noted = scan;
+  }
+  const lastScan = c => { const q = c.items.filter(m => m.role === "user").pop(); return q ? q.scan || "" : null; };
+  // A saved message back on screen.
+  function draw(c, m, before, after) {
+    if (m.role === "user") {
+      noteScan(c, m.scan || "", before ? c.drawn || "" : null); c.drawn = m.scan || "";
+      addMsg(c.log, "me", m.content);
+      if (!after || after.re !== m.id) unanswered(c, m, !after);
+      return;
+    }
+    const d = addMsg(c.log, "bot", ""); show(d, m.content);
+    if (m.chart && root.XRayCharts) root.XRayCharts.render(d, m.chart, m.lang || "en");
+    if (m.mark) mark(d, m.mark);
+  }
+  function mark(d, kind) {
+    const tag = el("span", "stopped-tag", t(kind === "cut" ? "Answer cut off" : "Stopped"));
+    if (kind === "cut") tag.title = t("The AI model stopped before finishing. Ask again for a full answer.");
+    d.appendChild(tag);
+  }
+  // The page was closed before the answer came.
+  function unanswered(c, m, last) {
+    const d = el("div", "msg bot err"); d.appendChild(el("span", "", t("This question was not answered.")));
+    if (last) retryButton(c, m, d);
+    c.log.appendChild(d);
+  }
+  function retryButton(c, m, d) {
+    const rb = el("button", "retry", t("Retry")); rb.type = "button";
+    rb.onclick = () => { d.remove(); ask(m.content, { again: m, chat: c }); };
+    d.appendChild(rb);
   }
 
   // While a reply is coming, the send button turns into Stop. Typing a new
   // question turns it back into Send: sending then stops the current reply
   // and asks the new question (Enter does the same).
   function syncButton() {
-    const stopMode = busy && !input.value.trim();
+    const stopMode = busy() && !input.value.trim();
     sendBtn.classList.toggle("is-stop", stopMode);
     sendBtn.type = stopMode ? "button" : "submit";
     sendLabel.textContent = t(stopMode ? "Stop" : "Send");
     sendBtn.setAttribute("aria-label", t(stopMode ? "Stop generating" : "Send"));
     sendBtn.title = t(stopMode ? "Stop generating" : "Send");
-    chat.classList.toggle("is-busy", busy);
-    log.setAttribute("aria-busy", busy ? "true" : "false");
+    chat.classList.toggle("is-busy", busy());
   }
-  function setBusy(on) { busy = on; syncButton(); }
+  function setRun(c, run) {
+    c.run = run;
+    c.log.setAttribute("aria-busy", run ? "true" : "false");
+    C.state(c); syncButton();
+  }
 
-  // Ends the reply on screen: keeps what had arrived and marks it as stopped.
-  function stopReply() {
-    if (!busy) return;
-    seq++; // the ask() in progress must not touch the UI any more
-    const cur = live; live = null;
-    svc.stop();
-    if (cur) {
-      if (cur.raf) cancelAnimationFrame(cur.raf);
-      if (cur.m) cur.m.classList.remove("streaming");
-      cur.wait.remove();
-      if (cur.m && cur.raw.trim()) {
-        show(cur.m, cur.raw.trim());
-        cur.m.removeAttribute("aria-busy");
-        cur.m.appendChild(el("span", "stopped-tag", t("Stopped")));
-      } else {
-        if (cur.m) cur.m.remove();
-        addNote(t("Stopped"));
-      }
+  // Ends a chat's reply: keeps what had arrived, marked as stopped, so a follow-up
+  // question still has its context. With nothing arrived the question has no answer
+  // and is left out of the context.
+  function stopReply(c = C.active) {
+    const run = c && c.run;
+    if (!run) return;
+    setRun(c, null); // the ask() in progress must not touch the chat any more
+    run.ctrl.abort();
+    if (run.raf) cancelAnimationFrame(run.raf);
+    if (run.wait) run.wait.remove();
+    if (run.m) run.m.classList.remove("streaming");
+    const text = run.raw.trim();
+    if (run.m && text) {
+      show(run.m, text);
+      run.m.removeAttribute("aria-busy");
+      mark(run.m, "stopped");
+      if (!c.deleted) C.add(c, { role: "assistant", content: text, re: run.q.id, mark: "stopped" });
+    } else {
+      if (run.m) run.m.remove();
+      addNote(c.log, t("Stopped"));
     }
-    R().setState("idle");
-    setBusy(false);
+    mood(c, "idle");
   }
 
   // ---------------------------------------------------------- charts
   // "Bar graph of my profit each year", "pie of my asset mix"... are drawn
   // here from the scan / NJ records / AMFI data (js/chatcharts.js); the AI
   // model writes the answer text around the chart from its figures.
-  async function chartContext() {
+  async function chartContext(analysis) {
     const role = root.NJRoles && root.NJRoles.role;
     const lang = L() ? L().lang : "en";
     const AI = root.XRayAI, D = root.XRayData;
@@ -258,74 +250,87 @@
     };
     if (ctx.mode === "ewealth") {
       try { const me = await root.NJRoles.ensureSession(); ctx.client = me && me.client; } catch (_) { ctx.client = null; }
-    } else ctx.analysis = svc.analysis;
+    } else ctx.analysis = analysis;
     return ctx;
   }
-  async function ask(q, isRetry) {
+  // o: { again: the question to ask again, chat, voice: asked by voice }
+  async function ask(q, o = {}) {
     q = (q || "").trim();
     if (root.XRayLimit) q = root.XRayLimit.clip(q).trim();
     if (!q) return;
-    if (busy) stopReply(); // a new question while a reply is coming: stop it, then ask
-    const my = ++seq;
-    setBusy(true);
-    log.querySelectorAll(".msg.err").forEach(x => x.remove()); // only the latest question can be retried
-    if (!isRetry) addMsg("me", q);
-    const wait = typing(q);
-    const cur = live = { wait, m: null, raw: "", shown: 0, raf: 0 };
-    R().setState("thinking");
-    const mine = () => my === seq;
-    // "Show my portfolio as a pie chart": the app draws the chart from the data
-    // (js/chatcharts.js), and the AI model writes the answer from the chart's
-    // figures. No model, no answer and no chart.
-    const CC = root.XRayCharts, creq = CC && CC.detect(q, { last: lastChart });
-    let chart = null, sendText = q;
-    if (creq) {
-      try {
-        const ctx = await chartContext();
-        if (!mine()) return;
-        const res = await CC.answer(creq, ctx);
-        if (!mine()) return;
-        lastChart = { ...creq, metric: res.metric && res.metric !== "overview" ? res.metric : creq.metric };
-        if (res.charts.length) { chart = { res, lang: ctx.lang }; sendText = q + CC.modelNote(res); }
-      } catch (e) { console.warn("[WealthGenix] chart data failed", e); }
-    }
-    // Smooth reveal: tokens arrive in bursts, so the text on screen catches up
-    // at a steady pace (faster when far behind) instead of jumping.
-    const paint = () => {
-      cur.raf = 0;
-      if (!mine() || !cur.m) return;
-      const behind = cur.raw.length - cur.shown;
-      if (behind <= 0) return;
-      cur.shown += reduced() ? behind : Math.max(2, Math.ceil(behind / 6));
-      show(cur.m, cur.raw.slice(0, cur.shown)); scrollEnd();
-      if (cur.shown < cur.raw.length) cur.raf = requestAnimationFrame(paint);
-    };
-    const onToken = piece => {
-      if (!mine()) return;
-      if (!cur.m) {
-        cur.m = addMsg("bot streaming", "");
-        if (wait.isConnected) log.insertBefore(cur.m, wait); // the answer takes the card's place as it folds away
-        wait.remove(); cur.m.setAttribute("aria-busy", "true"); R().setState("talking");
-      }
-      cur.raw += piece;
-      if (!cur.raf) cur.raf = requestAnimationFrame(paint);
-    };
-    const settle = () => { if (cur.raf) cancelAnimationFrame(cur.raf); cur.raf = 0; cur.shown = cur.raw.length; if (cur.m) cur.m.classList.remove("streaming"); };
+    const c = o.chat || C.active, log = c.log;
+    C.closeHistory();
+    if (c.run) stopReply(c); // a new question while this chat is answering: stop it, then ask. Other chats go on.
+    log.querySelectorAll(".msg.err .retry").forEach(x => x.remove()); // only the latest question can be retried
+    log.querySelectorAll(".msg.err").forEach(x => x.remove());
+    const scan = scanOf(analysis), about = analysis, lang = (root.XRayVoice && root.XRayVoice.askLang()) || (L() ? L().lang : "en");
+    const earlier = C.context(c);
+    let msg = o.again;
+    if (!msg) { msg = C.add(c, { role: "user", content: q, ...(scan ? { scan } : {}) }); addMsg(log, "me", q); }
+    const cur = { ctrl: new AbortController(), q: msg, voice: !!o.voice, wait: null, m: null, raw: "", shown: 0, raf: 0 };
+    setRun(c, cur);
+    mood(c, "thinking");
+    const mine = () => c.run === cur;
+    let release = null, queued = null, cutOff = false;
     try {
-      const reply = await (isRetry ? svc.retry(onToken) : svc.send(sendText, onToken));
-      if (reply == null || !mine()) return; // stopped, cleared or replaced meanwhile
+      // NJ's AI server is shared: a few answers at once per visitor, the next ones wait.
+      release = await root.WGChats.slot(cur.ctrl.signal, () => { queued = addNote(log, t("Waiting for your other chats. This one starts next.")); });
+      if (queued) queued.remove();
+      if (!mine()) return;
+      const wait = cur.wait = typing(c, q);
+      // "Show my portfolio as a pie chart": the app draws the chart from the data
+      // (js/chatcharts.js), and the AI model writes the answer from the chart's
+      // figures. No model, no answer and no chart.
+      const CC = root.XRayCharts, creq = CC && CC.detect(q, { last: c.lastChart });
+      let chart = null, sendText = q;
+      if (creq) {
+        try {
+          const ctx = await chartContext(about);
+          if (!mine()) return;
+          const res = await CC.answer(creq, ctx);
+          if (!mine()) return;
+          c.lastChart = { ...creq, metric: res.metric && res.metric !== "overview" ? res.metric : creq.metric };
+          if (res.charts.length) { chart = { res, lang: ctx.lang }; sendText = q + CC.modelNote(res); }
+        } catch (e) { console.warn("[WealthGenix] chart data failed", e); }
+      }
+      // Smooth reveal: tokens arrive in bursts, so the text on screen catches up
+      // at a steady pace (faster when far behind) instead of jumping.
+      const paint = () => {
+        cur.raf = 0;
+        if (!mine() || !cur.m) return;
+        const behind = cur.raw.length - cur.shown;
+        if (behind <= 0) return;
+        cur.shown += reduced() ? behind : Math.max(2, Math.ceil(behind / 6));
+        const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 90;
+        show(cur.m, cur.raw.slice(0, cur.shown)); if (atEnd) scrollEnd(log);
+        if (cur.shown < cur.raw.length) cur.raf = requestAnimationFrame(paint);
+      };
+      const onToken = piece => {
+        if (!mine()) return;
+        if (!cur.m) {
+          cur.m = addMsg(log, "bot streaming", "");
+          if (wait.isConnected) log.insertBefore(cur.m, wait); // the answer takes the card's place as it folds away
+          wait.remove(); cur.m.setAttribute("aria-busy", "true"); mood(c, "talking");
+        }
+        cur.raw += piece;
+        if (!cur.raf) cur.raf = requestAnimationFrame(paint);
+      };
+      const settle = cur.settle = () => { if (cur.raf) cancelAnimationFrame(cur.raf); cur.raf = 0; cur.shown = cur.raw.length; if (cur.m) cur.m.classList.remove("streaming"); };
+      const reply = await ai.chatStream(about, [...earlier, { role: "user", content: sendText }].slice(-12), lang, onToken,
+        { signal: cur.ctrl.signal, onNote: n => { if (mine()) cutOff = n === "cut"; } });
+      if (!mine()) return; // stopped or replaced meanwhile
       if (!cur.m) onToken(reply);
       settle();
       show(cur.m, cur.raw.trim());
       cur.m.removeAttribute("aria-busy");
-      if (chart) CC.render(cur.m, chart.res, chart.lang);
-      if (svc.note === "cut") {
-        const tag = el("span", "stopped-tag", t("Answer cut off"));
-        tag.title = t("The AI model stopped before finishing. Ask again for a full answer.");
-        cur.m.appendChild(tag);
+      if (chart) {
+        CC.render(cur.m, chart.res, chart.lang);
+        msg.model = sendText; msg.saved = false; // the chart's figures stay in the context
       }
-      R().setState("happy");
-      if (root.XRayVoice) root.XRayVoice.answered("general", cur.raw.trim()); // asked by voice: read it out
+      if (cutOff) mark(cur.m, "cut");
+      C.add(c, { role: "assistant", content: cur.raw.trim(), re: msg.id, ...(cutOff ? { mark: "cut" } : {}), ...(chart ? { chart: { charts: chart.res.charts, notes: chart.res.notes }, lang: chart.lang } : {}) });
+      mood(c, "happy");
+      if (root.XRayVoice && cur.voice && front(c)) root.XRayVoice.answered("general", cur.raw.trim()); // asked by voice: read it out
       // A reply that suggests an NJ partner gets direct actions: call the
       // advisor now (their number) or book a free call.
       const adv = root.NJAdvisor && root.NJAdvisor.contact();
@@ -335,60 +340,68 @@
           const call = el("a", "chip-cta msg-cta", `📞 ${t("Call now")} · ${root.NJAdvisor.phoneLabel(adv.phone)}`);
           call.href = "tel:" + adv.phone.replace(/\s/g, ""); call.title = adv.name; row.appendChild(call);
         }
-        if (svc.analysis) { const b = el("button", "chip-cta msg-cta", t("Book a free call")); b.type = "button"; b.setAttribute("data-lead", ""); row.appendChild(b); }
-        if (row.childNodes.length) { log.appendChild(row); scrollEnd(); }
+        if (analysis) { const b = el("button", "chip-cta msg-cta", t("Book a free call")); b.type = "button"; b.setAttribute("data-lead", ""); row.appendChild(b); }
+        if (row.childNodes.length) { log.appendChild(row); scrollEnd(log); }
       }
       // Before a scan, a portfolio question gets a button to start one.
-      if (!svc.analysis && !(root.NJRoles && root.NJRoles.role === "ewealth") && root.XRayAI.isPersonal(q, null)) {
+      if (!analysis && !(root.NJRoles && root.NJRoles.role === "ewealth") && root.XRayAI.isPersonal(q, null)) {
         const b = el("button", "chip-cta msg-cta", t("Scan your portfolio")); b.type = "button"; b.dataset.action = "scan";
-        log.appendChild(b); scrollEnd();
+        log.appendChild(b); scrollEnd(log);
       }
     } catch (e) {
       if (!mine() || (e && e.name === "AbortError")) return;
-      settle();
+      if (cur.settle) cur.settle();
       console.warn("[WealthGenix] chat failed", e);
-      wait.remove();
+      if (cur.wait) cur.wait.remove();
       if (cur.m) cur.m.remove();
-      R().setState("error");
+      mood(c, "error");
       const err = el("div", "msg bot err");
       const why = e && e.offline ? "You're offline. Answers will work again when you're back online."
         : e && e.timeout ? "The AI server is taking too long to answer. Try again in a moment."
         : "The AI server is not responding right now, so I can't answer. Please try again in a moment.";
       err.appendChild(el("span", "", t(why)));
-      const rb = el("button", "retry", t("Retry")); rb.type = "button";
-      rb.onclick = () => { err.remove(); ask(q, true); };
-      err.appendChild(rb); log.appendChild(err); scrollEnd();
-      if (root.XRayVoice) root.XRayVoice.answered("general", t(why), true);
+      retryButton(c, msg, err);
+      log.appendChild(err); scrollEnd(log);
+      if (root.XRayVoice && cur.voice && front(c)) root.XRayVoice.answered("general", t(why), true);
     } finally {
-      if (mine()) { live = null; wait.remove(); setBusy(false); }
+      if (release) release();
+      if (queued) queued.remove();
+      if (cur.wait) cur.wait.remove();
+      if (mine()) setRun(c, null);
     }
-  }
-
-  function clearChat() {
-    if (root.XRayVoice) root.XRayVoice.stop("general");
-    seq++; live = null; lastChart = null;
-    svc.clear(); setBusy(false);
-    log.innerHTML = ""; R().setState("idle");
-    greet();
   }
 
   // Called by the app when a report is shown (also on re-render after a
   // language switch: same analysis, so only the chips and header update).
-  function setReport(analysis, { chipList, model } = {}) {
+  function setReport(a, { chipList, model } = {}) {
     $("#chatModel").textContent = model;
-    if (analysis !== svc.analysis) {
-      const had = busy || svc.history.length > 0; // busy: a question asked while the report was being written keeps its place
-      svc.setAnalysis(analysis);
-      if (had) addNote(f("chat.loaded", { n: analysis.investor.name }));
-      else log.innerHTML = "";
-      if (!busy) greet();
+    if (a !== analysis) {
+      analysis = a;
+      C.all().forEach(c => { // a chat that has started keeps its place, and says that the scan is another one
+        if (c.items.length) noteScan(c, scanOf(a), lastScan(c));
+        else { c.log.innerHTML = ""; greet(c); }
+      });
     }
     setChips(chipList.map(label => ({ label })));
   }
 
+  // ---------------------------------------------------------- where chats are saved
+  // General app: in the account when logged in, else in this browser only.
+  // Client app: on NJ's server, under the client of the NJ E-Wealth session.
+  let njSession = null;
+  function backend() {
+    const W = root.WGChats, acc = root.WGAccount, nj = root.NJRoles;
+    if (nj && nj.role === "ewealth") return W.server("nj", async (method, path, body) => {
+      if (!await (njSession = njSession || nj.ensureSession().catch(() => null))) throw new Error("no session");
+      return nj.api("api/nj/chats" + path, { method, ...(body ? { body: JSON.stringify(body) } : {}) });
+    });
+    return acc && acc.loggedIn ? W.server("account", (method, path, body) => acc.request("/chats" + path, { method, body })) : W.device;
+  }
+  const quiet = () => { if (root.XRayVoice) root.XRayVoice.stop("general"); };
+
   // ---------------------------------------------------------- sheet
   function trapFocus(e) {
-    if (e.key === "Escape") { e.preventDefault(); return close(); }
+    if (e.key === "Escape") { e.preventDefault(); return C.closeHistory() ? undefined : close(); }
     if (e.key !== "Tab") return;
     const items = [...panel.querySelectorAll("button, input, [tabindex]:not([tabindex='-1'])")].filter(x => !x.disabled && x.offsetParent);
     if (!items.length) return;
@@ -414,7 +427,7 @@
     }
     requestAnimationFrame(() => sheet.classList.add("open"));
     document.addEventListener("keydown", trapFocus);
-    setTimeout(() => { scrollEnd(); input.focus({ preventScroll: true }); }, reduced() ? 0 : 260);
+    setTimeout(() => { scrollEnd(C.active.log); input.focus({ preventScroll: true }); }, reduced() ? 0 : 260);
   }
   function close() {
     if (sheet.hidden) return;
@@ -447,8 +460,8 @@
 
   function init(o = {}) {
     opts = o;
-    svc = new ChatService(o.ai || root.XRayAI);
-    chat = $("#chat"); log = $("#chatLog"); chips = $("#chatChips"); input = $("#chatInput");
+    ai = o.ai || root.XRayAI;
+    chat = $("#chat"); chips = $("#chatChips"); input = $("#chatInput");
     sendBtn = $("#chatSend") || $("#chatForm button");
     sendLabel = $(".lbl", sendBtn) || sendBtn;
     banner = $("#chatOffline");
@@ -461,14 +474,14 @@
     $("#chatForm").addEventListener("submit", e => {
       e.preventDefault();
       const v = input.value.trim();
-      if (!v) { if (busy) stopReply(); return; }
+      if (!v) { if (busy()) stopReply(); return; }
       input.value = ""; ask(v);
     });
     // In Stop mode the button is type=button, so the click does not submit.
     sendBtn.addEventListener("click", () => { if (sendBtn.classList.contains("is-stop")) { if (root.XRayVoice) root.XRayVoice.stop("general"); stopReply(); input.focus({ preventScroll: true }); } });
     // Voice bot: a mic in the same form; spoken questions go through ask().
     if (root.XRayLimit) root.XRayLimit.attach(input, $("#chatForm"));
-    if (root.XRayVoice) root.XRayVoice.attach({ id: "general", form: $("#chatForm"), input, before: sendBtn, ask: q => ask(q), stop: () => { if (busy) stopReply(); }, mascot: R });
+    if (root.XRayVoice) root.XRayVoice.attach({ id: "general", form: $("#chatForm"), input, before: sendBtn, ask: q => ask(q, { voice: true }), stop: () => stopReply(), mascot: R });
     chat.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return;
       if (b.dataset.action === "scan") return goScan();
@@ -476,23 +489,40 @@
       if (b.parentElement === chips) ask(b.textContent);
     });
     input.addEventListener("input", () => { R().listen(); syncButton(); });
-    bot.addEventListener("click", () => { if (!busy) R().poke(); });
-    $("#chatClear").addEventListener("click", clearChat);
+    bot.addEventListener("click", () => { if (!busy()) R().poke(); });
     $("#chatClose").addEventListener("click", close);
     sheet.addEventListener("click", e => { if (e.target.hasAttribute("data-sheet-close")) close(); });
     addEventListener("online", updateOnline); addEventListener("offline", updateOnline);
     // Language switch: refresh the general chips (report chips are redrawn by the app).
-    addEventListener("xray:lang", () => { if (!svc.analysis) setChips(generalChips()); syncButton(); });
+    addEventListener("xray:lang", () => { if (!analysis) setChips(generalChips()); syncButton(); });
 
     $("#chatModel").textContent = t("AI analyst · demo mode");
-    greet(); setChips(generalChips()); syncButton();
+    C = new root.WGChats.Chats({
+      name: "ask", panel: chat, log: $("#chatLog"), newBtn: $("#chatNew"), historyBtn: $("#chatHistory"), backend, greet, draw,
+      left: quiet, stop: stopReply,
+      shown(c, changed) {
+        syncButton();
+        if (!changed) return;
+        R().setState(c.run ? (c.run.m ? "talking" : "thinking") : "idle");
+        if (c.items.length) noteScan(c, scanOf(analysis) || c.noted || "", lastScan(c));
+        if (chat.contains(document.activeElement) && matchMedia("(hover: hover)").matches) input.focus({ preventScroll: true });
+      },
+    });
+    C.scope("");
+    // Logged in: the chats of this visit move into the account. Logged out: nothing stays on the page.
+    document.addEventListener("wg:session", e => C.switchUser(e.detail.on));
+    document.addEventListener("wg:logout", () => {
+      analysis = null;
+      C.all().forEach(c => { if (!c.items.length) { c.log.innerHTML = ""; greet(c); } });
+      setChips(generalChips()); refreshStatus();
+    });
+    setChips(generalChips()); syncButton();
   }
   function refreshStatus() {
     const s = root.XRayAI.status;
-    if (!svc.analysis) $("#chatModel").textContent = s.live ? f("powered.by", { m: s.model }) : t("AI analyst · demo mode");
+    if (!analysis) $("#chatModel").textContent = s.live ? f("powered.by", { m: s.model }) : t("AI analyst · demo mode");
     updateOnline();
   }
 
-  root.ChatService = ChatService;
-  root.ChatUI = { init, open, close, setReport, ask, thinking: thinkingCard, keepInView, stop: stopReply, clear: clearChat, refreshStatus, get busy() { return busy; }, get service() { return svc; } };
+  root.ChatUI = { init, open, close, setReport, ask: q => ask(q), thinking: thinkingCard, keepInView, stop: () => stopReply(), refreshStatus, get busy() { return busy(); } };
 })(window);

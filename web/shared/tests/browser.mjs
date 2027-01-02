@@ -50,6 +50,17 @@ export const scanned = p => p.waitForFunction(() => document.body.classList.cont
 
 // What the form and the "about you" step ask for; nothing is filled in for the visitor any more.
 export const about = async (p, form, { sip = "20000" } = {}) => { for (const [k, v] of Object.entries({ age: "34", sip, goalName: "Child's education", goalAmount: "3000000", goalYears: "9" })) await p.fill(`${form} [name=${k}]`, v); };
+/** Model answers under the test's control: each waits for release(question), then repeats the question. */
+export async function slowModel(p) {
+  const held = new Map(), seen = [];
+  await p.route(/\/api\/(chat|nj\/ask)$/, async r => {
+    const body = r.request().postDataJSON(), q = body.messages[body.messages.length - 1].content;
+    seen.push({ q, body }); await new Promise(go => held.set(q, go));
+    const reply = `You asked: ${q}`;
+await r.fulfill(/nj/.test(r.request().url()) ? { json: { reply, tools: [], mode: "live-tools" } } : { contentType: "text/plain", body: reply }).catch(() => {});
+  });
+  return { seen, release: async q => { for (let i = 0; i < 100 && !held.has(q); i++) await p.waitForTimeout(50); held.get(q)(); } };
+}
 /** Runs the jobs, [name, { port, query, phone }, steps], four at a time. ONLY="scan en" runs one part. */
 export async function run(jobs) {
   browser = await chromium.launch();

@@ -1862,3 +1862,42 @@ body:has(.modal:not([hidden])) .mascot { visibility: hidden; }
   }
 }
 @media (prefers-reduced-motion: reduce) { :is(.glass, .chart-card, .check-card, .why-card, .scan-item, .switch, .ew-kpis > div, details):hover { translate: none; } }
+
+/* ---------- several chats and their history (js/chats.js) ---------- */
+.chat-log[hidden], .chat-tabs[hidden], .chat-history[hidden] { display: none; }
+.chat-head { gap: 10px; }
+.chat-title b, .chat-title small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-new { color: var(--primary); border-color: var(--primary); }
+.chat-icon[aria-expanded="true"] { color: var(--primary); border-color: var(--primary); }
+.chat-icon.has-new { position: relative; }
+.chat-icon.has-new::after { content: ""; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); border: 2px solid var(--card); }
+.chat-tabs { flex: none; display: flex; gap: 6px; padding: 8px 16px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); position: relative; }
+.chat-tabs::-webkit-scrollbar { display: none; }
+.ct { flex: 1 0 104px; max-width: 190px; min-width: 0; display: flex; align-items: center; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--muted); }
+.ct.on { border-color: var(--primary); color: var(--ink); background: rgba(var(--primary-rgb), .08); }
+.ct button { border: 0; background: none; color: inherit; cursor: pointer; font: 500 12.5px var(--font-b); min-height: 36px; }
+.ct-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; padding: 0 0 0 10px; text-align: left; }
+.ct-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-dot { display: none; flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.ct.unread .ct-dot { display: block; background: var(--primary); } .ct.unread { color: var(--ink); } .ct.unread .ct-name { font-weight: 700; }
+.ct.busy .ct-dot { display: block; border: 2px solid rgba(var(--primary-rgb), .25); border-top-color: var(--primary); animation: spin .9s linear infinite; }
+.ct-x { flex: none; width: 30px; display: grid; place-items: center; padding: 0; } .ct-x:hover { color: var(--bad) !important; }
+.ct-x svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.show-history > :is(.chat-log, .chat-chips, .chat-input, .voice-bar, .chat-limit, .chat-tabs, .pd-note) { display: none; }
+.chat-history { flex: 1; min-height: 0; max-height: 440px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; padding: 16px 20px; outline: none; }
+.in-sheet .chat-history, .pd-chat .chat-history { max-height: none; }
+.ch-top b { font: 600 15px var(--font-h); }
+.ch-empty { color: var(--muted); font-size: 14px; padding: 14px 0; }
+.ch-list { list-style: none; margin: 10px 0; padding: 0; }
+.ch-list li { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.ch-open { flex: 1; min-width: 0; display: grid; gap: 2px; padding: 10px 8px; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; font: 500 14px var(--font-b); }
+.ch-open:hover .ch-title, .ch-list li.on .ch-title { color: var(--primary); }
+.ch-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-open small { color: var(--muted); font-size: 12px; } .ch-open small.busy { color: var(--primary); }
+.ch-del { flex: none; min-width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); cursor: pointer; font: 600 12px var(--font-b); }
+.ch-del:hover, .ch-del.confirm, .ch-all.confirm { color: var(--bad); }
+.ch-del svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ch-foot { margin-top: auto; padding-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+.ch-all { flex: none; border: 0; background: none; color: var(--muted); font: 600 12.5px var(--font-b); min-height: 40px; cursor: pointer; text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) { .ct.busy .ct-dot { animation: none; } }
+@media print { .chat-tabs, .chat-history { display: none; } }

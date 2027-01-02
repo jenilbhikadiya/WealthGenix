@@ -1,6 +1,6 @@
 // The Client app in a real browser, as a visitor uses it. Starts its own servers.
 //   node client/tests/e2e.mjs [screenshot folder]     (from web/)
-import { app, run, scanned } from "../../shared/tests/browser.mjs";
+import { app, run, scanned, slowModel } from "../../shared/tests/browser.mjs";
 
 const port = await app("client"), user = await app("client", "user");
 const jobs = [];
@@ -26,5 +26,13 @@ for (const phone of [false, true]) jobs.push(["home" + (phone ? " phone" : ""), 
 }]);
 jobs.push(["real clients", { port: user }, async (p, t) => {
   await p.waitForTimeout(1500); t("no demo client to choose", !(await p.isVisible("#whoSelect")));
+}]);
+jobs.push(["chats", { port }, async (p, t) => {
+  await scanned(p); const m = await slowModel(p), ask = async q => { await p.fill("#chatInput", q); await p.keyboard.press("Enter"); }, said = q => p.waitForFunction(q => document.querySelector("#chatLog").innerText.includes("You asked: " + q), q);
+  await p.evaluate(() => window.ChatUI.open()); await ask("My SIPs?"); await p.click("#chatNew"); await ask("My goal?"); await m.release("My goal?"); await said("My goal?"); await m.release("My SIPs?"); await p.click(".ct.unread .ct-name"); await said("My SIPs?"); t("two chats answer side by side", true);
+  await p.reload(); await scanned(p); await p.evaluate(() => window.ChatUI.open()); await said("My SIPs?"); t("both are back after a reload", (await p.locator(".ct").count()) === 2 && (await p.locator("#chatLog .chat-note").count()) === 0);
+  const other = await p.evaluate(() => { const s = document.querySelector("#whoSelect"); return [...s.options].map(o => o.value).find(v => v !== s.value); });
+  await p.evaluate(v => { const s = document.querySelector("#whoSelect"); s.value = v; s.dispatchEvent(new Event("change")); }, other); await p.waitForTimeout(800); await scanned(p); await p.evaluate(() => window.ChatUI.open()); await p.click("#chatHistory"); await p.waitForSelector(".ch-empty");
+  t("another client sees none of them", (await p.locator(".ch-list li").count()) === 0 && !/My SIPs/.test(await p.innerText("#chat")));
 }]);
 await run(jobs);
