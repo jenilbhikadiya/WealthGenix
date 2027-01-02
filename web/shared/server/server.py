@@ -22,6 +22,7 @@ The model must expose an OpenAI-compatible /chat/completions endpoint
 The agent file is sent as the system prompt on every call.
 """
 import argparse
+import functools
 import gzip
 import ipaddress
 import json
@@ -80,6 +81,7 @@ if os.environ.pop("XRAY_STARTING", "") and not {"-h", "--help"} & set(sys.argv):
     mfcentral.open_lock()  # asks for the password; also before the modules below read their settings
 import agentprompt  # noqa: E402
 import aiserver  # noqa: E402
+import answertext  # noqa: E402
 import chatlog  # noqa: E402
 import ctxbudget  # noqa: E402
 import marketdata  # noqa: E402
@@ -669,7 +671,7 @@ def strip_think(text):
     <think>...</think> block, a reply that starts inside the reasoning and
     only has the closing tag (Qwen3 2507 thinking models), and a reply cut
     off mid-thought (no closing tag: nothing usable)."""
-    text = text or ""
+    text = answertext.think_tags(text or "")
     if "</think>" in text:
         text = text.rsplit("</think>", 1)[1]
     elif "<think>" in text:
@@ -807,7 +809,9 @@ def text_tool_calls(content):
         bare = re.search(r"\{.*\}", re.sub(r"```(?:json)?", "", text), re.S)
         if bare and re.search(r'"name"\s*:', bare.group(0)) and re.search(r'"(arguments|parameters)"\s*:', bare.group(0)):
             found = [bare.group(0)]
-    for i, raw in enumerate(found):
+    calls = [{"id": f"call_tag_{i}", "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}
+             for i, (name, args) in enumerate(answertext.tagged_calls(text))]
+    for i, raw in enumerate(found if not calls else []):
         try:
             obj = json.loads(raw)
         except ValueError:
@@ -837,6 +841,29 @@ def tool_text(out):
     return text[:TOOL_RESULT_CHARS] + f" … [result cut at {TOOL_RESULT_CHARS} characters; ask a narrower question or use a filter for the rest]"
 
 
+TOOL_NAMES = frozenset(re.findall(r'"name": "(\w+_\w+)"', json.dumps([njdata.TOOLS, markettools.TOOLS]))) | {"web_search", "fetch_page", "get_my_scan"}
+
+
+@functools.lru_cache(maxsize=1)
+def own_lines():
+    """Our instructions to the model, never part of an answer (answertext)."""
+    files = [p for d in ("shared", *APPS) for p in (ROOT / d / "agent").glob("*.md") if p.name != "RULES.md"]
+    return answertext.instruction_lines(GUARDRAILS, njdata.CHAT_FORMAT, markettools.TOOL_NOTE, *(p.read_text("utf-8") for p in files))
+
+
+def visible(text):
+    """The part of the model's reply that is an answer for the visitor."""
+    return answertext.only_answer(SPECIAL_TOKENS.sub("", strip_think(TOOL_CALL_TEXT.sub("", text or ""))), TOOL_NAMES, own_lines())
+
+
+def llm_answer(messages, up=None, **kw):
+    """llm() for a chat: asks once more when the reply held nothing to show."""
+    text = visible(llm(messages, up=up, **kw))
+    if not text and not (up and up.cancelled):
+        text = visible(llm(messages + [{"role": "user", "content": answertext.PLAIN}], up=up, **kw))
+    return text
+
+
 class ToolsUnsupported(Exception):
     pass
 
@@ -859,11 +886,12 @@ def llm_with_tools(messages, tools, execute, up=None, max_rounds=4, max_tokens=5
 
     def final(extra):
         if extra:
-            chatlog.of(up).model("tool rounds used up: told to answer from the tool results")
+            chatlog.of(up).model("asked to answer from what it has" if trace else "asked for a plain answer")
         body = {"messages": msgs + extra, "max_tokens": budget, "_think": think}
-        text = strip_think(TOOL_CALL_TEXT.sub("", llm_raw(body, up)["choices"][0]["message"].get("content") or ""))
-        if not text and think and not (up and up.cancelled):  # the thinking used the whole budget
-            text = strip_think(TOOL_CALL_TEXT.sub("", llm_raw({**body, "_think": False, "max_tokens": max_tokens}, up)["choices"][0]["message"].get("content") or ""))
+        text = visible(llm_raw(body, up)["choices"][0]["message"].get("content"))
+        if not text and not (up and up.cancelled):  # the thinking used the whole budget, or nothing in it was an answer
+            again = {**body, "messages": body["messages"] + [{"role": "user", "content": answertext.PLAIN}], "_think": False, "max_tokens": max_tokens}
+            text = visible(llm_raw(again, up)["choices"][0]["message"].get("content"))
         return text
 
     log = chatlog.of(up)
@@ -893,7 +921,7 @@ def llm_with_tools(messages, tools, execute, up=None, max_rounds=4, max_tokens=5
                     msg = {"content": ""}
                     took = None
             if not calls:
-                text = strip_think(TOOL_CALL_TEXT.sub("", msg.get("content") or ""))
+                text = visible(msg.get("content"))
                 log.model(f"{took} → wrote the answer ({len(text)} chars)" if text else f"{took} → empty answer, asking once more")
                 return text or final([])
             if took:
@@ -1009,8 +1037,7 @@ PHRASE_LOOP = re.compile(r"(.{20,200}?)(?:\s*\1){2,}.*", re.S)
 def clean_reply(text, md=False):
     """The model's answer, cleaned for display (see the note above). md=True
     for the chat: lists, tables and bold stay (see clean_line)."""
-    text = SPECIAL_TOKENS.sub("", strip_think(text or ""))
-    text = TOOL_CALL_TEXT.sub("", text)
+    text = visible(text)
     text = re.sub(r"```[a-z]*\n?|```", "", text)
     text = ECHO_TAG.sub("", text)
     text = ROLE_PREFIX.sub("", text)
@@ -1395,10 +1422,10 @@ class Handler(SimpleHTTPRequestHandler):
                 reply, trace = llm_with_tools(messages, tools, execute, up=up, max_tokens=budget, think=think, check=check)
             except ToolsUnsupported:
                 log.add("Note", "the model endpoint has no function calling: answering from the data in the prompt")
-                reply, trace = llm(messages, max_tokens=budget, up=up, think=think), []
+                reply, trace = llm_answer(messages, max_tokens=budget, up=up, think=think), []
                 miss = check(reply) if reply else []
                 if miss and not up.cancelled:
-                    fixed = llm(messages + [{"role": "assistant", "content": reply}, {"role": "user", "content": njdata.repair_note(miss)}],
+                    fixed = llm_answer(messages + [{"role": "assistant", "content": reply}, {"role": "user", "content": njdata.repair_note(miss)}],
                                 max_tokens=budget, up=up, think=think)
                     if fixed and len(check(fixed)) < len(miss):
                         reply = fixed
@@ -1720,11 +1747,12 @@ class Handler(SimpleHTTPRequestHandler):
                     facts = {n: execute(n, a) for n, a in plan["calls"]}
                     ctx = [{"role": "system", "content": system + "\nTool results (the only facts you may use):\n" + json.dumps(facts, ensure_ascii=False)}, *history]
                     body = {"messages": ctx, "max_tokens": budget + (THINK_EXTRA if think else 0), "_think": think}
-                    text = message_text(llm_raw(body, up)) or message_text(llm_raw({**body, "_think": False, "max_tokens": budget}, up))
+                    text = visible(message_text(llm_raw(body, up))) or visible(message_text(llm_raw(
+                        {**body, "messages": ctx + [{"role": "user", "content": answertext.PLAIN}], "_think": False, "max_tokens": budget}, up)))
                     miss = check(text) if text else []
                     if miss and not up.cancelled:  # self-check: one rewrite of an answer that skipped part of the question
-                        fixed = message_text(llm_raw({**body, "messages": ctx + [{"role": "assistant", "content": text},
-                                                                              {"role": "user", "content": njdata.repair_note(miss)}]}, up))
+                        fixed = visible(message_text(llm_raw({**body, "messages": ctx + [{"role": "assistant", "content": text},
+                                                                              {"role": "user", "content": njdata.repair_note(miss)}]}, up)))
                         if fixed and len(check(fixed)) < len(miss):
                             text = fixed
                     emit("done", ("live-context", text,
@@ -1787,12 +1815,14 @@ class Handler(SimpleHTTPRequestHandler):
             try:
                 return self.send_json(200, {"results": marketdata.search(q)})
             except Exception as e:
-                return self.send_json(502, {"error": str(e)})
+                self.log_message("fund data error: %r", e)
+                return self.send_json(502, {"error": "Fund data is not available right now."})
         if path.startswith("/api/funds/") and path.rsplit("/", 1)[1].isdigit():
             try:
                 return self.send_json(200, marketdata.scheme(int(path.rsplit("/", 1)[1])))
             except Exception as e:
-                return self.send_json(502, {"error": str(e)})
+                self.log_message("fund data error: %r", e)
+                return self.send_json(502, {"error": "Fund data is not available right now."})
         if path in ("/", "/index.html"):
             page = flavor_html(page_html(self.app), FLAVOR, self.app == "general" and mfcentral.configured())
             page = share_tags(page, self.headers.get("Host", ""), self.headers.get("X-Forwarded-Proto", "").lower() == "https")

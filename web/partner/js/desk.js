@@ -80,7 +80,7 @@
     $("#pdClient").innerHTML = `<p class="muted" style="padding:24px">Loading…</p>`;
     try {
       detail[id] = detail[id] || await R().api("api/nj/clients/" + id);
-    } catch (e) { $("#pdClient").innerHTML = `<p class="muted" style="padding:24px">Could not load this client: ${esc(e.message)}</p>`; return; }
+    } catch (e) { console.warn("[WealthGenix] client not loaded", e); $("#pdClient").innerHTML = `<p class="muted" style="padding:24px">Could not load this client. Please try again in a moment.</p>`; return; }
     if (selected !== id) return;
     renderClient(detail[id]);
     setChat();
@@ -203,7 +203,7 @@
     const run = !!(C.active && C.active.run);
     $("#pdStop").hidden = !run; $("#pdChat").classList.toggle("is-busy", run);
   }
-  const TOOL_LABEL = { book_overview: "book overview", list_clients: "client list", get_client_profile: "profile", get_asset_allocation: "asset allocation", get_holdings: "holdings", get_sips: "SIPs", get_transactions: "transactions", get_xray: "scan", get_goal_progress: "goal", get_alerts: "alerts", web_search: "web search", fetch_page: "web page" };
+  const TOOL_LABEL = { book_overview: "book overview", list_clients: "client list", get_client_profile: "profile", get_asset_allocation: "asset allocation", get_holdings: "holdings", get_sips: "SIPs", get_transactions: "transactions", get_xray: "scan", get_goal_progress: "goal", get_alerts: "alerts", web_search: "web search", fetch_page: "web page", rank_funds: "fund ranking", fund_returns: "fund returns", sip_calculator: "SIP calculator", get_my_scan: "scan" };
   function addMsg(c, who, text, tools, mode, chart) {
     const d = document.createElement("div");
     d.className = "msg " + who;
@@ -212,7 +212,8 @@
     if (tools && tools.length) {
       const t = document.createElement("div");
       t.className = "pd-trace";
-      t.textContent = "Looked up: " + [...new Set(tools.map(x => TOOL_LABEL[x.name] || x.name))].join(", ") + (mode ? ` · ${mode === "live-tools" ? "AI + tools" : "AI + data"}` : "");
+      const names = [...new Set(tools.map(x => TOOL_LABEL[x.name]).filter(Boolean))].join(", ");
+      t.textContent = (names ? "Looked up: " + names : "") + (mode ? `${names ? " · " : ""}${mode === "live-tools" ? "AI + tools" : "AI + data"}` : "");
       d.appendChild(t);
     }
     c.log.appendChild(d);

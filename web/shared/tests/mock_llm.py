@@ -254,7 +254,7 @@ class H(BaseHTTPRequestHandler):
             elif isinstance(data, dict) and "results" in data:
                 text = "AGENT(web): from the web results: " + "; ".join(r.get("title", "") for r in data.get("results") or [])[:200]
             elif isinstance(data, dict):
-                text = "AGENT(data): " + json.dumps(data)[:200]
+                text = "AGENT(data): the records have " + ", ".join(map(str, data))[:200] + "."
             else:
                 text = "AGENT: Here is a plain answer to '" + last[:80] + "'."
             msg = {"role": "assistant", "content": text}
