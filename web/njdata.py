@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -33,6 +34,15 @@ def book() -> dict:
     if _cache["mtime"] != m:
         _cache["data"] = json.loads(BOOK_FILE.read_text(encoding="utf-8"))
         _cache["mtime"] = m
+        _cache["day"] = None
+    if _cache.get("day") != date.today():  # the file is a snapshot: a due date that has passed moves to the coming month
+        _cache["day"] = date.today()
+        for c in _cache["data"]["clients"]:
+            for s in c["sips"]:
+                d = date.fromisoformat(s["nextDue"]) if s.get("nextDue") else None
+                while d and d < date.today():
+                    d = (d.replace(day=1) + timedelta(days=32)).replace(day=min(s["day"], 28))
+                s["nextDue"] = d.isoformat() if d else None
     return _cache["data"]
 
 
@@ -166,14 +176,14 @@ def public_client(c: dict) -> dict:
 
 
 # ---------------------------------------------------------------- tools
-FILTERS = ["all", "attention", "sip_stopped", "outside_assets", "low_score", "goal_at_risk", "risk_mismatch", "idle_cash", "high_cost", "leads"]
+FILTERS = ["all", "attention", "sip_stopped", "no_sip", "outside_assets", "low_score", "goal_at_risk", "risk_mismatch", "idle_cash", "high_cost", "leads"]
 
 TOOLS = [
     {"name": "book_overview", "partner_only": True,
      "description": "Totals for the partner's whole client book: number of clients and leads, AUM with NJ, money outside NJ, monthly SIP book, average Wealth Health Score and how many clients have each alert.",
      "parameters": {"type": "object", "properties": {}}},
     {"name": "list_clients", "partner_only": True,
-     "description": "List the partner's clients with each one's portfolio value, Wealth Health Score, risk profile, SIP and alerts, optionally only those with one alert. Use for 'which clients have stopped SIPs', 'who has money outside NJ' or 'show every client's score'.",
+     "description": "List the partner's clients with each one's portfolio value, Wealth Health Score, risk profile, SIP and alerts, optionally only those with one alert. Use for 'which clients have stopped SIPs' (sip_stopped), 'who has no SIP' (no_sip), 'who has money outside NJ' or 'show every client's score'.",
      "parameters": {"type": "object", "properties": {
          "filter": {"type": "string", "enum": FILTERS, "description": "Alert to filter by; 'all' for everyone."},
          "sort": {"type": "string", "enum": ["value", "outside", "score", "sip"], "description": "Sort order (largest first; score = lowest first)."},
@@ -337,6 +347,8 @@ def _run_tool(scope: dict, name: str, args: dict | None) -> dict:
                 cs = [c for c in cs if c["relationship"] == "lead"]
             elif flt == "attention":
                 cs = [c for c in cs if any(a["severity"] == "high" for a in alerts(c))]
+            elif flt == "no_sip":  # nothing running now; how long ago it ended is in get_sips / get_transactions
+                cs = [c for c in cs if not any(x["status"] == "active" for x in c["sips"])]
             elif flt != "all":
                 cs = [c for c in cs if any(a["key"] == flt for a in alerts(c))]
             key = {"value": lambda c: -c["summary"]["totalValue"], "outside": lambda c: -c["summary"]["outsideValue"],
@@ -347,6 +359,8 @@ def _run_tool(scope: dict, name: str, args: dict | None) -> dict:
                 row = client_card(c)
                 if flt == "attention":
                     row["why"] = "; ".join(a["title"] for a in alerts(c) if a["severity"] == "high")
+                elif flt == "no_sip":
+                    row["why"] = "No active SIP: " + (", ".join(f"{x['scheme']} stopped" for x in c["sips"]) or "none on record")
                 elif flt not in ("all", "leads"):
                     row["why"] = next(a["detail"] for a in alerts(c) if a["key"] == flt)
                 rows.append(row)
@@ -555,6 +569,7 @@ INTENTS = [
     ("holdings", r"holding|fund|scheme|portfolio|own|hold|invest"),
 ]
 BOOK_FILTERS = [
+    ("no_sip", r"\b(no|without|don'?t have|not have|zero)\b.{0,20}\bsips?\b|\bnot (doing|investing|running).{0,15}sips?\b"),
     ("sip_stopped", r"sip.*(stop|bounc|miss|fail)|(stop|bounc|miss).*sip"),
     ("outside_assets", r"outside|elsewhere|not (with|through|via) nj|other platform|consolidat|held away"),
     ("risk_mismatch", r"risk.*(mismatch|profile)|too risky|unsuitab|riskier"),

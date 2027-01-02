@@ -115,6 +115,21 @@ class QuestionLanguage(unittest.TestCase):
         self.assertIn("Hindi", server.lang_note(server.question_lang("en", "मेरा SIP कितना है?"), chat=True))
 
 
+class ClientBook(unittest.TestCase):
+    def test_clients_without_a_sip(self):
+        scope = {"role": "partner", "partner": "P1001"}
+        out = njdata.run_tool(scope, "list_clients", {"filter": "no_sip"})
+        self.assertEqual([c["name"] for c in out["clients"]], ["Kavita Joshi"])
+        for q in ("Which clients have had no SIP for 3 months?", "clients without any SIP"):
+            self.assertIn(("list_clients", {"filter": "no_sip", "sort": "value"}), njdata.route(scope, q, None)["calls"], q)
+        self.assertIn(("list_clients", {"filter": "sip_stopped", "sort": "value"}), njdata.route(scope, "Which clients have stopped SIPs?", None)["calls"])
+
+    def test_demo_due_dates_are_never_in_the_past(self):
+        from datetime import date
+        due = [s["nextDue"] for c in njdata.book()["clients"] for s in c["sips"] if s["nextDue"]]
+        self.assertTrue(due and min(due) >= date.today().isoformat())
+
+
 if __name__ == "__main__":
     unittest.main()
 

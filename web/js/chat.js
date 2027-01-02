@@ -377,11 +377,11 @@
   function setReport(analysis, { chipList, model } = {}) {
     $("#chatModel").textContent = model;
     if (analysis !== svc.analysis) {
-      const had = svc.history.length > 0;
+      const had = busy || svc.history.length > 0; // busy: a question asked while the report was being written keeps its place
       svc.setAnalysis(analysis);
       if (had) addNote(f("chat.loaded", { n: analysis.investor.name }));
       else log.innerHTML = "";
-      greet();
+      if (!busy) greet();
     }
     setChips(chipList.map(label => ({ label })));
   }
