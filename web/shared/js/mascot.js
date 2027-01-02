@@ -12,7 +12,11 @@
      error     eyes turn to "x", head shakes
      happy     smiling eyes and a small hop after an answer
 
-   Behaviour: tilts in the scroll direction and shrinks to 48 px while
+   Movement: it hovers on a small jet. The jet stretches and leaves sparks when
+   the robot flies in, is dragged, glides to the edge, loops or the page
+   scrolls fast; arms and antenna swing behind; it lands with a squash and a
+   ring. Sparks are a few reused dots, drawn only while it moves (see trail).
+   Behaviour: tilts in the scroll direction and gets smaller while
    scrolling fast; draggable to either side edge (position remembered);
    one "Need help? Ask me!" bubble per session after 10 s idle; hidden while
    the chat is open or on screen, on the consent screen, the booking modal and
@@ -24,7 +28,7 @@
   const STATES = Object.freeze({ IDLE: "idle", THINKING: "thinking", TALKING: "talking", ERROR: "error", HAPPY: "happy" });
   const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const POS_KEY = "wg_mascot_pos", BUBBLE_KEY = "wg_mascot_bubble";
-  const SIZE = 64;
+  const size = () => fab.offsetWidth || 64; // 72 px, 64 on phones (styles.css)
   let uid = 0;
 
   // ---------------------------------------------------------- the drawing
@@ -32,13 +36,12 @@
   function svg(extraClass = "") {
     const id = "wgR" + (++uid);
     return `<svg class="robot-svg ${extraClass}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-  <defs>
-  </defs>
   <g class="rb-all">
-    <g class="rb-arm rb-arm-l"><rect x="13" y="47" width="7" height="10" rx="3.5"/></g>
-    <g class="rb-arm rb-arm-r"><rect x="44" y="47" width="7" height="10" rx="3.5"/></g>
-    <rect class="rb-body rb-fill" x="20" y="45" width="24" height="14" rx="7"/>
-    <circle class="rb-heart" cx="32" cy="52" r="2.4"/>
+    <g class="rb-jet"><path class="rb-flame" d="M26.5 58q1 8.5 5.5 14 4.5-5.5 5.5-14z"/><path class="rb-flame rb-core" d="M29 58q.6 5 3 8.5 2.4-3.5 3-8.500z"/></g>
+    <g class="rb-arm rb-arm-l"><rect x="12" y="46" width="7.5" height="11" rx="3.75"/></g>
+    <g class="rb-arm rb-arm-r"><rect x="44.5" y="46" width="7.5" height="11" rx="3.75"/></g>
+    <rect class="rb-body" x="20" y="44" width="24" height="15.5" rx="7.5"/>
+    <circle class="rb-chest-ring" cx="32" cy="52.5" r="3.4"/><circle class="rb-chest" cx="32" cy="52.5" r="2.2"/>
     <g class="rb-head">
       <g class="rb-antenna">
         <line class="rb-stalk" x1="32" y1="13" x2="32" y2="6"/>
@@ -47,19 +50,23 @@
       </g>
       <rect class="rb-ear" x="5" y="24" width="6" height="12" rx="3"/>
       <rect class="rb-ear" x="53" y="24" width="6" height="12" rx="3"/>
-      <rect class="rb-skull rb-fill" x="9" y="12" width="46" height="36" rx="15"/>
+      <circle class="rb-ear-light" cx="8" cy="30" r="1.3"/><circle class="rb-ear-light" cx="56" cy="30" r="1.3"/>
+      <rect class="rb-skull rb-fill" x="9" y="12" width="46" height="36" rx="16"/>
+      <path class="rb-shine" d="M15.5 23q1.5-6.5 8.5-7.5"/><circle class="rb-shine-dot" cx="28.5" cy="15.3" r="1.1"/>
+      <rect class="rb-rim" x="13.5" y="17.5" width="37" height="26" rx="11.5"/>
       <rect class="rb-face" x="15" y="19" width="34" height="23" rx="10"/>
+      <path class="rb-glass" d="M35 19h7l-9 23h-7z"/>
       <g class="rb-eyes">
         <g class="rb-eye" style="--ex:25px">
           <ellipse class="rb-eye-glow" cx="25" cy="29" rx="6" ry="6.5"/>
-          <ellipse class="rb-eye-open" cx="25" cy="29" rx="3.6" ry="4.3"/>
+          <g class="rb-eye-open"><ellipse cx="25" cy="29" rx="3.9" ry="4.7"/><circle class="rb-eye-dot" cx="26.3" cy="27.2" r="1.3"/></g>
           <circle class="rb-eye-spin" cx="25" cy="29" r="3.6"/>
           <path class="rb-eye-x" d="M22.2 26.2l5.6 5.6M27.8 26.2l-5.6 5.6"/>
           <path class="rb-eye-happy" d="M21.8 30.5q3.2-4.4 6.4 0"/>
         </g>
         <g class="rb-eye" style="--ex:39px">
           <ellipse class="rb-eye-glow" cx="39" cy="29" rx="6" ry="6.5"/>
-          <ellipse class="rb-eye-open" cx="39" cy="29" rx="3.6" ry="4.3"/>
+          <g class="rb-eye-open"><ellipse cx="39" cy="29" rx="3.9" ry="4.7"/><circle class="rb-eye-dot" cx="40.3" cy="27.2" r="1.3"/></g>
           <circle class="rb-eye-spin" cx="39" cy="29" r="3.6"/>
           <path class="rb-eye-x" d="M36.2 26.2l5.6 5.6M41.8 26.2l-5.6 5.6"/>
           <path class="rb-eye-happy" d="M35.8 30.5q3.2-4.4 6.4 0"/>
@@ -117,8 +124,8 @@
 
   function place(animate) {
     const w = track.clientWidth, h = track.clientHeight;
-    const x = pos.side === "right" ? w - SIZE : 0;
-    const y = Math.round(pos.y * Math.max(0, h - SIZE));
+    const x = pos.side === "right" ? w - size() : 0;
+    const y = Math.round(pos.y * Math.max(0, h - size()));
     fab.classList.toggle("snap", !!animate);
     fab.style.transform = `translate3d(${x}px, ${y}px, 0)`;
     fab.dataset.side = pos.side;
@@ -149,6 +156,8 @@
     place(false);
     addEventListener("resize", () => place(false), { passive: true });
 
+    if (!reduced()) fab.classList.add("waiting");
+    setTimeout(flyIn, 400);
     initDrag(); initScroll(); initBubble(); initVisibility(); initLook(); initTricks();
     document.addEventListener("visibilitychange", () => document.documentElement.classList.toggle("mascot-paused", document.hidden));
     blinkLoop();
@@ -161,7 +170,62 @@
     if (reduced()) return onOpen(btn);
     wake();
     fab.classList.remove("wave"); void fab.offsetWidth; fab.classList.add("wave");
+    burst({ x: jetAt().x, y: jetAt().y - size() * 0.5 });
     setTimeout(() => { fab.classList.remove("wave"); onOpen(btn); }, 300);
+  }
+
+  // ---------------------------------------------------------- movement effects
+  // Sparks from the jet while the robot moves. A pool of dots is reused and each
+  // one is a single transform/opacity animation, so nothing runs at rest.
+  const pool = []; let nextDot = 0;
+  function dot(cls, x, y, frames, ms) {
+    let d = pool[nextDot];
+    if (!d) { d = pool[nextDot] = document.createElement("i"); track.insertBefore(d, fab); }
+    nextDot = (nextDot + 1) % 28;
+    d.className = "mascot-fx " + cls;
+    d.getAnimations().forEach(a => a.cancel());
+    d.animate(frames.map(([dx, dy, k, o]) => ({ transform: `translate3d(${(x + dx).toFixed(1)}px, ${(y + dy).toFixed(1)}px, 0) scale(${k})`, opacity: o })), { duration: ms, easing: "ease-out" });
+  }
+  const rnd = n => (Math.random() - 0.5) * n;
+  // Where the jet is now, in the track's own coordinates.
+  function jetAt() {
+    const r = fabRobot.getBoundingClientRect(), t = track.getBoundingClientRect();
+    return { x: r.left - t.left + r.width / 2, y: r.top - t.top + r.height * 0.97 };
+  }
+  function spark(p, dx = 0, dy = 14) {
+    dot(Math.random() < 0.35 ? "fx-star" : "fx-dot", p.x + rnd(12), p.y + rnd(6), [[0, 0, 0.9 + Math.random() * 0.8, 1], [dx * 0.6 + rnd(14), dy * 0.6, 0.8, 0.85], [dx + rnd(24), dy + Math.random() * 16, 0, 0]], 700 + Math.random() * 350);
+  }
+  function burst(p, n = 12, far = 46) {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 2 * Math.PI + rnd(0.4), d = far * (0.7 + Math.random() * 0.5);
+      dot(i % 3 ? "fx-dot" : "fx-star", p.x, p.y, [[0, 0, 0.3, 1], [Math.cos(a) * d, Math.sin(a) * d, 1, 0.9], [Math.cos(a) * d * 1.25, Math.sin(a) * d * 1.25 + 8, 0, 0]], 620);
+    }
+  }
+  function ring(p) { dot("fx-ring", p.x, p.y + 6, [[0, 0, 0.3, 0.7], [0, 0, 2.6, 0]], 480); }
+  // Follow the robot for a while: a spark for every few pixels it moves.
+  let trailEnd = 0, trailOn = false;
+  function trail(ms) {
+    if (reduced() || document.hidden) return;
+    trailEnd = Math.max(trailEnd, performance.now() + ms);
+    if (trailOn) return;
+    trailOn = true; fabRobot.classList.add("flying");
+    let last = jetAt(), rest = 0;
+    const step = now => {
+      const p = jetAt(), dx = p.x - last.x, dy = p.y - last.y;
+      if ((rest += Math.hypot(dx, dy)) > 9 && !hideReasons.size) { rest = 0; spark(p, -dx * 0.8, 12 - dy * 0.5); }
+      last = p;
+      if (now < trailEnd) return requestAnimationFrame(step);
+      trailOn = false; fabRobot.classList.remove("flying");
+    };
+    requestAnimationFrame(step);
+  }
+  // Arms, antenna and jet lag behind the movement (degrees).
+  const sway = deg => fabRobot.style.setProperty("--sw", deg.toFixed(1));
+  function flyIn() {
+    fab.classList.remove("waiting");
+    if (reduced() || document.hidden) return;
+    fab.classList.add("enter"); trail(1100);
+    setTimeout(() => { fab.classList.remove("enter"); if (!hideReasons.size) { ring(jetAt()); trick("wave"); } }, 1100);
   }
 
   // ---------------------------------------------------------- drag & snap
@@ -179,9 +243,9 @@
       if (!start || e.pointerId !== start.id) return;
       const dx = e.clientX - start.px, dy = e.clientY - start.py;
       if (!dragging && Math.hypot(dx, dy) < 6) return;
-      if (!dragging) { dragging = true; fab.classList.add("dragging"); hideBubble(false); setLook(null); }
+      if (!dragging) { dragging = true; fab.classList.remove("enter"); fab.classList.add("dragging"); hideBubble(false); setLook(null); }
       const w = track.clientWidth, h = track.clientHeight;
-      const x = Math.min(w - SIZE, Math.max(0, start.x + dx)), y = Math.min(h - SIZE, Math.max(0, start.y + dy));
+      const x = Math.min(w - size(), Math.max(0, start.x + dx)), y = Math.min(h - size(), Math.max(0, start.y + dy));
       fab.classList.remove("snap");
       fab.style.transform = `translate3d(${x}px, ${y}px, 0)`;
       fab._xy = { x, y };
@@ -190,17 +254,21 @@
       start.lx = e.clientX; start.lt = now;
       start.swing = start.swing * 0.6 + Math.max(-28, Math.min(28, -vx * 22)) * 0.4;
       if (!reduced()) motion.style.transform = `rotate(${start.swing.toFixed(1)}deg) scale(1.08)`;
+      sway(start.swing * 1.3); trail(140);
     });
     const end = e => {
       if (!start || e.pointerId !== start.id) return;
       if (dragging && fab._xy) {
         const w = track.clientWidth, h = track.clientHeight;
-        pos = { side: fab._xy.x + SIZE / 2 < w / 2 ? "left" : "right", y: h > SIZE ? +(fab._xy.y / (h - SIZE)).toFixed(4) : 1 };
+        pos = { side: fab._xy.x + size() / 2 < w / 2 ? "left" : "right", y: h > size() ? +(fab._xy.y / (h - size())).toFixed(4) : 1 };
         try { localStorage.setItem(POS_KEY, JSON.stringify(pos)); } catch (_) {}
         place(true);
         suppressClick = true;
-        motion.style.transform = "";
-        if (!reduced()) { fab.classList.remove("land"); void fab.offsetWidth; fab.classList.add("land"); setTimeout(() => fab.classList.remove("land"), 700); }
+        motion.style.transform = ""; sway(0);
+        if (!reduced()) { // glide to the edge, then land
+          trail(450);
+          setTimeout(() => { fab.classList.remove("land"); void fab.offsetWidth; fab.classList.add("land"); ring(jetAt()); burst(jetAt(), 8, 26); setTimeout(() => fab.classList.remove("land"), 700); }, 430);
+        }
       }
       fab.classList.remove("dragging");
       try { btn.releasePointerCapture(e.pointerId); } catch (_) {}
@@ -218,12 +286,16 @@
   // One passive listener; work is batched into a single rAF per frame and
   // only touches the transform of one small element.
   function initScroll() {
-    let lastY = scrollY, lastT = performance.now(), queued = false, settle = 0, v = 0;
+    let lastY = scrollY, lastT = performance.now(), queued = false, settle = 0, v = 0, lastSpark = 0;
     const apply = () => {
       queued = false;
       const tilt = Math.max(-12, Math.min(12, v * 9));
       const fast = Math.abs(v) > 1.1;
-      motion.style.transform = `rotate(${tilt.toFixed(1)}deg) scale(${fast ? 0.75 : 1})`;
+      // It lags a little behind the page, like something that really floats.
+      motion.style.transform = `translateY(${Math.max(-14, Math.min(14, -v * 9)).toFixed(1)}px) rotate(${tilt.toFixed(1)}deg) scale(${fast ? 0.8 : 1})`;
+      sway(-tilt * 1.8);
+      const now = performance.now();
+      if (fast) { fabRobot.classList.add("flying"); if (now - lastSpark > 45) { lastSpark = now; spark(jetAt(), 0, v > 0 ? 20 : -26); } }
       lookAt(fabRobot, 0, Math.max(-1, Math.min(1, v * 1.5)));
     };
     addEventListener("scroll", () => {
@@ -233,7 +305,7 @@
       lastY = y; lastT = now;
       if (!queued) { queued = true; requestAnimationFrame(apply); }
       clearTimeout(settle);
-      settle = setTimeout(() => { v = 0; motion.style.transform = ""; lookAt(fabRobot, 0, 0); }, 160);
+      settle = setTimeout(() => { v = 0; motion.style.transform = ""; sway(0); if (!trailOn) fabRobot.classList.remove("flying"); lookAt(fabRobot, 0, 0); }, 160);
       activity();
     }, { passive: true });
   }
@@ -307,10 +379,10 @@
 
   // ---------------------------------------------------------- idle tricks
   // When left alone the robot entertains itself: looks around, wiggles its
-  // antenna, waves, hops or does a double blink. After 40 s with nothing
+  // antenna, waves, hops, dances, spins, flies a small loop or blinks twice. After 40 s with nothing
   // happening it dozes off (half-closed eyes, floating z's) and wakes with a
   // start when you come back.
-  const TRICKS = ["look", "wiggle", "wave", "hop", "blink2", "look", "wiggle"];
+  const TRICKS = ["look", "wiggle", "wave", "hop", "blink2", "look", "dance", "spin", "loop"];
   let trickTimer = 0, sleepTimer = 0, asleep = false;
   function canPlay() { return !reduced() && !document.hidden && state === STATES.IDLE && !hideReasons.size && !fab.classList.contains("dragging") && !asleep; }
   function trick(name) {
@@ -322,6 +394,7 @@
     }
     const cls = "trick-" + name;
     fabRobot.classList.remove(cls); void fabRobot.offsetWidth; fabRobot.classList.add(cls);
+    if (name === "loop") trail(1600);
     setTimeout(() => fabRobot.classList.remove(cls), 1700);
   }
   function scheduleTrick() {
@@ -364,7 +437,7 @@
     fab.classList.toggle("away", hide);
     btn.tabIndex = hide ? -1 : 0;
     fab.setAttribute("aria-hidden", hide ? "true" : "false");
-    if (hide) { hideBubble(false); motion.style.transform = ""; }
+    if (hide) { hideBubble(false); motion.style.transform = ""; sway(0); }
   }
   function initVisibility() {
     // Screens where a floating robot would get in the way: consent and booking

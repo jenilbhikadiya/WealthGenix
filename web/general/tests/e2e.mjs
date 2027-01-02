@@ -118,6 +118,17 @@ jobs.push(["goal and chat", { port: nj }, async (p, t) => {
   await p.waitForFunction(() => document.querySelectorAll("#chatLog .msg.bot").length >= 2 && document.querySelector("#chatLog").innerText.length > 80, null, { timeout: 20000 });
   t("the chat answers", !/not responding/.test(await p.innerText("#chatLog")));
 }]);
+for (const phone of [false, true]) jobs.push(["robot" + (phone ? " phone" : ""), { port: nj, phone }, async (p, t) => {
+  const at = () => p.locator("#mascotBtn").boundingBox(), moving = () => p.evaluate(() => [...document.querySelectorAll(".mascot-fx")].flatMap(e => e.getAnimations()).filter(a => a.playState === "running").length);
+  await p.waitForTimeout(2200); t("it is inside the screen after flying in", await p.evaluate(() => { const r = document.querySelector("#mascotBtn").getBoundingClientRect(); return r.width >= 60 && r.right <= innerWidth && r.bottom <= innerHeight; }));
+  const from = await at(), x = from.x + 30, y = from.y + 30;
+  await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x - 60, y - 60, { steps: 6 }); await p.mouse.move(60, y - 200, { steps: 12 });
+  t("sparks follow it while it is dragged", (await moving()) > 2); await p.mouse.up(); await p.waitForTimeout(2200);
+  t("it lands on the nearest edge", (await at()).x < 40 && (await p.getAttribute("#mascot", "data-side")) === "left"); t("nothing is drawn while it rests", (await moving()) === 0);
+  await t.fits("the page with the robot"); await p.reload(); await p.waitForTimeout(2200); t("its place is remembered", (await at()).x < 40);
+  await p.click("#mascotBtn"); await p.waitForSelector("#chatInput", { state: "visible" }); t("a tap opens the chat", true);
+  await p.emulateMedia({ reducedMotion: "reduce" }); await p.reload(); await p.waitForTimeout(700); t("it stays still for people who turned motion off", (await p.evaluate(() => document.querySelector(".mascot").getAnimations({ subtree: true }).filter(a => a.playState === "running").length)) === 0 && (await moving()) === 0);
+}]);
 jobs.push(["real visitors", { port: user, query: "?demo=1&api=http://127.0.0.1:9", phone: true }, async (p, t) => {
   t("no switch to another role", (await p.locator("#roleSelect").count()) === 0);
   await p.click(".hero-cta a"); await p.waitForSelector("#manualForm", { state: "visible" });
