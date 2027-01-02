@@ -1,7 +1,7 @@
 // The General app in a real browser, as a visitor uses it. Starts its own servers.
 //   node general/tests/e2e.mjs [screenshot folder]     (from web/)
 import path from "node:path";
-import { SHOTS, WEB, about, app, freePort, run, scanned, tmp, up } from "../../shared/tests/browser.mjs";
+import { SHOTS, WEB, about, app, freePort, run, scanned, slowModel, tmp, up } from "../../shared/tests/browser.mjs";
 
 const mfc = await freePort();
 await up(["shared/tests/mock_mfc.py", String(mfc), tmp], {}, `http://127.0.0.1:${mfc}/`);
@@ -128,6 +128,35 @@ for (const phone of [false, true]) jobs.push(["robot" + (phone ? " phone" : ""),
   await t.fits("the page with the robot"); await p.reload(); await p.waitForTimeout(2200); t("its place is remembered", (await at()).x < 40);
   await p.click("#mascotBtn"); await p.waitForSelector("#chatInput", { state: "visible" }); t("a tap opens the chat", true);
   await p.emulateMedia({ reducedMotion: "reduce" }); await p.reload(); await p.waitForTimeout(700); t("it stays still for people who turned motion off", (await p.evaluate(() => document.querySelector(".mascot").getAnimations({ subtree: true }).filter(a => a.playState === "running").length)) === 0 && (await moving()) === 0);
+}]);
+// Several chats: each answers on its own, and all are in the history after a reload.
+for (const phone of [false, true]) jobs.push(["chats" + (phone ? " phone" : ""), { port: phone ? user : nj, phone, query: phone ? "?lang=gu" : "" }, async (p, t) => {
+  const m = await slowModel(p), log = () => p.innerText("#chatLog"), ask = async q => { await p.fill("#chatInput", q); await p.keyboard.press("Enter"); };
+  const open = async () => { await p.waitForFunction(() => window.ChatUI && document.querySelector("#mascotBtn")); await p.evaluate(() => window.ChatUI.open()); await p.waitForTimeout(400); };
+  await open(); await ask("What is NAV?"); await p.waitForSelector("#chatLog .think");
+  t("one chat has no tabs", await p.isHidden(".chat-tabs"));
+  await p.click("#chatNew"); t("+ opens an empty chat", !/NAV/.test(await log()) && (await p.locator(".ct").count()) === 2);
+  t("the first one is still answering", (await p.locator(".ct.busy").count()) === 1); await p.click("#chatNew"); t("an empty chat is not opened twice", (await p.locator(".ct").count()) === 2);
+  await ask("What is an ELSS?"); await m.release("What is an ELSS?"); await p.waitForFunction(() => /You asked: What is an ELSS/.test(document.querySelector("#chatLog").innerText));
+  t("the second answers while the first waits", (await p.locator(".ct.busy").count()) === 1);
+  await m.release("What is NAV?"); await p.waitForSelector(".ct.unread"); t("the first answer stays in its own chat", !/NAV/.test(await log())); await t.shot("unread");
+  await p.click(".ct.unread .ct-name"); t("and is there when it is opened", /You asked: What is NAV/.test(await log()) && !/ELSS/.test(await log()) && (await p.locator(".ct.unread").count()) === 0);
+  await ask("And for debt funds?"); await m.release("And for debt funds?"); await p.waitForFunction(() => /You asked: And for/.test(document.querySelector("#chatLog").innerText));
+  const sent = JSON.stringify(m.seen[m.seen.length - 1].body.messages); t("a follow-up takes its own chat along, and only that", /NAV/.test(sent) && !/ELSS/.test(sent), sent);
+  for (const q of ["one", "two", "three"]) { await p.click("#chatNew"); await ask(q); } await p.click("#chatNew"); await ask("four"); await p.waitForSelector("#chatLog .chat-note");
+  t("the fourth answer at once waits its turn", m.seen.filter(x => x.q === "four").length === 0); await m.release("one"); await m.release("four"); await p.waitForFunction(() => /You asked: four/.test(document.querySelector("#chatLog").innerText)); t("and then starts", true);
+  await p.click("#chatHistory"); await p.waitForSelector(".ch-list li"); t("the history has every chat", (await p.locator(".ch-list li").count()) === 6, String(await p.locator(".ch-list li").count())); await t.fits("the history"); await t.shot("history");
+  await p.reload(); await open(); await p.waitForFunction(() => /You asked: four/.test(document.querySelector("#chatLog").innerText)); t("a reload brings the open chats back", (await p.locator(".ct").count()) === 6);
+  await p.locator(".ct-name", { hasText: "two" }).click(); t("a question cut off by the reload can be asked again", await p.isVisible("#chatLog .retry"));
+  await p.click("#chatLog .retry"); await m.release("two"); await p.waitForFunction(() => /You asked: two/.test(document.querySelector("#chatLog").innerText)); t("and is asked once", (await p.locator("#chatLog .msg.me").count()) === 1);
+  await p.click(".ct.on .ct-x"); await p.click("#chatHistory"); await p.locator(".ch-open", { hasText: "two" }).click(); t("a closed chat opens from the history", /You asked: two/.test(await log()));
+  await p.click("#chatHistory"); const del = p.locator(".ch-list li", { hasText: "NAV" }).locator(".ch-del"); await del.click(); await del.click(); await p.waitForFunction(() => document.querySelectorAll(".ch-list li").length === 5); t("a chat can be deleted", !/NAV/.test(await p.evaluate(() => JSON.stringify(localStorage))));
+  if (phone) return;
+  await p.keyboard.press("Escape"); t("Escape closes the history first", await p.isVisible("#chatInput")); await p.click("#chatClose"); await p.waitForTimeout(400);
+  await login(p); await p.click("#mfcSkip"); await p.waitForFunction(() => !Object.keys(localStorage).some(k => k.startsWith("wg_chat_"))); await p.reload(); await open(); await p.click("#chatHistory"); await p.waitForSelector(".ch-list li");
+  t("after the login the chats are in the account", (await p.locator(".ch-list li", { hasText: "ELSS" }).count()) >= 1 && (await p.evaluate(() => !Object.keys(localStorage).some(k => k.startsWith("wg_chat_")))));
+  await p.keyboard.press("Escape"); await p.click("#chatClose"); await p.waitForTimeout(400); await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await p.click("#acctBtn"); await p.click("#acctLogout"); await p.waitForSelector("#acctWrap", { state: "hidden" }); await open(); await p.click("#chatHistory"); await p.waitForSelector(".ch-empty");
+  t("nothing is left after the logout", (await p.locator(".ch-list li").count()) === 0 && !/You asked/.test(await p.textContent("#chat")));
 }]);
 jobs.push(["real visitors", { port: user, query: "?demo=1&api=http://127.0.0.1:9", phone: true }, async (p, t) => {
   t("no switch to another role", (await p.locator("#roleSelect").count()) === 0);

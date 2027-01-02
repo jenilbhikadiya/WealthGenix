@@ -160,6 +160,7 @@ Settings (in `.env` or the environment):
 | `XRAY_BACKEND_URL` | empty = this server. Set it only to use a separate backend later (`?api=https://host`, cleared with `?api=self`, works on localhost only). |
 | `XRAY_SMS_URL`, `XRAY_SMS_API_KEY`, `XRAY_SMS_TEXT` | empty = no login, scans are not saved. With a gateway every mobile gets a random 6-digit OTP |
 | `XRAY_SCAN_DAYS` | `30` (saved scans are then deleted; `0` = keep) |
+| `XRAY_CHAT_DAYS` | `30` days after its last message a saved chat is deleted; `0` = keep |
 
 If the server can't be reached, the login screen offers **Continue without saving scans**. Only the
 General app logs in here; E-Wealth and Partner keep their own logins. Portfolio
@@ -375,7 +376,7 @@ Tests (offline, with a fake SearXNG that logs every request it gets):
 
 ## Robot mascot and Ask WealthGenix chat
 
-A small robot (inline SVG, no image files) floats at the bottom corner of every page and opens the Ask WealthGenix chat as a bottom sheet (85% height on phones, a 420 px panel on desktop) that scales out of the robot. The chat works before any scan (general questions) and switches to the investor's report once one is run; the history is kept for the session and can be cleared.
+A small robot (inline SVG, no image files) floats at the bottom corner of every page and opens the Ask WealthGenix chat as a bottom sheet (85% height on phones, a 420 px panel on desktop) that scales out of the robot. The chat works before any scan (general questions) and switches to the investor's report once one is run. Several chats can run at once, see below.
 
 - **States** (`Mascot.setState`): `idle` (float, antenna pulse, blink every 3-5 s), `thinking` (eyes spin, antenna blinks fast), `talking` (eyes pulse while the answer streams), `error` (x eyes, head shake, Retry button), `happy` (after an answer). The floating robot, the chat header avatar and the typing indicator share the state.
 - **Movement**: hovers on a small jet, flies in when the page opens, leaves sparks when dragged, looping or scrolled fast, and lands with a ring (nothing is drawn while it rests; off with reduced motion).
@@ -384,6 +385,29 @@ A small robot (inline SVG, no image files) floats at the bottom corner of every 
 - **Hidden** while the chat is open or on screen, on the MF Central consent card, the call-booking modal and the scan overlay.
 - **Streaming**: `POST /api/chat` with `"stream": true` streams plain text from the model (Qwen `<think>` blocks removed). The key stays in `.env` on the server. Without a model the chat shows "The AI server is not responding". If the live model fails or the device is offline, the robot shows the error state with Retry.
 - **Accessibility**: `aria-label="Open AI assistant"`, 64 px touch target, keyboard (Enter/Space, Esc closes, focus is trapped in the sheet), `prefers-reduced-motion` gives a static robot. Animations pause when the tab is in the background. Hindi and Gujarati strings are in `shared/js/i18n.js`.
+
+## Several chats at once, and their history
+
+**+** in the chat header opens another chat; the one before keeps answering. Two or more open chats show as tabs
+(spinner = answering, dot = new answer), the clock button lists every saved chat. Same in all three apps.
+
+- **Browser**: `shared/js/chats.js` holds the chats of a panel. Each chat has its own message log, context and running
+  answer, so nothing is shared between two chats. `chat.js` (Ask WealthGenix) and `partner/js/desk.js` (Copilot) draw and ask.
+- **At once**: `chatParallel` in `shared/js/config.js` (default 3) answers per visitor; the next question waits its turn.
+- **Server**: `shared/server/chatstore.py`, tables `chat` and `chat_message` in the database of the saved scans. Messages are
+  added one by one, so two chats or two browser tabs never overwrite each other.
+
+| App | Address | Whose chats |
+|---|---|---|
+| General, logged in | `/api/v1/chats[/{id}]` | the account |
+| General, no login | none: `localStorage` of this browser, 30 days | this browser; they move into the account at login |
+| Client | `/api/nj/chats[/{id}]` | the client of the E-Wealth session |
+| Partner | `/api/nj/chats[/{id}]?client=C2001` | the partner, and that one client; no `client` = the whole book |
+
+**Partner: one client's chat never shows under another.** A chat keeps the client it was started on. The owner comes from
+the session and the client is checked against the partner's book, and both are in every query. `/api/nj/ask` takes the
+earlier turns from the saved chat (`chatId` + `clientId`), not from the browser, so they can't reach the AI for another
+client either; without a `chatId` the AI gets the question alone. Tests: `shared/tests/test_chats.py` and the "chats" jobs of the three `e2e.mjs`.
 
 ## Slow model: Stop, time limits and fallbacks
 
@@ -404,7 +428,7 @@ Tap it and ask out loud in English, Hindi or Gujarati (the site's language). The
 become the question and go through the same chat as a typed one (same AI model, tools,
 rules and charts); the answer appears on screen and is read out; then the bot listens
 again, so a conversation runs hands-free. Tap the mic or End, type, or stay quiet for
-8 seconds to stop. Stop and Clear chat stop the voice too.
+8 seconds to stop. Stop, and going to another chat, stop the voice too.
 
 | | Best (on-prem) | Without it |
 |---|---|---|

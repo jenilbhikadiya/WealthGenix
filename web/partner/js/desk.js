@@ -21,9 +21,11 @@
   const FILTERS = [["all", "All"], ["sip_stopped", "SIP stopped"], ["risk_mismatch", "Risk mismatch"], ["goal_at_risk", "Goal at risk"], ["outside_assets", "Outside NJ"], ["leads", "Leads"]];
 
   let me = null, clients = [], selected = null, detail = {}, filter = "all", search = "", toast = () => {};
-  const chats = {}; // client id (or "book") -> [{role, content}]
-  let pending = null, openChat = () => {};
-  const lastChart = {}; // client id (or "book") -> last chart request, so "make it a pie" redraws it
+  // The copilot's chats (shared/js/chats.js): one set per client and one for the
+  // whole book. Another client shows another set, and no chat ever moves.
+  let C = null, openChat = () => {};
+  const front = c => C.active === c; // the chat on screen: only it moves the robot and is read out
+  const nameOf = id => (clients.find(x => x.id === id) || {}).name || "";
 
   function greeting() { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; }
 
@@ -146,11 +148,24 @@
   function initChat() {
     $("#pdChatForm").addEventListener("submit", e => { e.preventDefault(); const v = $("#pdChatInput").value.trim(); if (v) { $("#pdChatInput").value = ""; ask(v); } });
     $("#pdChips").onclick = e => { const b = e.target.closest("button"); if (b) ask(b.textContent); };
-    $("#pdChatClear").onclick = () => { if (root.XRayVoice) root.XRayVoice.stop("partner"); if (pending) pending.abort(); chats[selected || "book"] = []; setChat(); mood("idle"); };
-    $("#pdStop").onclick = () => { if (root.XRayVoice) root.XRayVoice.stop("partner"); if (pending) pending.abort(); };
+    $("#pdStop").onclick = () => { if (root.XRayVoice) root.XRayVoice.stop("partner"); stopReply(C.active); };
+    C = new root.WGChats.Chats({
+      name: "partner", panel: $("#pdChat"), log: $("#pdChatLog"), newBtn: $("#pdChatNew"), historyBtn: $("#pdChatHistory"),
+      backend: () => root.WGChats.server("nj", (method, path, body) => R().api("api/nj/chats" + path, { method, ...(body ? { body: JSON.stringify(body) } : {}) })),
+      greet: c => addMsg(c, "bot", c.scope ? `Ask me anything about ${nameOf(c.scope).split(" ")[0]}'s portfolio. I answer only from NJ's data for this client, and show which lookups I used.` : "Ask me about your client book: stopped SIPs, risk mismatches, money outside NJ, goals at risk."),
+      draw(c, m, before, after) {
+        addMsg(c, m.role === "user" ? "me" : "bot", m.content, m.tools, m.mode, m.chart && { ...m.chart, lang: m.lang });
+        if (m.role === "user" && (!after || after.re !== m.id)) addMsg(c, "bot err", "This question was not answered.");
+      },
+      left: () => { if (root.XRayVoice) root.XRayVoice.stop("partner"); },
+      stop: stopReply,
+      shown(c, changed) { sync(); if (changed) mood(c.run ? "thinking" : "idle"); },
+      ready: c => { if (c.scope !== (selected || "")) toast(c.scope ? `New answer in your chat about ${nameOf(c.scope)}` : "New answer in your chat about the whole book"); },
+      scopeName: id => (id ? `Chats about ${nameOf(id)}` : "Chats about your whole book"),
+    });
     // Voice bot: a mic in the copilot form; spoken questions go through ask().
     if (root.XRayLimit) root.XRayLimit.attach($("#pdChatInput"), $("#pdChatForm"));
-    if (root.XRayVoice) root.XRayVoice.attach({ id: "partner", form: $("#pdChatForm"), input: $("#pdChatInput"), before: $("#pdStop"), ask: q => ask(q), stop: () => { if (pending) pending.abort(); }, mascot: M });
+    if (root.XRayVoice) root.XRayVoice.attach({ id: "partner", form: $("#pdChatForm"), input: $("#pdChatInput"), before: $("#pdStop"), ask: q => ask(q, { voice: true }), stop: () => stopReply(C.active), mascot: M });
     // The copilot is a side panel. Its one entry point is the floating robot
     // mascot (the same one as the General chat); Close or Esc hides the panel
     // and the robot comes back.
@@ -174,22 +189,22 @@
       if (on) setTimeout(() => $("#pdChatInput").focus({ preventScroll: true }), 300);
     };
     $("#pdChatClose").onclick = () => { if (root.XRayVoice) root.XRayVoice.stop("partner"); open(false); };
-    document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("pd-chat-open")) open(false); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("pd-chat-open") && !C.closeHistory()) open(false); });
     openChat = open;
   }
   function setChat() {
     const c = clients.find(x => x.id === selected);
     $("#pdChatWho").textContent = c ? `About ${c.name}` : "About your whole book";
     $("#pdChatInput").placeholder = c ? `Ask about ${c.name.split(" ")[0]}'s portfolio…` : "Ask about your clients…";
-    const log = $("#pdChatLog");
-    log.innerHTML = "";
-    const hist = chats[selected || "book"] || [];
-    if (!hist.length) addMsg("bot", c ? `Ask me anything about ${c.name.split(" ")[0]}'s portfolio. I answer only from NJ's data for this client, and show which lookups I used.` : "Ask me about your client book: stopped SIPs, risk mismatches, money outside NJ, goals at risk.");
-    hist.forEach(m => addMsg(m.role === "user" ? "me" : "bot", m.content, m.tools, m.mode, m.chart));
+    C.scope(selected || "");
     $("#pdChips").innerHTML = chipsFor(c).map(x => `<button type="button">${esc(x)}</button>`).join("");
   }
+  function sync() {
+    const run = !!(C.active && C.active.run);
+    $("#pdStop").hidden = !run; $("#pdChat").classList.toggle("is-busy", run);
+  }
   const TOOL_LABEL = { book_overview: "book overview", list_clients: "client list", get_client_profile: "profile", get_asset_allocation: "asset allocation", get_holdings: "holdings", get_sips: "SIPs", get_transactions: "transactions", get_xray: "scan", get_goal_progress: "goal", get_alerts: "alerts", web_search: "web search", fetch_page: "web page" };
-  function addMsg(who, text, tools, mode, chart) {
+  function addMsg(c, who, text, tools, mode, chart) {
     const d = document.createElement("div");
     d.className = "msg " + who;
     if (who === "bot" && root.XRayMarkdown) root.XRayMarkdown.render(d, text);
@@ -200,25 +215,27 @@
       t.textContent = "Looked up: " + [...new Set(tools.map(x => TOOL_LABEL[x.name] || x.name))].join(", ") + (mode ? ` · ${mode === "live-tools" ? "AI + tools" : "AI + data"}` : "");
       d.appendChild(t);
     }
-    $("#pdChatLog").appendChild(d);
+    c.log.appendChild(d);
     if (chart && root.XRayCharts) {
       // Charts are drawn once the bubble is in the page (they size to its width).
-      root.XRayCharts.render(d, chart, root.I18N ? root.I18N.lang : "en");
+      root.XRayCharts.render(d, chart, chart.lang || (root.I18N ? root.I18N.lang : "en"));
       if (chart.menu && chart.menu.length) {
         const row = document.createElement("div");
         row.className = "msg-actions cc-menu";
         chart.menu.forEach(x => { const b = document.createElement("button"); b.type = "button"; b.className = "cc-ask"; b.textContent = x; b.onclick = () => ask(x); row.appendChild(b); });
-        $("#pdChatLog").appendChild(row);
+        c.log.appendChild(row);
       }
     }
-    $("#pdChatLog").scrollTop = $("#pdChatLog").scrollHeight;
+    c.log.scrollTop = c.log.scrollHeight;
     return d;
   }
   // The copilot's answer for the latest question: grounded NJ data first; a
   // question that is not about the data (e.g. "top 10 funds", "what is an
   // ELSS", another country) gets the general WealthGenix answer.
-  async function answer(messages, clientId, signal) {
-    const lang = (root.XRayVoice && root.XRayVoice.askLang()) || (root.I18N ? root.I18N.lang : "en");
+  // chat: the copilot's chat. The server reads its earlier turns from the saved
+  // chat (chatId) and refuses to mix in another client's.
+  async function answer(messages, clientId, signal, chat = {}) {
+    const lang = chat.lang || (root.I18N ? root.I18N.lang : "en");
     const q = messages[messages.length - 1].content;
     const AI0 = root.XRayAI;
     // "Show X's portfolio as a chart", "pie of money outside NJ for my book"...:
@@ -229,10 +246,9 @@
     // that client, not the book (the book has no fund-level data, so no chart was drawn).
     const named = !clientId && clients.find(c => new RegExp("\\b" + c.name.split(" ")[0] + "\\b", "i").test(q));
     const chartClient = clientId || (named && CC && CC.detect(q, { book: false }) ? named.id : null);
-    const key = chartClient || "book";
     const cname = chartClient ? (detail[chartClient] ? detail[chartClient].profile.name : (clients.find(c => c.id === chartClient) || {}).name) : null;
     const who = cname ? cname.split(" ")[0].replace(/[^\w]/g, "") : null;
-    const creq = CC && CC.detect(q, { last: lastChart[key], book: !chartClient, who });
+    const creq = CC && CC.detect(q, { last: chat.lastChart, book: !chartClient, who });
     let chart = null, send = messages;
     if (creq) {
       try {
@@ -242,7 +258,7 @@
           fetchJSON: url => AI0.timedFetch(url, {}, 20000).then(r => (r.ok ? r.json() : null)),
           growth: root.XRayData && root.XRayData.growth ? h => root.XRayData.growth(h || []) : null,
         });
-        lastChart[key] = { ...creq, metric: res.metric && res.metric !== "overview" ? res.metric : creq.metric };
+        chat.lastChart = { ...creq, metric: res.metric && res.metric !== "overview" ? res.metric : creq.metric };
         if (res.charts.length) { chart = { ...res, menu: [] }; send = [...messages.slice(0, -1), { role: "user", content: q + CC.modelNote(res) }]; }
       } catch (e) { console.warn("[WealthGenix] chart data failed", e); }
     }
@@ -251,7 +267,7 @@
     if (AI0.marketOf(q) !== "India") return withChart(await AI0.chat(null, send, lang, { signal }), { tools: [], mode: "general" });
     // Everything else: the AI model with the NJ data, AMFI ranking and web
     // search tools. No built-in answer: a failure throws and shows an error.
-    const r = await R().ask({ messages: send, clientId, lang, signal });
+    const r = await R().ask({ messages: send, clientId, chatId: chat.id, lang, signal });
     return withChart(r.reply, { tools: r.tools, mode: r.mode });
   }
 
@@ -259,10 +275,10 @@
   // its orbit, steps that fit the question and tick off, and a shimmer where
   // the answer will appear. Steps are paced by time and never claim lookups
   // that this question does not make.
-  function thinkingSteps(q, clientId) {
+  function thinkingSteps(q, clientId, lastChart) {
     const c = clients.find(x => x.id === clientId), n = c ? c.name.split(" ")[0] + "'s" : "your clients'";
     const CC = root.XRayCharts;
-    if (CC && CC.detect(q, { last: lastChart[clientId || "book"], book: !clientId })) return ["Understanding your question…", c ? `Reading ${n} holdings…` : "Reading your client book…", "Drawing your chart…"];
+    if (CC && CC.detect(q, { last: lastChart, book: !clientId })) return ["Understanding your question…", c ? `Reading ${n} holdings…` : "Reading your client book…", "Drawing your chart…"];
     const steps = ["Understanding your question…", c ? `Opening ${n} NJ records…` : "Opening your client book…"];
     if (/\bsips?\b/i.test(q)) steps.push("Checking SIPs…");
     else if (/risk/i.test(q)) steps.push("Comparing with risk profiles…");
@@ -274,7 +290,7 @@
     return steps;
   }
   const STEP_AT = [0, 600, 1600, 3000, 5000];
-  function thinking(q, clientId) {
+  function thinking(chat, q) {
     const d = document.createElement("div");
     d.className = "msg bot wait think";
     d.setAttribute("role", "status");
@@ -282,10 +298,10 @@
     const orb = M() ? `<span class="think-orb"></span>` : "";
     d.innerHTML = `<div class="think-head">${orb}<b class="think-title">Partner Copilot is thinking…</b></div><ol class="think-steps"></ol><div class="think-skel" aria-hidden="true"><i></i><i></i><i></i></div><small class="think-hint" hidden>Taking a little longer than usual. Hang on…</small>`;
     if (M()) $(".think-orb", d).appendChild(M().create("robot-mini"));
-    const list = $(".think-steps", d), log = $("#pdChatLog"), timers = [];
+    const list = $(".think-steps", d), log = chat.log, timers = [];
     const keep = () => (root.ChatUI && root.ChatUI.keepInView ? root.ChatUI.keepInView(log, d) : (log.scrollTop = log.scrollHeight));
     const tick = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle class="ring" cx="8" cy="8" r="6.5"/><path class="chk" d="M4.6 8.3l2.2 2.2 4.6-4.8"/></svg>';
-    thinkingSteps(q, clientId).forEach((s, i) => timers.push(setTimeout(() => {
+    thinkingSteps(q, chat.scope, chat.lastChart).forEach((s, i) => timers.push(setTimeout(() => {
       if (!d.isConnected) return;
       const prev = list.lastElementChild; if (prev) { prev.classList.remove("on"); prev.classList.add("done"); }
       const li = document.createElement("li"); li.className = "on"; li.innerHTML = tick + `<span class="lbl">${esc(s)}</span>`;
@@ -309,45 +325,59 @@
   }
   const mood = s => { if (M()) M().setState(s); };
 
-  async function ask(q) {
+  function setRun(c, run) { c.run = run; C.state(c); sync(); }
+  function stopReply(c) {
+    const run = c && c.run;
+    if (!run) return;
+    setRun(c, null); run.ctrl.abort();
+    if (run.wait) run.wait.remove();
+    const n = document.createElement("div"); n.className = "chat-note"; n.textContent = "Stopped"; c.log.appendChild(n);
+    if (front(c)) mood("idle");
+  }
+  async function ask(q, o = {}) {
     if (root.XRayLimit) q = root.XRayLimit.clip(q).trim();
     if (!q) return;
-    openChat(true);
-    if (pending) pending.abort();
-    const key = selected || "book";
-    const hist = chats[key] = chats[key] || [];
-    if (!hist.length) $("#pdChatLog").innerHTML = "";
-    hist.push({ role: "user", content: q });
-    addMsg("me", q);
-    const wait = thinking(q, selected);
-    mood("thinking");
-    $("#pdChat").classList.add("is-busy");
-    const ctrl = pending = new AbortController();
-    $("#pdStop").hidden = false;
-    const messages = hist.map(m => ({ role: m.role, content: m.modelText || m.content })).slice(-10);
-    let out = null;
+    openChat(true); C.closeHistory();
+    const c = C.active, clientId = c.scope || null; // the chat's own client, also when another one is opened meanwhile
+    if (c.run) stopReply(c);
+    c.log.querySelectorAll(".msg.err").forEach(x => x.remove());
+    const messages = [...C.context(c), { role: "user", content: q }].slice(-10);
+    const msg = C.add(c, { role: "user", content: q });
+    addMsg(c, "me", q);
+    const run = { ctrl: new AbortController(), wait: null };
+    setRun(c, run);
+    if (front(c)) mood("thinking");
+    const mine = () => c.run === run;
+    c.lang = (root.XRayVoice && root.XRayVoice.askLang()) || (root.I18N ? root.I18N.lang : "en");
+    let release = null, queued = null, out = null;
     try {
-      out = await answer(messages, selected, ctrl.signal);
+      release = await root.WGChats.slot(run.ctrl.signal, () => { queued = document.createElement("div"); queued.className = "chat-note"; queued.textContent = "Waiting for your other chats. This one starts next."; c.log.appendChild(queued); });
+      if (queued) queued.remove();
+      if (!mine()) return;
+      run.wait = thinking(c, q);
+      await Promise.race([c.saving, new Promise(r => setTimeout(r, 3000))]); // the server reads the earlier turns from the saved chat
+      if (!mine()) return;
+      out = await answer(messages, clientId, run.ctrl.signal, c);
     } catch (e) {
-      if (e.name === "AbortError") { wait.remove(); hist.pop(); if (pending === ctrl) { pending = null; $("#pdStop").hidden = true; $("#pdChat").classList.remove("is-busy"); mood("idle"); } return; }
+      if (!mine() || e.name === "AbortError") return;
       out = { content: e && e.timeout ? "The AI server is taking too long to answer. Please try again in a moment."
-        : "The AI server is not responding right now, so I can't answer. Please try again in a moment.", tools: [], failed: true };
+        : "The AI server is not responding right now, so I can't answer. Please try again in a moment.", failed: true };
+    } finally {
+      if (release) release();
+      if (queued) queued.remove();
+      if (run.wait) run.wait.remove();
     }
-    if (pending !== ctrl) return;
-    pending = null; $("#pdStop").hidden = true; $("#pdChat").classList.remove("is-busy");
-    wait.remove();
-    mood(out.failed ? "error" : "happy");
-    if (out.failed) {
-      // Not an answer: the unanswered question leaves the context, so asking
-      // again (or the next question) goes to the model cleanly.
-      hist.pop();
-      if (selected === key || (key === "book" && !selected)) addMsg("bot err", out.content);
-      if (root.XRayVoice) root.XRayVoice.answered("partner", out.content, true);
-      return;
+    if (!mine()) return;
+    const text = out.content;
+    if (out.failed) addMsg(c, "bot err", text); // not an answer: the question stays out of the context
+    else {
+      const { chart, tools, mode, modelText } = out;
+      C.add(c, { role: "assistant", content: text, re: msg.id, tools: (tools || []).map(x => ({ name: x.name })), mode, ...(modelText ? { model: modelText } : {}), ...(chart ? { chart: { charts: chart.charts, notes: chart.notes }, lang: c.lang } : {}) });
+      addMsg(c, "bot", text, tools, mode, chart);
     }
-    hist.push({ role: "assistant", ...out });
-    if (selected === key || (key === "book" && !selected)) addMsg("bot", out.content, out.tools, out.mode, out.chart);
-    if (root.XRayVoice) root.XRayVoice.answered("partner", out.content); // asked by voice: read it out
+    if (front(c)) mood(out.failed ? "error" : "happy");
+    setRun(c, null);
+    if (root.XRayVoice && o.voice && front(c)) root.XRayVoice.answered("partner", text, !!out.failed); // asked by voice: read it out
   }
 
   root.PartnerDesk = { init, select, ask, answer, openCopilot: on => openChat(on !== false) };

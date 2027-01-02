@@ -1239,7 +1239,7 @@
   }
 
   // ---------------------------------------------------------- chat
-  // Ask WealthGenix lives in js/chat.js (ChatService + the chat sheet); the
+  // Ask WealthGenix lives in js/chat.js (the chat sheet) and js/chats.js (several chats, history); the
   // robot mascot (js/mascot.js) opens it from anywhere on the page.
   function initChat() {
     window.ChatUI.init(app.chatAI ? { ai: app.chatAI } : {});

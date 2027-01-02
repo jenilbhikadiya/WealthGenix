@@ -73,6 +73,7 @@ _own_port = os.environ.get("PORT")  # set for this process, not in the .env all 
 load_env(ROOT / ".env")
 
 import accounts  # noqa: E402
+import chatstore  # noqa: E402
 import mfcentral  # noqa: E402
 mfcentral.load_settings()
 if os.environ.pop("XRAY_STARTING", "") and not {"-h", "--help"} & set(sys.argv):  # set by start.py, not when a test imports this
@@ -1494,10 +1495,23 @@ class Handler(SimpleHTTPRequestHandler):
     # ------------------------------------------------------------ accounts
     # Mobile OTP login and saved scans (accounts.py, SQLite): /api/v1/auth/*, /api/v1/scans.
     def account_api(self, method, path, body=None):
-        if not (path.startswith("/api/v1/auth/") or path == "/api/v1/scans" or path.startswith("/api/v1/scans/")):
+        auth = self.headers.get("Authorization", "")
+        chats = re.fullmatch(r"/api/v1/chats(/.*)?", path)
+        if not (chats or path.startswith("/api/v1/auth/") or path == "/api/v1/scans" or path.startswith("/api/v1/scans/")):
             return False
         try:
-            out = account_store().handle(method, path, body or {}, self.headers.get("Authorization", ""))
+            if chats:  # saved chats (chatstore.py)
+                owner = f"user:{account_store().require(auth)['id']}"
+                out = chat_store().handle(method, chats.group(1) or "", body or {}, owner)
+            elif method == "DELETE" and path == "/api/v1/auth/me":
+                user = account_store().require(auth)
+                out = account_store().handle(method, path, {}, auth)
+                if out and out[0] == 200:
+                    chat_store().forget(f"user:{user['id']}")
+            else:
+                out = account_store().handle(method, path, body or {}, auth)
+        except accounts.ApiError as e:
+            out = (e.status, {"error": e.message})
         except Exception as e:  # noqa: BLE001 - database trouble: tell the browser, keep the server up
             self.log_message("accounts error: %r", e)
             out = (500, {"error": "Could not reach the scan database"})
@@ -1535,6 +1549,28 @@ class Handler(SimpleHTTPRequestHandler):
         auth = self.headers.get("Authorization", "")
         token = (body or {}).get("token") or (auth[7:] if auth.lower().startswith("bearer ") else "")
         return njdata.resolve_session(APPS[self.app]["role"], token)  # never a role the request asks for
+
+    def nj_chats(self, method, path, body=None):
+        """Saved chats of an E-Wealth client or a partner (chatstore.py). A partner's request names
+        the client that is open (?client=C2001; none = the whole book) and sees only that list."""
+        m = re.fullmatch(r"/api/nj/chats(/.*)?", path)
+        if not m:
+            return False
+        try:
+            scope = self.nj_scope()
+        except njdata.AccessDenied as e:
+            self.send_json(401, {"error": str(e)})
+            return True
+        client = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("client", [""])[0]
+        try:
+            out = chat_store().handle(method, m.group(1) or "", body or {}, *chat_owner(scope, client))
+        except njdata.AccessDenied as e:
+            out = (403, {"error": str(e)})
+        except Exception as e:  # noqa: BLE001 - database trouble: the chat goes on, unsaved
+            self.log_message("chats error: %r", e)
+            out = (500, {"error": "Could not reach the chat database"})
+        self.send_json(*out)
+        return True
 
     def nj_get(self, path):
         if path == "/api/nj/demo-logins":
@@ -1581,7 +1617,17 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(403, {"error": str(e)})
         if question_too_long(body.get("messages")):
             return self.send_json(413, too_long_reply())
-        history = chat_history(body.get("messages"))
+        raw = body.get("messages")
+        if scope["role"] == "partner":
+            # The earlier turns come from the saved chat of this partner about this client, never
+            # from the browser: what was said about one client can't reach the AI for another.
+            try:
+                earlier = chat_store().context(*chat_owner(scope, client_id), body.get("chatId"))
+            except Exception as e:  # noqa: BLE001 - database trouble: answer the question without them
+                self.log_message("chats error: %r", e)
+                earlier = []
+            raw = earlier + [m for m in raw or [] if isinstance(m, dict) and m.get("role") == "user"][-1:]
+        history = chat_history(raw)
         question = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
         if not question:
             return self.send_json(400, {"error": "no question"})
@@ -1718,6 +1764,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(200, voice.config())
         if self.account_api("GET", path):
             return
+        if self.nj_chats("GET", path):
+            return
         if path.startswith("/api/nj/"):
             return self.nj_get(path)
         if path == "/api/funds/top":
@@ -1838,7 +1886,7 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if path in ("/api/chat", "/api/xray", "/api/doccheck", "/api/nj/ask") and self.limited("ai"):
             return
-        if self.account_api("POST", path, body):
+        if self.account_api("POST", path, body) or self.nj_chats("POST", path, body):
             return
 
         if path in ("/api/mfc/start", "/api/mfc/verify"):
@@ -1977,9 +2025,10 @@ class Handler(SimpleHTTPRequestHandler):
         return self.send_json(404, {"error": "not found"})
 
     def do_DELETE(self):
-        if not self.answers(self.path.split("?")[0]):
+        path = self.path.split("?")[0]
+        if not self.answers(path):
             return
-        if not self.account_api("DELETE", self.path.split("?")[0]):
+        if not (self.account_api("DELETE", path) or self.nj_chats("DELETE", path)):
             self.send_json(404, {"error": "not found"})
 
 
@@ -1993,6 +2042,25 @@ def account_store():
         if _store is None:
             _store = accounts.Store()
         return _store
+
+
+_chats = None
+
+
+def chat_store():
+    """The saved chats, in the same database file."""
+    global _chats
+    with _store_lock:
+        if _chats is None:
+            _chats = chatstore.ChatStore(accounts.Store.default_path())
+        return _chats
+
+
+def chat_owner(scope, client_id):
+    """(owner, client) of a chat in the Client and Partner apps. AccessDenied for a client who is not the partner's."""
+    if scope["role"] != "partner":
+        return f"client:{scope['client']}", ""
+    return f"partner:{scope['partner']}", njdata.get_client(scope, client_id)["id"] if client_id else ""
 
 
 def main(apps):

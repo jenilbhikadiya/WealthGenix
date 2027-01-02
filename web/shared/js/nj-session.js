@@ -68,14 +68,14 @@
   // throws (error.server / error.timeout) and the chat says the AI server is
   // not responding.
   const ASK_LIMIT = 90000;
-  async function ask({ messages, clientId, lang, signal }) {
+  async function ask({ messages, clientId, chatId, lang, signal }) {
     const ctrl = new AbortController();
     let slow = false;
     const timer = setTimeout(() => { slow = true; ctrl.abort(); }, ASK_LIMIT);
     const onAbort = () => ctrl.abort();
     if (signal) { if (signal.aborted) ctrl.abort(); else signal.addEventListener("abort", onAbort, { once: true }); }
     try {
-      const r = await api("api/nj/ask", { method: "POST", signal: ctrl.signal, body: JSON.stringify({ token: getToken(), clientId, messages, lang }) });
+      const r = await api("api/nj/ask", { method: "POST", signal: ctrl.signal, body: JSON.stringify({ token: getToken(), clientId, chatId, messages, lang }) });
       if (!r || !r.reply || !String(r.reply).trim()) { const e = new Error("empty reply"); e.server = true; throw e; }
       return r;
     } catch (e) {

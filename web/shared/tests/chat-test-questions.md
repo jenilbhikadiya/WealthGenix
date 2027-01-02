@@ -14,7 +14,7 @@ questions show how well the model itself answers.
    - General: `http://localhost:8080/` (robot button), before and after a scan
    - E-Wealth client: `http://localhost:8081/` (demo login: Meera Nair)
    - Partner copilot: `http://localhost:8082/` (demo login: Jenil Bhikadiya)
-3. Ask each question in a **new chat** (Clear chat) unless it says "follow-up".
+3. Ask each question in a **new chat** (the + button) unless it says "follow-up".
 4. The server terminal prints a block per question: tools used, time taken and
    the SOURCE line. Use it to fill in the Result column.
 5. Mark each answer: **Pass** (correct, answers every part, in the format asked),

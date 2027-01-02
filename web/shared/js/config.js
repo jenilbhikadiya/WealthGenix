@@ -103,6 +103,10 @@ window.XRAY_CONFIG = {
   // as the number the site shows no "Call now" button.
   advisorLine: { name: "Jenil Bhikadiya", phone: "+918238425832" },
 
+  // Chat answers one visitor can have on their way at the same time, in different
+  // chats. More questions wait their turn, so nobody fills up NJ's AI server.
+  chatParallel: 3,
+
   // Links in the footer. An empty one is not shown. India's data protection law
   // (DPDP Act) expects a privacy notice and a contact for complaints, so fill
   // these in before the site goes public. A mail address works too: "mailto:...".
